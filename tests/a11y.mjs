@@ -9,12 +9,16 @@
 // checked against what Chromium works out for assistive technology (its accessibility tree, the one a
 // screen reader reads) and against WCAG 2.2 level AA:
 //   names       every control (button, link, field, tab, menu item, tree item, option...) and every
-//               dialog, menu, tab list, tree, list box and image has a name (WCAG 4.1.2, 1.1.1)
+//               dialog, menu, tab list, tree, list box and image has a name (WCAG 4.1.2, 1.1.1); every
+//               element given the role of a tree item is one, named, in Chromium's tree (1.3.1)
 //   references  aria-labelledby, aria-describedby, aria-controls and a label's for name elements that
 //               are there, and once (4.1.2)
 //   keyboard    every control can be reached with Tab, or is one of a group (tabs, a tree, a toolbar)
 //               that Tab reaches, or is an item of a menu, which takes the focus as it opens and moves it
-//               with the arrows; nothing hidden from assistive technology takes the focus (2.1.1)
+//               with the arrows; nothing hidden from assistive technology takes the focus; what has a
+//               click handler, or the pointer's hand, can take the focus as well; and the lists of the
+//               dialogs that pick from one (Materials, Filters, Dash Patterns, Colour Fills, View
+//               Standards, Profiles) move with the arrows and pick with Enter (2.1.1)
 //   forms       Chromium's own checks of form fields (its DevTools Issues: a label for nothing, a field
 //               with no label, ids twice). Not counted: "neither an id nor a name", which is about the
 //               browser filling in forms, and this app keeps that off
@@ -22,6 +26,8 @@
 //               a picture or a view's canvas is not measured, nor a control that is turned off, nor text
 //               that shows only while the pointer is over its control (until then it has no opacity)
 //   page        the page has a language, a title and one main region (3.1.1, 2.4.2, 1.3.1)
+//   axe         axe-core's rules of WCAG 2.2 A and AA, in each state, but for what AXE_ALLOWED says was
+//               reviewed and left as it is (package.json pins axe-core; without it this part is left out)
 // What a person checks by hand (a screen reader's reading, the order the focus moves in) is not here.
 //   node tests/a11y.mjs --all   lists every element that fails, not the first few
 // It needs Playwright with Chromium, and Python 3; without them it says so and is skipped.
@@ -29,6 +35,7 @@ import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { skip, pageCoverage } from './support.mjs';
 
 const require = createRequire(import.meta.url);
@@ -36,6 +43,14 @@ let chromium;
 try { ({ chromium } = require('playwright')); } catch { skip('Playwright is not installed'); }
 const python = ['python3', 'python'].find((p) => spawnSync(p, ['--version']).status === 0);
 if (!python) skip('Python 3 is not installed');
+
+// axe-core (package.json pins it): the same states checked against its rules of WCAG 2.2 A and AA as well
+let axeSource = null;
+try { axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { /* said below, as a part left out */ }
+// What axe reports that is reviewed and left as it is: [rule, the element's selector as a regular expression,
+// why]. Each is a decision, not a fault to come back to; one that no longer matches anything is said, to be
+// taken out.
+const AXE_ALLOWED = [];
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
@@ -59,7 +74,7 @@ function inPage() {
   const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible';
   const where = (e) => { const p = []; for (let x = e; x && x !== document.body && p.length < 4; x = x.parentElement) p.push(x.tagName.toLowerCase() + (x.id ? `#${x.id}` : '') + (typeof x.className === 'string' && x.className.trim() ? `.${x.className.trim().split(/\s+/)[0]}` : '')); return p.reverse().join('>'); };
   const say = (e) => `${where(e)} "${(e.getAttribute('aria-label') || e.textContent || e.getAttribute('title') || '').trim().slice(0, 30)}"`;
-  const out = { refs: [], keyboard: [], hiddenFocus: [], contrast: [], page: {}, measured: 0 };
+  const out = { refs: [], keyboard: [], clickOnly: [], hiddenFocus: [], contrast: [], page: {}, measured: 0 };
   // references
   for (const e of document.querySelectorAll('[aria-labelledby], [aria-describedby], [aria-controls], label[for]')) {
     if (!shown(e) && e.tagName !== 'LABEL') continue;
@@ -85,6 +100,23 @@ function inPage() {
     if (e.parentElement?.closest(CONTROL)) continue;
     out.keyboard.push(say(e));
   }
+  // what is clicked on (a click handler, or the pointer's hand over it) can take the focus too: it is a
+  // control, in one, or an item of a group Tab reaches (the handlers seen as the page adds them: clickable())
+  const clicky = window.__clickable || new WeakSet();
+  for (const e of document.body.querySelectorAll('*')) {
+    if (!clicky.has(e) && typeof e.onclick !== 'function' && getComputedStyle(e).cursor !== 'pointer') continue;
+    if (!shown(e) || off(e) || e.closest('[aria-hidden=true], canvas, svg') || e.tagName === 'CANVAS' || e.tagName === 'LABEL') continue;
+    const box = e.getBoundingClientRect();
+    if (box.width < 1 || box.height < 1) continue; // (nothing there to click: an empty holder of buttons it handles the clicks of)
+    if (e.tabIndex >= 0 || e.closest(CONTROL)?.tabIndex >= 0 || e.querySelector(CONTROL)) continue;
+    const item = e.closest(CONTROL), g = item?.parentElement?.closest(GROUP);
+    if (item && g && [...g.querySelectorAll(CONTROL)].some((c) => shown(c) && !off(c) && reached(c))) continue;
+    if (item && g?.matches('[role=menu], [role=menubar]')) continue; // (focused by the menu)
+    // (a part of one already listed, as a row's name in a row that cannot be reached, is not said again)
+    if (out.clickOnly.some((x) => x.el.contains(e))) continue;
+    out.clickOnly.push({ el: e, said: say(e) });
+  }
+  out.clickOnly = out.clickOnly.map((x) => x.said);
   for (const e of document.querySelectorAll('[aria-hidden=true] *, [aria-hidden=true]')) {
     if (shown(e) && !off(e) && e.tabIndex >= 0 && e.matches(`${CONTROL}, [tabindex]`)) out.hiddenFocus.push(say(e));
   }
@@ -121,10 +153,13 @@ function inPage() {
     out.measured++;
     if (ratio < need) out.contrast.push(`${say(e)} ${ratio.toFixed(2)} (needs ${need}): ${s.color} on rgb(${bg.r.toFixed(0)}, ${bg.g.toFixed(0)}, ${bg.b.toFixed(0)})`);
   }
+  out.treeItems = [...document.querySelectorAll('[role=treeitem]')].filter((e) => shown(e) && !e.closest('[aria-hidden=true]')).length;
   out.page = { lang: document.documentElement.lang, title: document.title.trim(), main: document.querySelectorAll('main, [role=main]').length };
   return out;
 }
 
+const axeAllowedSeen = new Set();
+if (!axeSource) console.log('SKIP the checks of axe-core: it is not installed (npm ci)');
 const browser = pageCoverage(await chromium.launch());
 const totals = { states: 0, controls: 0, measured: 0 };
 async function check(page, cdp, issues, state) {
@@ -151,18 +186,41 @@ async function check(page, cdp, issues, state) {
   }
   const r = await page.evaluate(inPage);
   totals.measured += r.measured;
+  // a tree's items reach assistive technology as tree items, each named (not as unnamed generic elements:
+  // an item's role holds only where its parents' roles let it, a tree's group or the tree itself)
+  const axItems = live.filter((n) => n.role.value === 'treeitem' && (n.name?.value || '').trim()).length;
+  if (r.treeItems) ok(axItems === r.treeItems, `${state}: each of its ${r.treeItems} tree items is a named tree item to assistive technology (${axItems} are)`);
   const MAX = process.argv.includes('--all') ? Infinity : 6; // (--all lists every one)
   const list = (a) => (a.length ? `: ${[...new Set(a)].slice(0, MAX).join('; ')}${a.length > MAX ? `; and ${a.length - MAX} more` : ''}` : '');
   ok(!nameless.length, `${state}: each of its ${live.length} controls, dialogs, menus, lists and images has a name${list(nameless)}`);
   ok(!r.refs.length && !forms.length, `${state}: what labels and describes them is there, once, and Chromium finds nothing wrong with its form fields${list([...r.refs, ...forms])}`);
   ok(!r.keyboard.length && !r.hiddenFocus.length, `${state}: every control is reached from the keyboard, and nothing hidden takes the focus${list([...r.keyboard, ...r.hiddenFocus.map((x) => `hidden but focusable: ${x}`)])}`);
+  ok(!r.clickOnly.length, `${state}: what is clicked on can take the focus too${list(r.clickOnly)}`);
   ok(!r.contrast.length, `${state}: its text stands out from what is behind it (WCAG AA, ${r.measured} pieces of text)${list(r.contrast)}`);
+  if (axeSource) {
+    if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(axeSource);
+    const found = await page.evaluate(async () => {
+      const res = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
+      return res.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, target: n.target.join(' '), html: n.html.replace(/\s+/g, ' ').slice(0, 90), why: n.failureSummary?.split('\n')[1]?.trim() || v.help })));
+    });
+    const kept = found.filter((f) => { const a = AXE_ALLOWED.find(([rule, re]) => rule === f.rule && re.test(f.target)); if (a) axeAllowedSeen.add(a); return !a; });
+    ok(!kept.length, `${state}: axe finds nothing against WCAG 2.2 A and AA${list(kept.map((f) => `${f.rule}: ${f.target} ${f.html} (${f.why})`))}`);
+  }
   return r;
 }
 
 try {
   for (const scheme of ['light', 'dark']) {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, colorScheme: scheme });
+    // (the elements the page gives a click handler, to find those the keyboard cannot reach)
+    await context.addInitScript(() => {
+      const seen = new WeakSet(), add = EventTarget.prototype.addEventListener;
+      window.__clickable = seen;
+      EventTarget.prototype.addEventListener = function (type, ...rest) {
+        if ((type === 'click' || type === 'dblclick') && this instanceof Element) seen.add(this);
+        return add.call(this, type, ...rest);
+      };
+    });
     const page = await context.newPage();
     await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
     const cdp = await context.newCDPSession(page);
@@ -198,10 +256,43 @@ try {
     await check(page, cdp, issues, T('a wall selected, with its properties'));
     await page.evaluate(() => window.opencubeApp.ui.setSelection([]));
     // the dialogs most used
-    for (const [cmd, what] of [['about', 'About'], ['shortcuts', 'Keyboard Shortcuts'], ['projectInfo', 'Project Details'], ['vg', 'Graphic Settings'], ['lineStyles', 'Line Styles'], ['materials', 'Materials'], ['snapsSettings', 'Snaps']]) {
-      await page.evaluate((c) => window.opencubeApp.commands.run(c), cmd);
+    // (two of each list the project has none of, to move between: filters, colour fills, view standards)
+    if (scheme === 'light') {
+      await page.evaluate(async () => {
+        const app = window.opencubeApp, doc = app.doc;
+        const { setItems } = await import('/src/model/records.js');
+        const { makeFill, saveFills } = await import('/src/model/colourFill.js');
+        const { newStandard } = await import('/src/model/viewLinks.js');
+        const plan = [...doc.c.views.values()].find((v) => v.kind === 'plan');
+        doc.run('Lists to pick from', () => {
+          setItems(doc, 'filter', [{ id: 'f-a', name: 'Walls Over 3 m', cats: ['wall'], rules: [] }, { id: 'f-b', name: 'Doors', cats: ['door'], rules: [] }]);
+          saveFills(doc, [makeFill(doc, app.regen, 'roomName', { id: 'cf-a', name: 'Rooms A' }), makeFill(doc, app.regen, 'roomName', { id: 'cf-b', name: 'Rooms B' })].filter(Boolean));
+          newStandard(doc, plan, 'Plans A'); newStandard(doc, plan, 'Plans B');
+        });
+      });
+    }
+    const LISTS = ['materials', 'viewFilters', 'linePatterns', 'colourFills', 'viewStandards', 'profiles'];
+    for (const [cmd, what] of [['about', 'About'], ['shortcuts', 'Keyboard Shortcuts'], ['projectInfo', 'Project Details'], ['vg', 'Graphic Settings'], ['lineStyles', 'Line Styles'], ['materials', 'Materials'],
+      ['viewFilters', 'Filters'], ['linePatterns', 'Dash Patterns'], ['colourFills', 'Colour Fills'], ['viewStandards', 'View Standards'], ['profiles', 'Profiles'], ['snapsSettings', 'Snaps']]) {
+      await page.evaluate((c) => { window.opencubeApp.commands.run(c); }, cmd); // (not waiting for a dialog that answers when it closes)
       await page.waitForTimeout(300);
       await check(page, cdp, issues, T(`${what}`));
+      // its list from the keyboard: Tab reaches the row picked, Down moves to the next, Enter picks it
+      if (scheme === 'light' && LISTS.includes(cmd)) {
+        const box = page.locator('.dialog [role=listbox]').first();
+        const rows = await box.locator('[role=option]').count();
+        if (rows < 2) ok(false, `${what}: its list is a list box of the rows it has (${rows} options found)`);
+        else {
+          await box.locator('[role=option][tabindex="0"]').focus();
+          const before = await page.evaluate(() => document.activeElement?.textContent);
+          await page.keyboard.press('ArrowDown');
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(100);
+          const after = await page.evaluate(() => { const a = document.activeElement; return { text: a?.textContent, picked: a?.getAttribute('aria-selected'), role: a?.getAttribute('role'), tab: a?.tabIndex }; });
+          ok(after.role === 'option' && after.picked === 'true' && after.tab === 0 && after.text !== before,
+            `${what}: its list is a list box the keyboard moves in and picks from, and the focus stays on the row picked (${JSON.stringify(before?.slice(0, 20))} to ${JSON.stringify(after.text?.slice(0, 20))})`);
+        }
+      }
       await closeAll();
       await page.keyboard.press('Escape');
     }
@@ -217,6 +308,10 @@ try {
     await context.close();
   }
 } finally { await browser.close(); }
+if (axeSource) {
+  const stale = AXE_ALLOWED.filter((a) => !axeAllowedSeen.has(a));
+  ok(!stale.length, `each of the ${AXE_ALLOWED.length} things axe reports that are left as they are is still there${stale.length ? `: take out ${stale.map(([rule, re]) => `${rule} ${re}`).join(', ')}` : ''}`);
+}
 console.log(`\n${totals.states} states, ${totals.controls} controls and the like, ${totals.measured} pieces of text measured`);
 console.log(fails ? `${fails} FAILED` : 'ALL PASS');
 process.exit(fails ? 1 : 0);

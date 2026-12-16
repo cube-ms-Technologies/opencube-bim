@@ -7,6 +7,14 @@ semantic versioning, as `CONTRIBUTING.md` (Versions and releases) says.
 
 ## Unreleased
 
+### 2026-12-16: More of the app works from the keyboard and with a screen reader
+
+- The lists of Materials, Filters, Dash Patterns, Colour Fills, View Standards and Profiles now work from the keyboard: Tab reaches the row picked, the arrow keys, Home and End move between the rows, and Enter or Space picks one. A screen reader reads each as a list.
+- A screen reader now reads the Project Explorer as a tree: each item by its name, with its place in the tree and whether it is open. Before, the items reached it as unnamed text.
+- The small buttons of the ribbon, its more-choices arrows and the undo history arrows are now at least 24 pixels across, easier to hit; the ribbon is 8 pixels taller for it. Buttons such as Edit... in Properties now say what they edit to a screen reader, and the avatar colours and some muted text are darker, easier to read.
+- A length can be typed with a decimal comma: 2,5 m is 2.5 m. A comma beside a point (1,250.5) is not read.
+- The panel shown when no view is open no longer keeps the recent projects themselves in memory, only their names: it reads the one you click from the browser's storage.
+
 ### 2026-12-16: A damaged or crafted project no longer freezes the app
 
 - A project or an object file with an outline, a hole or a sketched loop of more than 10,000 points, or with more than 1,000 of them in one, is refused as it opens, with a message that says so. An outline that goes round the same points again and again, holes repeated, or points that double back on themselves are worked out once. Before, such a file could keep the page from answering for minutes.

@@ -12,7 +12,9 @@
 // and a section; then another is opened as Open opens one, and a garbage collection (Chromium with --expose-gc)
 // takes the first project, every one of its elements, and the parts kept for one of its walls. Then an IFC file
 // imported on the page: the page lets web-ifc go once it is read (its WebAssembly memory, the size of the largest
-// file read, with it), and a second import loads it again.
+// file read, with it), and a second import loads it again. Last, the start panel (no view open) is shown and
+// hidden twice, a recent project of 4 MB more the second time, and the heap is where it was: the panel keeps
+// the recent projects' names, and reads the one clicked from storage.
 // It needs Playwright with Chromium, and Python 3; without them it says so and is skipped.
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
@@ -132,6 +134,42 @@ try {
   }, ifcText);
   ok(ifc.walls > 0 && ifc.gone, `an IFC file imported on the page (${ifc.walls} walls), web-ifc is let go and a garbage collection takes its memory`);
   ok(ifc.again === ifc.walls, `a second import loads it again and reads the file as the first did (${ifc.again} walls)`);
+
+  // ------------------------------------------------------------------ the start panel, shown and hidden twice
+  // (it stays while hidden: what it keeps of the recent projects is their names, not their text)
+  const cdp = await page.context().newCDPSession(page);
+  const heap = async () => {
+    await page.evaluate(async () => { for (let i = 0; i < 4; i++) { window.gc(); await new Promise((r) => setTimeout(r, 50)); } });
+    return (await cdp.send('Runtime.getHeapUsage')).usedSize;
+  };
+  const MB = 1 << 20;
+  const startOnce = (k) => page.evaluate(async (k) => {
+    const app = window.opencubeApp;
+    const { newProject } = await import('/src/model/template.js');
+    // a recent project of 4 MB of text, kept in the page's storage as Open keeps one
+    const doc = newProject(app.identity, { name: `Recent ${k}`, levels: [] });
+    doc.info.address = String.fromCharCode(97 + k).repeat(4 << 20);
+    await app.files.remember(doc);
+    const el = app.ui.startPage;
+    await app.files.renderStart(el);
+    el.classList.add('hidden');
+    return el.querySelectorAll('.recent-item').length;
+  }, k);
+  const shownFirst = await startOnce(1);
+  const h1 = await heap();
+  const shownSecond = await startOnce(2);
+  const h2 = await heap();
+  ok(shownFirst >= 1 && shownSecond === shownFirst + 1 && h2 - h1 < 2 * MB,
+    `the start panel, shown and hidden again with one more recent project of 4 MB, keeps none of their text (${shownSecond} recent projects; the heap ${((h2 - h1) / MB).toFixed(1)} MB above where it was)`);
+  const reopened = await page.evaluate(async () => {
+    const app = window.opencubeApp, el = app.ui.startPage;
+    app.files.confirmDiscard = async () => true; // (this page's project is not worth keeping)
+    const item = [...el.querySelectorAll('.recent-item')].find((b) => b.textContent.includes('Recent 2'));
+    item.click();
+    for (let i = 0; i < 200 && app.doc.info.name !== 'Recent 2'; i++) await new Promise((r) => setTimeout(r, 50));
+    return { name: app.doc.info.name, text: app.doc.info.address?.length };
+  });
+  ok(reopened.name === 'Recent 2' && reopened.text === 4 << 20, `a recent project clicked on the start panel is read from storage and opened (${reopened.name}, ${reopened.text} characters)`);
 } finally {
   await browser.close();
   server.kill();

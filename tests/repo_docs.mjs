@@ -265,9 +265,10 @@ ok(['tests/out/', 'node_modules/', '__pycache__/', '*.pyc', '.venv/'].every((l) 
 {
   const pkg = JSON.parse(read('package.json') || '{}'), lock = JSON.parse(read('package-lock.json') || '{}');
   const dev = pkg.devDependencies || {};
-  const exact = ['playwright', 'typescript'].every((n) => /^\d+\.\d+\.\d+$/.test(dev[n] || '') && lock.packages?.[`node_modules/${n}`]?.version === dev[n]);
+  // (every tool the tests use, each pinned to one version, and the lock file holding that version)
+  const exact = ['playwright', 'typescript', 'axe-core'].every((n) => n in dev) && Object.keys(dev).every((n) => /^\d+\.\d+\.\d+$/.test(dev[n] || '') && lock.packages?.[`node_modules/${n}`]?.version === dev[n]);
   ok(pkg.private === true && exact && /npm ci\b/.test(read('.github/workflows/tests.yml') || '') && /^npm ci\b/m.test(read('CONTRIBUTING.md') || '') && !/(playwright|typescript)@\d/.test((read('.github/workflows/tests.yml') || '') + (read('CONTRIBUTING.md') || '')),
-    `package.json pins Playwright and TypeScript (${Object.entries(dev).map(([n, v]) => `${n} ${v}`).join(', ')}), package-lock.json holds the same, and the workflow and CONTRIBUTING.md install them from it (npm ci)`);
+    `package.json pins each tool the tests use, Playwright, TypeScript and axe-core among them, to one version (${Object.entries(dev).map(([n, v]) => `${n} ${v}`).join(', ')}), package-lock.json holds the same, and the workflow and CONTRIBUTING.md install them from it (npm ci)`);
   ok(pkg.engines?.node === '>=22.18' && pkg.scripts?.test === 'node tools/run-tests.mjs', 'package.json asks for Node 22.18 or later, and npm test runs the suite');
   ok(/^22\s*$/.test(read('.nvmrc') || '') && has('.editorconfig', 'root = true', 'end_of_line = lf'), '.nvmrc names Node 22, and .editorconfig says how files here are written');
 }

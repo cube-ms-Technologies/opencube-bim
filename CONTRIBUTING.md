@@ -39,7 +39,7 @@ A few tests open the app in a browser. They need Python 3 (to serve it) and Play
 Chromium; without them they say so and are counted as skipped, not passed:
 
 ```bash
-npm ci                                        # Playwright and TypeScript, as package.json pins them
+npm ci                                        # Playwright, TypeScript and axe-core, as package.json pins them
 npx playwright install --with-deps chromium   # add firefox webkit for tests/browsers.mjs
 ```
 

@@ -6,7 +6,7 @@
 // be coloured, and the fills offered ready-made, are what plugins register (colourFill.subject).
 import { app, shell } from '../ctx.js';
 import { modal } from './dialogs.js';
-import { h } from './widgets.js';
+import { h, listbox } from './widgets.js';
 import { fmtLen, parseLen, fmtArea } from '../core/units.js';
 import { uniqueName } from '../model/ops.js';
 import { fills, fillCats, fillFields, isNumeric, legendRows, makeFill, fillPresets, saveFills, evenRanges, unitFactor, unitName, fieldKind, seedColours, PALETTE } from '../model/colourFill.js';
@@ -47,10 +47,10 @@ export function colourFillsDialog(opts: { id?: string } = {}) {
   const drawList = () => {
     left.innerHTML = '';
     if (!list.length) left.append(h('div', { class: 'note', style: 'padding:8px' }, 'No colour fills yet: New makes one from a starting point.'));
-    for (const x of list) {
-      left.append(h('div', { class: 'recent-item', style: `padding:4px 6px;cursor:pointer;${x.id === cur ? 'background:var(--press)' : ''}`, onclick: () => { cur = x.id; drawList(); drawForm(); } },
-        h('div', {}, x.name), h('div', { style: 'font-size:11px;color:var(--muted)' }, `${fillCats().find(([k]) => { return k === x.cat; })?.[1] || x.cat} by ${fillFields(x.cat).find(([k]) => k === x.by)?.[1] || x.by}${x.mode === 'range' ? ', in ranges' : ''}`)));
-    }
+    const rows = list.map((x) => h('div', { class: 'recent-item', style: `padding:4px 6px;cursor:pointer;${x.id === cur ? 'background:var(--press)' : ''}`, onclick: () => { cur = x.id; drawList(); drawForm(); } },
+      h('div', {}, x.name), h('div', { style: `font-size:11px;color:var(${x.id === cur ? '--ink-2' : '--muted'})` }, `${fillCats().find(([k]) => { return k === x.cat; })?.[1] || x.cat} by ${fillFields(x.cat).find(([k]) => k === x.by)?.[1] || x.by}${x.mode === 'range' ? ', in ranges' : ''}`)));
+    left.append(...rows);
+    listbox(left, 'Colour fills', rows, rows[list.findIndex((x) => x.id === cur)]);
   };
   const row = (label: string, ...kids: Kid[]) => h('div', { class: 'row' }, h('label', {}, label), ...kids);
   const drawForm = () => {
@@ -79,14 +79,15 @@ export function colourFillsDialog(opts: { id?: string } = {}) {
       const counted = legendRows(doc, regen, x, { all: true });
       (x.ranges || []).forEach((r, i) => {
         const col = h('input', { type: 'color', value: r.color || PALETTE[0], onchange: () => { r.color = col.value; } });
-        const from = stop(h('input', { type: 'text', value: showNum(x.by, r.from), placeholder: 'any', style: 'width:90px', onchange: () => { const v = readNum(x.by, from.value); if (v === undefined) from.value = showNum(x.by, r.from); else { r.from = v; drawForm(); } } }));
-        const to = stop(h('input', { type: 'text', value: showNum(x.by, r.to), placeholder: 'and over', style: 'width:90px', onchange: () => { const v = readNum(x.by, to.value); if (v === undefined) to.value = showNum(x.by, r.to); else { r.to = v; drawForm(); } } }));
+        col.setAttribute('aria-label', `Colour of range ${i + 1}`);
+        const from = stop(h('input', { type: 'text', 'aria-label': `Range ${i + 1} from`, value: showNum(x.by, r.from), placeholder: 'any', style: 'width:90px', onchange: () => { const v = readNum(x.by, from.value); if (v === undefined) from.value = showNum(x.by, r.from); else { r.from = v; drawForm(); } } }));
+        const to = stop(h('input', { type: 'text', 'aria-label': `Range ${i + 1} up to`, value: showNum(x.by, r.to), placeholder: 'and over', style: 'width:90px', onchange: () => { const v = readNum(x.by, to.value); if (v === undefined) to.value = showNum(x.by, r.to); else { r.to = v; drawForm(); } } }));
         tbl.append(h('tr', {}, h('td', {}, col), h('td', {}, from), h('td', {}, to), h('td', { style: 'text-align:right' }, String(counted[i]?.count ?? 0)),
           h('td', {}, btn('×', () => { x.ranges?.splice(i, 1); drawForm(); }, { title: 'Remove this range' }))));
       });
-      const start = stop(h('input', { type: 'text', value: '0', style: 'width:60px' }));
-      const step = stop(h('input', { type: 'text', value: '10', style: 'width:60px' }));
-      const n = stop(h('input', { type: 'number', value: '4', min: '1', max: '16', style: 'width:52px' }));
+      const start = stop(h('input', { type: 'text', 'aria-label': 'Even ranges from', value: '0', style: 'width:60px' }));
+      const step = stop(h('input', { type: 'text', 'aria-label': 'Each range', value: '10', style: 'width:60px' }));
+      const n = stop(h('input', { type: 'number', 'aria-label': 'How many ranges', value: '4', min: '1', max: '16', style: 'width:52px' }));
       form.append(h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
         btn('Add Range', () => { const last = x.ranges?.[x.ranges.length - 1]; x.ranges = [...(x.ranges || []), { from: last?.to ?? last?.from ?? 0, to: null, color: PALETTE[(x.ranges?.length || 0) * 3 % PALETTE.length] }]; drawForm(); }),
         h('span', { style: 'margin-left:10px' }, 'Even ranges from'), start, h('span', {}, 'by'), step, h('span', {}, '×'), n,
@@ -101,8 +102,8 @@ export function colourFillsDialog(opts: { id?: string } = {}) {
       if (!rows.length) tbl.append(h('tr', {}, h('td', { colspan: '5', class: 'note' }, 'No values yet: the elements this colours have none for this property.')));
       for (const r of rows) {
         const val = r.value ?? '';
-        const col = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : PALETTE[0], onchange: () => { x.colors = { ...(x.colors || {}), [val]: col.value }; } });
-        const show = h('input', { type: 'checkbox', checked: !r.hidden, onchange: () => { const hid = new Set(x.hidden || []); if (show.checked) hid.delete(val); else hid.add(val); x.hidden = [...hid]; } });
+        const col = h('input', { type: 'color', 'aria-label': `Colour of ${r.label}`, value: /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : PALETTE[0], onchange: () => { x.colors = { ...(x.colors || {}), [val]: col.value }; } });
+        const show = h('input', { type: 'checkbox', 'aria-label': `Show ${r.label}`, checked: !r.hidden, onchange: () => { const hid = new Set(x.hidden || []); if (show.checked) hid.delete(val); else hid.add(val); x.hidden = [...hid]; } });
         tbl.append(h('tr', {}, h('td', {}, col), h('td', {}, r.label), h('td', { style: 'text-align:right' }, String(r.count)), h('td', { style: 'text-align:right' }, fmtArea(r.area)), h('td', {}, show)));
       }
       form.append(h('div', { class: 'row', style: 'gap:6px' }, btn('New Colours', () => { x.colors = {}; seedColours(doc, regen, x); drawForm(); }, { title: 'Give every value a fresh colour from the palette' })));
@@ -113,7 +114,7 @@ export function colourFillsDialog(opts: { id?: string } = {}) {
     build: (b) => {
       left = h('div', { style: LIST });
       form = h('div', { style: 'padding:0 6px;min-width:0' });
-      const preset = h('select', { style: 'flex:1;min-width:0' });
+      const preset = h('select', { style: 'flex:1;min-width:0', 'aria-label': 'Starting point of a new colour fill' });
       for (const [k, l] of fillPresets()) preset.append(h('option', { value: k }, l));
       const leftCol = h('div', {}, left,
         h('div', { class: 'row', style: 'gap:4px;margin-top:6px' }, preset, btn('New', () => { const x = makeFill(doc, regen, preset.value); if (!x) return; list.push(x); cur = x.id; drawList(); drawForm(); })),

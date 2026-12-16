@@ -142,7 +142,8 @@ function parseInches(s: string) {
   return (m[1] ? parseFloat(m[1]) : 0) + (m[2] ? parseFloat(m[2]) / parseFloat(m[3]) : 0);
 }
 
-// Parse a typed length into mm. Returns NaN when it cannot be read.
+// Parse a typed length into mm. Returns NaN when it cannot be read. A decimal comma is read as a point
+// where it is the only separator (2,5 is 2.5; 1,250.5 and 1,2,5 are not read).
 export function parseLen(input: unknown, opts: { unit?: string } = {}) {
   if (input == null) return NaN;
   let s = String(input).trim().toLowerCase();
@@ -154,6 +155,9 @@ export function parseLen(input: unknown, opts: { unit?: string } = {}) {
   if (s.startsWith('=')) {
     try { return evalExpr(s.slice(1)) * baseFactor; } catch { return NaN; }
   }
+  // a decimal comma, as many languages write one ("2,5 m"): one comma, and no point that would make it a
+  // thousands separator ("1,250.5" is not read)
+  if (/^[^,.]*,[^,.]*$/.test(s) && /\d,\d/.test(s)) s = s.replace(',', '.');
   let neg = false;
   if (s.startsWith('-')) { neg = true; s = s.slice(1).trim(); }
   let mm: number;

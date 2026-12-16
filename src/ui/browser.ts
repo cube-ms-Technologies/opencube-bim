@@ -184,6 +184,10 @@ export class Browser {
   treeKeys(tree: HTMLUListElement) {
     tree.setAttribute('role', 'tree');
     tree.setAttribute('aria-label', 'Project Explorer');
+    // (each li only holds a tree item and its group, so it is none to assistive technology, and the tree
+    // item and the group of its children are what a screen reader reads)
+    for (const li of tree.querySelectorAll('li')) li.setAttribute('role', 'none');
+    for (const ul of tree.querySelectorAll('ul')) ul.setAttribute('role', 'group');
     const nodes = [...tree.querySelectorAll<HTMLElement>('.node')];
     const groupOf = (n: HTMLElement) => !!n.parentElement?.querySelector(':scope > ul');
     for (const n of nodes) {

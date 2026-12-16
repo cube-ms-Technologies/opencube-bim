@@ -11,7 +11,7 @@ import { fmtLen, parseLen, LENGTH_UNITS, fmtAngle } from '../core/units.js';
 import { CATS } from '../model/categories.js';
 import { LAYER_FUNCTIONS, PATTERNS } from '../model/catalog.js';
 import { uniqueName } from '../model/ops.js';
-import { esc, h } from './widgets.js';
+import { esc, h, listbox } from './widgets.js';
 import { cssColor } from '../core/css.js';
 import { BUILD, COMMIT, branding, sourceOf, APP_NAME, NOTICES_PAGE, openCubeMark } from './brand.js';
 import { projectFormat } from '../io/save.js';
@@ -173,7 +173,12 @@ export function prompt(title: string, label: string, value = ''): Promise<string
 // ---------------------------------------------------------------- shared input for parameters
 export function paramInput(p: InputParam, value: unknown, onChange: (v: unknown) => void, opts: ParamInputOpts = {}): HTMLElement {
   const ro = p.readonly || p.kind === 'ro';
-  if (p.kind === 'button') return h('button', { type: 'button', class: 'btn btn-param', onclick: () => opts.onAction?.(p.action, p) }, p.button || 'Edit...');
+  // (a button is named by what it does and to what, "Edit Profile": its text, "Edit...", says the first alone)
+  if (p.kind === 'button') {
+    const text = p.button || 'Edit...';
+    const name = p.label ? `${text.replace(/(\.\.\.|…)$/, '')} ${p.label}` : null;
+    return h('button', { type: 'button', class: 'btn btn-param', 'aria-label': name, onclick: () => opts.onAction?.(p.action, p) }, text);
+  }
   const own = paramInputs.get(p.kind); // a kind of property a plugin brings the input for (params.input: a profile's picker)
   if (own) return own(value, onChange, p);
   if (ro) {
@@ -658,12 +663,18 @@ export function materials() {
   const drawList = () => {
     list.innerHTML = '';
     const q = (search?.value || '').trim().toLowerCase();
+    const rows: HTMLElement[] = [];
+    let picked: HTMLElement | null = null;
     for (const m of [...app.doc.c.materials.values()].sort((a, b) => val(a.id).name.localeCompare(val(b.id).name))) {
       const vm = val(m.id);
       if (q && !vm.name.toLowerCase().includes(q) && !String(vm.cls || '').toLowerCase().includes(q)) continue;
-      list.append(h('div', { class: `recent-item${m.id === cur ? ' sel' : ''}`, style: m.id === cur ? 'background:var(--press)' : '', onclick: () => { cur = m.id; drawList(); drawForm(); } },
-        h('span', {}, h('span', { style: { display: 'inline-block', width: '12px', height: '12px', background: cssColor(vm.color, 'transparent'), border: '1px solid #888', 'margin-right': '6px', 'vertical-align': '-2px' } }), vm.name)));
+      const row = h('div', { class: `recent-item${m.id === cur ? ' sel' : ''}`, style: m.id === cur ? 'background:var(--press)' : '', onclick: () => { cur = m.id; drawList(); drawForm(); } },
+        h('span', {}, h('span', { style: { display: 'inline-block', width: '12px', height: '12px', background: cssColor(vm.color, 'transparent'), border: '1px solid #888', 'margin-right': '6px', 'vertical-align': '-2px' } }), vm.name));
+      rows.push(row);
+      if (m.id === cur) picked = row;
+      list.append(row);
     }
+    listbox(list, 'Materials', rows, picked);
   };
   const drawForm = () => {
     form.innerHTML = '';
@@ -756,7 +767,9 @@ export function shortcuts() {
       };
       filt.oninput = draw;
       filt.onkeydown = (e) => e.stopPropagation();
-      b.append(filt, h('div', { style: 'max-height:58vh;overflow:auto' }, tbl), h('div', { class: 'note' }, 'Type the two letters anywhere in a view (no Enter needed). Esc cancels; Enter repeats the last command; Ctrl+Z / Ctrl+Y undo and redo; Tab cycles selection; Space flips while placing.'));
+      // (the list scrolls from the keyboard too: it takes the focus)
+      const scroller = h('div', { style: 'max-height:58vh;overflow:auto', tabindex: '0', role: 'region', 'aria-label': 'Shortcuts' }, tbl);
+      b.append(filt, scroller, h('div', { class: 'note' }, 'Type the two letters anywhere in a view (no Enter needed). Esc cancels; Enter repeats the last command; Ctrl+Z / Ctrl+Y undo and redo; Tab cycles selection; Space flips while placing.'));
       draw();
     },
     buttons: [{ label: 'Close', primary: true }],

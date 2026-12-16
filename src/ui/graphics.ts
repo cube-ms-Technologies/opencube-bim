@@ -17,7 +17,7 @@ import {
   FILL_PATTERNS, RULE_OPS, cleanOverride, projectFilters, ruleFields, fieldKind, isNumericField, saveFilters,
   setElementOverride, viewGraphics,
 } from '../model/overrides.js';
-import { esc, h } from './widgets.js';
+import { esc, h, listbox } from './widgets.js';
 import { cssColor } from '../core/css.js';
 import type { Kid } from './dialogs.js';
 import type { LineLook, LinePattern, LineStyle, LineStyleEdit, PatternSeg } from '../model/lines.js';
@@ -378,8 +378,10 @@ export function filtersDialog(opts: { selectId?: string } = {}): Promise<boolean
     const curF = () => list.find((f) => f.id === cur);
     const drawList = () => {
       listBox.innerHTML = '';
-      for (const f of list) listBox.append(h('div', { class: `gx-item${f.id === cur ? ' sel' : ''}`, onclick: () => { cur = f.id; drawAll(); } }, f.name));
+      const rows = list.map((f) => h('div', { class: `gx-item${f.id === cur ? ' sel' : ''}`, onclick: () => { cur = f.id; drawAll(); } }, f.name));
+      listBox.append(...rows);
       if (!list.length) listBox.append(h('div', { class: 'note', style: 'padding:8px' }, 'No filters yet.'));
+      listbox(listBox, 'Filters', rows, rows[list.findIndex((f) => f.id === cur)]);
     };
     const drawCats = () => {
       catBox.innerHTML = '';
@@ -486,10 +488,10 @@ export function linePatternsDialog() {
   };
   const drawList = () => {
     listBox.innerHTML = '';
-    for (const p of all()) {
-      listBox.append(h('div', { class: `gx-item${p.id === cur ? ' sel' : ''}`, onclick: () => { cur = p.id; drawList(); drawForm(); } },
-        h('span', { class: 'gx-name' }, p.name, p.builtin ? h('span', { class: 'gx-muted' }, ' (built-in)') : ''), h('span', { html: lineSampleHTML({ pattern: p.id }, 90, 12, 2.5) })));
-    }
+    const rows = all().map((p) => h('div', { class: `gx-item${p.id === cur ? ' sel' : ''}`, onclick: () => { cur = p.id; drawList(); drawForm(); } },
+      h('span', { class: 'gx-name' }, p.name, p.builtin ? h('span', { class: 'gx-muted' }, ' (built-in)') : ''), h('span', { html: lineSampleHTML({ pattern: p.id }, 90, 12, 2.5) })));
+    listBox.append(...rows);
+    listbox(listBox, 'Dash patterns', rows, rows[all().findIndex((p) => p.id === cur)]);
   };
   const drawForm = () => {
     form.innerHTML = '';
