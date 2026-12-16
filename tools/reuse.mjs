@@ -13,6 +13,9 @@
 //   - the company's files that quote others' notices (THIRD-PARTY-NOTICES.md, the SBOM, the manifest, and
 //     tests and docs with a notice as an example), which REUSE would read as their own: QUOTING, said to
 //     be the company's whatever they hold;
+//   - others' text the company publishes as it is, with its own small changes (CODE_OF_CONDUCT.md, the
+//     Contributor Covenant): QUOTED, under the text's own licence, with its authors' copyright and the
+//     company's for what it changed;
 //   - what others made: the licence and copyright vendor/manifest.json records for each component, for
 //     its files and its licence text, all of them where components share a file (web-ifc.wasm is compiled
 //     from twelve). In vendor/ and types/vendor/ that is all a file is said to be; a file elsewhere that
@@ -34,12 +37,18 @@ const OTHERS = ['vendor/', 'types/vendor/'];
 // the company's files that hold others' copyright notices as text, not as their own
 export const QUOTING = ['THIRD-PARTY-NOTICES.md', 'docs/PLUGINS.md', 'sbom.cdx.json', 'tests/edition_open.mjs', 'tests/repo_docs.mjs',
   'tests/reuse.mjs', 'tools/licence-headers.mjs', 'types/plugin.schema.json', 'vendor/manifest.json'];
+// others' text the company publishes outside vendor/: its licence, its authors and the company for what it changed
+export const QUOTED = [
+  { paths: ['CODE_OF_CONDUCT.md'], licence: 'CC-BY-4.0',
+    copyright: ['Contributor Covenant contributors (https://www.contributor-covenant.org)', `${YEAR} ${HOLDER} (the contact details)`] },
+];
+const quoted = (f) => QUOTED.some((q) => q.paths.includes(f));
 
 const str = (s) => JSON.stringify(s); // a TOML basic string: JSON's escapes are TOML's
 // the REUSE.toml path of a path the manifest gives: a folder (ending in /) is everything in it
 const glob = (p) => (p.endsWith('/') ? `${p}**` : p);
 // does the manifest path a cover the path b
-const covers = (a, b) => a === b || (a.endsWith('/') && b.startsWith(a)) || (a.includes('*') && !b.endsWith('/') && new RegExp(`^${a.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`).test(b));
+export const covers = (a, b) => a === b || (a.endsWith('/') && b.startsWith(a)) || (a.includes('*') && !b.endsWith('/') && new RegExp(`^${a.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`).test(b));
 // how specific a path is: a folder by its depth, then a pattern, then a file; later annotations win in REUSE.toml
 const rank = (p) => (p.endsWith('/') ? p.split('/').length : p.includes('*') ? 100 : 200);
 // a licence expression in an AND with others
@@ -68,8 +77,26 @@ export function annotations(manifest) {
     { paths: ['**'], precedence: 'closest', copyright: [company], licence: LICENCE },
     { paths: ['docs/images/opencube-*.svg'], precedence: 'override', copyright: [company], licence: MARKS },
     { paths: QUOTING, precedence: 'override', copyright: [company], licence: LICENCE },
+    ...QUOTED.map((q) => ({ paths: q.paths, precedence: 'override', copyright: q.copyright, licence: q.licence })),
     ...theirs,
   ];
+}
+
+/** The licence of code made from the files at paths (from the repository's root): the company's for its own files,
+ *  and that of each component of the manifest that a file is, or holds (src/geometry/csg.ts); a file of vendor/ is
+ *  only its components'. The company's licence first, then the others in order, joined with AND; the company's
+ *  alone for none (a chunk that only names others, which the build writes). */
+export function licenceOf(paths, manifest) {
+  const ids = new Set();
+  for (const p of paths) {
+    const cs = manifest.components.filter((c) => c.files.some((f) => covers(f, p)));
+    if (!OTHERS.some((o) => p.startsWith(o)) || !cs.length) ids.add(LICENCE);
+    for (const c of cs) ids.add(c.spdx);
+  }
+  if (!ids.size) ids.add(LICENCE);
+  const rest = [...ids].filter((e) => e !== LICENCE).sort();
+  const all = [...(ids.has(LICENCE) ? [LICENCE] : []), ...rest];
+  return all.map((e) => (all.length > 1 ? term(e) : e)).join(' AND ');
 }
 
 /** REUSE.toml's text for those annotations. */
@@ -120,10 +147,10 @@ export function copyrights(spdx) {
   return out;
 }
 
-/** The company's files (outside vendor/ and types/vendor/, and not named by the manifest) that REUSE reads as someone else's too. */
+/** The company's files (outside vendor/ and types/vendor/, not named by the manifest nor QUOTED) that REUSE reads as someone else's too. */
 export function claimed(spdx, manifest) {
   const named = manifest.components.flatMap((c) => c.files);
-  return [...copyrights(spdx)].filter(([f, cs]) => !OTHERS.some((o) => f.startsWith(o)) && !named.some((p) => covers(p, f)) && cs.some((c) => !c.includes(HOLDER)))
+  return [...copyrights(spdx)].filter(([f, cs]) => !OTHERS.some((o) => f.startsWith(o)) && !quoted(f) && !named.some((p) => covers(p, f)) && cs.some((c) => !c.includes(HOLDER)))
     .map(([f, cs]) => `${f}: ${cs.find((c) => !c.includes(HOLDER))}`);
 }
 

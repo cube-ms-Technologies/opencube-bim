@@ -3,6 +3,8 @@
 
 // The release build (tools/build.mjs --bundle, npm run build), opened from a plain static server:
 // - the page's module and each plugin's are bundles that share chunks/, each with its source map;
+// - each bundle and chunk starts with the licence of the files it was made from, as its source map names them:
+//   the company's, and MIT where three.js is in it (tools/reuse.mjs, licenceOf);
 // - it opens and starts, with no error and nothing it asks for missing;
 // - until it is ready it loads only the bundles, their chunks, the vendored code, the styles, the edition and
 //   what the page names: no module of the app on its own, so none is loaded twice (once in a bundle, once
@@ -38,11 +40,29 @@ const plugins = fs.readdirSync(path.join(ROOT, 'plugins')).filter((id) => fs.exi
 const entries = ['src/main.js', ...plugins.map((id) => `plugins/${id}/index.js`)];
 // (REUSE reads no licence of this file in the banner looked for: the markers)
 // REUSE-IgnoreStart
-const isBundle = (f) => { const t = fs.existsSync(path.join(out, f)) ? fs.readFileSync(path.join(out, f), 'utf8') : ''; return t.startsWith('// SPDX-License-Identifier: AGPL-3.0-only\n// The source: About links it') && /\n\/\/# sourceMappingURL=\S+\.js\.map\n?$/.test(t); };
+const SPDX = '// SPDX-License-Identifier: ';
 // REUSE-IgnoreEnd
+const isBundle = (f) => { const t = fs.existsSync(path.join(out, f)) ? fs.readFileSync(path.join(out, f), 'utf8') : ''; return /^[^\n]+\n\/\/ The source: About links it/.test(t) && t.startsWith(SPDX) && /\n\/\/# sourceMappingURL=\S+\.js\.map\n?$/.test(t); };
 const notBundles = entries.filter((f) => !isBundle(f) || !fs.existsSync(path.join(out, `${f}.map`)));
 const chunks = fs.existsSync(path.join(out, 'chunks')) ? fs.readdirSync(path.join(out, 'chunks')).filter((f) => f.endsWith('.js')) : [];
 ok(!notBundles.length && chunks.length > 0, `the page's module and each of the ${plugins.length} plugins' are bundles with their source maps, sharing ${chunks.length} chunks${notBundles.length ? `; not: ${notBundles.slice(0, 4).join(', ')}` : ''}`);
+
+// the licence each bundle and chunk says, against the files its source map names
+const { licenceOf } = await import('../tools/reuse.mjs');
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor', 'manifest.json'), 'utf8'));
+const said = new Map(), wrong = [];
+for (const f of [...entries, ...chunks.map((c) => `chunks/${c}`)].filter((x) => fs.existsSync(path.join(out, `${x}.map`)))) {
+  const map = JSON.parse(fs.readFileSync(path.join(out, `${f}.map`), 'utf8'));
+  const sources = map.sources.map((s) => path.relative(ROOT, path.resolve(path.dirname(path.join(out, f)), s)).replaceAll(path.sep, '/'));
+  const line = fs.readFileSync(path.join(out, f), 'utf8').split('\n', 1)[0];
+  said.set(f, { line, sources });
+  if (line !== `${SPDX}${licenceOf(sources, manifest)}`) wrong.push(`${f}: ${line.slice(SPDX.length)}`);
+}
+const withThree = [...said].filter(([, v]) => v.sources.some((x) => x.startsWith('vendor/three')));
+const ours = [...said].filter(([, v]) => v.sources.length && v.sources.every((x) => /^(src|plugins)\//.test(x) && x !== 'src/geometry/csg.ts'));
+ok(said.size === entries.length + chunks.length && !wrong.length && withThree.length > 0 && withThree.every(([, v]) => /\bMIT\b/.test(v.line))
+  && ours.length > 0 && ours.every(([, v]) => v.line === `${SPDX}AGPL-3.0-only`) && said.get('src/main.js')?.line === `${SPDX}AGPL-3.0-only`,
+  `each of the ${said.size} bundles and chunks says the licence of what it was made from: MIT in the ${withThree.length} with three.js, the company's alone in the ${ours.length} of only its own code${wrong.length ? `; not: ${wrong.slice(0, 4).join(', ')}` : ''}`);
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.map': 'application/json' };
 const server = http.createServer((req, res) => {

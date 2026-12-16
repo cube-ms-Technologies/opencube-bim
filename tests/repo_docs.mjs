@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const { openDocs, ownPath, README, ACTIONS, CHANGELOG, listWhatsNew, releaseProblems, changelogText } = await import('../tools/readme.mjs');
-const { components, noticesText, sbomText, upstreamOf, tarballOf, checkAdvisories, ADVISORIES, latestOf, NOTICES, SBOM, MANIFEST, VENDORED, filesUnder, hashesOf } = await import('../tools/notices.mjs');
+const { components, noticesText, sbomText, upstreamOf, tarballOf, checkAdvisories, checkLicenceTexts, ADVISORIES, latestOf, NOTICES, SBOM, MANIFEST, VENDORED, filesUnder, hashesOf } = await import('../tools/notices.mjs');
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
@@ -104,6 +104,26 @@ ok(read(SBOM) === sbomText(components()), `${SBOM}, the software bill of materia
   const notHere = named.filter(([c, h]) => !Object.values(c.sha256 || {}).includes(h)).map(([c, h]) => `${c.id} (${h.slice(0, 12)})`);
   ok(named.length >= 1 && !notHere.length, `the sources the manifest names by their SHA-256 are in this tree, as published (${named.length})${notHere.length ? `; not: ${notHere.join(', ')}` : ''}`);
   ok(fromNpm.length >= 9 && !badNpm.length, `the ${fromNpm.length} components taken from npm say from which package, its tarball and integrity, and which of its files each is${badNpm.length ? `: ${badNpm.join('; ')}` : ''}`);
+}
+
+// a licence text taken from a project's repository names where it is there, at the release the component is
+// (licenceUpstream), and node tools/notices.mjs --upstream checks this tree's copy against it (here with answers of the
+// tests' own: CI downloads the real ones). Emscripten's copy of a licence can change between its releases (musl's did),
+// so each component that came with an Emscripten release names that release's copy.
+{
+  const list = components();
+  const tag = (u) => /\/emscripten\/(?:tree\/)?([0-9][^/ ]*)/.exec(u || '')?.[1];
+  const fromEmscripten = list.filter((c) => /github\.com\/emscripten-core\/emscripten\/tree\//.test(c.source));
+  const unnamed = fromEmscripten.filter((c) => !c.licenceUpstream || tag(c.licenceUpstream) !== tag(c.source)).map((c) => `${c.id} (${tag(c.source)})`);
+  ok(fromEmscripten.length >= 10 && !unnamed.length, `the ${fromEmscripten.length} components that came with an Emscripten release name its copy of their licence text, at that release${unnamed.length ? `; not: ${unnamed.join(', ')}` : ''}`);
+  const bytes = (b) => ({ ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) });
+  const mine = (u) => fs.readFileSync(path.join(ROOT, list.find((c) => c.licenceUpstream === u).licenceFile));
+  const same = await checkLicenceTexts(list, ROOT, async (u) => bytes(mine(u)));
+  const musl6 = list.find((c) => c.id === 'pdfjs-wasm-musl')?.licenceUpstream;
+  const other = await checkLicenceTexts(list, ROOT, async (u) => (u === musl6 ? bytes(Buffer.from('another text\n')) : u.includes('/4.0.23/') ? { ok: false } : bytes(mine(u))));
+  ok(!same.problems.length && same.checked.length === list.filter((c) => c.licenceUpstream).length
+    && other.problems.length === list.filter((c) => c.licenceUpstream?.includes('/4.0.23/')).length + 1 && other.problems.some((p) => p.startsWith('pdfjs-wasm-musl: ') && p.includes('is not the text at')),
+  `the licence-text check passes where each text is its project's, and finds one that is not and one it could not download (${other.problems.length})`);
 }
 
 // node tools/notices.mjs --advisories sends npm's advisory database each package the vendored code was taken from, at the

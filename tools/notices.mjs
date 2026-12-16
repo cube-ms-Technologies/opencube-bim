@@ -12,7 +12,9 @@
 // A component taken from a package on npm says which ("npm": the package, the address of its tarball,
 // the tarball's integrity as npm publishes it, and which of the package's files each of its files is);
 // --upstream downloads each such tarball, checks it against that integrity and checks that each of those
-// files is the package's, byte for byte (it needs the network, so the tests leave it to CI). --advisories asks
+// files is the package's, byte for byte, and downloads each licence text a component names where its project
+// publishes it at the release it is ("licenceUpstream": the copy of musl's licence that the Emscripten release
+// carries, say) and checks that this tree's copy is that text (it needs the network, so the tests leave it to CI). --advisories asks
 // npm's advisory database (the GitHub Advisory Database's advisories for npm packages) whether any advisory
 // affects the version of each such package this tree carries, and says which are behind the latest release;
 // it fails only on an advisory (.github/workflows/advisories.yml runs it each week). Its "spdx"
@@ -110,7 +112,7 @@ export function noticesText(list) {
 
 /** The manifest of a tree that carries only these components. */
 export function manifestText(list) {
-  return `${JSON.stringify({ about: `Every piece of code, font or model made by others that this tree carries: what it is, the version, where it came from, its licence and where that licence's text is (${NOTICES} lists the same). In "files", a path ending in / is a folder and one ending in * is every file whose path starts so. "spdx" is the licence as an SPDX expression (of a choice of licences, the one taken; LicenseRef- where SPDX has none); "npm", for what was taken from a package on npm, is the package, its tarball and that tarball's integrity as npm published it, and which of the package's files each file (or folder, or prefix) is; "sha256" is the SHA-256 of each file as this tree carries it. tools/notices.mjs says how each is checked.`, components: list }, null, 2)}\n`;
+  return `${JSON.stringify({ about: `Every piece of code, font or model made by others that this tree carries: what it is, the version, where it came from, its licence and where that licence's text is (${NOTICES} lists the same). In "files", a path ending in / is a folder and one ending in * is every file whose path starts so. "spdx" is the licence as an SPDX expression (of a choice of licences, the one taken; LicenseRef- where SPDX has none); "npm", for what was taken from a package on npm, is the package, its tarball and that tarball's integrity as npm published it, and which of the package's files each file (or folder, or prefix) is; "licenceUpstream", where a project publishes the licence text at a release, is the address of that text there; "sha256" is the SHA-256 of each file as this tree carries it. tools/notices.mjs says how each is checked.`, components: list }, null, 2)}\n`;
 }
 
 /**
@@ -183,6 +185,27 @@ export async function checkUpstream(list = components(), root = ROOT) {
       else if (!theirs.equals(fs.readFileSync(path.join(root, f)))) problems.push(`${c.id}: ${f} is not ${pkg}'s ${p}`);
     }
     checked.push(`${c.id}: ${Object.keys(from).length} files are ${pkg}'s${own.length ? `; not from it: ${own.join(', ')}` : ''}`);
+  }
+  return { problems, checked };
+}
+
+/** Download each licence text a component names where its project publishes it (licenceUpstream) and check that this
+ *  tree's copy (licenceFile) is that text, byte for byte: [problems], [what was checked]. fetch is the network's. */
+export async function checkLicenceTexts(list = components(), root = ROOT, get = fetch) {
+  const problems = [], checked = [], texts = new Map();
+  for (const c of list.filter((x) => x.licenceUpstream)) {
+    const url = c.licenceUpstream;
+    if (!texts.has(url)) {
+      texts.set(url, (async () => {
+        const res = await get(url);
+        return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+      })());
+    }
+    const theirs = await texts.get(url);
+    const mine = fs.existsSync(path.join(root, c.licenceFile)) ? fs.readFileSync(path.join(root, c.licenceFile)) : null;
+    if (!theirs) problems.push(`${c.id}: ${url} could not be downloaded`);
+    else if (!mine || !theirs.equals(mine)) problems.push(`${c.id}: ${c.licenceFile} is not the text at ${url}`);
+    else checked.push(`${c.id}: ${c.licenceFile} is the text at ${url}`);
   }
   return { problems, checked };
 }
@@ -274,11 +297,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     fs.writeFileSync(path.join(ROOT, MANIFEST), manifestText(list));
     console.log(`${MANIFEST}: the SHA-256 of ${new Set(list.flatMap((c) => Object.keys(c.sha256))).size} files, by component`);
   } else if (process.argv.includes('--upstream')) {
-    const { problems, checked } = await checkUpstream();
-    for (const line of checked) console.log(line);
+    const npm = await checkUpstream(), texts = await checkLicenceTexts();
+    const problems = [...npm.problems, ...texts.problems];
+    for (const line of [...npm.checked, ...texts.checked]) console.log(line);
     for (const line of problems) console.error(`FAIL ${line}`);
     if (problems.length) process.exit(1);
-    console.log('every file taken from a package on npm is that package\'s, as npm published it');
+    console.log('every file taken from a package on npm is that package\'s, as npm published it, and every licence text named where its project publishes it is that text');
   } else if (process.argv.includes('--advisories')) {
     const { advisories, behind, current, unchecked } = await checkAdvisories();
     for (const p of current) console.log(`${p}: the latest release`);

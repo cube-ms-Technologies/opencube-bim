@@ -117,6 +117,9 @@ community.
 This Code of Conduct is adapted from the [Contributor Covenant][homepage],
 version 2.1, available at
 [https://www.contributor-covenant.org/version/2/1/code_of_conduct.html][v2.1].
+It is used under the Creative Commons Attribution 4.0 International licence
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); CDBE Technologies Private Limited
+changed only the contact details.
 
 Community Impact Guidelines were inspired by
 [Mozilla's code of conduct enforcement ladder][Mozilla CoC].

@@ -33,6 +33,15 @@ SPDX-FileCopyrightText = "2026 CDBE Technologies Private Limited"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = "CODE_OF_CONDUCT.md"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "Contributor Covenant contributors (https://www.contributor-covenant.org)",
+  "2026 CDBE Technologies Private Limited (the contact details)",
+]
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
 path = "vendor/three-addons/**"
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright 2010-2026 three.js authors"
@@ -423,6 +432,12 @@ SPDX-License-Identifier = "MIT"
 path = "vendor/licences/wasm-bindgen-MIT.txt"
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright (c) 2014 Alex Crichton"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/musl-MIT-emscripten-6.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright © 2005-2020 Rich Felker, et al."
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
