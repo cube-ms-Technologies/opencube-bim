@@ -11,6 +11,9 @@
 #
 # It runs on pull_request_target so that it can comment and record signatures on pull requests from
 # forks; it never checks out or runs the pull request's code.
+#
+# opencube-ms is CDBE's own account (the commits of CUBE <open@cube.ms>): the Company needs no licence
+# from itself, so it is not asked to sign.
 name: CLA
 
 on:
@@ -45,5 +48,5 @@ jobs:
           path-to-signatures: signatures/individual-v1.json
           path-to-document: https://github.com/cube-ms-Technologies/opencube-bim/blob/main/docs/cla/individual.md
           custom-pr-sign-comment: I have read the openCUBE BIM Individual Contributor Licence Agreement, version 1, and I hereby sign it.
-          allowlist: dependabot[bot],github-actions[bot]
+          allowlist: opencube-ms,dependabot[bot],github-actions[bot]
           lock-pullrequest-aftermerge: false
