@@ -2,16 +2,17 @@
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
 // The plugin API in strict TypeScript: what a plugin uses to register tools, commands and UI panels,
-// and to read and change the model. Types only: nothing here runs, nothing in the app imports it, and
-// the browser never loads it. The app runs as plain ES modules, its types stripped: no bundle, and
-// nothing to compile.
+// and to read and change the model. Types only: nothing here runs, the app's modules import it for
+// types only, and the browser never loads it. The app, its plugins among them, is written in
+// TypeScript and runs as ES modules with their types stripped: no bundle, and nothing to build first.
 //
-// A plugin in TypeScript (built to JavaScript by its own build) imports the types, and types `app`
-// once (docs/PLUGINS.md, Types, has this example, and tests/typescript.mjs compiles it):
+// A plugin in TypeScript imports the types, and uses `app` from src/plugin.js as it is, typed as the
+// app itself (docs/PLUGINS.md, Types, has this example, and tests/typescript.mjs compiles it). Typing
+// `app` as PluginApp instead breaks code that hands its document to a function taking declared.Doc
+// (docs/PLUGINS.md says why; tests/plugin_tutorial.mjs compiles the tutorial's plugin as it is written):
 //
-//   import type { Plugin, PluginApp } from '../../src/plugin-api/index.js';
-//   import { app as shared } from '../../src/plugin.js';
-//   const app: PluginApp = shared;
+//   import type { Plugin } from '../../src/plugin-api/index.js';
+//   import { app } from '../../src/plugin.js';
 //   export default {
 //     id: 'kiosks',
 //     activate(api) {

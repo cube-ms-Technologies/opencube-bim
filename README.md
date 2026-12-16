@@ -44,6 +44,7 @@ It runs in a desktop browser: Chrome or Edge 111 or later, Firefox 121 or later,
 import maps, module workers, WebGL 2, WebAssembly, IndexedDB and CSS `:has()`). The browser tests run in Chromium, and
 `tests/browsers.mjs` opens the app in Firefox and in WebKit (Safari's engine) too. Saving back to the file a project
 came from is Chrome's and Edge's: in Firefox and Safari, Save downloads the file.
+The interface is in English only, for now.
 
 ## How it is made
 
@@ -179,7 +180,8 @@ browser together.
 ## Contributing
 
 Issues and pull requests are welcome. `CONTRIBUTING.md` says how to run the app and the tests, how code and commit
-messages are written here and what a pull request needs; `docs/PLUGINS.md` is the place to start for a new plugin.
+messages are written here and what a pull request needs. For a new plugin, start with `docs/PLUGIN-TUTORIAL.md`, which
+builds a working one step by step; `docs/PLUGINS.md` is the reference.
 To report a vulnerability, follow `SECURITY.md` (privately, not in an issue). Questions go in an issue
 (`SUPPORT.md`); everyone taking part follows the code of conduct (`CODE_OF_CONDUCT.md`), and `MAINTAINERS.md`
 says who reviews and decides.

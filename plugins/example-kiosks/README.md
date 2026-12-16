@@ -17,8 +17,8 @@ offers (`docs/PLUGIN-API.md`).
 
 It is in no edition, so the app does not load it. To try it in the app, add `"example-kiosks"` to
 the `plugins` list of `editions/open.json` on your machine (leave that change out of a pull request),
-serve the app with `python3 serve.py`, open a plan and press `KI` or Architecture > Kiosk. To run its
-test (`node tools/run-tests.mjs kiosks` runs it with the others):
+serve the app with `python3 serve.py`, open a plan, type `KI` and press Enter (or use Architecture >
+Kiosks > Kiosk). To run its test (`node tools/run-tests.mjs kiosks` runs it with the others):
 
 ```bash
 node plugins/example-kiosks/tests/kiosks.mjs

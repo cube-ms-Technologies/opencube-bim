@@ -475,8 +475,8 @@ serve the app and open it:
 python3 serve.py
 ```
 
-Open a plan and press `KI`, or Architecture > Kiosk, and click where a kiosk goes. Select one to see
-its Properties; Type Settings has its Canopy.
+Open a plan, type `KI` and press Enter (or use Architecture > Kiosks > Kiosk), and click where a
+kiosk goes. Select one to see its Properties; Type Settings has its Canopy.
 
 ## 8. Testing it
 

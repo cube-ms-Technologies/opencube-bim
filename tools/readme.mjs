@@ -48,9 +48,9 @@ function fromEdition(dir, edition, what, body) {
 export const listActions = (dir, edition) => fromEdition(dir, edition, 'The actions',
   (at) => `const { actions } = await import(${at('src', 'kernel', 'actions.js')}); console.log(JSON.stringify(actions.list()));`);
 
-/** What's new as an edition shows it, the releases made and the app's version: { entries: [{ id, date, title, items }], releases: [{ version, date }], version }. */
+/** What's new as an edition shows it, the releases made, what each release is and the app's version: { entries: [{ id, date, title, items }], releases: [{ version, date }], summaries: { version: [paragraph] }, version }. */
 export const listWhatsNew = (dir, edition) => fromEdition(dir, edition, "What's new",
-  (at) => `const w = await import(${at('src', 'ui', 'whatsnew.js')}); const { VERSION } = await import(${at('src', 'ui', 'brand.js')}); console.log(JSON.stringify({ entries: w.entries(), releases: w.RELEASES, version: VERSION }));`);
+  (at) => `const w = await import(${at('src', 'ui', 'whatsnew.js')}); const { VERSION } = await import(${at('src', 'ui', 'brand.js')}); console.log(JSON.stringify({ entries: w.entries(), releases: w.RELEASES, summaries: w.RELEASE_SUMMARIES || {}, version: VERSION }));`);
 
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -69,8 +69,12 @@ export function releaseProblems(releases, version) {
   return out;
 }
 
-/** CHANGELOG.md of an edition: its What's new entries by release, newest first. */
-export function changelogText({ entries, releases }, manifest) {
+/**
+ * CHANGELOG.md of an edition: its What's new entries by release, newest first, each release with what it is
+ * (`summaries`, by version) above its entries. The entries not released yet are under the app's `version` when
+ * no release has it yet (the release they are on the way to), else under Unreleased.
+ */
+export function changelogText({ entries, releases, summaries = {}, version = null }, manifest) {
   const name = manifest.branding?.name || 'the app';
   const lines = ['# Changelog', '',
     `What has changed in ${name} that its users see, newest first and by release. It is the app's What's new (File >`,
@@ -84,13 +88,15 @@ export function changelogText({ entries, releases }, manifest) {
     byRelease.set(r, rest.filter((e) => e.date <= r.date));
     rest = rest.filter((e) => e.date > r.date);
   }
-  const section = (heading, list) => {
+  const section = (heading, list, summary = []) => {
     lines.push(heading, '');
+    for (const p of summary) lines.push(p, '');
     if (!list.length) lines.push('Nothing users see.', '');
     for (const e of list) lines.push(`### ${e.date}: ${e.title}`, '', ...e.items.map((t) => `- ${t}`), '');
   };
-  if (rest.length || !releases.length) section('## Unreleased', rest);
-  for (const r of releases) section(`## ${r.version} (${r.date})`, byRelease.get(r));
+  const next = version && SEMVER.test(version) && (!releases.length || (SEMVER.test(releases[0].version) && older(releases[0].version, version) < 0)) ? version : null;
+  if (rest.length || !releases.length || next) section(next ? `## ${next} (unreleased)` : '## Unreleased', rest, next ? summaries[next] : []);
+  for (const r of releases) section(`## ${r.version} (${r.date})`, byRelease.get(r), summaries[r.version]);
   return lines.join('\n');
 }
 
@@ -176,7 +182,8 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     'It runs in a desktop browser: Chrome or Edge 111 or later, Firefox 121 or later, or Safari 16.4 or later (it needs',
     'import maps, module workers, WebGL 2, WebAssembly, IndexedDB and CSS `:has()`). The browser tests run in Chromium, and',
     '`tests/browsers.mjs` opens the app in Firefox and in WebKit (Safari\'s engine) too. Saving back to the file a project',
-    'came from is Chrome\'s and Edge\'s: in Firefox and Safari, Save downloads the file.', '',
+    'came from is Chrome\'s and Edge\'s: in Firefox and Safari, Save downloads the file.',
+    'The interface is in English only, for now.', '',
     '## How it is made', '',
     ...(look ? [`<img src="${IMAGES[2]}" alt="How it is made: an edition names its plugins; a small kernel with contribution points; plugins by discipline" width="100%">`, ''] : []),
     'A small kernel and plugins. The kernel holds the document (records, transactions, change sets, undo), the views, the',
@@ -214,7 +221,8 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     ...(look ? [
       '## Contributing', '',
       'Issues and pull requests are welcome. `CONTRIBUTING.md` says how to run the app and the tests, how code and commit',
-      'messages are written here and what a pull request needs; `docs/PLUGINS.md` is the place to start for a new plugin.',
+      'messages are written here and what a pull request needs. For a new plugin, start with `docs/PLUGIN-TUTORIAL.md`, which',
+      'builds a working one step by step; `docs/PLUGINS.md` is the reference.',
       'To report a vulnerability, follow `SECURITY.md` (privately, not in an issue). Questions go in an issue',
       '(`SUPPORT.md`); everyone taking part follows the code of conduct (`CODE_OF_CONDUCT.md`), and `MAINTAINERS.md`',
       'says who reviews and decides.', '',

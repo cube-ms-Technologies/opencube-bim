@@ -32,7 +32,7 @@ const read = (f) => (fs.existsSync(path.join(ROOT, ownPath(f))) ? fs.readFileSyn
 const want = openDocs(ROOT);
 for (const f of [README, ACTIONS, CHANGELOG]) ok(read(f) === want[f], `${f} is current (node tools/readme.mjs --write writes it)`);
 {
-  const { releases, version } = listWhatsNew(ROOT, 'open');
+  const { releases, version, summaries: real } = listWhatsNew(ROOT, 'open');
   const wrong = releaseProblems(releases, version);
   ok(!wrong.length, `the releases (RELEASES in src/ui/whatsnew.ts: ${releases.map((r) => r.version).join(', ') || 'none yet'}) and the version (${version}) are in order${wrong.length ? `: ${wrong.join('; ')}` : ''}`);
   const bad = releaseProblems([{ version: '0.2.0', date: '2026-12-01' }, { version: '0.2.0', date: '2027-01-01' }, { version: '1.0', date: '2026' }], '0.1.0');
@@ -44,12 +44,26 @@ for (const f of [README, ACTIONS, CHANGELOG]) ok(read(f) === want[f], `${f} is c
   ok(at('## Unreleased') < at('### 2026-12-20: c') && at('### 2026-12-20: c') < at('## 0.2.0 (2026-12-10)') && at('## 0.2.0 (2026-12-10)') < at('### 2026-12-10: b')
     && at('### 2026-12-10: b') < at('## 0.1.0 (2026-12-05)') && at('## 0.1.0 (2026-12-05)') < at('### 2026-12-01: a') && text.includes('- about b'),
     'the changelog puts each entry under the first release made on or after its day, and those after the newest under Unreleased');
+  // what a release is goes under its heading, above its entries; the entries not released yet are under the
+  // app's version while no release has it, with what that release is to be
+  const summaries = { '0.3.0': ['what 0.3.0 is'], '0.2.0': ['what 0.2.0 is'] };
+  const ahead = changelogText({ entries: [e('2026-12-20', 'c'), e('2026-12-10', 'b')], releases: [{ version: '0.2.0', date: '2026-12-10' }], summaries, version: '0.3.0' }, { branding: { name: 'X' } });
+  const at2 = (t) => ahead.indexOf(t);
+  ok(!ahead.includes('## Unreleased') && at2('## 0.3.0 (unreleased)') >= 0 && at2('## 0.3.0 (unreleased)') < at2('what 0.3.0 is') && at2('what 0.3.0 is') < at2('### 2026-12-20: c')
+    && at2('### 2026-12-20: c') < at2('## 0.2.0 (2026-12-10)') && at2('## 0.2.0 (2026-12-10)') < at2('what 0.2.0 is') && at2('what 0.2.0 is') < at2('### 2026-12-10: b'),
+    'each release\'s summary is under its heading, above its entries, and the entries not released yet are under the version they are on the way to');
+  const released = changelogText({ entries: [e('2026-12-20', 'c')], releases: [{ version: '0.2.0', date: '2026-12-10' }], summaries, version: '0.2.0' }, { branding: { name: 'X' } });
+  ok(released.includes('## Unreleased') && !released.includes('what 0.3.0 is'), 'once the version is released, what comes after it is under Unreleased');
+  const changelog = read(CHANGELOG) || '';
+  ok((real?.[version] || []).length > 0 && changelog.indexOf((real?.[version] || [''])[0]) > changelog.indexOf(`## ${version} `) && changelog.indexOf(`## ${version} `) > 0,
+    `CHANGELOG.md says what ${version}, the app's version, is, under its heading (RELEASE_SUMMARIES in src/ui/whatsnew.ts)`);
 }
 const actions = Number((want[ACTIONS].match(/\((\d+) in all\)/) || [])[1]);
 ok(actions > 20 && want[README].includes(`(${actions} in this edition)`) && ['## Licence', 'GNU Affero General Public License', '`LICENSE`', '`THIRD-PARTY-NOTICES.md`', '`CONTRIBUTING.md`', '`TRADEMARKS.md`'].every((t) => want[README].includes(t)),
   `the README says how many actions there are (${actions}), and has a section on the licence that points to LICENSE, the notices, CONTRIBUTING.md and TRADEMARKS.md`);
 ok(['`SECURITY.md`', '`SUPPORT.md`', '`CODE_OF_CONDUCT.md`', '`MAINTAINERS.md`'].every((t) => want[README].includes(t)),
   'the README points to the security policy, where questions go, the code of conduct and the maintainers');
+ok(/interface is in English only/.test(want[README]), 'the README says the interface is in English only, for now');
 ok(read(NOTICES) === noticesText(components()), `${NOTICES} is current (node tools/notices.mjs --write writes it from vendor/manifest.json)`);
 ok(read(SBOM) === sbomText(components()), `${SBOM}, the software bill of materials, is current (node tools/notices.mjs --write writes it too)`);
 {

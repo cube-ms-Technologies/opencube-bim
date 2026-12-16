@@ -3,8 +3,9 @@
 
 // The app as a plugin's code reaches it at run time: `app` from src/plugin.js (src/ctx.js). Plugins
 // are activated before the app starts, so inside activate() there is no project and no interface
-// yet; commands, tools, panels and listeners run after it has started. A plugin in TypeScript types
-// the import once:  import { app as shared } from '../../src/plugin.js';  const app: PluginApp = shared;
+// yet; commands, tools, panels and listeners run after it has started. src/plugin-api/checks.ts holds
+// `app` to PluginApp. A plugin uses `app` as src/plugin.js types it, not as a PluginApp, whose `doc`
+// a function taking declared.Doc does not take (docs/PLUGINS.md, Types).
 import type { Disposer } from './core.js';
 import type { ModelDocument } from './model.js';
 import type { PluginTool, ToolView } from './tools.js';

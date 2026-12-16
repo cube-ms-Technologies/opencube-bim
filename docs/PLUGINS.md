@@ -220,12 +220,12 @@ from it: records come out of the document read only,
 `src/plugin-api/checks.ts` holds the strict types to the kernel's own code, and the declared
 document, regeneration and action context to what the app hands a plugin, so `tsc -p .` fails when
 they stop describing it. A plugin in TypeScript, as the plugins in this repository are, imports them
-(the declared ones as `declared.CategoryDef` and so on), and types `app` once:
+(the declared ones as `declared.CategoryDef` and so on), and uses `app` from `src/plugin.js` as it
+is, as the tutorial (`docs/PLUGIN-TUTORIAL.md`) and every plugin here do:
 
 ```ts
-import type { Plugin, PluginApp } from '../../src/plugin-api/index.js';
-import { app as shared } from '../../src/plugin.js';
-const app: PluginApp = shared;
+import type { Plugin } from '../../src/plugin-api/index.js';
+import { app } from '../../src/plugin.js';
 
 export default {
   id: 'kiosks',
@@ -234,6 +234,14 @@ export default {
   },
 } satisfies Plugin;
 ```
+
+`app` comes typed as the app itself (`AppContext`, `src/ctx.js`), and its `doc` as the document
+(`declared.Doc`), which is what a plugin's own functions and the helpers of `src/plugin/` take.
+`PluginApp` (`src/plugin-api/app.ts`) says which of its members a plugin may rely on, and when (no
+project and no interface inside `activate()`), and `checks.ts` holds `app` to it; but do not type
+`app` as `PluginApp`: its `doc` is then a `ModelDocument`, which a function taking `declared.Doc`
+does not take and which lacks some of the document's functions (`addEl`), so code such as the
+tutorial's no longer compiles (`tests/plugin_tutorial.mjs` checks that it does as it is written).
 
 It runs as every module of the app does: imported by the name of the JavaScript it runs as
 (`./tool.js` for `tool.ts`), with its types stripped (`serve.py`, `tools/build.mjs`; CONTRIBUTING.md,
