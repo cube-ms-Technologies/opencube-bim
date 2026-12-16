@@ -1,10 +1,9 @@
 # openCUBE BIM Entity Contributor Licence Agreement
 
-> **DRAFT, not yet in force.** This text is waiting for review by counsel. It is adapted from the
-> Apache Software Foundation's Software Grant and Corporate Contributor License Agreement (version
-> r190612).
+> Adapted from the Apache Software Foundation's Software Grant and Corporate Contributor License
+> Agreement (version r190612).
 
-Version: draft 2
+Version: 1
 
 Thank you for your interest in openCUBE BIM, made by CDBE Technologies Private Limited (the
 "Company"). So that the rights in what is contributed are clear, the Company asks an organisation
@@ -110,7 +109,8 @@ Contributions submitted before a person is removed stay covered by this Agreemen
 
 The Company may assign or transfer this Agreement and the licences granted in it, in whole or in part,
 to an Affiliate or to any successor to all or part of the business or assets to which the Work
-relates, without further consent from You.
+relates, without further consent from You. Anyone to whom this Agreement is assigned or transferred
+takes it subject to the Company's promise in the opening paragraph.
 
 ## 10. General
 
@@ -126,9 +126,9 @@ open@cube.ms. The Company confirms it and records the GitHub accounts in Schedul
 this Agreement.
 
 The Company keeps the signed copy, and the names, GitHub accounts and email addresses in Schedule A, to
-show who agreed to this Agreement and who is covered by it, for as long as it uses or distributes
-Contributions made under it and as the law requires. They are handled as the Company's privacy notice
-says.
+show who agreed to this Agreement and who is covered by it. It keeps them for as long as it uses or
+distributes Contributions made under this Agreement, and longer only where the law requires. A person
+named in this Agreement can see or correct what is kept about them by writing to open@cube.ms.
 
 | | |
 |---|---|

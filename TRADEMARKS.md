@@ -1,8 +1,5 @@
 # Trademarks
 
-> **DRAFT.** This policy is waiting for review by counsel; until then it says how the Company means to
-> treat its names, not a final legal text.
-
 The code of openCUBE BIM is free software under the GNU AGPL-3.0-only (`LICENSE`). The names and the
 marks are not part of that licence: "openCUBE", "openCUBE BIM", "CUBE", and the openCUBE and CUBE logos
 (the files `docs/images/opencube-*.svg`, and the mark the app draws in its portal bar) belong to CDBE

@@ -1,10 +1,9 @@
 # openCUBE BIM Individual Contributor Licence Agreement
 
-> **DRAFT, not yet in force.** This text is waiting for review by counsel. Until it is approved, the
-> CLA Assistant check does not ask anyone to sign it. It is adapted from the Apache Software
-> Foundation's Individual Contributor License Agreement (version 2.2).
+> Adapted from the Apache Software Foundation's Individual Contributor License Agreement
+> (version 2.2).
 
-Version: draft 2
+Version: 1
 
 Thank you for your interest in openCUBE BIM, made by CDBE Technologies Private Limited (the
 "Company"). So that the rights in what is contributed are clear, the Company asks everyone who
@@ -111,7 +110,8 @@ representations inaccurate in any respect.
 
 The Company may assign or transfer this Agreement and the licences granted in it, in whole or in part,
 to an Affiliate or to any successor to all or part of the business or assets to which the Work
-relates, without further consent from You.
+relates, without further consent from You. Anyone to whom this Agreement is assigned or transferred
+takes it subject to the Company's promise in the opening paragraph.
 
 ## 10. General
 
@@ -128,6 +128,7 @@ records the account, the date, the pull request and the version of the text You 
 it covers Your later Contributions. If the Company publishes a new version, the CLA Assistant check may
 ask You to sign it; until You do, this version continues to apply.
 
-The Company keeps these records to show who agreed to this Agreement and to which version, for as long
-as it uses or distributes Contributions made under it and as the law requires. They are handled as the
-Company's privacy notice says.
+The Company keeps these records (Your GitHub account, the date, the pull request and the version You
+signed) to show who agreed to this Agreement and to which version. It keeps them for as long as it uses
+or distributes Contributions made under this Agreement, and longer only where the law requires. To see
+or correct what is kept about You, write to open@cube.ms.

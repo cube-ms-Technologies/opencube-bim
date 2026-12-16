@@ -4,10 +4,10 @@
 # repository, in the private repository cube-ms-Technologies/opencube-cla-signatures (one file per
 # version of the agreement), so the Company holds its own record of them.
 #
-# It is off until the agreement is approved by counsel: the repository variable CLA_IN_FORCE must be
-# 'true', and the secret CLA_SIGNATURES_TOKEN must be a token that can write to the signatures
-# repository. Then make "CLA" a required status check on main. A new version of the agreement takes a
-# new path-to-signatures (and a new sentence naming that version), so everyone signs it again.
+# It runs once the repository variable CLA_IN_FORCE is 'true' and the secret CLA_SIGNATURES_TOKEN is a
+# token that can write to the signatures repository; "cla" is then a required status check on main.
+# A new version of the agreement takes a new path-to-signatures (and a new sentence naming that
+# version), so everyone signs it again.
 #
 # It runs on pull_request_target so that it can comment and record signatures on pull requests from
 # forks; it never checks out or runs the pull request's code.

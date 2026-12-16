@@ -253,8 +253,7 @@ maintainer may reword a commit message or a comment when merging.
 - Keep a pull request to one change, and say in it what the change does and how you checked it.
 - Every pull request needs the contributor licence agreement to be signed (`docs/cla/individual.md`). A
   bot asks for it on your first pull request (CLA Assistant) and records the answer; once signed, it
-  covers your later pull requests too. The agreement is a draft waiting for counsel, and the bot is
-  switched on once it is approved. You keep the copyright of what you contribute; the agreement lets
+  covers your later pull requests too. You keep the copyright of what you contribute; the agreement lets
   CDBE Technologies Private Limited publish it under the AGPL-3.0-only and under other licences, its
   commercial editions among them. In return, the company promises that what it includes in a published
   release stays available to everyone under that release's licence, or under another licence approved by
