@@ -111,7 +111,7 @@ representations inaccurate in any respect.
 The Company may assign or transfer this Agreement and the licences granted in it, in whole or in part,
 to an Affiliate or to any successor to all or part of the business or assets to which the Work
 relates, without further consent from You. Anyone to whom this Agreement is assigned or transferred
-takes it subject to the Company's promise in the opening paragraph.
+takes it subject to the Company's promise in the second paragraph of this Agreement.
 
 ## 10. General
 
