@@ -229,6 +229,7 @@ Written by `node tools/plugin-api.mjs --write`; tests/plugin_module.mjs checks i
 - `h` (`src/ui/widgets.js`): Makes an element of a tag, its attributes (ElementAttrs) and its children (nodes, or text).
 - `icon` (`src/ui/icons.js`): White fills take the theme's paper colour, so icons work in dark mode.
 - `idCard` (`src/ui/propsheet.js`): The identity card over a property sheet.
+- `listbox` (`src/ui/widgets.js`): Makes a list whose rows are picked with a click a list box the keyboard uses too (WAI-ARIA listbox).
 - `m2` (`src/ui/widgets.js`)
 - `modal` (`src/ui/dialogs.js`)
 - `note` (`src/ui/props.js`)

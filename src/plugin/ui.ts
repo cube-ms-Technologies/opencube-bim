@@ -17,7 +17,7 @@ export { note, viewKindLabel } from '../ui/props.js';
 export { idCard } from '../ui/propsheet.js';
 export { viewIcon, viewTitle } from '../ui/shell.js';
 export { PREFS_KEY } from '../ui/theme.js';
-export { check, download, esc, h, m2, numIn, pct, pickFile, row, select, textIn } from '../ui/widgets.js';
+export { check, download, esc, h, listbox, m2, numIn, pct, pickFile, row, select, textIn } from '../ui/widgets.js';
 
 // Types of the core's that plugins use (types only: nothing runs). They keep their meaning as the names above do.
 export type { ViewController } from '../ui/shell.js';

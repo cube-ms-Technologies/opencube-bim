@@ -858,8 +858,10 @@ export const files: FileManager = {
   },
 
   // ---------------------------------------------------------------- no view open: start panel
+  // (the panel keeps each recent project's id, name and time alone, as it stays while hidden: its text is
+  // read from storage when it is clicked)
   async renderStart(el) {
-    const recent = await recentList();
+    const recent = (await recentList()).map(({ id, name, time }): Omit<RecentProject, 'json'> => ({ id, name, time }));
     el.innerHTML = `
       <div class="start-card">
         <div class="start-ic">${uiIcon('model', 24)}</div>
@@ -871,7 +873,7 @@ export const files: FileManager = {
           <button class="btn" data-a="open" title="Open a project file or a model (Ctrl+O)">${uiIcon('upload', 16)}Open file</button>
           ${starterList().map((x) => `<button class="btn" data-a="start:${esc(x.id)}">${esc(x.label)}</button>`).join('\n          ')}
         </div>
-        ${recent.length ? `<div class="recent-list"><div class="recent-h">Recent projects</div>${recent.map((r: RecentProject, i: number) => `
+        ${recent.length ? `<div class="recent-list"><div class="recent-h">Recent projects</div>${recent.map((r, i) => `
           <button class="recent-item" data-i="${i}">${fileIcon(18)}<span class="recent-nm">${esc(r.name)}<span class="dw-ext">${esc(this.saveFormat().ext)}</span></span><small>${fmtWhen(r.time)}</small></button>`).join('')}</div>` : ''}
       </div>`;
     const act: Record<string, () => unknown> = { '3d': () => app.commands.run('view3d'), new: () => this.newProject(), open: () => this.open() };
@@ -880,7 +882,13 @@ export const files: FileManager = {
       b.onclick = () => (a.startsWith('start:') ? this.openStarter(a.slice(6)) : act[a]?.());
     }
     for (const it of el.querySelectorAll<HTMLElement>('.recent-item')) {
-      it.onclick = async () => { const r = recent[Number(it.dataset.i)]; if (await this.confirmDiscard()) await this.loadText(r.json, r.name); };
+      it.onclick = async () => {
+        const r = recent[Number(it.dataset.i)];
+        if (!r || !(await this.confirmDiscard())) return;
+        const kept = (await recentList()).find((x) => sameRecent(x, { ...r, json: '' }));
+        if (kept) await this.loadText(kept.json, kept.name);
+        else { shell().toast(`${r.name} is no longer kept among the recent projects.`, 'err'); this.renderStart(el); }
+      };
     }
   },
 

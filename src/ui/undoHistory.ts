@@ -11,7 +11,7 @@ import type { HistoryWhich } from '../model/history.js';
 import { part } from './dom.js';
 
 const CSS = `
-.qat button.qat-hist { width: 13px; margin-left: -3px; padding: 0; }
+.qat button.qat-hist { width: 24px; margin-left: -3px; padding: 0; } /* (24 px wide: WCAG 2.5.8's least target) */
 .qat button.qat-hist svg { width: 9px; height: 9px; }
 .menu.hist-menu { min-width: 240px; padding: 4px; }
 .menu.hist-menu .hist-head { padding: 6px 10px 4px; color: var(--muted); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }

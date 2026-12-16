@@ -145,7 +145,8 @@ try {
     const docks = [...document.querySelectorAll('#viewer > .lr')].filter((d) => d.offsetWidth).map(r);
     return { docks: docks.join(' '), props: r(frame('properties')), browser: r(frame('browser')), views: r(document.getElementById('view-host')), button: document.getElementById('panels-btn')?.offsetWidth || 0 };
   });
-  const want = { docks: '15,262,300,657', props: '15,262,300,329', browser: '15,591,300,329', views: '315,262,1270,657', button: 0 };
+  // (the docks start below the ribbon, 110 px high: its small buttons are 24 px, WCAG 2.5.8's least target)
+  const want = { docks: '15,270,300,649', props: '15,270,300,325', browser: '15,595,300,325', views: '315,270,1270,649', button: 0 };
   const wide = await rects();
   ok(JSON.stringify(wide) === JSON.stringify(want), `at 1600x1000 the docks' sizes and places are as before, with no Panels button (${JSON.stringify(wide)})`);
   // made narrow, the window folds its docks; made wide again, they are back as before

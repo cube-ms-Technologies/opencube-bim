@@ -38,6 +38,25 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-16-keyboard-and-screen-readers',
+    date: '2026-12-16',
+    title: 'More of the app works from the keyboard and with a screen reader',
+    count: 5,
+    notes: [
+      [0, 'The lists of Materials, Filters, Dash Patterns, Colour Fills, View Standards and Profiles now work from the'
+        + ' keyboard: Tab reaches the row picked, the arrow keys, Home and End move between the rows, and Enter or Space'
+        + ' picks one. A screen reader reads each as a list.'],
+      [1, 'A screen reader now reads the Project Explorer as a tree: each item by its name, with its place in the tree and'
+        + ' whether it is open. Before, the items reached it as unnamed text.'],
+      [2, 'The small buttons of the ribbon, its more-choices arrows and the undo history arrows are now at least 24 pixels'
+        + ' across, easier to hit; the ribbon is 8 pixels taller for it. Buttons such as Edit... in Properties now say what'
+        + ' they edit to a screen reader, and the avatar colours and some muted text are darker, easier to read.'],
+      [3, 'A length can be typed with a decimal comma: 2,5 m is 2.5 m. A comma beside a point (1,250.5) is not read.'],
+      [4, 'The panel shown when no view is open no longer keeps the recent projects themselves in memory, only their names:'
+        + ' it reads the one you click from the browser\'s storage.'],
+    ],
+  },
+  {
     id: '2026-12-09-damaged-elements',
     date: '2026-12-09',
     title: 'A damaged element no longer stops the rest',

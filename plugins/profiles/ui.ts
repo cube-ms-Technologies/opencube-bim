@@ -6,7 +6,7 @@
 // Profile (a DXF outline), the profile pickers in Type Settings and the railing types'
 // Intermediate Rails dialog.
 import { app, actions } from '../../src/plugin.js';
-import { modal, confirm, h, esc, shell } from '../../src/plugin/ui.js';
+import { modal, confirm, h, esc, listbox, shell } from '../../src/plugin/ui.js';
 import { fmtLen, parseLen, fmtArea as fmtAreaM2 } from '../../src/core/units.js';
 import * as P from './profiles.js';
 import type { PresetSettings, ProfileType, Shape, ShapeIn } from './profiles.js';
@@ -496,12 +496,14 @@ export function profilesDialog() {
     list.innerHTML = '';
     const rs = rows();
     if (!rs.some((t) => t.id === cur)) cur = rs[0]?.id || null;
-    for (const t of rs) {
+    const items = rs.map((t) => {
       const n = P.profileUsers(d, t.id).length;
-      list.append(h('div', { class: `pf-row${t.id === cur ? ' sel' : ''}`, onclick: () => { cur = t.id; drawList(); drawInfo(); }, ondblclick: () => edit(t.id) },
-        h('span', { html: profileThumb(t, 34) }), h('span', { class: 'pf-nm' }, h('b', {}, t.name), h('small', {}, `${P.usageLabel(t.usage)}${n ? ` · used by ${n} type(s)` : ''}`))));
-    }
+      return h('div', { class: `pf-row${t.id === cur ? ' sel' : ''}`, onclick: () => { cur = t.id; drawList(); drawInfo(); }, ondblclick: () => edit(t.id) },
+        h('span', { html: profileThumb(t, 34) }), h('span', { class: 'pf-nm' }, h('b', {}, t.name), h('small', {}, `${P.usageLabel(t.usage)}${n ? ` · used by ${n} type(s)` : ''}`)));
+    });
+    list.append(...items);
     if (!rs.length) list.append(h('div', { class: 'note', style: 'padding:8px' }, 'No profiles match.'));
+    listbox(list, 'Profiles', items, items[rs.findIndex((t) => t.id === cur)]);
   };
   const drawInfo = () => {
     info.innerHTML = '';
@@ -525,7 +527,7 @@ export function profilesDialog() {
     title: 'Profiles', width: 'min(820px, 96vw)',
     build: (b: HTMLElement) => {
       const search = h('input', { type: 'search', class: 'dlg-search', placeholder: 'Search profiles', onkeydown: keep, oninput: () => { filter = search.value.trim().toLowerCase(); drawList(); drawInfo(); } });
-      const us = h('select', { onchange: () => { usage = us.value; drawList(); drawInfo(); } }, h('option', { value: '' }, 'All usages'), ...P.usageList().map(([k, u]) => h('option', { value: k }, u.label)));
+      const us = h('select', { 'aria-label': 'Usage', onchange: () => { usage = us.value; drawList(); drawInfo(); } }, h('option', { value: '' }, 'All usages'), ...P.usageList().map(([k, u]) => h('option', { value: k }, u.label)));
       list = h('div', { class: 'pf-list' });
       info = h('div', { class: 'pf-info' });
       const btn = (label: string, fn: () => void, cls = 'btn') => h('button', { class: cls, type: 'button', onclick: fn }, label);

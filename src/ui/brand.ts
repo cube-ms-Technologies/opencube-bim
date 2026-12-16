@@ -210,7 +210,8 @@ export function initials(name: string | null | undefined) {
   const p = String(name || '?').trim().split(/\s+/).filter(Boolean);
   return ((p[0]?.[0] || '?') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
 }
-const AVATARS = ['#2f7aa0', '#4794ba', '#1f5f80', '#5b8a72', '#8a6bb0', '#b0704a', '#3d7f8f', '#6b7d93'];
+// (each at least 4.5:1 against the white of the initials on it, WCAG 1.4.3)
+const AVATARS = ['#2f7aa0', '#3c7c9c', '#1f5f80', '#537e68', '#8467a9', '#a26744', '#3c7c8c', '#65768a'];
 export function avatarColor(name: string | null | undefined) {
   let h = 0;
   for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;

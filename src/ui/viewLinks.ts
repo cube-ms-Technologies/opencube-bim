@@ -19,7 +19,7 @@ import {
 } from '../model/viewLinks.js';
 import { ClipZoneTool, PartTool, ViewClipTool } from '../tools/viewLinkTools.js';
 import { selectedKind, viewKinds } from '../kernel/api.js';
-import { esc, h } from './widgets.js';
+import { esc, h, listbox } from './widgets.js';
 import type { ClipZone, StdKind, ViewStandard } from '../model/viewLinks.js';
 import type { ViewRec } from '../model/doc.js';
 import type { ToastKind } from '../plugin-api/app.js';
@@ -70,10 +70,16 @@ export function standardsDialog(selectId: string | null = null) {
     const std = (cur ? doc.view(cur) : null) as ViewStandard | null;
     // the list, by the views they are for
     const listEl = h('div', { style: 'border:1px solid var(--border,#ccd);border-radius:6px;overflow:auto;height:300px;padding:4px 0' });
+    const rows: HTMLElement[] = [];
+    let picked: HTMLElement | null = null;
     for (const k of STD_KINDS) {
       const of = list.filter((s) => s.forKind === k);
       if (!of.length) continue;
-      listEl.append(h('div', { style: 'font-size:11px;font-weight:700;color:var(--muted);padding:6px 10px 2px;text-transform:uppercase;letter-spacing:.04em' }, STD_KIND_LABEL[k]));
+      // (each kind's standards a group of the list, named by its heading)
+      const headId = `vstd-kind-${k}`;
+      const group = h('div', { role: 'group', 'aria-labelledby': headId });
+      listEl.append(group);
+      group.append(h('div', { id: headId, style: 'font-size:11px;font-weight:700;color:var(--muted);padding:6px 10px 2px;text-transform:uppercase;letter-spacing:.04em' }, STD_KIND_LABEL[k]));
       for (const s of of) {
         const n = followers(doc, s.id).length;
         const row = h('div', {
@@ -81,9 +87,12 @@ export function standardsDialog(selectId: string | null = null) {
           onclick: () => { cur = s.id; draw(); },
         }, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, s.name), h('span', { style: 'color:var(--muted);font-size:11px' }, n ? String(n) : ''));
         row.title = n ? `${n} view${n === 1 ? '' : 's'} follow it` : 'No view follows it';
-        listEl.append(row);
+        rows.push(row);
+        if (s.id === cur) picked = row;
+        group.append(row);
       }
     }
+    listbox(listEl, 'View Standards', rows, picked);
     if (!list.length) listEl.append(h('div', { class: 'note', style: 'padding:10px' }, 'No View Standards yet. Set a view up the way you want, then New from View.'));
     const av = targetView();
     // what a button does to the standard shown (it is off where there is none)
@@ -119,7 +128,7 @@ export function standardsDialog(selectId: string | null = null) {
     const params = viewParams(fake);
     for (const s of settingsFor(std.forKind)) {
       const on = (std.carries || []).includes(s.key);
-      const chk = h('input', { type: 'checkbox' });
+      const chk = h('input', { type: 'checkbox', 'aria-label': `Carries ${s.label}` });
       chk.checked = on;
       chk.onchange = () => {
         const carries = settingsFor(std.forKind).map((x) => x.key).filter((k) => (k === s.key ? chk.checked : (std.carries || []).includes(k)));
@@ -136,7 +145,10 @@ export function standardsDialog(selectId: string | null = null) {
         const p = params.find((x) => x.key === s.props[0]);
         value = p ? paramInput(p as InputParam, p.get?.(fake, ctx), (val) => { const patch = p.set?.(val, fake, ctx); if (patch) doc.run('Edit View Standard', () => doc.patch('views', std.id, patch)); draw(); }, { ctx }) : h('span', {}, '');
       }
-      tbl.append(h('tr', { style: on ? '' : 'opacity:.6' }, h('td', { style: 'text-align:center' }, chk), h('td', {}, s.label), h('td', {}, value)));
+      // (a field of the value named by its setting; a setting the standard does not carry is said in muted text)
+      const field = value.matches('input, select, textarea') ? value : value.querySelector('input, select, textarea');
+      if (field && !field.hasAttribute('aria-label')) field.setAttribute('aria-label', s.label);
+      tbl.append(h('tr', {}, h('td', { style: 'text-align:center' }, chk), h('td', { style: on ? '' : 'color:var(--muted)' }, s.label), h('td', {}, value)));
     }
     right.append(h('div', { style: 'max-height:250px;overflow:auto' }, tbl));
     right.append(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
