@@ -19,7 +19,7 @@ export function newDraftingView() {
   modal({
     title: 'New 2D View', width: 420,
     build: (b) => {
-      b.append(h('p', { class: 'dlg-note' }, 'A blank view for standard details and diagrams drawn in 2D: 2D lines, hatch areas, text, dimensions and revision clouds. Place it on a sheet like any view.'));
+      b.append(h('p', { class: 'dlg-note' }, 'A blank view for standard details and diagrams drawn in 2D: 2D lines, hatch areas, text, dimensions and revision clouds. It prints and exports like any view.'));
       name = stop(h('input', { type: 'text', value: uniqueName('2D Detail 1', used), style: 'flex:1' }));
       scale = h('select');
       for (const s of SCALES_2D) scale.append(h('option', { value: s }, `1 : ${s}`));
@@ -42,7 +42,7 @@ export function newLegend(content: string | null = null) {
   modal({
     title: 'New Legend', width: 440,
     build: (b) => {
-      b.append(h('p', { class: 'dlg-note' }, 'A legend is drawn from the project and stays up to date. It can be placed on any number of sheets.'));
+      b.append(h('p', { class: 'dlg-note' }, 'A legend is drawn from the project and stays up to date. It can be printed and exported like any view.'));
       sel = h('select');
       for (const [k, t] of legendKinds()) sel.append(h('option', { value: k }, t));
       name = stop(h('input', { type: 'text', value: uniqueName('Symbols', used), style: 'flex:1' }));

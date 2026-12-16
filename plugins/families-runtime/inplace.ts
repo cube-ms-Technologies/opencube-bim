@@ -135,7 +135,6 @@ export function familyParamDefs(cat: string) {
   if (PART_TYPES[cat]) out.push({ key: 'partType', label: 'Part Type', kind: 'enum', options: PART_TYPES[cat], def: PART_TYPES[cat][0] });
   if (STRUCTURAL_CATS.has(cat)) {
     out.push({ key: 'structMaterial', label: 'Structural Material Type', kind: 'enum', options: ['Concrete', 'Steel', 'Precast Concrete', 'Wood', 'Other'], def: 'Concrete' });
-    out.push({ key: 'canHostRebar', label: 'Can Host Rebar', kind: 'bool', def: STRUCTURAL_CATS.has(cat) && cat !== 'beam' });
   }
   out.push({ key: 'classCode', label: 'Classification Code', kind: 'text', def: '' }, { key: 'classTitle', label: 'Classification Title', kind: 'text', def: '' });
   return out;

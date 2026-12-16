@@ -24,16 +24,15 @@ let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
 const near = (a, b, t = 1) => a != null && Math.abs(a - b) <= t;
 const OTHERS = dependants('civil-terrain'); // (the plugins that require it, last activated first)
-const CLASSES = ['pad', 'road', 'kerb', 'manhole', 'sewer', 'pile', 'pier'];
 const civil = () => categories.keys().filter((c) => categories.get(c).civil).sort().join(',');
-// (an edition without the other civil classes, the open one, is terrain alone from the start: what needs
-// them is checked where they are)
-const EVERY = CLASSES.every((c) => categories.get(c));
-// (the plugins that bring the pad, the sewer structure and the pile, where the edition has them)
-const WRITERS = EVERY ? ['pad', 'manhole', 'pile'].map((c) => categories.get(c).plugin) : [];
-if (!EVERY) console.log('(this edition has terrain alone: the checks with every civil plugin are left out)');
+// (the classes of the plugins that require terrain, where an edition has them: the open edition has none;
+// the edition that has them checks what they do with it)
+const THEIRS = categories.keys().filter((c) => OTHERS.includes(categories.get(c).plugin));
+if (THEIRS.length) console.log(`(this edition has ${THEIRS.length} classes that need terrain: they are unloaded first)`);
+// stand-ins for the elements of a plugin this edition does not have: classes no plugin here registers
+const FOREIGN = ['testPlatform', 'testChamber', 'testPost'];
 
-// a project made with every civil plugin: terrain on a slope, a pad, a road, drainage, a pile
+// a project made somewhere with more plugins: terrain on a slope, and three elements of classes not here
 const full = newProject({ clientId: 'aln001', user: 'Test' });
 app.doc = full;
 const pts = [];
@@ -43,24 +42,21 @@ full.run('site', () => {
   ensureCivil(full);
   const lv = full.levels()[0].id;
   ids.topo = full.addEl({ cat: 'topo', typeId: 'topo-earth', levelId: lv, points: pts }).id;
-  ids.pad = full.addEl({ cat: 'pad', levelId: lv, offset: 500, boundary: [[-20000, -20000], [0, -20000], [0, 0], [-20000, 0]] }).id;
-  ids.mh = full.addEl({ cat: 'manhole', typeId: 'mh-1200', p: [30000, 30000], levelId: lv, depth: 2000, mark: 'MH-1' }).id;
-  ids.pile = full.addEl({ cat: 'pile', typeId: 'pl-bored600', p: [40000, -40000], rot: 0, levelId: lv, offset: -1500, length: 12000 }).id;
+  ids.a = full.addEl({ cat: FOREIGN[0], levelId: lv, offset: 500, boundary: [[-20000, -20000], [0, -20000], [0, 0], [-20000, 0]] }).id;
+  ids.b = full.addEl({ cat: FOREIGN[1], typeId: 'test-chamber', p: [30000, 30000], levelId: lv, depth: 2000, mark: 'C-1' }).id;
+  ids.c = full.addEl({ cat: FOREIGN[2], typeId: 'test-post', p: [40000, -40000], rot: 0, levelId: lv, offset: -1500, length: 12000 }).id;
 });
-if (EVERY) {
-  const regen = new Regen(full);
-  ok(civil() === 'kerb,manhole,pad,pier,pile,road,sewer,topo' && planKinds.has('site') && regen.get(ids.topo).regions.length === 1 && terrainRegions.all().length === 2 && !!sitePlanner.now,
-    'with every civil plugin: eight classes, the site plan, a terrain graded to its pad');
-}
 const saved = JSON.parse(JSON.stringify(full.toJSON()));
 
 // ------------------------------------------------ terrain alone
 for (const id of OTHERS) await plugins.deactivate(id);
 {
-  ok(civil() === 'topo' && !planKinds.has('site') && terrainRegions.all().length === 0 && !sitePlanner.now && !sketchKinds.has('pad') && !sketchKinds.has('road') && sketchKinds.has('topo'),
+  ok(civil() === 'topo' && !planKinds.has('site') && terrainRegions.all().length === 0 && !sitePlanner.now && THEIRS.every((c) => !sketchKinds.has(c)) && sketchKinds.has('topo'),
     'terrain alone: one civil class, no site plan, nothing that grades a terrain');
-  ok(['toposolid', 'flatSite', 'topoPoints', 'importPoints'].every((c) => commands.get(c)) && ['gradedRegion', 'cutFill', 'road', 'kerb', 'manhole', 'sewer', 'pile', 'pileCap', 'pier', 'sitePlan'].every((c) => !commands.get(c)),
-    'its commands are the terrain\'s: Terrain, Terrain from Sketch, Edit Points, Import Survey Points');
+  const civilCommands = commands.all().filter((c) => String(c.path || '').startsWith('Site & Civil'));
+  ok(commands.all().filter((c) => c.plugin === 'civil-terrain').map((c) => c.id).sort().join() === 'flatSite,importPoints,topoPoints,toposolid'
+    && civilCommands.every((c) => c.plugin === 'civil-terrain') && !commands.all().some((c) => OTHERS.includes(c.plugin)),
+    'its commands are the terrain\'s: Terrain, Terrain from Sketch, Edit Points, Import Survey Points, and no other is on Site & Civil');
   ok(civilTypes().map((t) => t.id).join() === 'topo-earth' && civilMaterials().map((m) => m.id).join() === 'm-grass', 'a project gets the terrain type and its material, and no more');
 
   // a new project: a terrain is made, drawn, cut, exported
@@ -85,25 +81,15 @@ for (const id of OTHERS) await plugins.deactivate(id);
   app.regen = r2;
   const g2 = r2.get(ids.topo);
   ok(g2?.tin.tris.length > 200 && g2.regions.length === 0, 'a project with other civil work: its terrain is there, as the ground was before grading');
-  const kept = CLASSES.filter((c) => saved.elements && Object.values(saved.elements).some((e) => e.cat === c));
+  const kept = FOREIGN.filter((c) => saved.elements && Object.values(saved.elements).some((e) => e.cat === c));
   let threw = '';
   const plan = [...here.c.views.values()].find((v) => v.kind === 'plan');
   let drawn = [];
-  try { drawn = buildPlan(here, r2, plan).items; exportIFC(here, r2, {}); for (const id of [ids.pad, ids.mh, ids.pile]) r2.get(id); } catch (e) { threw = e.message; }
-  ok(!threw && kept.join() === 'pad,manhole,pile' && [ids.pad, ids.mh, ids.pile].every((id) => JSON.stringify(here.el(id)) === JSON.stringify(saved.elements[id])) && !drawn.some((it) => kept.includes(it.cat)),
-    `the pad, the sewer structure and the pile stay in the project unchanged; nothing draws them and nothing fails${threw ? ` (${threw})` : ''}`);
+  try { drawn = buildPlan(here, r2, plan).items; exportIFC(here, r2, {}); for (const id of [ids.a, ids.b, ids.c]) r2.get(id); } catch (e) { threw = e.message; }
+  ok(!threw && kept.join() === FOREIGN.join() && [ids.a, ids.b, ids.c].every((id) => JSON.stringify(here.el(id)) === JSON.stringify(saved.elements[id])) && !drawn.some((it) => kept.includes(it.cat)),
+    `elements of classes this edition does not have stay in the project unchanged; nothing draws them and nothing fails${threw ? ` (${threw})` : ''}`);
   const again = JSON.parse(JSON.stringify(here.toJSON()));
-  ok([ids.pad, ids.mh, ids.pile].every((id) => JSON.stringify(again.elements[id]) === JSON.stringify(saved.elements[id])) && WRITERS.every((id) => again.meta.plugins.by[id] && JSON.stringify(again.meta.plugins.by[id]) === JSON.stringify(saved.meta.plugins.by[id])),
-    `saved again, they are as they were${EVERY ? ', and the project still says which plugins wrote them' : ''}`);
-}
-
-// ------------------------------------------------ and back
-if (EVERY) {
-  await plugins.activate(OTHERS);
-  const here = new Doc(JSON.parse(JSON.stringify(saved)));
-  const regen = new Regen(here);
-  ok(civil() === 'kerb,manhole,pad,pier,pile,road,sewer,topo' && planKinds.has('site') && regen.get(ids.topo).regions.length === 1 && regen.get(ids.mh)?.rim != null && regen.get(ids.pile)?.z0 != null,
-    'with the plugins loaded again the terrain is graded to its pad, and the structure and the pile have their geometry');
+  ok([ids.a, ids.b, ids.c].every((id) => JSON.stringify(again.elements[id]) === JSON.stringify(saved.elements[id])), 'saved again, they are as they were');
 }
 
 console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');

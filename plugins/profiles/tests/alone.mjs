@@ -6,7 +6,7 @@
 // what the plugins that use profiles add), what a project keeps when it is not loaded, and that
 // loading it again brings it all back.
 // node plugins/profiles/tests/alone.mjs
-import { requirers, dependants } from '../../../tests/harness.mjs';
+import { requirers, dependants, EDITION } from '../../../tests/harness.mjs';
 
 const { app } = await import('../../../src/ctx.js');
 const { plugins } = await import('../../../src/kernel/plugins.js');
@@ -44,25 +44,28 @@ const none = () => !CATS.profile && !reg.paramInputs.has('profile') && !COMMANDS
 
 // ------------------------------------------------ with the plugin
 let own, rail;
-// (kerbs, where a plugin adds them, add their profiles and types to the kit: an edition may not have them)
-const ROADS = !!CATS.kerb;
-const ROAD_PART = 'pf-kerb-barrier,pf-kerb-semi,pf-kerb-mount,pf-kerb-splay,kb-barrier,kb-semi,kb-mount,kb-splay';
+// (what an edition's other plugins add to the kit of profiles after the railings, with the types a project
+// starts with: the open edition's plugins add nothing more)
+const MORE = P.profileContent.all().filter((c) => c.kit === 'profiles' && c.order > 20).sort((a, b) => a.order - b.order);
+const MORE_TYPES = MORE.flatMap((c) => c.types.map((t) => t.id));
+const MORE_DEFAULTS = Object.entries(Object.assign({}, ...MORE.map((c) => c.defaults || {})));
 {
   ok(all() && CATS.profile.group === 'family' && TYPE_CATS.includes('profile'), 'the class of profiles is there (types only), with the picker of a property of kind profile and the three commands');
-  // the kit of profiles: the built-in ones, then what railings and roads add; once
+  // the kit of profiles: the built-in ones, then what railings (and an edition's other plugins) add; once
   const before = new Set(doc.c.types.keys());
   const first = P.ensureProfiles(doc), added = [...doc.c.types.keys()].filter((k) => !before.has(k));
   const n = P.PROFILE_TYPES.length;
   ok(first === true && P.ensureProfiles(doc) === false && added.slice(0, n).join() === P.PROFILE_TYPES.map((t) => t.id).join() && added.slice(0, n).every((id) => doc.type(id).cat === 'profile')
-    && added.slice(n).join() === (ROADS ? `rl-1100-mush,rl-900-tube,${ROAD_PART}` : 'rl-1100-mush,rl-900-tube')
-    && doc.c.meta.get('profiles.settings')?.profilesLoaded === true && doc.settings.defaults.kerb === (ROADS ? 'kb-barrier' : undefined),
-    `the kit of profiles is loaded once, whole: ${n} profiles, then the profile railings${ROADS ? ', then the kerb profiles, the kerb types and the kerb a project starts with' : ' (no kerbs: this edition has no roads)'}`);
+    && added.slice(n).join() === ['rl-1100-mush', 'rl-900-tube', ...MORE_TYPES].join() && (EDITION.id !== 'open' || !MORE.length)
+    && doc.c.meta.get('profiles.settings')?.profilesLoaded === true && MORE_DEFAULTS.every(([k, v]) => doc.settings.defaults[k] === v),
+    `the kit of profiles is loaded once, whole: ${n} profiles, then the profile railings${MORE.length ? `, then the ${MORE_TYPES.length} types this edition's other plugins add` : ', and no more'}`);
   const mid = new Set(doc.c.types.keys());
   const kit = P.ensureEnvelopeKit(doc), more = [...doc.c.types.keys()].filter((k) => !mid.has(k));
   ok(kit === true && P.ensureEnvelopeKit(doc) === false && more.length === 15 && more.slice(0, 4).every((id) => doc.type(id).usage === 'bar') && more.slice(4, 9).every((id) => doc.type(id).usage === 'edge')
     && more.slice(9, 14).every((id) => doc.type(id).cat === 'slabEdge') && more[14] === 'wt-cw3' && doc.c.meta.get('profiles.settings')?.envelopeKit === true && doc.settings.defaults.slabEdge === 'ep-upstand',
     'the kit of facades and slab edges too: four profile bars, five edge sections, five Edge Profile types, the facade type');
-  ok(P.profileContent.all().map((c) => `${c.kit}:${c.order}`).sort().join() === `envelope:10,envelope:20,envelope:30,profiles:10,profiles:20${ROADS ? ',profiles:30' : ''}`, `each kit is made of what the plugins add: profiles, railings${ROADS ? ' and roads' : ''}; facades and slab edges`);
+  ok(P.profileContent.all().map((c) => `${c.kit}:${c.order}`).sort().join() === ['envelope:10', 'envelope:20', 'envelope:30', 'profiles:10', 'profiles:20', ...MORE.map((c) => `profiles:${c.order}`)].sort().join(),
+    `each kit is made of what the plugins add: profiles, railings${MORE.length ? ' and more' : ''}; facades and slab edges`);
   // a profile of the project's own, used by a railing type
   doc.run('Profile', () => { own = P.addProfile(doc, { name: 'Flat 60 x 10', usage: 'rail', outer: [[-30, -5], [30, -5], [30, 5], [-30, 5]] }); });
   ok(own && doc.type(own.id)?.cat === 'profile' && P.profilesOf(doc, 'rail').some((t) => t.id === own.id) && !P.profilesOf(doc, 'baluster').some((t) => t.id === own.id) && P.profileShape(doc, own.id).outer.length === 4,
@@ -110,7 +113,7 @@ const ROAD_PART = 'pf-kerb-barrier,pf-kerb-semi,pf-kerb-mount,pf-kerb-splay,kb-b
   await plugins.deactivate('test-fences');
 }
 const p0 = built();
-const kept0 = { profiles: ofCat('profile').length, kerbs: ofCat('kerb').length };
+const kept0 = { profiles: ofCat('profile').length, types: doc.c.types.size };
 
 // ------------------------------------------------ without it
 let refused = '';
@@ -125,7 +128,7 @@ await plugins.deactivate('profiles');
 regen.reset();
 {
   ok(none() && CATS.wall && typeof P.ensureProfiles === 'function', 'without the plugin: no class of profiles, no picker, none of its commands, nothing in the kits');
-  ok(project() === kept && ofCat('profile').length === kept0.profiles && ofCat('kerb').length === kept0.kerbs && doc.type(own.id) && doc.type(rail.id).topRailProfile === own.id && doc.c.meta.get('profiles.settings')?.profilesLoaded === true,
+  ok(project() === kept && ofCat('profile').length === kept0.profiles && doc.c.types.size === kept0.types && doc.type(own.id) && doc.type(rail.id).topRailProfile === own.id && doc.c.meta.get('profiles.settings')?.profilesLoaded === true,
     'the project is untouched: its profiles, the types that use them and what it remembers of the kits are kept');
   ok(new Doc(JSON.parse(JSON.stringify(doc.toJSON()))).type(own.id)?.outer.length === 4, 'and they are saved and opened with it');
   let threw = '', left = null;
@@ -138,7 +141,7 @@ await plugins.activate(['profiles', ...BACK]);
 regen.reset();
 const p1 = built();
 ok(all() && p1.items.length === p0.items.length && p1.items.map((x) => x.id).join() === p0.items.map((x) => x.id).join() && P.ensureProfiles(doc) === false && P.ensureEnvelopeKit(doc) === false
-  && P.profileContent.all().length === (ROADS ? 6 : 5) && refs(doc.type(rail.id)).includes(own.id), 'loaded again, it is all back: the plan draws what it drew, the kits are whole and are not loaded twice');
+  && P.profileContent.all().length === 5 + MORE.length && refs(doc.type(rail.id)).includes(own.id), 'loaded again, it is all back: the plan draws what it drew, the kits are whole and are not loaded twice');
 
 // ------------------------------------------------ a project saved before its kit flags were this plugin's own
 {

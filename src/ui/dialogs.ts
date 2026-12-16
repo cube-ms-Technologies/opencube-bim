@@ -640,7 +640,7 @@ export function openingView() {
       }
       sel.value = openingViewId(doc) || '';
       b.append(h('div', { class: 'row' }, h('label', {}, 'Open on:'), sel),
-        h('div', { class: 'note' }, 'The view the project shows first whenever its file is opened, by you or by anyone you send it to: a cover sheet, a 3D view or any other view. It is saved in the project. You can also tick Opening View in a view\'s Properties, or right-click a view in the Project Explorer.'));
+        h('div', { class: 'note' }, 'The view the project shows first whenever its file is opened, by you or by anyone you send it to: a 3D view, a plan or any other view. It is saved in the project. You can also tick Opening View in a view\'s Properties, or right-click a view in the Project Explorer.'));
     },
     buttons: [
       { label: 'OK', primary: true, run: () => app.doc.run('Opening View', () => setOpeningView(app.doc, sel.value || null)) },

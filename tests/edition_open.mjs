@@ -37,8 +37,8 @@ const who = { clientId: 'open01', user: 'Open Test' };
 const noise = [];
 const quiet = async (fn) => { const { warn, error } = console; console.warn = console.error = (...a) => noise.push(a.map(String).join(' ')); try { return await fn(); } finally { console.warn = warn; console.error = error; } };
 
-// words for features only other editions have (reinforcement, clash detection, the sun and wind, kerbs and roads, sheets...)
-const OTHERS = /reinforc|rebar|clash|\bsun\b|daylight|\bwind\b|\benergy\b|\bkerbs?\b|\broads?\b|design options|Structure, Steel|\bassistant\b|weather|\bsheets?\b/i;
+// words for features only other editions have (reinforcement, clash detection, the sun and wind, kerbs and roads, sheets and their title blocks...)
+const OTHERS = /reinforc|rebar|clash|\bsun\b|daylight|\bwind\b|\benergy\b|\bkerbs?\b|\broads?\b|design options|Structure, Steel|\bassistant\b|weather|\bsheets?\b|title ?blocks?/i;
 
 // ---------------------------------------------------------------- it starts with what its manifest lists
 const listed = EDITION.plugins;
@@ -114,11 +114,11 @@ const listed = EDITION.plugins;
   ok(!named.length && shown.some((e) => e.items.some((t) => t.includes(APP_NAME))), `and names the edition (${APP_NAME}); no entry of the ${WHATS_NEW.length}, shown or not, names another product${named.length ? `: ${named.slice(0, 2).map((t) => t.slice(0, 80)).join(' | ')}` : ''}`);
   // and no note here, shown or not, names a feature only other editions have (reinforcement, clash detection, the
   // analyses, roads and kerbs, design options, a Steel tab): a note on one is the note of the plugin that brings it, in
-  // that edition's repository, so the open edition says nothing of what it does not have. (An entry's title names all its notes, such a plugin's too: where one is not
-  // there the entry takes a plain title, so what is checked of titles is what shows.)
+  // that edition's repository, so the open edition says nothing of what it does not have. (An entry's title is in this
+  // repository too, and where a note is not there the entry takes a plain title: no title, shown or not, names one either.)
   const notes = [...WHATS_NEW.flatMap((e) => e.notes.map((n) => said(n[1]))), ...whatsNewNotes.all().map((n) => n.text)];
-  const theirs = [...notes, ...shown.map((e) => e.title)].filter((t) => OTHERS.test(t));
-  ok(!theirs.length && notes.length > 100, `no note of What's new here (${notes.length}), shown or not, nor a title it shows, names a feature only other editions have${theirs.length ? `: ${theirs.map((t) => `${t.match(OTHERS)[0]} in "${t.slice(0, 60)}..."`).join('; ')}` : ''}`);
+  const theirs = [...notes, ...WHATS_NEW.map((e) => said(e.title)), ...shown.map((e) => e.title)].filter((t) => OTHERS.test(t));
+  ok(!theirs.length && notes.length > 100, `no note of What's new here (${notes.length}), shown or not, nor a title, names a feature only other editions have${theirs.length ? `: ${theirs.map((t) => `${t.match(OTHERS)[0]} in "${t.slice(0, 60)}..."`).join('; ')}` : ''}`);
 }
 
 // nor does what it shows elsewhere: its commands' names and where they are, the tabs it shows and their panels, and its actions
@@ -132,6 +132,35 @@ const listed = EDITION.plugins;
   ].filter(([, t]) => typeof t === 'string');
   const theirs = words.filter(([, t]) => OTHERS.test(t));
   ok(words.length > 300 && !theirs.length, `no command, path, tab, panel or action of the ${words.length} names it shows names a feature only other editions have${theirs.length ? `: ${theirs.map(([w, t]) => `${w} ("${t.match(OTHERS)[0]}")`).join('; ')}` : ''}`);
+}
+
+// nor do the notes and messages in its source: a text with a space in it, in quotes, that speaks of a drawing sheet or its
+// title block (What's new names sheets only where the edition has them, above). Left as they are: the legend of symbols
+// draws the marker's split bubble, view number over sheet number, and sheet metal is a material.
+{
+  const SHEET = /\bsheets?\b|title ?blocks?/i;
+  const KEEP = new Set(['Section marker: view / sheet', 'Elevation marker: view / sheet', 'Galvanised Steel Sheet']);
+  const files = [];
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { if (e.name !== 'tests') walk(p); } else if (/\.ts$/.test(e.name) && !e.name.endsWith('.d.ts')) files.push(p);
+    }
+  };
+  walk(path.join(root, 'src'));
+  for (const id of listed) if (fs.existsSync(path.join(root, 'plugins', id))) walk(path.join(root, 'plugins', id));
+  const said = [];
+  for (const f of files) {
+    if (f.endsWith(path.join('src', 'ui', 'whatsnew.ts'))) continue;
+    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+      if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
+      for (const m of line.matchAll(/'((?:[^'\\]|\\.)*)'|`([^`]*)`/g)) {
+        const t = m[1] ?? m[2];
+        if (t.includes(' ') && SHEET.test(t) && !KEEP.has(t)) said.push(`${path.relative(root, f)}:${i + 1} "${t.slice(0, 60)}"`);
+      }
+    });
+  }
+  ok(files.length > 300 && !said.length, `no note or message in the ${files.length} source files of the kernel and its plugins speaks of drawing sheets${said.length ? `: ${said.join('; ')}` : ''}`);
 }
 
 // ---------------------------------------------------------------- the sample project
