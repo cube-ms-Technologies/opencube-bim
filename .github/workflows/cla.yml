@@ -8,6 +8,7 @@
 # token that can write to the signatures repository; "cla" is then a required status check on main.
 # A new version of the agreement takes a new path-to-signatures (and a new sentence naming that
 # version), so everyone signs it again.
+# The sentence is custom-pr-sign-comment below, and the job's condition must name the same one.
 #
 # It runs on pull_request_target so that it can comment and record signatures on pull requests from
 # forks; it never checks out or runs the pull request's code.
