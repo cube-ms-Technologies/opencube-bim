@@ -8,6 +8,7 @@
 // can cut them (csg.js).
 import { triangulate } from '../../src/geometry/solids.js';
 import { orientSoup } from '../../src/geometry/csg.js';
+import { MOST_RING_POINTS, MOST_RINGS, OUTLINE_BUDGET_MS, deadline, tidyRing, tidyRings } from '../../src/core/geom.js';
 import type { Frame, Vec3Like } from '../../src/core/vec3.js';
 import type { Soup, Vec2, Vec3 } from '../../src/plugin/geometry.js';
 
@@ -46,14 +47,37 @@ function inside(p: Vec2, poly: Vec2[]) {
   return c;
 }
 
+// A sketch a file gives is held to what can be worked out at once (src/core/geom.js): at most
+// MOST_RINGS loops of at most MOST_RING_POINTS points each, and OUTLINE_BUDGET_MS of work.
+function checkLoops(loops: readonly (readonly Vec2[])[]) {
+  if (loops.length > MOST_RINGS) throw new Error(`The sketch has ${loops.length} loops, more than the ${MOST_RINGS} it may have`);
+  for (const l of loops) {
+    if (l.length > MOST_RING_POINTS) throw new Error(`A loop of the sketch has ${l.length} points, more than the ${MOST_RING_POINTS} it may have`);
+  }
+}
+// (and the faces a revolve or a sweep makes round its loops: what memory a form may take)
+const MOST_SIDES = 500000;
+const sides = (groups: NestedLoop[], steps: number) => {
+  const n = steps * groups.reduce((s, g) => s + g.outer.length + g.holes.reduce((t, h) => t + h.length, 0), 0);
+  if (n > MOST_SIDES) throw new Error(`The form would have ${n} faces, more than the ${MOST_SIDES} it may have`);
+};
+/** A clock for the work on one form: throws once OUTLINE_BUDGET_MS is spent. */
+export function formBudget() {
+  const spent = deadline(OUTLINE_BUDGET_MS);
+  return () => { if (spent()) throw new Error(`The form took longer than ${OUTLINE_BUDGET_MS / 1000} s to work out`); };
+}
+
 // Closed loops -> outer loops with the loops directly inside them as holes (even nesting levels
-// are solids again).
-export function nestLoops(loops: Vec2[][]): NestedLoop[] {
-  const L = loops.filter((l) => l.length >= 3 && Math.abs(area2(l)) > 1e-3).map((pts) => ({ pts, a: Math.abs(area2(pts)) })).sort((x, y) => y.a - x.a);
-  const depth = L.map((l, i) => L.slice(0, i).filter((o) => inside(l.pts[0], o.pts)).length);
+// are solids again). Each loop is taken as tidyRing leaves it (no repeated points, none where it turns
+// back, once round), and a loop that repeats another is left out.
+export function nestLoops(loops: Vec2[][], check = formBudget()): NestedLoop[] {
+  checkLoops(loops);
+  const L = tidyRings(loops).filter((l) => Math.abs(area2(l)) > 1e-3).map((pts) => ({ pts, a: Math.abs(area2(pts)) })).sort((x, y) => y.a - x.a);
+  const depth = L.map((l, i) => { check(); return L.slice(0, i).filter((o) => inside(l.pts[0], o.pts)).length; });
   const out: NestedLoop[] = [];
   L.forEach((l, i) => {
     if (depth[i] % 2) return;
+    check();
     const holes = L.filter((h, j) => j > i && depth[j] === depth[i] + 1 && inside(h.pts[0], l.pts)).map((h) => h.pts);
     out.push({ outer: ccw(l.pts), holes: holes.map(cw) });
   });
@@ -83,10 +107,12 @@ function clean(pos: Soup): Soup {
 // ---------------------------------------------------------------- extrusion
 export function extrusionMesh(loops: Vec2[][], from: number, to: number, F = LEVEL_WP): Soup {
   if (Math.abs(to - from) < 1e-6) throw new Error('Extrusion start and end are equal');
-  const groups = nestLoops(loops);
+  const check = formBudget();
+  const groups = nestLoops(loops, check);
   if (!groups.length) throw new Error('The sketch needs a closed loop enclosing an area');
   const pos: Soup = [];
   for (const g of groups) {
+    check();
     for (const w of [from, to]) capTris(g.outer, g.holes, (p) => wpPoint(F, p[0], p[1], w), pos);
     for (const ring of [g.outer, ...g.holes]) {
       for (let i = 0; i < ring.length; i++) {
@@ -133,6 +159,8 @@ export function matchLoops(base: Vec2[], top: Vec2[]) {
 }
 
 export function blendMesh(base: Vec2[], top: Vec2[], from: number, to: number, F = LEVEL_WP): Soup {
+  checkLoops([base || [], top || []]);
+  base = base && tidyRing(base); top = top && tidyRing(top);
   if (!(base?.length >= 3) || !(top?.length >= 3)) throw new Error('A blend needs a base loop and a top loop');
   if (Math.abs(area2(base)) < 1e-3 || Math.abs(area2(top)) < 1e-3) throw new Error('The blend loops must enclose an area');
   if (Math.abs(to - from) < 1e-6) throw new Error('The blend ends are equal');
@@ -153,7 +181,8 @@ export function blendMesh(base: Vec2[], top: Vec2[], from: number, to: number, F
 export function revolveMesh(loops: Vec2[][], axis: Vec2[] | null | undefined, a0: number, a1: number, F = LEVEL_WP, segs = 48): Soup {
   const [A, B] = axis || [];
   if (!A || !B || Math.hypot(B[0] - A[0], B[1] - A[1]) < 1e-6) throw new Error('A revolve needs an axis line');
-  const groups = nestLoops(loops);
+  const check = formBudget();
+  const groups = nestLoops(loops, check);
   if (!groups.length) throw new Error('The sketch needs a closed loop enclosing an area');
   const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
   const D = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
@@ -178,9 +207,11 @@ export function revolveMesh(loops: Vec2[][], axis: Vec2[] | null | undefined, a0
     const r = Math.abs(r0), th = (deg * Math.PI) / 180;
     return add3(add3(A3, mul3(D3, h)), add3(mul3(E1, r * Math.cos(th)), mul3(E2, r * Math.sin(th))));
   };
+  sides(groups, n);
   const angles = Array.from({ length: n + 1 }, (_, i) => a0 + (sweepDeg * i) / n);
   const pos: Soup = [];
   for (const g of groups) {
+    check();
     for (const ring of [g.outer, ...g.holes]) {
       for (let i = 0; i < ring.length; i++) {
         const p = ring[i], q = ring[(i + 1) % ring.length];
@@ -209,7 +240,9 @@ export function sweepMesh(path: Vec2[] | null | undefined, closed: boolean, prof
   const P = (path || []).filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 1e-6);
   if (closed && P.length > 2 && Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) < 1e-6) P.pop();
   if (P.length < 2) throw new Error('A sweep needs a path of at least one line');
-  const groups = nestLoops(profile || []);
+  if (P.length > MOST_RING_POINTS) throw new Error(`The sweep's path has ${P.length} points, more than the ${MOST_RING_POINTS} it may have`);
+  const check = formBudget();
+  const groups = nestLoops(profile || [], check);
   if (!groups.length) throw new Error('The sweep needs a closed profile');
   const segN = closed ? P.length : P.length - 1;
   const right = (i: number): Vec2 => { const a = P[i], b = P[(i + 1) % P.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / L, -(b[0] - a[0]) / L]; };
@@ -224,6 +257,7 @@ export function sweepMesh(path: Vec2[] | null | undefined, closed: boolean, prof
     const k = 1 / Math.max(0.2, u[0] * r1[0] + u[1] * r1[1]);
     return [u[0] * k, u[1] * k];
   };
+  sides(groups, segN);
   const stations = [...P.keys()].map((i) => ({ p: P[i], m: miter(i) }));
   if (closed) stations.push(stations[0]);
   const at = (st: { p: Vec2; m: Vec2 }, q: Vec2) => wpPoint(F, st.p[0] + st.m[0] * q[0], st.p[1] + st.m[1] * q[0], q[1]);
@@ -231,6 +265,7 @@ export function sweepMesh(path: Vec2[] | null | undefined, closed: boolean, prof
   for (const g of groups) {
     for (const ring of [g.outer, ...g.holes]) {
       for (let s = 0; s + 1 < stations.length; s++) {
+        check();
         for (let i = 0; i < ring.length; i++) {
           const p = ring[i], q = ring[(i + 1) % ring.length];
           quad(pos, at(stations[s], p), at(stations[s], q), at(stations[s + 1], q), at(stations[s + 1], p));

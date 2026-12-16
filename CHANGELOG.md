@@ -7,6 +7,12 @@ semantic versioning, as `CONTRIBUTING.md` (Versions and releases) says.
 
 ## Unreleased
 
+### 2026-12-16: A damaged or crafted project no longer freezes the app
+
+- A project or an object file with an outline, a hole or a sketched loop of more than 10,000 points, or with more than 1,000 of them in one, is refused as it opens, with a message that says so. An outline that goes round the same points again and again, holes repeated, or points that double back on themselves are worked out once. Before, such a file could keep the page from answering for minutes.
+- A slab, ceiling or roof whose outline crosses itself more than 1,000 times is not drawn, and Model Checks says why. Before, working it out could take minutes.
+- A project whose section has a name that is not text (a number, say) opens, with that name as text. Coordinates and lengths further than 1,000 km from the origin are brought to 1,000 km as a project opens. Before, the first stopped the project from opening.
+
 ### 2026-12-09: A damaged element no longer stops the rest
 
 - A wall, a beam or a grid that has lost an end in its project file, or a column or a room that has lost its point, is now left out of what needs it, and moving, mirroring, selecting, trimming and drawing the rest go on. Before, such an element could stop the command that reached it.

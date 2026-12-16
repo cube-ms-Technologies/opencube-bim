@@ -2,11 +2,12 @@
 # drawings, each a good file the app made with a few of its values, fields or tokens changed, read as
 # the app reads it, in a process of its own. A case fails when it runs past its time, grows past its
 # memory, stops the process, or gives way where the reader should have said why it cannot read the
-# file. On a pull request and a push to main: the same 300 cases of each kind every time (seed 1), so
-# that a change is tested against cases that passed before it. Every night: eight minutes of each kind
-# from a seed of the run's own, which finds what the fixed cases do not; the files of the cases that
-# failed are kept with the run, each with the line that makes it again. A case a fix was made for goes
-# in tests/fixtures/fuzz/, which tests/fuzz_corpus.mjs reads on every test run.
+# file; a TypeError or a ReferenceError is a reader giving way too, not a refusal (--strict). On a pull
+# request and a push to main: the same 300 cases of each kind every time (seed 1), so that a change is
+# tested against cases that passed before it. Every night: eight minutes of each kind from a seed of the
+# run's own, which finds what the fixed cases do not; the files of the cases that failed are kept with
+# the run, each with the line that makes it again. A case a fix was made for goes in
+# tests/fixtures/fuzz/, which tests/fuzz_corpus.mjs reads on every test run.
 name: Fuzz
 
 on:
@@ -33,10 +34,10 @@ jobs:
           node-version-file: .nvmrc
       - name: Read the 300 cases of each kind every pull request reads
         if: github.event_name == 'pull_request' || github.event_name == 'push'
-        run: node tools/fuzz.mjs --cases 300 --seed 1 --out "$RUNNER_TEMP/fuzz"
+        run: node tools/fuzz.mjs --cases 300 --seed 1 --strict --out "$RUNNER_TEMP/fuzz"
       - name: Read crafted files for eight minutes of each kind, from a seed of the run's own
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: node tools/fuzz.mjs --seconds 480 --seed "$GITHUB_RUN_ID" --out "$RUNNER_TEMP/fuzz"
+        run: node tools/fuzz.mjs --seconds 480 --seed "$GITHUB_RUN_ID" --strict --out "$RUNNER_TEMP/fuzz"
       - name: Keep the files of the cases that failed, and what each did
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

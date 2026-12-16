@@ -67,14 +67,15 @@ validation required.
 `tools/fuzz.mjs` reads files a user could be sent: projects, ZIPs, IFC files and DXF drawings the app
 made, then changed the way their readers read them. Each case runs in a process of its own with time
 and memory limits, and must open or be refused with a reason: a hang, running out of memory, a crash,
-or a file that opens and then cannot be drawn or saved fails it. `.github/workflows/fuzz.yml` runs 300
-cases of each kind on every pull request, from the same seed, and eight minutes of each every night
-from a new one; a failing case's file is kept as the run's artifact.
+a TypeError or ReferenceError (a reader that did not check what it read), or a file that opens and then
+cannot be drawn or saved fails it. `.github/workflows/fuzz.yml` runs 300 cases of each kind on every
+pull request, from the same seed, and eight minutes of each every night from a new one; a failing
+case's file is kept as the run's artifact.
 
 ```bash
-node tools/fuzz.mjs --cases 300 --seed 1                       # what a pull request runs
+node tools/fuzz.mjs --cases 300 --seed 1 --strict              # what a pull request runs
 node tools/fuzz.mjs --target ifc --seed 7 --case 12 --write x.ifc  # one case made again, to read it
-node tools/fuzz.mjs --replay tests/fixtures/fuzz               # the cases kept
+node tools/fuzz.mjs --replay tests/fixtures/fuzz --strict      # the cases kept
 ```
 
 A case that found a fault, once it is fixed, goes in `tests/fixtures/fuzz/<kind>/` (gzipped when it is

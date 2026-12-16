@@ -6,6 +6,10 @@
 //   the corpus      each file in tests/fixtures/fuzz/ read as tools/fuzz.mjs --replay reads it, with its time
 //                   and memory limits: opened, or refused with a reason, never a hang, a crash or a file that
 //                   opens and then cannot be drawn, worked out or saved
+//                   (strict: a TypeError or ReferenceError fails it, as in CI)
+//   the workflow    every fuzzing run of .github/workflows/fuzz.yml is strict
+//   the good files  the projects the cases are made from hold an object definition, a terrain and a
+//                   curtain wall, and the IFC file a trimmed curve
 //   the cases       a case is made from its seed and number alone, the same each time
 //   what stopped each, checked here on its own:
 //     grid loops            an index that is not a safe integer is not walked (x++ at 1e297 never moves)
@@ -36,8 +40,29 @@ const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails
   const kinds = new Set(files.map(kindOf).filter(Boolean));
   ok(files.every((f) => kindOf(f) || f.endsWith('.md')), `each file in the corpus is a kind the fuzzer reads (${files.length} files)`);
   ok(['project', 'ifc', 'dxf'].every((k) => kinds.has(k)), `the corpus has projects, IFC files and DXF drawings (${[...kinds].join(', ')})`);
-  const failed = await replay({ replay: [dir], strict: false });
-  ok(failed === 0, `every crafted file in the corpus opens or is refused with a reason (${failed} failed)`);
+  const failed = await replay({ replay: [dir], strict: true });
+  ok(failed === 0, `every crafted file in the corpus opens or is refused with a reason, a TypeError or ReferenceError none (${failed} failed)`);
+}
+
+// ------------------------------------------------------------------ the workflow and the good files
+// every fuzzing run in CI fails on a TypeError or ReferenceError (--strict), and the good files the cases
+// are made from hold what only the hand-written tests reached before: an object definition (sketched
+// forms), a terrain, a curtain wall and, in the IFC file, a trimmed curve
+{
+  const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'fuzz.yml'), 'utf8');
+  const runs = yml.split('\n').filter((l) => /node tools\/fuzz\.mjs/.test(l));
+  ok(runs.length >= 2 && runs.every((l) => /--strict\b/.test(l)), `every fuzzing run in .github/workflows/fuzz.yml is strict (${runs.length} runs)`);
+  const os = await import('node:os');
+  const { spawnSync } = await import('node:child_process');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fuzz-seeds-'));
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'fuzz.mjs'), '--seeds', out, '--targets', 'project,ifc'], { encoding: 'utf8' });
+  const read = (n) => { try { return fs.readFileSync(path.join(out, n), 'utf8'); } catch { return ''; } };
+  const has = (n) => { const j = read(n) ? JSON.parse(read(n)) : {}, els = Object.values(j.elements || {});
+    return { family: Object.values(j.families || {}).some((f) => f.solids?.some((s) => s.loops)), topo: els.some((e) => e.cat === 'topo'), curtain: els.some((e) => j.types?.[e.typeId]?.curtain) }; };
+  const small = has('project-seed-file0.json'), big = has('project-seed-file1.json');
+  ok(r.status === 0 && [small, big].every((s) => s.family && s.topo && s.curtain), `the good projects hold an object definition, a terrain and a curtain wall (${JSON.stringify([small, big])})`);
+  ok(/IFCTRIMMEDCURVE\(/.test(read('ifc-seed-file0.ifc')), 'and the good IFC file a trimmed curve');
+  fs.rmSync(out, { recursive: true, force: true });
 }
 
 // ------------------------------------------------------------------ the cases

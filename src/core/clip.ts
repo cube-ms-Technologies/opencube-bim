@@ -15,7 +15,7 @@ export interface ShapeIn { outer: PointLike[]; holes?: PointLike[][] | null }
 /** What the booleans and offsets take: shapes, or rings (an outline with no holes); empty entries are skipped. */
 export type ShapeList = readonly (ShapeIn | PointLike[] | null | undefined)[];
 /** What outlineShapes finds wrong with an outline and its holes. */
-export type OutlineFault = 'cross' | 'hole' | 'overlap' | 'empty';
+export type OutlineFault = 'cross' | 'hole' | 'overlap' | 'empty' | 'large';
 
 // ClipperLib, as this module uses it: paths of integer points, and the trees its results come in
 /** A point of a Clipper path, in Clipper's integers (S of them to the millimetre). */
@@ -285,15 +285,11 @@ export { flatten };
 // (or a file gave them), made into shapes that triangulate to a closed solid.
 const SAME = 0.01; // points closer than this (Clipper's grid) are one point
 
-// The ring without points that are not numbers or that repeat the one before (the last repeating the first too).
+// The ring without points that are not numbers, and as G.tidyRing leaves it: no point repeating the one
+// before (the last repeating the first too), none where it turns back on itself, and once round.
 function cleanRing<P extends PointLike>(ring: P[] | null | undefined): P[] {
-  const out: P[] = [];
-  const same = (p: PointLike, q: PointLike) => Math.abs(p[0] - q[0]) <= SAME && Math.abs(p[1] - q[1]) <= SAME;
-  for (const p of ring || []) {
-    if (!p || !Number.isFinite(+p[0]) || !Number.isFinite(+p[1])) continue;
-    if (!out.length || !same(out[out.length - 1], p)) out.push(p);
-  }
-  while (out.length > 1 && same(out[0], out[out.length - 1])) out.pop();
+  const finite = (ring || []).filter((p) => p && Number.isFinite(+p[0]) && Number.isFinite(+p[1]));
+  const out = G.tidyRing(finite, SAME);
   return ring && out.length === ring.length ? ring : out;
 }
 
@@ -329,7 +325,10 @@ const enclosed = guarded('outlineShapes', (subject: PointLike[][], clip: PointLi
 
 /**
  * An outline with holes as shapes to triangulate: { shapes, faults }. Points that are not numbers,
- * or repeat the one before, are dropped. Clipper then reads it as what the outline goes round less
+ * that repeat the one before or where a ring turns back on itself are dropped, a ring that goes round
+ * more than once is taken once round, and a hole that repeats another is dropped (G.tidyRing). An
+ * outline of more points, holes or crossings than G.MOST_RING_POINTS, G.MOST_RINGS and G.MOST_CROSSINGS
+ * gives no shapes, and the fault 'large'. Clipper then reads it as what the outline goes round less
  * what any hole goes round. Where that is the area of the outline less the area of each hole (no ring
  * crosses another or itself, every hole is inside the outline, no two holes overlap; rings may touch),
  * the outline and holes are kept point for point, the outline CCW and the holes CW, as they always
@@ -337,11 +336,17 @@ const enclosed = guarded('outlineShapes', (subject: PointLike[][], clip: PointLi
  * cuts into its edge, overlapping holes cut as one, and an outline that crosses itself gives the
  * pieces it goes round (a bow tie gives two triangles). faults says what was found: 'cross' (the
  * outline crosses itself), 'hole' (a hole crosses itself or the outline, or is outside it), 'overlap'
- * (holes overlap), 'empty' (no area is left). The way round a ring runs is not a fault.
+ * (holes overlap), 'empty' (no area is left); they are looked for while G.OUTLINE_BUDGET_MS lasts.
+ * The way round a ring runs is not a fault.
  */
 export function outlineShapes<P extends PointLike>(outer: P[] | null | undefined, holes: P[][] | null | undefined = []): { shapes: Shape<P | Vec2>[]; faults: OutlineFault[] } {
+  // (too many points, rings or crossings for Clipper to work out in time: none, and 'large' says why)
+  const long = (r: readonly unknown[] | null | undefined) => (r?.length ?? 0) > G.MOST_RING_POINTS;
+  if (long(outer) || (holes?.length ?? 0) > G.MOST_RINGS || (holes || []).some(long)) return { shapes: [], faults: ['large'] };
   const o = cleanRing(outer);
-  const hs = (holes || []).map(cleanRing).filter((h) => h.length >= 3);
+  const hs = G.tidyRings((holes || []).map(cleanRing), SAME);
+  if (o.length >= 3 && G.crossings([o, ...hs]) > G.MOST_CROSSINGS) return { shapes: [], faults: ['large'] };
+  const spent = G.deadline(G.OUTLINE_BUDGET_MS);
   const shapes = o.length >= 3 ? enclosed([o], hs).map((s) => ({ outer: G.ccw(s.outer), holes: s.holes.map(G.cw) })) : [];
   if (!shapes.length) return { shapes, faults: ['empty'] };
   // (Clipper rounds points to 0.01 mm, which can move an area by up to about 0.007 mm² for each mm of edge)
@@ -355,21 +360,25 @@ export function outlineShapes<P extends PointLike>(outer: P[] | null | undefined
     // (where they met, the rings Clipper gives keep points on a straight edge: dropped, as a ring drawn so has none)
     return { shapes: shapes.map((sh) => ({ outer: straight(sh.outer), holes: sh.holes.map(straight) })), faults: [] };
   }
+  // (what is wrong, for Model Checks: worked out while the budget lasts, as the shapes are already made)
   const faults: OutlineFault[] = [];
-  if (!near(areaOf(enclosed([o])), ringArea(o))) faults.push('cross');
-  if (hs.some((h) => !near(areaOf(enclosed([h])), ringArea(h)) || areaOf(enclosed([h], [o])) > tol)) faults.push('hole');
-  if (hs.length > 1 && !near(areaOf(enclosed(hs.map(G.ccw))), hs.reduce((s, h) => s + areaOf(enclosed([h])), 0))) faults.push('overlap');
+  if (!spent() && !near(areaOf(enclosed([o])), ringArea(o))) faults.push('cross');
+  if (hs.some((h) => !spent() && (!near(areaOf(enclosed([h])), ringArea(h)) || areaOf(enclosed([h], [o])) > tol))) faults.push('hole');
+  if (hs.length > 1 && !spent() && !near(areaOf(enclosed(hs.map(G.ccw))), hs.reduce((s, h) => s + areaOf(enclosed([h])), 0))) faults.push('overlap');
   return { shapes, faults };
 }
 
 /** What outlineShapes finds wrong with an outline and its holes, in words for Model Checks: a sentence each, starting with the element's class (`one`). */
 export function outlineWarnings<P extends PointLike>(one: string, outer: P[] | null | undefined, holes?: P[][] | null) {
   const { shapes, faults } = outlineShapes(outer, holes);
+  const n = (x: number) => x.toLocaleString('en');
   const said = {
     cross: `${one}: its outline crosses itself, so it is made of the area the outline goes round${shapes.length > 1 ? `, in ${shapes.length} pieces` : ''}.`,
     hole: `${one}: a hole in it crosses itself or the outline, or lies outside it; only what is inside the outline is cut.`,
     overlap: `${one}: holes in it overlap; they are cut as one.`,
     empty: `${one}: its outline encloses no area, so it is not drawn.`,
+    large: `${one}: its outline has more points, holes or crossings than can be worked out (${n(G.MOST_RING_POINTS)} points,`
+      + ` ${n(G.MOST_RINGS)} holes, ${n(G.MOST_CROSSINGS)} crossings), so it is not drawn.`,
   };
-  return faults.includes('empty') ? [said.empty] : faults.map((f) => said[f]);
+  return faults.includes('large') ? [said.large] : faults.includes('empty') ? [said.empty] : faults.map((f) => said[f]);
 }

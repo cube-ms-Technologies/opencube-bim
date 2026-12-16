@@ -5,6 +5,7 @@
 // is wrong with one a file gave, the settings records, and what a file can hold that a document cannot (a
 // number no file can keep), with how big a value is for the undo history.
 import { PROJECT_FORMAT, projectFormats } from '../kernel/namespace.js';
+import { ringsProblem } from '../core/geom.js';
 import type { Coll, ProjectData, Rec } from './docTypes.js';
 
 export const COLLS: Coll[] = ['elements', 'types', 'materials', 'views', 'meta', 'families', 'files', 'assets'];
@@ -30,8 +31,9 @@ export const isProjectJSON = (json: unknown): json is ProjectData => {
 /**
  * What is wrong with a project's JSON, as a file gave it, before a document is made of it; null when
  * nothing is. A file is anyone's: each collection is an object of records, each record an object, an
- * element has a class, and nothing is nested deeper than a document holds (a value nested 100,000
- * deep opens, but can then never be saved).
+ * element has a class, nothing is nested deeper than a document holds (a value nested 100,000 deep
+ * opens, but can then never be saved), and no outline or sketch has more points or rings than can be
+ * worked out (src/core/geom.js, ringsProblem).
  */
 export function projectProblem(json: unknown, maxDepth = 64): string | null {
   if (!isProjectJSON(json)) return 'it is not a project';
@@ -43,6 +45,13 @@ export function projectProblem(json: unknown, maxDepth = 64): string | null {
     for (const [id, rec] of Object.entries(coll)) {
       if (!isPlain(rec)) return `the record '${id}' of its ${k} is not a record`;
       if (k === 'elements' && typeof rec.cat !== 'string') return `the element '${id}' has no class`;
+    }
+  }
+  for (const k of COLLS) {
+    if (k === 'meta' || !isPlain(file[k])) continue;
+    for (const [id, rec] of Object.entries(file[k])) {
+      const problem = ringsProblem(rec, `the ${k === 'families' ? 'object definition' : k.replace(/s$/, '')} '${id}'`);
+      if (problem) return problem;
     }
   }
   for (const k of ['shapes', 'blobs']) if (file[k] !== undefined && !isPlain(file[k])) return `its ${k} are not a set`;
@@ -99,10 +108,12 @@ export function migrateSettings(meta: Map<string, Rec>): boolean {
 }
 
 // A number no file can keep (JSON reads 1e400 as Infinity) is taken out of a record as a project is
-// opened: it is null, as saving would make it. A record with none is kept as it is; one with some is
-// a copy (what is handed to load may be frozen).
-export function finiteRecord(v: unknown): unknown {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+// opened: it is null, as saving would make it. Given `far`, a number further from zero than that is
+// brought to it (an element's coordinates and lengths: MOST_COORD). A record with none is kept as it is;
+// one with some is a copy (what is handed to load may be frozen).
+export function finiteRecord(v: unknown, far = Infinity): unknown {
+  const fix = (x: number) => (!Number.isFinite(x) ? null : x > far ? far : x < -far ? -far : x);
+  if (typeof v === 'number') return fix(v);
   if (!v || typeof v !== 'object' || ArrayBuffer.isView(v)) return v;
   const from = v as { [key: string]: unknown }; // (an array's items too, by their index)
   let out: { [key: string]: unknown } | null = null;
@@ -110,14 +121,32 @@ export function finiteRecord(v: unknown): unknown {
   const n = keys ? keys.length : (v as unknown[]).length;
   for (let i = 0; i < n; i++) {
     const k = keys ? keys[i] : i, x = from[k];
-    if (typeof x === 'number' ? Number.isFinite(x) : !x || typeof x !== 'object') continue;
-    const y = finiteRecord(x);
+    if (typeof x === 'number' ? fix(x) === x : !x || typeof x !== 'object') continue;
+    const y = finiteRecord(x, far);
     if (y === x) continue;
     out ||= Array.isArray(v) ? ([...v] as unknown as { [key: string]: unknown }) : { ...from };
     out[k] = y;
   }
   return out || v;
 }
+/**
+ * A record whose name is not text (a file can give a number, a list or an object), with a name that is:
+ * a number or a true/false as its text, anything else as no text. The record itself when its name is text
+ * or it has none.
+ */
+export function textName(rec: unknown): unknown {
+  if (!isPlain(rec) || rec.name === undefined || rec.name === null || typeof rec.name === 'string') return rec;
+  const name = typeof rec.name === 'number' || typeof rec.name === 'boolean' ? String(rec.name) : '';
+  return { ...rec, name };
+}
+/** A record of collection `k` as a file gave it, as the document keeps it: finiteRecord (an element's numbers within MOST_COORD), then textName. */
+export const readRecord = (k: Coll, rec: unknown) => textName(finiteRecord(rec, k === 'elements' ? MOST_COORD : Infinity));
+/**
+ * How far from the origin, in millimetres, an element's coordinates and lengths may be when a project is
+ * opened: 1,000 km. A number further out in an element's record is brought to it, so that what is
+ * worked out from it stays within what the geometry can count in.
+ */
+export const MOST_COORD = 1e9;
 
 // About how many bytes a value takes (8 a number, 2 a character, a little for each object): what the
 // undo history is capped by. Objects met twice are counted once.

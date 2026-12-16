@@ -38,25 +38,40 @@ const { importIFC } = await load('plugins/io-ifc-import/ifcImport.js');
 const { parseDXF } = await load('src/io/dxf.js');
 const { shapeFromDXF } = await load('plugins/profiles/profiles.js');
 const { ensureMassing } = await load('plugins/massing-modelling/catalog.js');
+const IP = await load('plugins/families-runtime/inplace.js');
 
 const identity = { clientId: 'fuzz01', user: 'Fuzz' };
 const STRICT = process.argv.includes('--strict');
 
 // ------------------------------------------------------------------ the good files
+// The sample project, with what it has none of: a mass, a curved wall with a door (an IFC trimmed curve
+// once exported), a custom object sketched as an extrusion with a hole and as a revolve (an object
+// definition), a terrain and a curtain wall. Those are kept in the small file too (`keep`).
 function baseDoc() {
   const doc = buildSampleProject(identity);
   const [L1, L2] = doc.levels();
+  const keep = [];
   doc.run('Seed', () => {
     ensureMassing(doc);
     doc.addEl({ cat: 'mass', levelId: L1.id, name: 'Block', gen: { type: 'box', c: [80000, 0], L: 30000, W: 15000 }, stack: [{ fn: 'office', n: 4, h: 3600 }] });
     const arc = doc.addEl({ cat: 'wall', typeId: 'wt-brick230', a: [40000, 0], b: [46000, 0], bulge: 1, baseLevel: L1.id, baseOffset: 0, topLevel: L2.id, topOffset: 0, loc: 'center' });
-    doc.addEl({ cat: 'door', typeId: 'dt-sf900', hostId: arc.id, t: 4712, sill: 0, mark: 'F1' });
+    keep.push(arc.id, doc.addEl({ cat: 'door', typeId: 'dt-sf900', hostId: arc.id, t: 4712, sill: 0, mark: 'F1' }).id);
+    const custom = IP.createInPlace(doc, { category: 'generic', name: 'Plinth', levelId: L1.id });
+    const sq = (x, y, s) => [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
+    IP.addForm(doc, custom.id, { kind: 'extrusion', name: 'Block', loops: [sq(85000, 0, 1000), sq(85250, 250, 500)], from: '0', to: '400', mat: 'm-concrete' });
+    IP.addForm(doc, custom.id, { kind: 'revolve', name: 'Knob', loops: [sq(85100, 2000, 200)], axis: [[85000, 2000], [85000, 3000]], a0: 0, a1: 360, mat: 'm-concrete' });
+    keep.push(custom.id);
+    const pts = [];
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) pts.push([100000 + i * 5000, j * 5000, ((i * 7 + j * 3) % 5) * 400]);
+    keep.push(doc.addEl({ cat: 'topo', typeId: 'topo-earth', levelId: L1.id, points: pts }).id);
+    keep.push(doc.addEl({ cat: 'wall', typeId: 'wt-cw', a: [40000, 10000], b: [46000, 10000], baseLevel: L1.id, baseOffset: 0, topLevel: L2.id, topOffset: 0, loc: 'center' }).id);
   });
-  return doc;
+  return { doc, keep };
 }
-// one or two elements of each class, with what they stand on (hosts, storeys), for a file that reads quickly
-function smallDoc(doc) {
-  const keep = new Set(), per = new Map();
+// one or two elements of each class, and those `keep` names, with what they stand on (hosts, storeys), for
+// a file that reads quickly
+function smallDoc(doc, always) {
+  const keep = new Set(always), per = new Map();
   for (const e of doc.c.elements.values()) {
     const n = per.get(e.cat) || 0;
     if (e.cat === 'level' || e.cat === 'grid' || n < 2) { keep.add(e.id); per.set(e.cat, n + 1); }
@@ -208,7 +223,7 @@ let seedsMade = null;
 async function seedsOf(target) {
   return sameEachRun(async () => {
     if (!seedsMade) {
-      const base = baseDoc(), small = smallDoc(base);
+      const { doc: base, keep } = baseDoc(), small = smallDoc(base, keep);
       seedsMade = { base, small, ifc: exportIFC(small, regenAll(small)) };
     }
     return TARGETS[target].seeds(seedsMade.base, seedsMade.small, seedsMade.ifc);
