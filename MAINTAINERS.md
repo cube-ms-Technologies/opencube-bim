@@ -19,6 +19,21 @@ that one maintainer has approved and the checks have passed. What the project ta
 plugin, a change to the plugin API, a breaking change) is discussed in an issue first. Where the
 maintainers cannot agree, CDBE Technologies Private Limited decides.
 
+## Before merging: the contributor agreement
+
+The CLA workflow (`.github/workflows/cla.yml`) checks that the commits' authors and the person who opened
+a pull request have signed, but some things only a person can see. Before merging a pull request, a
+maintainer checks that:
+
+- every co-author named in a `Co-authored-by:` line has posted the signing sentence on the pull request
+  from their own account (the bot does not ask them);
+- the names on the commits fit who opened the pull request: commits that carry a signer's name or
+  address, but come from someone else, are not covered by that signer's agreement;
+- where a contributor works for a company, the company has signed the entity agreement if their job
+  covers what they contributed (`docs/cla/entity.md`; the signed copies are with open@cube.ms).
+
+If anything is unclear, ask in the pull request before merging.
+
 ## Becoming a maintainer
 
 Contributors whose pull requests and reviews have helped the project over time may be asked to join

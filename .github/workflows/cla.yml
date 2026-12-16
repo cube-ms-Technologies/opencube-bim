@@ -12,6 +12,17 @@
 # It runs on pull_request_target so that it can comment and record signatures on pull requests from
 # forks; it never checks out or runs the pull request's code.
 #
+# path-to-document links to the agreement as it was when version 1 came into force, at a fixed commit, so
+# the text a contributor signs is the text the link shows, whatever main later says.
+#
+# The opener job (tools/cla-opener.mjs) goes by who GitHub says opened the pull request, which no commit can
+# change: it passes only when the opener has signed or is on the allowlist, the pull request has no more
+# than 100 commits, and every commit naming the Company's account is one GitHub shows as Verified.
+#
+# CLA_SIGNATURES_TOKEN is a fine-grained personal access token of a machine account, not of a person, with
+# an expiry date, and access to one repository only, cube-ms-Technologies/opencube-cla-signatures, with
+# Contents read and write and nothing else. The workflow's own token gets only what each job lists below.
+#
 # opencube-ms is CDBE's own account (the commits of CUBE <open@cube.ms>): the Company needs no licence
 # from itself, so it is not asked to sign.
 name: CLA
@@ -20,13 +31,9 @@ on:
   issue_comment:
     types: [created]
   pull_request_target:
-    types: [opened, closed, synchronize]
+    types: [opened, reopened, closed, synchronize]
 
-permissions:
-  actions: write
-  contents: read
-  pull-requests: write
-  statuses: write
+permissions: {}
 
 jobs:
   cla:
@@ -34,6 +41,10 @@ jobs:
       vars.CLA_IN_FORCE == 'true' && (github.event_name == 'pull_request_target' ||
       (github.event.issue.pull_request && (github.event.comment.body == 'recheck' ||
       github.event.comment.body == 'I have read the openCUBE BIM Individual Contributor Licence Agreement, version 1, and I hereby sign it.')))
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -46,7 +57,28 @@ jobs:
           remote-repository-name: opencube-cla-signatures
           branch: main
           path-to-signatures: signatures/individual-v1.json
-          path-to-document: https://github.com/cube-ms-Technologies/opencube-bim/blob/main/docs/cla/individual.md
+          path-to-document: https://github.com/cube-ms-Technologies/opencube-bim/blob/2b4bf6cab45677d42f4628d37973b9e3b4b2f01c/docs/cla/individual.md
           custom-pr-sign-comment: I have read the openCUBE BIM Individual Contributor Licence Agreement, version 1, and I hereby sign it.
           allowlist: opencube-ms,dependabot[bot],github-actions[bot]
           lock-pullrequest-aftermerge: false
+
+  opener:
+    if: vars.CLA_IN_FORCE == 'true' && github.event_name == 'pull_request_target' && github.event.action != 'closed'
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # (the base branch's code, as pull_request_target checks out: never the pull request's)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check that the pull request's opener has signed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIGNATURES_TOKEN: ${{ secrets.CLA_SIGNATURES_TOKEN }}
+        run: node tools/cla-opener.mjs

@@ -170,6 +170,26 @@ ok(has('CODE_OF_CONDUCT.md', 'Contributor Covenant', 'version 2.1', `reported to
 for (const f of ['docs/cla/individual.md', 'docs/cla/entity.md'])
   ok(has(f, 'CDBE Technologies Private Limited', '## 2. Grant of copyright licence', '## 3. Grant of patent licence', 'licences other than the one under which the Work is published'),
     `${f}, the contributor licence agreement, grants the Company a copyright and a patent licence, under other licences too`);
+// the CLA workflow names the agreement contributors sign by its own title and version: both sentences it takes as a
+// signature are "I have read the <title>, version <n>, and I hereby sign it.", the signatures are kept per version,
+// and the link it gives is to the agreement at a fixed commit or tag, so the text signed is the text linked
+{
+  const cla = read('.github/workflows/cla.yml') || '', agreement = read('docs/cla/individual.md') || '';
+  const title = (/^# (.+)$/m.exec(agreement) || [])[1], version = (/^Version: (\d+)$/m.exec(agreement) || [])[1];
+  const sentence = `I have read the ${title}, version ${version}, and I hereby sign it.`;
+  const said = [...cla.matchAll(/github\.event\.comment\.body == '((?!recheck)[^']+)'/g)].map((m) => m[1]);
+  const given = (/^\s+custom-pr-sign-comment:\s*(.+?)\s*$/m.exec(cla) || [])[1];
+  ok(!!title && !!version && said.length === 1 && said[0] === sentence && given === sentence,
+    `cla.yml's two signing sentences are "I have read the <title>, version <n>, and I hereby sign it." for docs/cla/individual.md (${title}, version ${version})${said[0] === sentence && given === sentence ? '' : `; not: ${[said[0], given].filter((x) => x !== sentence).join(' | ')}`}`);
+  const sigs = (/^\s+path-to-signatures:\s*(\S+)/m.exec(cla) || [])[1];
+  ok(sigs === `signatures/individual-v${version}.json`, `cla.yml keeps the signatures of version ${version} in a file of their own (${sigs})`);
+  const doc = (/^\s+path-to-document:\s*(\S+)/m.exec(cla) || [])[1] || '';
+  const pinned = /^https:\/\/github\.com\/cube-ms-Technologies\/opencube-bim\/blob\/([0-9a-f]{40}|cla-individual-v\d+)\/docs\/cla\/individual\.md$/.exec(doc);
+  ok(!!pinned, `cla.yml links to the agreement at a fixed commit or tag, not at a branch (${doc})`);
+  // (where the clone has that commit, the agreement there is the same version)
+  const there = pinned ? (await import('node:child_process')).spawnSync('git', ['show', `${pinned[1]}:docs/cla/individual.md`], { cwd: ROOT, encoding: 'utf8' }) : null;
+  if (there?.status === 0) ok(there.stdout.includes(`\nVersion: ${version}\n`), `the agreement at ${pinned?.[1].slice(0, 12)} is version ${version}`);
+}
 ok(has('CONTRIBUTING.md', '`docs/cla/individual.md`', '`docs/cla/entity.md`', '`CODE_OF_CONDUCT.md`', '`SUPPORT.md`', '`MAINTAINERS.md`'),
   'CONTRIBUTING.md points to the agreements, the code of conduct, where questions go and who maintains the project');
 {

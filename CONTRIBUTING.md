@@ -261,6 +261,10 @@ maintainer may reword a commit message or a comment when merging.
   the Open Source Initiative, so a later change of licence can never take your contribution out of open
   source. If you contribute as part of your job, your employer may need to sign the entity agreement
   (`docs/cla/entity.md`) first: ask them, and write to open@cube.ms.
+- Everyone who wrote part of a pull request signs, not only the person who opened it. The bot asks the
+  authors of its commits; a co-author named only in a `Co-authored-by:` line is not asked, so each one
+  posts the same sentence as a comment on the pull request themselves, from their own GitHub account,
+  before it is merged. Whoever opens a pull request must have signed too, whoever its commits name.
 
 ## Versions and releases
 
