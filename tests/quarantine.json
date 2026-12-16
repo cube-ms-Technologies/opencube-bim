@@ -1,0 +1,4 @@
+{
+  "about": "Checks known to fail now and then (flaky tests), each held while the issue named fixes it (CONTRIBUTING.md, Flaky tests): [test, what its FAIL line says, as a regular expression, the issue's address]. A test that fails only on the checks listed here for it is QUARANTINED, not failed (tools/run-tests.mjs); any other failure of it fails the run. An entry is taken out when its issue is closed. With an overlay (another edition) the overlay's tests/quarantine.json is used instead.",
+  "checks": []
+}

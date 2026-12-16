@@ -8,7 +8,8 @@
 # for static web servers; nothing is compiled) and ifcopenshell (the IFC files
 # the tests write are validated with it). IFC_VALIDATE=1 makes the validation required: without
 # ifcopenshell the run fails, instead of every validation being skipped. What of the app the tests run
-# is counted as they run, and a part of it that runs less than tests/coverage.json says fails the run.
+# is counted as they run, and a part of it that runs less than tests/coverage.json says fails the run;
+# what each part ran is kept as the run's artifact (coverage-summary), which the floors are set from.
 name: Tests
 
 on:
@@ -55,7 +56,17 @@ jobs:
         # gives each test's time, and the parts a test left out here)
         run: xvfb-run -a node tools/run-tests.mjs --verbose
       - name: Check that the tests run no less of each part of the app than tests/coverage.json says
-        run: node tools/coverage.mjs --dir "$RUNNER_TEMP/coverage" --check
+        run: node tools/coverage.mjs --dir "$RUNNER_TEMP/coverage" --summary "$RUNNER_TEMP/coverage-summary.json" --check
+      # (what each part ran, kept with the run: the floors in tests/coverage.json are set from it,
+      # node tools/coverage.mjs --from coverage-summary.json --write)
+      - name: Keep the coverage summary as the run's artifact
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-summary
+          path: ${{ runner.temp }}/coverage-summary.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Check the vendored files taken from npm against the packages npm published (vendor/manifest.json)
         run: node tools/notices.mjs --upstream
       - name: Check that each action the workflows pin is the commit of the release its comment names

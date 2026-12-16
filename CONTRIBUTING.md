@@ -47,6 +47,20 @@ In CI (where `CI` is set, or with `--strict-skips`) a skip is a failure unless `
 lists it: the skips of a feature this edition does not have. A test you add that skips for such a
 reason goes in that list; a skip because something did not install never does.
 
+### Flaky tests
+
+A test that fails now and then on the same code (it waits on a browser, a timer or a garbage collection)
+is a bug, in the test or in the app, and is treated as one:
+
+- Open an issue with the label `flaky-test`, with the run that failed and the check's FAIL line.
+- Until it is fixed, a maintainer may quarantine that check in `tests/quarantine.json`: the test, its
+  FAIL line as a regular expression, and the issue's address. A test that fails only on its quarantined
+  checks is reported as QUARANTINED, with the issue, and does not fail the run; any other failure of it
+  still does. `tests/run_tests_quarantine.mjs` checks the list as `tests/expected-skips.json` is checked:
+  each entry names a test that is there and an issue. The entry is taken out when the issue is closed.
+- A failed run is not re-run until it passes. Nothing re-runs a test by itself, and "Re-run jobs" on a
+  red run is for a failure outside the tests (a download that failed), said in the pull request.
+
 `package.json` pins the versions the workflow installs (TypeScript is for `tests/typescript.mjs` and
 `tests/plugin_types.mjs`, below), and `npm test` runs the suite; the app itself needs no install.
 `.nvmrc` names the Node to use (22: 22.18 or later), and `.editorconfig` how files here are written.
@@ -190,7 +204,9 @@ release, say), record where it came from in the manifest, run `node tools/notice
 from npm (or check it by hand against the release it comes from), then `node tools/notices.mjs --hashes`.
 Each week `node tools/notices.mjs --advisories` asks npm's advisory database whether an advisory affects
 the version carried of any of those packages, and says which are behind their latest release
-(`.github/workflows/advisories.yml`).
+(`.github/workflows/advisories.yml`). The same workflow fails while the gitleaks that the secret scan
+downloads is behind gitleaks' latest release (`node tools/gitleaks-version.mjs`): Dependabot does not
+follow that download, so change both of its lines in `.github/workflows/secrets.yml` by hand.
 
 Some tests hold a measure of the code that is not to get worse, against a file beside them: modules
 over 1,000 lines, functions of a cyclomatic complexity over 50 and lines over 160 characters
@@ -202,15 +218,20 @@ run that test with `--write` so it stays so.
 
 How much of each part of the app (`src/<folder>`, `plugins/<id>`) the tests run is one of them too:
 the workflow counts the lines of code that run as the tests do, in Node and in the pages the browser
-tests open, and fails when a part runs less of its code than `tests/coverage.json` says (by more than
-half a point, as a browser can take another path). Code you add with no test brings its part down;
-a new plugin needs a line there. To see it, and which lines of a part did not run:
+tests open, and fails when a part runs less of its code than its floor in `tests/coverage.json`. A
+floor is what CI measured of that part, less half a point, as a browser can take another path; each
+run keeps what it measured as its `coverage-summary` artifact. Code you add with no test brings its
+part down; a new plugin needs a line there. To see it, and which lines of a part did not run:
 
 ```bash
 node tools/coverage.mjs --run                          # the suite, counted (tests/out/coverage)
 node tools/coverage.mjs --files plugins/object-editor  # its modules, least run first, with the lines
-node tools/coverage.mjs --write                        # raise tests/coverage.json to what ran
+node tools/coverage.mjs --write                        # raise tests/coverage.json to what ran here
+node tools/coverage.mjs --from coverage-summary.json --write  # or to what a CI run measured
 ```
+
+Raise the floors from a green CI run's `coverage-summary` where you can: a run on your own machine can
+take other paths through a module, and floors set from it can be above what CI measures.
 
 What the page loads before the app is ready has a budget, `tests/first-load.json`: how many files and how
 many megabytes, with some room above what it loads now. `tests/first_load.mjs` opens the app in Chromium

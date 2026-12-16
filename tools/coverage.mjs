@@ -15,12 +15,20 @@
 //   --run          run the tests (tools/run-tests.mjs, with the arguments after --) into a new folder first
 //   --dir DIR      the folder to read (tests/out/coverage by default; --run empties it first)
 //   --check        fail when a part of the app (src/<folder>, plugins/<id>) runs less of its code than
-//                  tests/coverage.json says it did: what a part's tests cover only goes up
-//   --write        raise tests/coverage.json to what was measured (a part never goes down)
+//                  its floor in tests/coverage.json: what a part's tests cover only goes up
+//   --summary FILE write what was measured of each part to FILE, as JSON (the workflow keeps it as the
+//                  run's artifact, coverage-summary)
+//   --from FILE    read what was measured from such a summary instead of from --dir
+//   --write        raise tests/coverage.json's floors to what was measured, less the margin (a floor
+//                  never goes down)
 //   --files PART   list the modules of a part, least covered first, with the lines not run of each
 //
-// tests/coverage.json holds each part's percentage, rounded down to a tenth; --check allows half a
-// point below it, as a test that waits on a browser can take another path through a module.
+// tests/coverage.json holds each part's floor: what CI measured of it, rounded down to a tenth, less
+// MARGIN (half a point), as a test that waits on a browser can take another path through a module.
+// --check fails on a part below its floor and allows nothing more. CI is the measure the floors are
+// set from, as a run on another machine can take other paths: raise them from the summary of a green
+// run of the workflow (download its coverage-summary artifact, then
+// node tools/coverage.mjs --from coverage-summary.json --write).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -29,7 +37,7 @@ import { createRequire, stripTypeScriptTypes } from 'node:module';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const BASE = path.join(ROOT, 'tests', 'coverage.json');
-export const SLACK = 0.5;
+export const MARGIN = 0.5;
 
 // ------------------------------------------------------------------ the app's modules and their lines of code
 /** The app's modules: src/ and plugins/, TypeScript and JavaScript, not their tests or declarations. */
@@ -123,16 +131,19 @@ export function byPart(mods) {
 
 export const pct = (ran, lines) => (lines ? Math.floor((1000 * ran) / lines) / 10 : 100);
 
-/** The parts under their floor (less the slack), as 'part floor -> now'. */
-export function under(parts, floors, slack = SLACK) {
-  return Object.keys(floors).filter((k) => pct(parts[k]?.ran || 0, parts[k]?.lines || 0) < floors[k] - slack)
+/** The parts under their floor, as 'part floor -> now'. */
+export function under(parts, floors) {
+  return Object.keys(floors).filter((k) => pct(parts[k]?.ran || 0, parts[k]?.lines || 0) < floors[k])
     .map((k) => `${k} ${floors[k]}% -> ${pct(parts[k]?.ran || 0, parts[k]?.lines || 0)}%`);
 }
 
-/** The floors raised to what was measured, never lowered; a part new since is added at what it has. */
+/** A part's floor for what was measured of it: its percentage less MARGIN, counted in tenths (no float drift). */
+export const floorFor = (p) => Math.max(0, Math.round(10 * pct(p.ran, p.lines)) - 10 * MARGIN) / 10;
+
+/** The floors raised to what was measured less MARGIN, never lowered; a part new since is added so too. */
 export function raised(parts, floors) {
   const out = { ...floors };
-  for (const [k, p] of Object.entries(parts)) out[k] = Math.max(floors[k] ?? 0, pct(p.ran, p.lines));
+  for (const [k, p] of Object.entries(parts)) out[k] = Math.max(floors[k] ?? 0, floorFor(p));
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
 }
 
@@ -151,16 +162,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     status = r.status ?? 1;
   }
   const t0 = Date.now();
-  const { mods, processes } = measure(dir);
-  const { parts, lines, ran } = byPart(mods);
+  const from = opt('--from');
+  const summary = from ? JSON.parse(fs.readFileSync(from, 'utf8')) : null;
+  const { mods, processes } = summary ? { mods: new Map(), processes: summary.processes } : measure(dir);
+  const { parts, lines, ran } = summary || byPart(mods);
+  if (summary) console.log(`(what was measured, from ${from})`);
   const floors = fs.existsSync(BASE) ? JSON.parse(fs.readFileSync(BASE, 'utf8')) : {};
   const files = opt('--files');
-  if (files) listFiles(mods, files);
+  if (files && summary) console.log('(--files needs the coverage itself, --dir: a summary has no lines)');
+  else if (files) listFiles(mods, files);
   else {
     const rows = Object.entries(parts).sort(([a], [b]) => a.localeCompare(b));
     for (const [k, p] of rows) console.log(`${String(pct(p.ran, p.lines)).padStart(5)}%  ${k}  (${p.ran} of ${p.lines} lines)${floors[k] !== undefined ? `  floor ${floors[k]}%` : ''}`);
-    console.log(`${pct(ran, lines)}% of ${lines} lines of code of ${mods.size} modules ran, in ${processes} processes (read in ${Date.now() - t0} ms)`);
+    if (!summary) console.log(`${pct(ran, lines)}% of ${lines} lines of code of ${mods.size} modules ran, in ${processes} processes (read in ${Date.now() - t0} ms)`);
   }
+  const out = opt('--summary');
+  if (out) { fs.writeFileSync(out, `${JSON.stringify(summaryOf(parts, lines, ran, processes), null, 2)}\n`); console.log(`wrote ${out}`); }
   if (own.includes('--write')) { fs.writeFileSync(BASE, `${JSON.stringify(raised(parts, floors), null, 2)}\n`); console.log(`wrote ${path.relative(ROOT, BASE)}`); }
   if (own.includes('--check')) {
     const low = under(parts, floors);
@@ -176,6 +193,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!low.length && !missing.length && processes) console.log('PASS no part of the app runs less of its code in the tests than tests/coverage.json says');
   }
   process.exit(status);
+}
+
+/** What was measured, as --summary writes it and --from reads it: the lines of code and lines run of each
+ *  part and in all, with each part's percentage (rounded down to a tenth) and its floor for that. */
+export function summaryOf(parts, lines, ran, processes) {
+  const sorted = Object.entries(parts).sort(([a], [b]) => a.localeCompare(b));
+  return {
+    lines, ran, pct: pct(ran, lines), processes,
+    parts: Object.fromEntries(sorted.map(([k, p]) => [k, { lines: p.lines, ran: p.ran, pct: pct(p.ran, p.lines), floor: floorFor(p) }])),
+  };
 }
 
 /** Each module of a part, least run first: what share of its lines of code ran, and the lines that did not. */

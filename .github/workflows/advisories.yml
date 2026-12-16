@@ -1,12 +1,15 @@
 # Each Monday, and when started by hand: asks npm's advisory database (the GitHub Advisory Database's
 # advisories for npm packages) whether an advisory affects the version this tree carries of each
 # package its vendored code was taken from (node tools/notices.mjs --advisories, from
-# vendor/manifest.json), and says which are behind their latest release. The run fails only on an
-# advisory; GitHub tells whoever last changed the schedule below of a failed scheduled run. The code
-# in vendor/ not taken from npm (Clipper, the fonts, the C and C++ libraries compiled into
-# web-ifc.wasm) is listed as not asked about. It also checks that each action the workflows pin is
-# still the commit of the release its comment names (node tools/action-pins.mjs), as every pull request
-# does. Nothing is installed: the tools need only Node and git.
+# vendor/manifest.json), and says which are behind their latest release. The code in vendor/ not
+# taken from npm (Clipper, the fonts, the C and C++ libraries compiled into web-ifc.wasm) is listed
+# as not asked about. It also checks that each action the workflows pin is still the commit of the
+# release its comment names (node tools/action-pins.mjs), as every pull request does, and that the
+# gitleaks the secret scan downloads (GITLEAKS_VERSION in secrets.yml, which Dependabot does not
+# follow) is its latest release (node tools/gitleaks-version.mjs). The run fails on an advisory, on
+# a pin that is not its release's commit and on a gitleaks behind its latest release; GitHub tells
+# whoever last changed the schedule below of a failed scheduled run. Nothing is installed: the tools
+# need only Node and git.
 name: Advisories
 
 on:
@@ -33,3 +36,6 @@ jobs:
       - name: Check that each action the workflows pin is the commit of the release its comment names
         if: ${{ !cancelled() }}
         run: node tools/action-pins.mjs
+      - name: Check that the gitleaks the secret scan downloads is its latest release
+        if: ${{ !cancelled() }}
+        run: node tools/gitleaks-version.mjs
