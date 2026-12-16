@@ -165,9 +165,10 @@ as the code around it is written.
 
 ## Where things are
 
+- `docs/PLUGIN-TUTORIAL.md`: where to start for a plugin. It builds `plugins/example-kiosks/`, a
+  small working plugin with a test, step by step, to copy from.
 - `docs/PLUGINS.md`: how the app is made of a kernel and plugins, and every contribution point a
-  plugin adds through, each with an example. `plugins/example-kiosks/` is a small working plugin
-  built from those examples, with a test, to copy from.
+  plugin adds through, each with an example.
 - `docs/ACTIONS.md`: every action, with its input.
 - `docs/IFC-PROJECT-FILE.md`: the IFC project file and the property sets that carry it.
 - `docs/COLLABORATION.md`: change sets, how they merge, and the interfaces for editing together.
@@ -284,7 +285,9 @@ in any release. Until the first release, `VERSION` is 0.1.0, the version that re
 A release is made from `main`, with its checks passing:
 
 1. Set `VERSION` in `src/ui/brand.ts` to the new version, and add the release at the top of
-   `RELEASES` in `src/ui/whatsnew.ts` with the day: `{ version: '0.2.0', date: '2027-01-15' }`.
+   `RELEASES` in `src/ui/whatsnew.ts` with the day: `{ version: '0.2.0', date: '2027-01-15' }`. What
+   the release is, in a few sentences for someone new to the app, goes in `RELEASE_SUMMARIES` beside it
+   (0.1.0's is there); `CHANGELOG.md` gives it above the release's entries.
 2. Run `node tools/readme.mjs --write`: `CHANGELOG.md` puts the entries of What's new made since the
    last release under the new version. Commit the three files as "Release 0.2.0".
 3. Tag that commit (`git tag -a v0.2.0 -m "openCUBE BIM 0.2.0"`) and push the tag.

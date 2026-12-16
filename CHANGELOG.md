@@ -5,7 +5,17 @@ What's new), with the notes this edition's plugins bring: `node tools/readme.mjs
 `src/ui/whatsnew.ts` and the plugins' `whatsnew.ts`, so a change is described there and not here. Versions follow
 semantic versioning, as `CONTRIBUTING.md` (Versions and releases) says.
 
-## Unreleased
+## 0.1.0 (unreleased)
+
+The first release: building information modelling that runs in a desktop browser, as free software under the AGPL-3.0-only.
+
+A building is modelled in 3D, storey by storey, from walls and curtain walls, doors and windows, slabs, roofs, stairs, ramps, railings and rooms, structural framing and foundations, ducts, pipes and electrical services, terrain and masses, and objects made in the Object Editor. Plans, sections and elevations are drawn from the model, with dimensions, tags and text; schedules list its elements; a view prints, or exports as a PDF.
+
+Projects are saved as IFC4 files that other openBIM programs open, and that open again here as the same project. IFC files from other programs can be imported, a DXF drawing linked or a PDF page put under a plan, and the model exported as OBJ. What you make stays on your computer: projects, settings and autosaves are kept in the browser.
+
+The app is a small kernel and plugins, and anyone can write a plugin for it (`docs/PLUGIN-TUTORIAL.md`). Its interface is in English only, for now.
+
+Below are the changes users have seen on the way to it, newest first.
 
 ### 2026-12-09: A damaged element no longer stops the rest
 

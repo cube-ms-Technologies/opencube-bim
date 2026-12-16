@@ -651,6 +651,24 @@ export interface Release { version: string; date: string }
 // day, and after the release before it, are in it; those after the newest are not released yet. CHANGELOG.md
 // lists the entries by release (tools/readme.mjs writes it). None yet: the first is to be 0.1.0.
 export const RELEASES: Release[] = [];
+// What a release is, for someone who does not know the app yet, by version: a few paragraphs that CHANGELOG.md
+// gives under the release's heading, above its entries (tools/readme.mjs). The next release's is written before
+// it is made, and is given above the entries not released yet.
+export const RELEASE_SUMMARIES: Readonly<Record<string, readonly string[]>> = {
+  '0.1.0': [
+    'The first release: building information modelling that runs in a desktop browser, as free software under the AGPL-3.0-only.',
+    'A building is modelled in 3D, storey by storey, from walls and curtain walls, doors and windows, slabs, roofs, stairs, ramps, '
+      + 'railings and rooms, structural framing and foundations, ducts, pipes and electrical services, terrain and masses, and objects '
+      + 'made in the Object Editor. Plans, sections and elevations are drawn from the model, with dimensions, tags and text; schedules '
+      + 'list its elements; a view prints, or exports as a PDF.',
+    'Projects are saved as IFC4 files that other openBIM programs open, and that open again here as the same project. IFC files '
+      + 'from other programs can be imported, a DXF drawing linked or a PDF page put under a plan, and the model exported as OBJ. '
+      + 'What you make stays on your computer: projects, settings and autosaves are kept in the browser.',
+    'The app is a small kernel and plugins, and anyone can write a plugin for it (`docs/PLUGIN-TUTORIAL.md`). Its interface is in '
+      + 'English only, for now.',
+    'Below are the changes users have seen on the way to it, newest first.',
+  ],
+};
 
 const PLAIN_TITLE = 'Changes in this update';
 // the notes the edition leaves out, as "<entry id>:<place>"
