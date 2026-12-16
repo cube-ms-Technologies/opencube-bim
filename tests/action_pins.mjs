@@ -9,6 +9,7 @@
 //               for a lightweight tag and for an annotated one (the commit it points at, not the tag);
 //               one that is another release's fails, as does a release with no tag, each by file and
 //               line; each release is asked about once
+// Git runs with no global or system configuration, and a git command that fails stops the test, saying so.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -34,8 +35,14 @@ ok(read.length === 2 && read[0].repo === 'actions/checkout' && read[0].tag === '
 
 // two actions' repositories, with a lightweight tag and an annotated one
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pins-'));
-const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
-const git = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8', env });
+// (with no global or system configuration, so a developer's own settings, commit signing say, change nothing; a git
+// command that fails stops the test with what git said)
+const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+const git = (cwd, ...a) => {
+  const r = spawnSync('git', a, { cwd, encoding: 'utf8', env });
+  if (r.status !== 0) { console.log(`FAIL git ${a.join(' ')} failed in a test repository: ${(r.stderr || r.error?.message || '').trim()}`); process.exit(1); }
+  return r;
+};
 const remote = path.join(dir, 'remote');
 const commits = {};
 for (const name of ['acme/one', 'acme/two']) {
@@ -55,7 +62,7 @@ const repo = path.join(dir, 'repo');
 fs.mkdirSync(path.join(repo, '.github', 'workflows'), { recursive: true });
 const flow = (lines) => fs.writeFileSync(path.join(repo, '.github', 'workflows', 'ci.yml'), `jobs:\n  a:\n    steps:\n${lines.join('\n')}\n`);
 const tool = path.join(repo, 'tools'); fs.mkdirSync(tool); fs.copyFileSync(TOOL, path.join(tool, 'action-pins.mjs'));
-const runHere = () => spawnSync(process.execPath, [path.join(tool, 'action-pins.mjs')], { cwd: repo, encoding: 'utf8', env: { ...process.env, ACTIONS_REMOTE: remote, CI: '' } });
+const runHere = () => spawnSync(process.execPath, [path.join(tool, 'action-pins.mjs')], { cwd: repo, encoding: 'utf8', env: { ...env, ACTIONS_REMOTE: remote, CI: '' } });
 
 flow([
   `      - uses: acme/one@${commits['acme/one@first']} # v1.0.0`,
