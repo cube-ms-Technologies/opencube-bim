@@ -1,5 +1,5 @@
 {
-  "about": "Every piece of code, font or model made by others that this tree carries: what it is, the version, where it came from, its licence and where that licence's text is (THIRD-PARTY-NOTICES.md lists the same). In \"files\", a path ending in / is a folder and one ending in * is every file whose path starts so. \"spdx\" is the licence as an SPDX expression (of a choice of licences, the one taken; LicenseRef- where SPDX has none); \"npm\", for what was taken from a package on npm, is the package, its tarball and that tarball's integrity as npm published it, and which of the package's files each file (or folder, or prefix) is; \"sha256\" is the SHA-256 of each file as this tree carries it. tools/notices.mjs says how each is checked.",
+  "about": "Every piece of code, font or model made by others that this tree carries: what it is, the version, where it came from, its licence and where that licence's text is (THIRD-PARTY-NOTICES.md lists the same). In \"files\", a path ending in / is a folder and one ending in * is every file whose path starts so. \"spdx\" is the licence as an SPDX expression (of a choice of licences, the one taken; LicenseRef- where SPDX has none); \"npm\", for what was taken from a package on npm, is the package, its tarball and that tarball's integrity as npm published it, and which of the package's files each file (or folder, or prefix) is; \"licenceUpstream\", where a project publishes the licence text at a release, is the address of that text there; \"sha256\" is the SHA-256 of each file as this tree carries it. tools/notices.mjs says how each is checked.",
   "components": [
     {
       "id": "three",
@@ -903,6 +903,7 @@
       "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
       "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
       "licenceFile": "vendor/licences/libcxx-Apache-2.0-with-LLVM-exception.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.23/system/lib/libcxx/LICENSE.TXT",
       "changes": "None: Emscripten links it into every C++ program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
       "usedFor": "The C++ standard library of web-ifc's code.",
       "versionIn": {
@@ -928,6 +929,7 @@
       "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
       "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
       "licenceFile": "vendor/licences/libcxxabi-Apache-2.0-with-LLVM-exception.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.23/system/lib/libcxxabi/LICENSE.TXT",
       "changes": "None: Emscripten links it into every C++ program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
       "usedFor": "The C++ exceptions and run-time type information under web-ifc's C++ standard library.",
       "versionIn": {
@@ -953,6 +955,7 @@
       "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
       "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)",
       "licenceFile": "vendor/licences/compiler-rt-Apache-2.0-with-LLVM-exception.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.23/system/lib/compiler-rt/LICENSE.TXT",
       "changes": "None: Emscripten links it into every program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
       "usedFor": "Arithmetic the WebAssembly instructions do not do themselves.",
       "versionIn": {
@@ -978,6 +981,7 @@
       "spdx": "MIT",
       "copyright": "Copyright © 2005-2020 Rich Felker, et al.",
       "licenceFile": "vendor/licences/musl-MIT.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.23/system/lib/libc/musl/COPYRIGHT",
       "changes": "None by this project: Emscripten carries it with changes of its own for WebAssembly and links it into every program it compiles.",
       "usedFor": "The C standard library of web-ifc's code (memory, text, numbers).",
       "versionIn": {
@@ -1004,6 +1008,7 @@
       "spdx": "MIT",
       "copyright": "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
       "licenceFile": "vendor/licences/emscripten-MIT.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.23/LICENSE",
       "changes": "None: Emscripten writes this code into what it compiles.",
       "usedFor": "Loading web-ifc's WebAssembly and passing values between it and JavaScript.",
       "versionIn": {
@@ -1708,6 +1713,7 @@
       "spdx": "MIT",
       "copyright": "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
       "licenceFile": "vendor/licences/emscripten-MIT.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.12/LICENSE",
       "changes": "None: Emscripten writes this code into what it compiles.",
       "usedFor": "Loading the decoders' WebAssembly and passing values between it and JavaScript.",
       "versionIn": {
@@ -1737,7 +1743,8 @@
       "licence": "MIT",
       "spdx": "MIT",
       "copyright": "Copyright © 2005-2020 Rich Felker, et al.",
-      "licenceFile": "vendor/licences/musl-MIT.txt",
+      "licenceFile": "vendor/licences/musl-MIT-emscripten-6.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.12/system/lib/libc/musl/COPYRIGHT",
       "changes": "None by this project: Emscripten carries it with changes of its own for WebAssembly and links it into every program it compiles.",
       "usedFor": "The C standard library of the decoders' code (memory, numbers).",
       "versionIn": {
@@ -1745,7 +1752,7 @@
         "text": "\"version\": \"6.5.438\""
       },
       "sha256": {
-        "vendor/licences/musl-MIT.txt": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
+        "vendor/licences/musl-MIT-emscripten-6.txt": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b",
         "vendor/pdfjs/wasm/jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
         "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js": "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494",
         "vendor/pdfjs/wasm/openjpeg.wasm": "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46",
@@ -1767,6 +1774,7 @@
       "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
       "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)",
       "licenceFile": "vendor/licences/compiler-rt-Apache-2.0-with-LLVM-exception.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.12/system/lib/compiler-rt/LICENSE.TXT",
       "changes": "None: Emscripten links it into every program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
       "usedFor": "Arithmetic the WebAssembly instructions do not do themselves.",
       "versionIn": {
@@ -1794,6 +1802,7 @@
       "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
       "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
       "licenceFile": "vendor/licences/libcxx-Apache-2.0-with-LLVM-exception.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.12/system/lib/libcxx/LICENSE.TXT",
       "changes": "None: Emscripten links it into every C++ program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
       "usedFor": "The C++ standard library of PDFium's JBIG2 decoder (OpenJPEG is C).",
       "versionIn": {
@@ -1819,6 +1828,7 @@
       "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
       "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
       "licenceFile": "vendor/licences/libcxxabi-Apache-2.0-with-LLVM-exception.txt",
+      "licenceUpstream": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.12/system/lib/libcxxabi/LICENSE.TXT",
       "changes": "None: Emscripten links it into every C++ program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
       "usedFor": "Memory for the C++ objects of PDFium's JBIG2 decoder.",
       "versionIn": {

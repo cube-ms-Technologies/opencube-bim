@@ -407,7 +407,7 @@ components as a CycloneDX software bill of materials.
 
 - Version: as in the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)
 - Source: https://github.com/emscripten-core/emscripten/tree/6.0.12/system/lib/libc/musl (from https://musl.libc.org/)
-- Licence: MIT, full text in `vendor/licences/musl-MIT.txt` (SPDX: MIT)
+- Licence: MIT, full text in `vendor/licences/musl-MIT-emscripten-6.txt` (SPDX: MIT)
 - Copyright: Copyright © 2005-2020 Rich Felker, et al.
 - Used for: The C standard library of the decoders' code (memory, numbers).
 - Changes made to it: None by this project: Emscripten carries it with changes of its own for WebAssembly and links it into every program it compiles.
@@ -496,5 +496,6 @@ Each licence above is in this tree, in full:
 - `vendor/pdfjs/wasm/LICENSE_PDFJS_QCMS`
 - `vendor/licences/rust-MIT.txt`
 - `vendor/licences/wasm-bindgen-MIT.txt`
+- `vendor/licences/musl-MIT-emscripten-6.txt`
 - `vendor/pdfjs/iccs/LICENSE`
 - `vendor/licences/csg.js-MIT.txt`

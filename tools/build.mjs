@@ -32,6 +32,13 @@ import { fileURLToPath } from 'node:url';
 import { strip } from './strip-types.mjs';
 import { spawnSync } from 'node:child_process';
 
+// the first line of each bundle, kept for its licence until the bundle is written (the markers keep REUSE from
+// reading a licence of this file in it)
+// REUSE-IgnoreStart
+const SPDX = '// SPDX-License-Identifier: ';
+// REUSE-IgnoreEnd
+const LICENCE_LINE = `${SPDX}(the licence of what it holds)`;
+
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const args = process.argv.slice(2), FORCE = args.includes('--force'), BUNDLE = args.includes('--bundle');
 const OUT = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(ROOT, 'dist'));
@@ -160,18 +167,26 @@ async function bundle() {
   const result = await esbuild.build({
     absWorkingDir: ROOT, entryPoints, outdir: OUT, bundle: true, splitting: true, format: 'esm', platform: 'browser', target: 'es2022',
     chunkNames: 'chunks/[name]-[hash]', minify: true, keepNames: true, sourcemap: 'linked', legalComments: 'eof',
-    // (what the source files say of their licence, said once for the whole bundle, on a line of its own so that it is
-    // an SPDX expression a tool can read; the vendored code keeps its own. The markers keep REUSE from reading the
-    // licence of this file in it.)
-    // REUSE-IgnoreStart
-    banner: { js: '// SPDX-License-Identifier: AGPL-3.0-only\n// The source: About links it; others\' code: THIRD-PARTY-NOTICES.md' },
-    // REUSE-IgnoreEnd
+    // (the licence of what a bundle holds, on a line of its own so that it is an SPDX expression a tool can read: a
+    // line kept for it here, written below from what went into each; the vendored code keeps its own notices too)
+    banner: { js: `${LICENCE_LINE}\n// The source: About links it; others' code: THIRD-PARTY-NOTICES.md` },
     // (what only Node reads is not in a browser)
     external: ['node:*'], plugins: [ownAddress, pageImports], logLevel: 'silent', metafile: true,
   });
   if (result.warnings.length) {
     for (const w of result.warnings) console.error(`build: ${w.location ? `${w.location.file}:${w.location.line}: ` : ''}${w.text}`);
     process.exit(1);
+  }
+  // Each bundle and chunk says the licence of the files it was made from: the company's, and MIT where three.js is
+  // in it, say (tools/reuse.mjs, licenceOf). The line is replaced where it stands, so the source maps stay true.
+  const { licenceOf } = await import('./reuse.mjs');
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor', 'manifest.json'), 'utf8'));
+  for (const [f, o] of Object.entries(result.metafile.outputs)) {
+    if (!f.endsWith('.js')) continue;
+    const file = path.resolve(ROOT, f), text = fs.readFileSync(file, 'utf8');
+    if (!text.startsWith(LICENCE_LINE)) { console.error(`build: ${f} does not start with the line for its licence`); process.exit(1); }
+    const inputs = Object.keys(o.inputs).map((p) => path.relative(ROOT, path.resolve(ROOT, p)).replaceAll(path.sep, '/'));
+    fs.writeFileSync(file, `${SPDX}${licenceOf(inputs, manifest)}${text.slice(LICENCE_LINE.length)}`);
   }
   const outputs = Object.keys(result.metafile.outputs).filter((f) => f.endsWith('.js'));
   const bytes = outputs.reduce((n, f) => n + result.metafile.outputs[f].bytes, 0);

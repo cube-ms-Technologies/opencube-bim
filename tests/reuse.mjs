@@ -11,6 +11,8 @@
 //   the repo      REUSE.toml is what the manifest gives, LICENSES/ holds the text of each licence named and
 //                 no other, and LICENSES/AGPL-3.0-only.txt is LICENSE; a stale REUSE.toml, a missing text
 //                 and a text no file is under are each found
+//   quoted        the code of conduct is the Contributor Covenant's text under CC-BY-4.0, with its authors'
+//                 copyright and the company's, and says so in its Attribution section
 //   claimed       a file of the company's that REUSE reads as someone else's is found; one in vendor/ or
 //                 one the manifest names is not
 import fs from 'node:fs';
@@ -19,7 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const { annotations, reuseToml, named, problems, claimed, QUOTING, MARKS } = await import('../tools/reuse.mjs');
+const { annotations, reuseToml, named, problems, claimed, QUOTING, QUOTED, MARKS } = await import('../tools/reuse.mjs');
 const { LICENCE, HOLDER } = await import('../tools/licence-headers.mjs');
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
@@ -45,6 +47,15 @@ const toml = reuseToml(list);
 ok(toml.startsWith('# The licence') && /\nversion = 1\n/.test(toml) && toml.includes('path = "vendor/fonts/A*"') && toml.includes('SPDX-License-Identifier = "MIT AND (Apache-2.0 WITH LLVM-exception)"'),
   'reuseToml: version 1, one [[annotations]] table each, paths and licences as written');
 
+// others' text the company publishes: the code of conduct
+const coc = list[at('CODE_OF_CONDUCT.md')];
+ok(QUOTED.some((q) => q.paths.includes('CODE_OF_CONDUCT.md')) && coc && coc.licence === 'CC-BY-4.0' && coc.precedence === 'override' && at('CODE_OF_CONDUCT.md') > 2
+  && coc.copyright.some((c) => c.includes('Contributor Covenant')) && coc.copyright.some((c) => c.includes(HOLDER)) && !QUOTING.includes('CODE_OF_CONDUCT.md'),
+  `CODE_OF_CONDUCT.md is under the Contributor Covenant's licence (${coc?.licence}), with its authors' copyright and the company's for the contact details`);
+const cocText = fs.readFileSync(path.join(ROOT, 'CODE_OF_CONDUCT.md'), 'utf8');
+ok(/Contributor Covenant/.test(cocText) && cocText.includes('https://creativecommons.org/licenses/by/4.0/') && /Attribution 4\.0 International/.test(cocText),
+  'CODE_OF_CONDUCT.md names CC BY 4.0, with its link, in its Attribution section');
+
 // the repository, and a copy with each fault
 ok(!problems(ROOT).length, `REUSE.toml is what vendor/manifest.json gives, and LICENSES/ holds each licence named and no other${problems(ROOT).length ? `: ${problems(ROOT).join('; ')}` : ''}`);
 ok(fs.readFileSync(path.join(ROOT, 'LICENSES', `${LICENCE}.txt`), 'utf8') === fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8'), `LICENSES/${LICENCE}.txt is LICENSE`);
@@ -62,11 +73,12 @@ fs.rmSync(dir, { recursive: true, force: true });
 const spdx = [
   'FileName: ./docs/a.md', 'FileCopyrightText: <text>2026 CDBE Technologies Private Limited', 'Copyright 2019 Someone</text>',
   'FileName: ./docs/b.md', 'FileCopyrightText: <text>2026 CDBE Technologies Private Limited</text>',
+  'FileName: ./CODE_OF_CONDUCT.md', 'FileCopyrightText: <text>Contributor Covenant contributors (https://www.contributor-covenant.org)', '2026 CDBE Technologies Private Limited</text>',
   'FileName: ./vendor/lib/z.js', 'FileCopyrightText: <text>Copyright 2020 Lib</text>',
   'FileName: ./src/geo/x.ts', 'FileCopyrightText: <text>Copyright (C) 2026 CDBE Technologies Private Limited', 'Copyright 2021 Inner</text>',
 ].join('\n');
 const c = claimed(spdx, manifest);
-ok(c.length === 1 && c[0] === 'docs/a.md: Copyright 2019 Someone', `claimed: a file of the company's read as someone else's is found, not one in vendor/ nor one the manifest names (${c.join('; ')})`);
+ok(c.length === 1 && c[0] === 'docs/a.md: Copyright 2019 Someone', `claimed: a file of the company's read as someone else's is found, not one in vendor/, one the manifest names nor one QUOTED (${c.join('; ')})`);
 
 console.log(fails ? `${fails} failed` : 'all passed');
 process.exit(fails ? 1 : 0);
