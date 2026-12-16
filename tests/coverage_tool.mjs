@@ -7,14 +7,16 @@
 //                    as Node reads it, so a line's offset is where V8 counts it
 //   what ran         V8's ranges, the inner over the outer: a branch not taken in a function that ran is
 //                    not run, and what ran in any process ran
-//   the floors       a part under its floor (less the slack) fails --check; --write raises a floor, never
-//                    lowers one, and adds a new part at what it has
+//   the floors       a part under its floor fails --check, by a tenth too; a floor is what was measured less
+//                    the margin; --write raises a floor, never lowers one, and adds a new part so
+//   the summary      --summary writes each part's measure and floor; --from reads one, and --check fails
+//                    on what it says ran less
 //   the run          a module run in a process of its own, and one asked for as .js that is .ts, are counted
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const C = await import('../tools/coverage.mjs');
 let fails = 0;
@@ -85,11 +87,31 @@ try {
 {
   const parts = { 'src/a': { lines: 1000, ran: 800 }, 'src/b': { lines: 200, ran: 100 }, 'plugins/new': { lines: 10, ran: 3 } };
   ok(C.pct(800, 1000) === 80 && C.pct(1, 3) === 33.3 && C.pct(0, 0) === 100, 'a percentage is rounded down to a tenth');
-  const floors = { 'src/a': 80.4, 'src/b': 51 };
-  ok(C.under(parts, floors).join() === 'src/b 51% -> 50%', `under its floor less ${C.SLACK} fails; within it does not (${C.under(parts, floors).join('; ')})`);
-  const up = C.raised(parts, floors);
-  ok(up['src/a'] === 80.4 && up['src/b'] === 51 && up['plugins/new'] === 30, 'raised: a floor never goes down, and a new part is added at what it has');
-  ok(C.raised({ 'src/a': { lines: 10, ran: 9 } }, floors)['src/a'] === 90, 'raised: a part that runs more of its code raises its floor');
+  const floors = { 'src/a': 80, 'src/b': 50.1, 'src/c': 70 };
+  const at = { ...parts, 'src/c': { lines: 1000, ran: 700 } };
+  ok(C.under(at, floors).join() === 'src/b 50.1% -> 50%', `under its floor fails, by a tenth too; at it does not (${C.under(at, floors).join('; ')})`);
+  ok(C.MARGIN === 0.5 && C.floorFor({ lines: 1000, ran: 703 }) === 69.8 && C.floorFor({ lines: 10, ran: 0 }) === 0 && C.floorFor({ lines: 0, ran: 0 }) === 99.5,
+    'a floor is what was measured less the margin, in whole tenths');
+  const up = C.raised(parts, { 'src/a': 80.4, 'src/b': 51 });
+  ok(up['src/a'] === 80.4 && up['src/b'] === 51 && up['plugins/new'] === 29.5, 'raised: a floor never goes down, and a new part is added at what it has less the margin');
+  ok(C.raised({ 'src/a': { lines: 10, ran: 9 } }, floors)['src/a'] === 89.5, 'raised: a part that runs more of its code raises its floor, to that less the margin');
+  const sum = C.summaryOf(parts, 1210, 903, 7);
+  ok(sum.pct === 74.6 && sum.processes === 7 && Object.keys(sum.parts).join() === 'plugins/new,src/a,src/b'
+    && sum.parts['src/a'].pct === 80 && sum.parts['src/a'].floor === 79.5 && sum.parts['src/b'].ran === 100,
+    'the summary: each part\'s lines, lines run, percentage and floor, sorted, with the whole');
+}
+
+// ------------------------------------------------------------------ --summary and --from, as the workflow and a maintainer run them
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cov-summary-'));
+  try {
+    const file = path.join(tmp, 'coverage-summary.json');
+    const parts = Object.fromEntries([...new Set(C.appModules().map(C.partOf))].map((k) => [k, { lines: 100, ran: 0 }]));
+    fs.writeFileSync(file, JSON.stringify(C.summaryOf(parts, 100 * Object.keys(parts).length, 0, 3)));
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/coverage.mjs', import.meta.url)), '--from', file, '--check'], { encoding: 'utf8' });
+    ok(r.status === 1 && r.stdout.includes(`from ${file}`) && r.stdout.includes('FAIL less of the app runs in the tests than tests/coverage.json says')
+      && r.stdout.includes('src/core '), '--from reads a summary, and --check fails on what it says ran less');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
 // ------------------------------------------------------------------ the repository's floors

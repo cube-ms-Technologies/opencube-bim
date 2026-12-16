@@ -89,7 +89,8 @@ export function list(dir) {
 
 // what a walk of the overlay leaves out: what tests, builds and tools write
 const SKIP = new Set(['node_modules', '__pycache__', 'dist-site']);
-const OWN_SKIPS = 'tests/expected-skips.json';
+// (each edition's own lists, which the runner reads from the overlay in place of this one's)
+const OWN_LISTS = new Set(['tests/expected-skips.json', 'tests/quarantine.json']);
 
 // a module's other name: x.ts for x.js and x.js for x.ts (one module, served as x.js either way)
 const twin = (rel) => (/\.js$/.test(rel) ? rel.replace(/\.js$/, '.ts') : /\.ts$/.test(rel) && !/\.d\.ts$/.test(rel) ? rel.replace(/\.ts$/, '.js') : rel);
@@ -97,7 +98,7 @@ const twin = (rel) => (/\.js$/.test(rel) ? rel.replace(/\.js$/, '.ts') : /\.ts$/
 /**
  * The overlay's paths that this repository has too: [rel]. Files only (a module counts by either name,
  * x.js or x.ts: both are served as x.js); and a plugin's folder that is in both. Empty when there is no overlay.
- * Not tests/expected-skips.json: each edition has its own, and the runner reads the overlay's in place of this one's.
+ * Not tests/expected-skips.json or tests/quarantine.json: each edition has its own, and the runner reads the overlay's in place of this one's.
  */
 export function collisions() {
   if (!OVERLAY) return [];
@@ -105,7 +106,7 @@ export function collisions() {
   const walk = (rel) => {
     for (const e of fs.readdirSync(path.join(OVERLAY, rel), { withFileTypes: true })) {
       const r = rel ? `${rel}/${e.name}` : e.name;
-      if (!inTree(r) || SKIP.has(e.name) || e.name.startsWith('.') || r === 'tests/out' || r === OWN_SKIPS) continue;
+      if (!inTree(r) || SKIP.has(e.name) || e.name.startsWith('.') || r === 'tests/out' || OWN_LISTS.has(r)) continue;
       if (e.isDirectory()) {
         if (/^plugins\/[^/]+$/.test(r) && fs.existsSync(path.join(FOUNDATION, r))) { out.push(`${r}/`); continue; }
         walk(r);

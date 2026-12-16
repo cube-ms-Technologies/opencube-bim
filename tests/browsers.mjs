@@ -11,8 +11,8 @@
 // The tests on GitHub install both (npx playwright install --with-deps chromium firefox webkit), and
 // run under a virtual display (xvfb-run): there Firefox opens a window on it, as headless Firefox on a
 // machine without a graphics card has no WebGL at all. It
-// needs Playwright and Python 3; one that is not installed is said and left out, and with neither it is
-// skipped.
+// needs Playwright and Python 3; a browser that is not installed is left out with a SKIP line, and with
+// neither it is skipped.
 import fs from 'node:fs';
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
@@ -29,7 +29,8 @@ if (!python) skip('Python 3 is not installed');
 const wanted = (process.env.BROWSERS || 'firefox,webkit').split(',').map((x) => x.trim()).filter(Boolean);
 const engines = wanted.filter((n) => { try { return fs.existsSync(pw[n].executablePath()); } catch { return false; } });
 if (!engines.length) skip(`Playwright has none of ${wanted.join(', ')} installed (npx playwright install ${wanted.join(' ')})`);
-for (const n of wanted.filter((x) => !engines.includes(x))) console.log(`(Playwright's ${n} is not installed: it is left out)`);
+// (one left out says so on a SKIP line, which tools/run-tests.mjs counts: in CI a browser that did not install fails the run)
+for (const n of wanted.filter((x) => !engines.includes(x))) console.log(`SKIP ${n}: Playwright's ${n} is not installed (npx playwright install ${n})`);
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };

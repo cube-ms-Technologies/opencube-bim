@@ -18,6 +18,11 @@
 // tests/expected-skips.json lists for the edition (an overlay's own, with an overlay); any other fails the run
 // (UNEXPECTED SKIP), so a browser or a tool that did not install is not a green run that tested nothing.
 //
+// A check known to fail now and then (a flaky test) is quarantined in tests/quarantine.json, with the issue
+// that tracks it (CONTRIBUTING.md, Flaky tests): a test that fails only on the checks listed there for it
+// (each a FAIL line it printed, its exit code 1 and nothing on its error output) is QUARANTINED, said with
+// its issue, and does not fail the run. Any other failure of it does. No test is run again.
+//
 // With an overlay (OPENCUBE_OVERLAY, tools/overlay.mjs), its tests run too, as this repository's: a
 // filter matches their path in the overlay, and every test starts with tools/overlay.mjs loaded
 // (NODE_OPTIONS), so a test of the overlay imports this repository's modules by the paths it would in
@@ -90,11 +95,11 @@ if (env.IFC_VALIDATE === '1' && (!env.IFC_PYTHON || spawnSync(env.IFC_PYTHON, ['
 const run = (file) => new Promise((resolve) => {
   const t0 = Date.now();
   const child = spawn(file.endsWith('.py') ? python : process.execPath, [file], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  let out = '';
+  let out = '', err = '';
   child.stdout.on('data', (d) => { out += d; });
-  child.stderr.on('data', (d) => { out += d; });
-  const timer = setTimeout(() => { out += '\n(timed out after 10 minutes)'; child.kill(); }, 600000);
-  child.on('close', (code) => { clearTimeout(timer); resolve({ file, code, out, ms: Date.now() - t0 }); });
+  child.stderr.on('data', (d) => { out += d; err += d; });
+  const timer = setTimeout(() => { out += '\n(timed out after 10 minutes)'; err += 'timed out'; child.kill(); }, 600000);
+  child.on('close', (code) => { clearTimeout(timer); resolve({ file, code, out, err, ms: Date.now() - t0 }); });
 });
 
 // What a failing test's output says: all of it with --verbose (as CI runs); otherwise the checks it says FAIL
@@ -107,6 +112,18 @@ function failure(out) {
   return [...failed, ...(left ? [`(${left} more line${left === 1 ? '' : 's'}: --verbose prints a failing test's whole output)`] : []), ...lines.slice(-12)];
 }
 
+// the checks quarantined: [test, its FAIL line as a regular expression, the issue that tracks it]; with an
+// overlay, the overlay's list, as with the skips
+const quarantineFile = join(OVERLAY || ROOT, 'tests', 'quarantine.json');
+const quarantine = existsSync(quarantineFile) ? JSON.parse(readFileSync(quarantineFile, 'utf8')).checks.map(([test, why, issue]) => [test, new RegExp(why), issue]) : [];
+/** The issues of a failed test's quarantined checks, where it failed on those alone (else null). */
+function quarantined(r) {
+  if (r.code !== 1 || r.err.trim()) return null;
+  const fails = r.out.split('\n').filter((l) => /^FAIL\b/.test(l)).map((l) => l.replace(/^FAIL:?\s*/, ''));
+  const issues = fails.map((why) => quarantine.find(([t, re]) => t === named(r.file) && re.test(why))?.[2]);
+  return fails.length && issues.every(Boolean) ? [...new Set(issues)] : null;
+}
+
 const results = [];
 const queue = [...files];
 const workers = Array.from({ length: Math.max(2, Math.min(8, cpus().length - 2)) }, async () => {
@@ -116,7 +133,9 @@ const workers = Array.from({ length: Math.max(2, Math.min(8, cpus().length - 2))
     const name = named(r.file);
     // (the lines a test says SKIP on: the reason it skipped itself, or the parts it left out)
     r.skips = r.out.split('\n').filter((l) => /^SKIP\b/.test(l)).map((l) => l.replace(/^SKIP:?\s*/, ''));
+    r.quarantined = r.code !== 0 && r.code !== SKIPPED ? quarantined(r) : null;
     if (r.code === SKIPPED) console.log(`SKIP ${name}: ${r.skips[0] || 'no reason given'}`);
+    else if (r.quarantined) console.log(`QUARANTINED ${name} (${r.quarantined.join(', ')})\n${failure(r.out).map((l) => `    ${l}`).join('\n')}`);
     else if (r.code !== 0) console.log(`FAIL ${name}\n${failure(r.out).map((l) => `    ${l}`).join('\n')}`);
     else if (verbose) console.log(`ok   ${name}  (${(r.ms / 1000).toFixed(1)} s)${r.skips.length ? `, leaving out: ${r.skips.join('; ')}` : ''}`);
   }
@@ -124,8 +143,9 @@ const workers = Array.from({ length: Math.max(2, Math.min(8, cpus().length - 2))
 await Promise.all(workers);
 
 const skipped = results.filter((r) => r.code === SKIPPED);
-const failed = results.filter((r) => r.code !== 0 && r.code !== SKIPPED);
-const passed = results.length - skipped.length - failed.length;
+const held = results.filter((r) => r.quarantined);
+const failed = results.filter((r) => r.code !== 0 && r.code !== SKIPPED && !r.quarantined);
+const passed = results.length - skipped.length - failed.length - held.length;
 const partly = results.filter((r) => r.code === 0 && r.skips.length).length;
 // the skips the edition expects: [test, its SKIP line as a regular expression]; with an overlay, the overlay's
 // list (another edition: the open edition's skips, of features it does not have, would be failures there)
@@ -137,5 +157,5 @@ const unexpected = !strictSkips ? [] : results.flatMap((r) => {
   return whys.filter((why) => !expected.some(([t, re]) => t === named(r.file) && re.test(why))).map((why) => `${named(r.file)}: ${why}`);
 });
 for (const u of unexpected) console.log(`UNEXPECTED SKIP ${u}`);
-console.log(`${passed} passed, ${skipped.length} skipped, ${failed.length} failed, ${results.length} files${partly ? ` (${partly} of those passed left parts out: --verbose says which)` : ''}${unexpected.length ? `; ${unexpected.length} skip(s) not expected (tests/expected-skips.json)` : ''}`);
+console.log(`${passed} passed, ${skipped.length} skipped, ${failed.length} failed, ${held.length ? `${held.length} quarantined, ` : ''}${results.length} files${partly ? ` (${partly} of those passed left parts out: --verbose says which)` : ''}${unexpected.length ? `; ${unexpected.length} skip(s) not expected (tests/expected-skips.json)` : ''}`);
 process.exit(failed.length || unexpected.length ? 1 : 0);
