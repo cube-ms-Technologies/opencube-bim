@@ -250,7 +250,7 @@ class Settings extends LivePanel {
       selPinned: 'Off: a click passes over pinned elements to what is under them',
       selLinks: 'Linked models and linked drawings',
       selBackground: 'The walls of the storey shown faintly under a plan',
-      selPdfs: 'Imported PDF pages under plans and sheets',
+      selPdfs: 'Imported PDF pages under plans and in sections',
     };
     section('select', 'Selection', SEL_TOGGLES.map((t) => sw(`Select ${t.label.toLowerCase()}`, selOn(t.key), (v) => setSel(t.key, v), NOTES[t.key])));
     // both on unless turned off; they take effect at once, in every view

@@ -38,6 +38,19 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-16-notes-say-what-it-does',
+    date: '2026-12-16',
+    title: 'Notes that say what this app does',
+    count: 2,
+    notes: [
+      [0, 'The notes in New 2D View, New Legend, Opening View, Colour Fills, a schedule\'s Table Style and Settings > Selection'
+        + ' say what the app does with a view: it shows, prints and exports it. Before, some spoke of placing views on'
+        + ' drawings the app does not make. Export PDF with no view open asks you to open a view.'],
+      [1, 'The Object Class and Properties of a custom column, beam or footing no longer lists a property that nothing in'
+        + ' the app used.'],
+    ],
+  },
+  {
     id: '2026-12-16-keyboard-and-screen-readers',
     date: '2026-12-16',
     title: 'More of the app works from the keyboard and with a screen reader',
@@ -270,7 +283,7 @@ export const WHATS_NEW: CoreEntry[] = [
     count: 3,
     notes: [
       [0, 'Materials and types have plain names that mean the same everywhere: Concrete Slab 150mm, Concrete Wall - 200mm, Metal - Steel, Porcelain Tile, Wood - Hardwood. A new project also starts with steel sections in plain sizes: I 300 x 150, H 300 x 300, C 200 x 75, L 75 x 75 x 8.'],
-      [1, 'The sample project is a plain Sample Office, with sample names on its title blocks, and a new project\'s site is Not set until you enter its latitude and longitude.'],
+      [1, 'The sample project is a plain Sample Office, and a new project\'s site is Not set until you enter its latitude and longitude.'],
       [2, 'About says who makes the app and what files it saves projects as.'],
     ],
   },
@@ -410,7 +423,7 @@ export const WHATS_NEW: CoreEntry[] = [
   {
     id: '2026-11-14-standards-sheets-keynotes',
     date: '2026-11-14',
-    title: 'View Standards, title block styles, keynotes and better leaders',
+    title: 'View Standards, keynotes, better leaders and more',
     count: 14,
     notes: [
       [0, 'View Standards (VS) keep a view\'s settings under a name: Graphic Settings, filters, scale, Level of Detail, visual style, Plan Cut Range, Colour Fill and more. Make one from any plan, section or 3D view, apply it once, or let views follow it so later changes reach them all. Views > Standards, or right-click a view in the Project Explorer.'],
@@ -532,7 +545,7 @@ export const WHATS_NEW: CoreEntry[] = [
   {
     id: '2026-11-07-title-block-cover-sheet',
     date: '2026-11-07',
-    title: 'A detailed title block, and a cover sheet',
+    title: 'More detail on drawings, and walls that lean steeply',
     count: 5,
     notes: [],
   },
@@ -574,7 +587,7 @@ export const WHATS_NEW: CoreEntry[] = [
   {
     id: '2026-11-06-issue-sheets',
     date: '2026-11-06',
-    title: 'Issue sheets as PDF and DXF',
+    title: 'Issue drawings as PDF and DXF, and label slopes and coordinates',
     count: 8,
     notes: [],
   },

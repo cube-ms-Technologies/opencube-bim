@@ -15,12 +15,12 @@ import type { ViewOutputDef } from '../../src/plugin-api/declared.js';
 export function pdfName(doc: Doc, v: ViewRec) {
   const s = `${doc.info?.name || 'Project'} - ${v.name || ''}`
     .replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').replace(/^[-_ .]+|[-_ .]+$/g, '').replace(/([-_ ])\1+/g, '$1').replace(/-\s*-/g, '-');
-  return s || 'Sheet';
+  return s || 'View';
 }
 
 export async function exportPDF(viewId: string | null = null) {
   const v = app.doc.view(viewId || shell().activeView?.id);
-  if (!v) { shell().toast('Open a sheet or a view to write it as PDF.', 'warn'); return; }
+  if (!v) { shell().toast('Open a view to write it as PDF.', 'warn'); return; }
   const own = viewOutput(v.kind, 'pdf') as ViewOutputDef['pdf'];
   if (own) { await own(v); return; }
   shell().toast(`Writing ${v.name} as PDF…`);

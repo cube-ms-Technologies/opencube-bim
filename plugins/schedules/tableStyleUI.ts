@@ -71,7 +71,7 @@ export function tableStyleTab(st: { tableStyle?: TableStyle }, view: ViewRec, fi
 
   wrap.append(head('Rows'));
   wrap.append(row('Text size', ...sizeRow('body')));
-  wrap.append(row('Row height', num(s.rowHeight, (v) => { s.rowHeight = v || 5.5; }, { min: 2, step: 0.5 }), el('span', { class: 'note' }, 'mm on the sheet'),
+  wrap.append(row('Row height', num(s.rowHeight, (v) => { s.rowHeight = v || 5.5; }, { min: 2, step: 0.5 }), el('span', { class: 'note' }, 'mm on paper'),
     check('Banded rows', s.banding, (v) => { s.banding = v; }), select(FILLS.slice(1), s.bandFill || '#f2f2f2', (v) => { s.bandFill = v; })));
 
   wrap.append(head('Lines'));
@@ -100,7 +100,7 @@ export function tableStyleTab(st: { tableStyle?: TableStyle }, view: ViewRec, fi
   wrap.append(tbl);
 
   const nCells = Object.keys(s.cells || {}).length;
-  wrap.append(el('div', { class: 'note', style: 'margin-top:8px' }, 'Single cells: right-click a cell in the schedule for bold, italic, alignment and fill. The style shows the same on screen, on sheets and in PDF and DXF.'));
+  wrap.append(el('div', { class: 'note', style: 'margin-top:8px' }, 'Single cells: right-click a cell in the schedule for bold, italic, alignment and fill. The style shows the same on screen, printed and in PDF and DXF.'));
   wrap.append(el('div', { class: 'row', style: 'justify-content:flex-end;gap:6px;margin-top:6px' },
     nCells ? el('button', { class: 'btn', onclick: () => { s.cells = {}; rebuild?.(); } }, `Clear Cell Formatting (${nCells})`) : null,
     el('button', { class: 'btn', onclick: () => { st.tableStyle = tableStyleOf({}); rebuild?.(); } }, 'Reset to Default')));

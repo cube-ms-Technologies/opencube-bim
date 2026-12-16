@@ -121,7 +121,7 @@ export function colourFillsDialog(opts: { id?: string } = {}) {
         h('div', { class: 'row', style: 'gap:4px' },
           btn('Duplicate', () => { const x = f(); if (!x) return; const c = { ...structuredClone(x), id: doc.newId('cf'), name: uniqueName(`${x.name} (copy)`, new Set(list.map((y) => y.name))) }; list.push(c); cur = c.id; drawList(); drawForm(); }),
           btn('Delete', () => { if (!f()) return; list = list.filter((y) => y.id !== cur); cur = list[0]?.id || null; drawList(); drawForm(); }, { cls: 'danger' })));
-      b.append(h('p', { class: 'note' }, 'A colour fill colours rooms, spaces or services zones in plans by one of their properties, a colour for each value or for each range of a number. A plan picks one in its Properties (Graphics > Colour Fill), and a Colour Fill Legend placed in the plan explains it, on sheets too.'));
+      b.append(h('p', { class: 'note' }, 'A colour fill colours rooms, spaces or services zones in plans by one of their properties, a colour for each value or for each range of a number. A plan picks one in its Properties (Graphics > Colour Fill), and a Colour Fill Legend placed in the plan explains it, printed too.'));
       b.append(h('div', { style: 'display:grid;grid-template-columns:240px 1fr;gap:12px' }, leftCol, form));
       if (plan) {
         useBox = h('input', { type: 'checkbox', checked: useHere, onchange: () => { useHere = useBox.checked; } });

@@ -7,6 +7,11 @@ semantic versioning, as `CONTRIBUTING.md` (Versions and releases) says.
 
 ## Unreleased
 
+### 2026-12-16: Notes that say what this app does
+
+- The notes in New 2D View, New Legend, Opening View, Colour Fills, a schedule's Table Style and Settings > Selection say what the app does with a view: it shows, prints and exports it. Before, some spoke of placing views on drawings the app does not make. Export PDF with no view open asks you to open a view.
+- The Object Class and Properties of a custom column, beam or footing no longer lists a property that nothing in the app used.
+
 ### 2026-12-16: More of the app works from the keyboard and with a screen reader
 
 - The lists of Materials, Filters, Dash Patterns, Colour Fills, View Standards and Profiles now work from the keyboard: Tab reaches the row picked, the arrow keys, Home and End move between the rows, and Enter or Space picks one. A screen reader reads each as a list.
@@ -165,7 +170,7 @@ semantic versioning, as `CONTRIBUTING.md` (Versions and releases) says.
 ### 2026-11-29: Plain names, a neutral sample, and an unset site
 
 - Materials and types have plain names that mean the same everywhere: Concrete Slab 150mm, Concrete Wall - 200mm, Metal - Steel, Porcelain Tile, Wood - Hardwood. A new project also starts with steel sections in plain sizes: I 300 x 150, H 300 x 300, C 200 x 75, L 75 x 75 x 8.
-- The sample project is a plain Sample Office, with sample names on its title blocks, and a new project's site is Not set until you enter its latitude and longitude.
+- The sample project is a plain Sample Office, and a new project's site is Not set until you enter its latitude and longitude.
 - About says who makes the app and what files it saves projects as.
 
 ### 2026-11-28: The openCUBE mark

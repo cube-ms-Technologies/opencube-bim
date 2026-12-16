@@ -56,7 +56,8 @@ const common = ['On Working Plane', 'Always Vertical', 'Cut by Voids When Placed
 ok(common.every((l) => defsOf('generic').includes(l)), 'every class has On Working Plane, Always Vertical, Cut by Voids When Placed, Shared and Classification Code/Title');
 ok(defsOf('casework').includes('Room Reference Point') && !defsOf('wall').includes('Room Reference Point'), 'Room Reference Point applies to built-in furniture, not to walls');
 ok(defsOf('elecEquip').includes('Part Type') && IP.familyParamDefs('elecEquip').find((d) => d.key === 'partType').options.includes('Panelboard') && !defsOf('furniture').includes('Part Type'), 'Part Type applies to MEP categories (electrical equipment: Panelboard...), not to furniture');
-ok(defsOf('column').includes('Structural Material Type') && defsOf('beam').includes('Can Host Rebar'), 'structural categories add Structural Material Type and Can Host Rebar');
+ok(['column', 'beam', 'footing'].every((c) => IP.familyParamDefs(c).map((d) => d.key).join() === 'workPlaneBased,alwaysVertical,cutWithVoids,shared,structMaterial,classCode,classTitle'),
+  'structural categories add Structural Material Type, and no other property');
 ok(IP.familyParamDefs('generic').find((d) => d.key === 'shared').locked && IP.familyParamValues('generic', { shared: true }).shared === false, 'Shared is shown but locked off (in-place families cannot be shared)');
 const kept = IP.familyParamValues('wall', { roomCalcPoint: true, classCode: '21-02 10', workPlaneBased: true });
 ok(kept.classCode === '21-02 10' && kept.workPlaneBased === true && !('roomCalcPoint' in kept), 'changing category keeps the parameters that still apply and drops the rest');
