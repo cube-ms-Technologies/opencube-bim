@@ -1,0 +1,71 @@
+{
+  "id": "open",
+  "plugins": [
+    "datums",
+    "annotate-dimensions",
+    "annotate-drafting",
+    "profiles",
+    "arch-walls",
+    "arch-curtain-walls",
+    "arch-openings",
+    "arch-slabs",
+    "arch-roofs",
+    "arch-rooms",
+    "arch-stairs",
+    "arch-ramps",
+    "arch-railings",
+    "struct-framing",
+    "struct-foundations",
+    "arch-components",
+    "arch-model-text",
+    "civil-terrain",
+    "site-parking",
+    "mep-core",
+    "mep-system-assignment",
+    "mep-hvac",
+    "mep-plumbing",
+    "mep-electrical",
+    "massing-modelling",
+    "io-obj-export",
+    "io-pdf-import",
+    "io-ifc-export",
+    "io-ifc-import",
+    "io-dxf-link",
+    "tags",
+    "schedules",
+    "views-sections",
+    "schedules-export",
+    "print-view",
+    "families-runtime",
+    "object-editor",
+    "sample-project"
+  ],
+  "branding": {
+    "name": "openCUBE BIM",
+    "about": "building information modelling in the browser for architects and engineers. Free and open source.",
+    "links": [
+      {
+        "label": "cube.ms/open",
+        "url": "https://cube.ms/open"
+      }
+    ],
+    "maker": "",
+    "mark": "opencube",
+    "copyright": "Copyright © 2026 CDBE Technologies Private Limited",
+    "licence": {
+      "label": "AGPL-3.0-only",
+      "url": "https://www.gnu.org/licenses/agpl-3.0.html"
+    },
+    "sourceUrl": "https://github.com/cube-ms-Technologies/opencube-bim"
+  },
+  "kernel": {
+    "projectFile": "ifc",
+    "walkPeople": false,
+    "whatsNew": {
+      "leaveOut": [
+        "2026-11-06-cube-identity:2",
+        "2026-11-07-ribbon-modes:0"
+      ]
+    }
+  }
+}

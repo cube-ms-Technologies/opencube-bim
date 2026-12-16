@@ -1,0 +1,20 @@
+name: Question
+description: How to do something in the app, write a plugin, or find your way in the code.
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search the issues labelled `question` first: it may have been answered. Something that does not work is a bug report; a vulnerability goes through the Security tab instead (SECURITY.md), not here.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you are trying to do, and what you have tried.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Help > About shows it.

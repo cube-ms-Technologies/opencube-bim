@@ -1,0 +1,8 @@
+{
+  "id": "io-ifc-export",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "IFC export: the IFC4 writer, the Export IFC command and its File menu entry. What each class writes is its own pass."
+}

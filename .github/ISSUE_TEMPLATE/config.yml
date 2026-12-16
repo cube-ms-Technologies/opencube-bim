@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Website
+    url: https://cube.ms/open
+    about: What openCUBE BIM is, and what is new.
+  - name: Report a vulnerability
+    url: https://github.com/cube-ms-Technologies/opencube-bim/security/advisories/new
+    about: Privately, as SECURITY.md says; not in a public issue.

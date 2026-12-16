@@ -1,0 +1,197 @@
+<p align="center">
+  <a href="https://cube.ms/open"><img src="docs/images/hero.svg" alt="openCUBE BIM: building information modelling in the browser" width="100%"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/cube-ms-Technologies/opencube-bim/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/cube-ms-Technologies/opencube-bim/actions/workflows/tests.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Licence: AGPL-3.0-only" src="https://img.shields.io/badge/licence-AGPL--3.0--only-4794ba?style=flat-square"></a>
+  <a href="docs/IFC-PROJECT-FILE.md"><img alt="openBIM: IFC4" src="https://img.shields.io/badge/openBIM-IFC4-2f7aa0?style=flat-square"></a>
+  <a href="#what-it-has"><img alt="Plugins: 38" src="https://img.shields.io/badge/plugins-38-1f5f80?style=flat-square"></a>
+  <a href="#running-it"><img alt="Written in TypeScript" src="https://img.shields.io/badge/written%20in-TypeScript-0e1e33?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="https://cube.ms/open"><b>Website</b></a> &nbsp;&middot;&nbsp;
+  <a href="#running-it"><b>Run it</b></a> &nbsp;&middot;&nbsp;
+  <a href="docs/PLUGIN-TUTORIAL.md"><b>Write a plugin</b></a> &nbsp;&middot;&nbsp;
+  <a href="docs/ACTIONS.md"><b>Actions</b></a> &nbsp;&middot;&nbsp;
+  <a href="CONTRIBUTING.md"><b>Contribute</b></a>
+</p>
+
+**openCUBE BIM**: building information modelling in the browser for architects and engineers. Free and open source.
+
+It works on openBIM: the model is made of IFC classes, storeys, types and properties, and is worked on through a
+ribbon, a Properties palette, a project browser, temporary dimensions, grips, sketch mode, plan cut ranges, sections,
+schedules and printed views. It is written in TypeScript and runs as plain ES modules with its types stripped: no
+bundle, and nothing to compile while you work on it.
+
+<img src="docs/images/features.svg" alt="What it does: model in 3D, draw from the model, openBIM exchange, schedules and print, plugins, runs in the browser" width="100%">
+
+## Running it
+
+```bash
+python3 serve.py
+```
+
+and open http://127.0.0.1:8790 (or double-click `start.bat` on Windows, `start.command` on macOS). It needs Python 3 and
+Node 22.18 or later: `serve.py` serves each TypeScript module with its types stripped, as it is asked for. Any static web
+server works too, once the app is built: `npm ci`, then `npm run build` (into `dist/`), which bundles and minifies what the
+page loads, so it opens with about a hundred files where it would ask for hundreds. Have that server send
+the page's Content Security Policy as a header too, with `frame-ancestors 'none'`: the build writes it into
+`dist/_headers`, which Netlify and Cloudflare Pages read (`serve.py` sends it itself).
+
+It runs in a desktop browser: Chrome or Edge 111 or later, Firefox 121 or later, or Safari 16.4 or later (it needs
+import maps, module workers, WebGL 2, WebAssembly, IndexedDB and CSS `:has()`). The browser tests run in Chromium, and
+`tests/browsers.mjs` opens the app in Firefox and in WebKit (Safari's engine) too. Saving back to the file a project
+came from is Chrome's and Edge's: in Firefox and Safari, Save downloads the file.
+
+## How it is made
+
+<img src="docs/images/architecture.svg" alt="How it is made: an edition names its plugins; a small kernel with contribution points; plugins by discipline" width="100%">
+
+A small kernel and plugins. The kernel holds the document (records, transactions, change sets, undo), the views, the
+tools, the shell and the contribution points; the features (the classes of element, the exporters, the panels) are
+plugins that register what they add and take it back out when they are unloaded. An edition is a manifest that names
+the plugins it loads (`editions/`). The kernel registers a few classes of its own (storeys, groups, generic objects),
+and asks a class's definition what to do with its elements rather than naming the class: `tests/kernel_classes.mjs`
+fails where it names one that no plugin here brings (`tests/kernel-classes.json` lists any it still does).
+
+- **Writing a plugin:** `docs/PLUGIN-TUTORIAL.md` builds a working plugin step by step, and `docs/PLUGINS.md` is the
+  reference: every contribution point, with an example.
+- **Actions:** every operation as a named function with a JSON schema for its input and a plain result (45 in this edition): `docs/ACTIONS.md`.
+- **The IFC project file:** projects are saved as IFC4 files that any IFC tool opens, and that open again as the same
+  project; the property sets that carry it are specified in `docs/IFC-PROJECT-FILE.md`.
+- **Collaboration-ready document:** field-level change sets, a server-ordered merge, presence, permissions and history
+  interfaces anyone can implement: `docs/COLLABORATION.md`.
+
+## What it has
+
+<details>
+<summary><b>Architecture</b> (11 plugins)</summary>
+
+- **arch-walls**: Walls: the class with its properties and types, its geometry, plans and IFC, the Wall and Tapered Wall tools, Edit Wall Outline, Connect.
+- **arch-curtain-walls**: The facade of curtain walls: the grid with its panels and profile bars, editing it, what it adds to a wall's properties and a type's settings.
+- **arch-openings**: Doors, windows and wall openings: the three classes with their properties and types, their geometry, plans and IFC, the tool that places them.
+- **arch-slabs**: Slabs, ceilings and shafts: the three classes with their properties and types, their geometry, plans and IFC, their sketch kinds and Edit Shape; edge profiles along the edges of a slab.
+- **arch-roofs**: Roofs: by outline, by profile and on faces; the class with its properties and types, its geometry, plans and IFC, the sketch kind and the tools.
+- **arch-rooms**: Rooms: placed in the areas enclosed by walls and room boundary lines, with their area, volume and finishes.
+- **arch-stairs**: Stairs: flights and landings between storeys, drawn run by run.
+- **arch-ramps**: Ramps: sloped runs and landings, checked against the maximum slope of their type.
+- **arch-railings**: Railings: along a sketched path, or up the sides of a stair or a ramp.
+- **arch-components**: Placed objects: furniture, fittings and other objects placed at a point.
+- **arch-model-text**: 3D Text: letters in the model, for signs, names and labels seen in every view.
+
+</details>
+
+<details>
+<summary><b>Structure</b> (2 plugins)</summary>
+
+- **struct-framing**: Structural framing: columns, pillars, beams and braces; Beam Layouts.
+- **struct-foundations**: Foundations: pad footings, strip footings under walls, and rafts.
+
+</details>
+
+<details>
+<summary><b>Building services</b> (5 plugins)</summary>
+
+- **mep-core**: MEP: what the disciplines share. Networks of runs with fittings and systems; the drawing and placing tools; plans, solids and IFC.
+- **mep-system-assignment**: System assignment: system types with their colours and materials, which system a run belongs to, and what systems are called.
+- **mep-hvac**: HVAC: ducts, air terminals and mechanical equipment.
+- **mep-plumbing**: Plumbing: pipes, sanitary fixtures and sprinklers.
+- **mep-electrical**: Electrical: cable trays, conduits, light fixtures, outlets and electrical equipment.
+
+</details>
+
+<details>
+<summary><b>Site and massing</b> (3 plugins)</summary>
+
+- **civil-terrain**: Terrain: the ground as a surface through survey points, with contours; and what the other civil plugins bring their classes through.
+- **site-parking**: Parking bays: four corners on a storey, drawn as painted lines with the bay's number.
+- **massing-modelling**: Massing: masses with their typologies, floor stacks and roofs, and Massing Settings; the base of the massing plugins.
+
+</details>
+
+<details>
+<summary><b>Documentation</b> (8 plugins)</summary>
+
+- **datums**: Datums: grids, reference lines and 3D lines; the Storey tool and storeys in sections; the working plane of views, with its commands.
+- **annotate-dimensions**: Dimensions, spot heights, Slope Indicators and Coordinate Labels: the classes, how they draw in plans, sections and 2D views, and their tools.
+- **annotate-drafting**: Drafting: 2D lines, hatch areas, text and 2D symbols; leaders; keynotes with their list; riser numbers; 2D views and legends.
+- **tags**: Tags: the label of an element in a plan, by the Tag tool or for every door, window and room at once.
+- **schedules**: Schedules: tables of a class's elements as a kind of view, Schedule Settings (fields, filters, sorting and grouping) and the Table Style.
+- **views-sections**: Sections and elevations as a kind of view: the cut, the model beyond it, the Section and Elevation tools, markers in plans, on paper as an image or as lines.
+- **schedules-export**: Schedules as CSV: Export Schedule (CSV) and the Export CSV button of a schedule.
+- **print-view**: Printing a view: Print and Export PDF of the view that is open; a schedule prints as a table.
+
+</details>
+
+<details>
+<summary><b>Objects</b> (3 plugins)</summary>
+
+- **profiles**: Profiles: the sections that railings, facade bars and slab edges are swept from; the Profile Editor, the Profiles dialog, Import Profile, and the kits of built-in ones.
+- **families-runtime**: The objects' runtime: geometry and properties from object definitions, loading objects into a project, and Custom Objects.
+- **object-editor**: The Object Editor and Custom Objects: forms, voids, plan symbols, types and properties of objects.
+
+</details>
+
+<details>
+<summary><b>Exchange</b> (5 plugins)</summary>
+
+- **io-obj-export**: Export OBJ: the model as an OBJ file with its materials.
+- **io-pdf-import**: Import PDF: a page of a PDF under plans, in sections and in 3D, lined up and scaled to the model; its lines snap.
+- **io-ifc-export**: IFC export: the IFC4 writer, the Export IFC command and its File menu entry. What each class writes is its own pass.
+- **io-ifc-import**: IFC import: web-ifc and the importer, Import IFC, and opening an .ifc file. What reads each IFC class is registered.
+- **io-dxf-link**: Link DXF: a DXF drawing under the plans of a storey, to trace and to snap to.
+
+</details>
+
+<details>
+<summary><b>Project</b> (1 plugin)</summary>
+
+- **sample-project**: The sample project: a two-storey office to try the app on, put together from the parts each plugin contributes.
+
+</details>
+
+## Tests
+
+The tests cover the document core and its merge, every plugin on its own, every action run with its example input,
+the IFC project file round trip, imports and exports, drawings and schedules. They run under Node 22.18 or later, each file
+its own process:
+
+```bash
+node tools/run-tests.mjs
+```
+
+or one at a time (`node tests/edition_open.mjs`). How much of each part of the app they run is counted on every
+pull request, and may not go down (`node tools/coverage.mjs --run`, `tests/coverage.json`).
+
+## Privacy
+
+What you make stays on your computer: the app asks its server only for its own files, and keeps your projects,
+settings and autosaves in the browser.
+The files you save and export carry what Project Details holds, the author (your name, when you start a project)
+and organization among them, also in an IFC file's header and a PDF's properties; clear them there to leave them
+out. The ids of the elements in a file are made afresh each time the app starts, so they do not tie files made in one
+browser together.
+
+## Contributing
+
+Issues and pull requests are welcome. `CONTRIBUTING.md` says how to run the app and the tests, how code and commit
+messages are written here and what a pull request needs; `docs/PLUGINS.md` is the place to start for a new plugin.
+To report a vulnerability, follow `SECURITY.md` (privately, not in an issue). Questions go in an issue
+(`SUPPORT.md`); everyone taking part follows the code of conduct (`CODE_OF_CONDUCT.md`), and `MAINTAINERS.md`
+says who reviews and decides.
+
+## Licence
+
+openCUBE BIM is free software under the GNU Affero General Public License, version 3 only (AGPL-3.0-only): the
+full text is in `LICENSE`, and `NOTICE` says who holds the copyright. The code, fonts and models made by others
+that it carries keep their own licences, listed in `THIRD-PARTY-NOTICES.md`. Contributions are made under a
+contributor licence agreement: see `CONTRIBUTING.md`.
+
+The licence covers the code, not the names: a changed version takes a name and look of its own, and may say it is
+"based on openCUBE BIM". `TRADEMARKS.md` says what may be done with the names and the logos.
+
+---
+
+<p align="center"><sub>openCUBE BIM is made by <a href="https://cube.ms">CUBE</a> &nbsp;&middot;&nbsp; <a href="https://cube.ms/open">cube.ms/open</a></sub></p>

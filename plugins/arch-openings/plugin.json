@@ -1,0 +1,8 @@
+{
+  "id": "arch-openings",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Doors, windows and wall openings: the three classes with their properties and types, their geometry, plans and IFC, the tool that places them."
+}

@@ -1,0 +1,10 @@
+# Line endings. Text files keep Unix line endings (LF) on every checkout, Windows included, so the
+# files the tests read and compare (licences, the README, the notices) are the same bytes everywhere.
+* text=auto eol=lf
+# Kept exactly as they are, never converted: the Windows start script (Windows line endings, as
+# cmd.exe reads best) and everything in vendor/ and types/vendor/, the code, fonts, declarations and
+# licence texts of others, byte for byte as their authors publish them (vendor/manifest.json records
+# the SHA-256 of each, and tests/repo_docs.mjs checks them).
+*.bat -text
+vendor/** -text
+types/vendor/** -text

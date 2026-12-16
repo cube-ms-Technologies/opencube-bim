@@ -1,0 +1,35 @@
+# Each Monday, and when started by hand: asks npm's advisory database (the GitHub Advisory Database's
+# advisories for npm packages) whether an advisory affects the version this tree carries of each
+# package its vendored code was taken from (node tools/notices.mjs --advisories, from
+# vendor/manifest.json), and says which are behind their latest release. The run fails only on an
+# advisory; GitHub tells whoever last changed the schedule below of a failed scheduled run. The code
+# in vendor/ not taken from npm (Clipper, the fonts, the C and C++ libraries compiled into
+# web-ifc.wasm) is listed as not asked about. It also checks that each action the workflows pin is
+# still the commit of the release its comment names (node tools/action-pins.mjs), as every pull request
+# does. Nothing is installed: the tools need only Node and git.
+name: Advisories
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Ask the advisory database about the vendored packages' versions
+        run: node tools/notices.mjs --advisories
+      - name: Check that each action the workflows pin is the commit of the release its comment names
+        if: ${{ !cancelled() }}
+        run: node tools/action-pins.mjs

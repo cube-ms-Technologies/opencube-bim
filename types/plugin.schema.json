@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "plugin.json",
+  "description": "What a plugin's folder says of it (docs/PLUGINS.md, A plugin). index.js exports the same id, version, schemaVersion, requires and optional.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "description"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Lowercase letters, digits and dashes; the name of the plugin's folder."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The plugin's version, such as 1.0.0."
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The version of the records the plugin writes; raise it with a migrate(json, from) when their shape changes."
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Plugins loaded first; the app does not start without them."
+    },
+    "optional": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Plugins loaded first when present."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the plugin brings, in a sentence or two."
+    },
+    "group": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The group a README lists it in (Architecture, Structure, Documentation, ...), where its id does not say (tools/readme.mjs)."
+    }
+  },
+  "$defs": {
+    "edition": {
+      "title": "editions/<name>.json",
+      "description": "An edition's manifest (docs/PLUGINS.md, Editions): the plugins a build loads and what it is called. Not part of plugin.json; every key besides these is the settings of the plugin of that name.",
+      "type": "object",
+      "required": [
+        "id",
+        "plugins"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The edition's name: its file in editions/."
+        },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The plugins to load, in the order they register: an id, a folder under plugins/, or a module's address."
+        },
+        "branding": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What the build is called and what About says of it.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The product's name: the window's title, the portal bar, the welcome, About."
+            },
+            "about": {
+              "type": "string",
+              "description": "The line About says of the product."
+            },
+            "links": {
+              "type": "array",
+              "description": "The links About shows.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https?://\\S+$"
+                  }
+                }
+              }
+            },
+            "maker": {
+              "type": "string",
+              "description": "The maker's name where the interface names it beside the product, or \"\" for none."
+            },
+            "mark": {
+              "type": "string",
+              "enum": [
+                "opencube",
+                ""
+              ],
+              "description": "\"opencube\" for the openCUBE mark where no maker is named, or \"\" for none."
+            },
+            "copyright": {
+              "type": "string",
+              "description": "The copyright line About shows, such as \"Copyright © 2026 Example Ltd\"."
+            },
+            "licence": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "required": [
+                "label"
+              ],
+              "description": "The licence About names, linked to its text where url is given; null for none.",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Its name, such as AGPL-3.0-only."
+                },
+                "url": {
+                  "type": "string",
+                  "pattern": "^https?://\\S+$"
+                }
+              }
+            },
+            "sourceUrl": {
+              "type": "string",
+              "pattern": "^https?://\\S+$",
+              "description": "Where the source code of this build is; About links it. An edition under the AGPL-3.0 needs it: a build people use over a network must offer them its source, and one that changes the code points it at the changed source."
+            },
+            "logo": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "required": [
+                "src"
+              ],
+              "additionalProperties": false,
+              "description": "The edition's own logo, which the portal bar shows in place of the mark; null for none. Where its file does not load, the bar is as without it.",
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "pattern": "^(?:[\\w-][\\w.-]*/)*[\\w-][\\w.-]*\\.(?:[sS][vV][gG]|[pP][nN][gG])$",
+                  "description": "Its file: a path in the app's folder, where index.html is, to an SVG or PNG the build carries (editions/<name>/logo.svg). Never an address, a path from the top (/) or out of the folder (..)."
+                },
+                "alt": {
+                  "type": "string",
+                  "description": "Its alt text; the maker's name, else the product's, where none is given."
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 12,
+                  "maximum": 34,
+                  "description": "The height it is drawn at, in pixels; 22 (as the mark) where none is given."
+                },
+                "aspect": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Its width over its height, which keeps its place in the bar while it loads; the file's own where none is given."
+                }
+              }
+            },
+            "icon": {
+              "type": "string",
+              "pattern": "^(?:[\\w-][\\w.-]*/)*[\\w-][\\w.-]*\\.(?:[sS][vV][gG]|[pP][nN][gG])$",
+              "description": "The page's own icon (the browser tab): a path in the app's folder to an SVG or PNG, as logo.src. Where none is given, or its file does not load, the openCUBE mark where mark names it, else a plain cube."
+            }
+          }
+        },
+        "kernel": {
+          "type": "object",
+          "description": "The settings of the kernel's own part.",
+          "properties": {
+            "projectFile": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The files.projectFormat Save writes projects in."
+            },
+            "walkPeople": {
+              "type": "boolean",
+              "description": "false: Walk is in first person only, without the people's files."
+            },
+            "shapes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The plugins whose elements' shapes a saved project carries."
+            },
+            "formerly": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "description": "The name the edition's earlier builds kept their settings, database and formats under: what they kept carries over (src/kernel/namespace.js)."
+            },
+            "whatsNew": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "What's new as the edition shows it (src/ui/whatsnew.js).",
+              "properties": {
+                "leaveOut": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[^:]+:[0-9]+$"
+                  },
+                  "description": "The notes, the core's or a plugin's, that are not true of the edition, as \"<entry id>:<place>\": they are not shown, and an entry without them shows whole, under its own title."
+                }
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": "object",
+        "description": "The settings of the plugin of that name: its api.config."
+      }
+    }
+  }
+}

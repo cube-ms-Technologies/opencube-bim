@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report it. Please look through the open issues first: one report per problem helps it get fixed sooner.
+        A vulnerability goes through the Security tab instead (SECURITY.md), not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Open the sample project (File > Open Sample Project)
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Help > About shows it; or the commit you run.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      description: The app is for Chrome or Edge 111 or later, Firefox 121 or later and Safari 16.4 or later (README, Running it).
+      placeholder: Chrome 131 on Windows 11
+  - type: textarea
+    id: more
+    attributes:
+      label: Files, pictures and what the console says
+      description: A small project or IFC file that shows the problem, a picture of it, and any errors in the browser's console. Leave out anything confidential.

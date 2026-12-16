@@ -1,0 +1,192 @@
+{
+  "annotate-dimensions": {
+    "core": 2,
+    "otherPlugins": 0,
+    "tests": 20
+  },
+  "annotate-drafting": {
+    "core": 12,
+    "otherPlugins": 0,
+    "tests": 13
+  },
+  "arch-components": {
+    "core": 4,
+    "otherPlugins": 0,
+    "tests": 11
+  },
+  "arch-curtain-walls": {
+    "core": 2,
+    "otherPlugins": 9,
+    "tests": 11
+  },
+  "arch-model-text": {
+    "core": 3,
+    "otherPlugins": 1,
+    "tests": 8
+  },
+  "arch-openings": {
+    "core": 9,
+    "otherPlugins": 1,
+    "tests": 18
+  },
+  "arch-railings": {
+    "core": 4,
+    "otherPlugins": 2,
+    "tests": 0
+  },
+  "arch-ramps": {
+    "core": 4,
+    "otherPlugins": 0,
+    "tests": 15
+  },
+  "arch-roofs": {
+    "core": 4,
+    "otherPlugins": 0,
+    "tests": 16
+  },
+  "arch-rooms": {
+    "core": 4,
+    "otherPlugins": 1,
+    "tests": 10
+  },
+  "arch-slabs": {
+    "core": 8,
+    "otherPlugins": 5,
+    "tests": 21
+  },
+  "arch-stairs": {
+    "core": 3,
+    "otherPlugins": 1,
+    "tests": 0
+  },
+  "arch-walls": {
+    "core": 19,
+    "otherPlugins": 1,
+    "tests": 15
+  },
+  "civil-terrain": {
+    "core": 3,
+    "otherPlugins": 1,
+    "tests": 14
+  },
+  "datums": {
+    "core": 8,
+    "otherPlugins": 0,
+    "tests": 16
+  },
+  "example-kiosks": {
+    "core": 0,
+    "otherPlugins": 0,
+    "tests": 10
+  },
+  "families-runtime": {
+    "core": 9,
+    "otherPlugins": 0,
+    "tests": 25
+  },
+  "io-dxf-link": {
+    "core": 3,
+    "otherPlugins": 0,
+    "tests": 4
+  },
+  "io-ifc-export": {
+    "core": 5,
+    "otherPlugins": 0,
+    "tests": 15
+  },
+  "io-ifc-import": {
+    "core": 7,
+    "otherPlugins": 0,
+    "tests": 4
+  },
+  "io-pdf-import": {
+    "core": 1,
+    "otherPlugins": 0,
+    "tests": 12
+  },
+  "massing-modelling": {
+    "core": 1,
+    "otherPlugins": 2,
+    "tests": 24
+  },
+  "mep-core": {
+    "core": 12,
+    "otherPlugins": 1,
+    "tests": 29
+  },
+  "mep-electrical": {
+    "core": 0,
+    "otherPlugins": 5,
+    "tests": 0
+  },
+  "mep-hvac": {
+    "core": 0,
+    "otherPlugins": 5,
+    "tests": 0
+  },
+  "mep-plumbing": {
+    "core": 0,
+    "otherPlugins": 5,
+    "tests": 0
+  },
+  "mep-system-assignment": {
+    "core": 0,
+    "otherPlugins": 3,
+    "tests": 9
+  },
+  "object-editor": {
+    "core": 5,
+    "otherPlugins": 12,
+    "tests": 24
+  },
+  "print-view": {
+    "core": 3,
+    "otherPlugins": 3,
+    "tests": 0
+  },
+  "profiles": {
+    "core": 3,
+    "otherPlugins": 0,
+    "tests": 11
+  },
+  "sample-project": {
+    "core": 1,
+    "otherPlugins": 0,
+    "tests": 0
+  },
+  "schedules": {
+    "core": 9,
+    "otherPlugins": 0,
+    "tests": 3
+  },
+  "schedules-export": {
+    "core": 0,
+    "otherPlugins": 1,
+    "tests": 8
+  },
+  "site-parking": {
+    "core": 0,
+    "otherPlugins": 0,
+    "tests": 3
+  },
+  "struct-foundations": {
+    "core": 1,
+    "otherPlugins": 1,
+    "tests": 0
+  },
+  "struct-framing": {
+    "core": 8,
+    "otherPlugins": 1,
+    "tests": 17
+  },
+  "tags": {
+    "core": 0,
+    "otherPlugins": 0,
+    "tests": 9
+  },
+  "views-sections": {
+    "core": 9,
+    "otherPlugins": 0,
+    "tests": 6
+  }
+}

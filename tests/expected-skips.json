@@ -1,0 +1,17 @@
+{
+  "about": "The skips this edition expects where the tests run in CI (tools/run-tests.mjs): [test, what its SKIP line says, as a regular expression]. A test that skips as a whole or leaves a part out for any other reason fails the run in CI (CI set, or --strict-skips), so a browser or a tool that did not install is not a green run that tested nothing. With an overlay (another edition) the overlay's tests/expected-skips.json is used instead, naming this repository's tests as well as its own.",
+  "skips": [
+    [
+      "tests/collab_interface.mjs",
+      "^the demo: this edition has no demo project$"
+    ],
+    [
+      "tests/ifc_import.mjs",
+      "^the Text-to-IFC files \\(OPENCUBE_SAMPLES not set\\)$"
+    ],
+    [
+      "plugins/mep-core/tests/mep_ifc.mjs",
+      "^the MEP files from another exporter \\(OPENCUBE_SAMPLES not set\\)$"
+    ]
+  ]
+}

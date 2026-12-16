@@ -1,0 +1,10 @@
+{
+  "id": "overlay-demo",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "io-obj-export"
+  ],
+  "optional": [],
+  "description": "A plugin in an overlay, for the tests of tools/overlay.mjs."
+}

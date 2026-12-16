@@ -1,0 +1,8 @@
+{
+  "id": "profiles",
+  "version": "1.0.0",
+  "schemaVersion": 2,
+  "requires": [],
+  "optional": [],
+  "description": "Profiles: the sections that railings, facade bars and slab edges are swept from; the Profile Editor, the Profiles dialog, Import Profile, and the kits of built-in ones."
+}

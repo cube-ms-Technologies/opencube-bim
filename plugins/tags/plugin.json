@@ -1,0 +1,11 @@
+{
+  "id": "tags",
+  "version": "1.0.0",
+  "schemaVersion": 2,
+  "requires": [
+    "annotate-drafting"
+  ],
+  "optional": [],
+  "description": "Tags: the label of an element in a plan, by the Tag tool or for every door, window and room at once.",
+  "group": "Documentation"
+}

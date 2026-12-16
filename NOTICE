@@ -1,0 +1,18 @@
+openCUBE BIM
+Copyright (C) 2026 CDBE Technologies Private Limited
+SPDX-License-Identifier: AGPL-3.0-only
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation, version 3 of the
+License only. The full text of the licence is in LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+General Public License for more details.
+
+Every source file says the same in its first lines. The code, fonts and models made by others that
+this program carries (vendor/, types/vendor/) keep their own licences and notices, which
+THIRD-PARTY-NOTICES.md lists.
+
+Additional term under AGPL-3.0 section 7(e): the openCUBE names and logos are not licensed here; see
+TRADEMARKS.md.

@@ -1,0 +1,8 @@
+{
+  "id": "arch-components",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Placed objects: furniture, fittings and other objects placed at a point."
+}

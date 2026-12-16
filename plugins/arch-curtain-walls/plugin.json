@@ -1,0 +1,11 @@
+{
+  "id": "arch-curtain-walls",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "arch-walls",
+    "profiles"
+  ],
+  "optional": [],
+  "description": "The facade of curtain walls: the grid with its panels and profile bars, editing it, what it adds to a wall's properties and a type's settings."
+}

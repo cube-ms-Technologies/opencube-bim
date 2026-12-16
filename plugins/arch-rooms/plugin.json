@@ -1,0 +1,8 @@
+{
+  "id": "arch-rooms",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Rooms: placed in the areas enclosed by walls and room boundary lines, with their area, volume and finishes."
+}

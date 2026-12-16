@@ -1,0 +1,444 @@
+# The licence and copyright of each file that does not say them itself, as the REUSE specification
+# reads them (reuse.software). Written by node tools/reuse.mjs --write from vendor/manifest.json:
+# change the manifest, not this. Later annotations win over earlier ones.
+
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 CDBE Technologies Private Limited"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "docs/images/opencube-*.svg"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 CDBE Technologies Private Limited"
+SPDX-License-Identifier = "LicenseRef-openCUBE-Marks"
+
+[[annotations]]
+path = [
+  "THIRD-PARTY-NOTICES.md",
+  "docs/PLUGINS.md",
+  "sbom.cdx.json",
+  "tests/edition_open.mjs",
+  "tests/repo_docs.mjs",
+  "tests/reuse.mjs",
+  "tools/licence-headers.mjs",
+  "types/plugin.schema.json",
+  "vendor/manifest.json",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 CDBE Technologies Private Limited"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "vendor/three-addons/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2010-2026 three.js authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/web-ifc/**"
+precedence = "override"
+SPDX-FileCopyrightText = "The web-ifc authors (That Open Company)"
+SPDX-License-Identifier = "MPL-2.0"
+
+[[annotations]]
+path = "types/vendor/three/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) Microsoft Corporation. (its LICENSE's line; README.md names the declarations' writers)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/pdfjs/cmaps/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 1990-2009 Adobe Systems Incorporated"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "types/vendor/pdfjs-dist/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2024 Mozilla Foundation"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "vendor/pdfjs/iccs/**"
+precedence = "override"
+SPDX-FileCopyrightText = "None claimed: Clinton Ingram dedicated it to the public domain (CC0-1.0)"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = "vendor/pdfjs/standard_fonts/Foxit*"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2014 PDFium Authors"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "vendor/pdfjs/standard_fonts/Liberation*"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2007 Red Hat, Inc. All rights reserved. LIBERATION is a trademark of Red Hat, Inc. (the fonts' own notice; designed by Steve Matteson, Ascender Corporation)"
+SPDX-License-Identifier = "LicenseRef-Liberation-1.x"
+
+[[annotations]]
+path = [
+  "vendor/three.core.js",
+  "vendor/three.module.js",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2010-2026 three.js authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/three.js-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2010-2026 three.js authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/three-addons/loaders/GLTFLoader.d.ts"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "Copyright 2010-2026 three.js authors",
+  "Copyright (c) Microsoft Corporation. (its LICENSE's line; README.md names the declarations' writers)",
+]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "types/vendor/three/LICENSE"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) Microsoft Corporation. (its LICENSE's line; README.md names the declarations' writers)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+  "vendor/fonts/dm-sans-latin-ext.woff2",
+  "vendor/fonts/dm-sans-latin.woff2",
+  "vendor/licences/OFL-DM-Sans.txt",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = [
+  "vendor/fonts/SourceSans3VF-Upright.otf.woff2",
+  "vendor/licences/OFL-Source-Sans-3.txt",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2010-2024 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = "vendor/clipper.js"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "Copyright Angus Johnson 2010-2017; JavaScript translation by Timo",
+  "Copyright (c) 2003-2005 Tom Wu",
+]
+SPDX-License-Identifier = "BSL-1.0 AND LicenseRef-JSBN"
+
+[[annotations]]
+path = "vendor/licences/BSL-1.0.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright Angus Johnson 2010-2017; JavaScript translation by Timo"
+SPDX-License-Identifier = "BSL-1.0"
+
+[[annotations]]
+path = "vendor/licences/jsbn.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2003-2005 Tom Wu"
+SPDX-License-Identifier = "LicenseRef-JSBN"
+
+[[annotations]]
+path = "vendor/web-ifc/LICENSE.md"
+precedence = "override"
+SPDX-FileCopyrightText = "The web-ifc authors (That Open Company)"
+SPDX-License-Identifier = "MPL-2.0"
+
+[[annotations]]
+path = [
+  "vendor/web-ifc/node/web-ifc-node.wasm",
+  "vendor/web-ifc/web-ifc.wasm",
+]
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "The web-ifc authors (That Open Company)",
+  "Copyright (c) 2016 - present, Gabi Melman and spdlog contributors.",
+  "Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors",
+  "Copyright (c) 2005 - G-Truc Creation",
+  "Copyright (c) 2017, Pradeep Kumar Jayaraman",
+  "The CDT authors (https://github.com/artem-ogre/CDT): its files carry the MPL-2.0 notice and no copyright line",
+  "Copyright (c) 2015, Mapbox",
+  "Copyright (c) 2021 The fast_float authors",
+  "Copyright (c) 2017 (its licence names no holder; the project is Marius Bancila's)",
+  "Copyright (c) 2022 Martin Leitner-Ankerl",
+  "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+  "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)",
+  "Copyright © 2005-2020 Rich Felker, et al.",
+  "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
+]
+SPDX-License-Identifier = "MPL-2.0 AND MIT AND BSD-3-Clause AND ISC AND (Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT))"
+
+[[annotations]]
+path = "vendor/licences/spdlog-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2016 - present, Gabi Melman and spdlog contributors."
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/fmt-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/glm-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2005 - G-Truc Creation"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/tinynurbs-BSD-3-Clause.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2017, Pradeep Kumar Jayaraman"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "vendor/licences/CDT-MPL-2.0.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "The CDT authors (https://github.com/artem-ogre/CDT): its files carry the MPL-2.0 notice and no copyright line"
+SPDX-License-Identifier = "MPL-2.0"
+
+[[annotations]]
+path = "vendor/licences/earcut.hpp-ISC.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2015, Mapbox"
+SPDX-License-Identifier = "ISC"
+
+[[annotations]]
+path = "vendor/licences/fast_float-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2021 The fast_float authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/stduuid-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2017 (its licence names no holder; the project is Marius Bancila's)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/unordered_dense-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2022 Martin Leitner-Ankerl"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/libcxx-Apache-2.0-with-LLVM-exception.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)"
+SPDX-License-Identifier = "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)"
+
+[[annotations]]
+path = "vendor/licences/libcxxabi-Apache-2.0-with-LLVM-exception.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)"
+SPDX-License-Identifier = "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)"
+
+[[annotations]]
+path = "vendor/licences/compiler-rt-Apache-2.0-with-LLVM-exception.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)"
+SPDX-License-Identifier = "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)"
+
+[[annotations]]
+path = "vendor/licences/musl-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright © 2005-2020 Rich Felker, et al."
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/web-ifc/web-ifc-api.js"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "The web-ifc authors (That Open Company)",
+  "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
+]
+SPDX-License-Identifier = "MPL-2.0 AND MIT"
+
+[[annotations]]
+path = "vendor/licences/emscripten-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file."
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/pdfjs/pdf.min.mjs"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "Copyright 2024 Mozilla Foundation",
+  "Copyright (c) 2013–2025 Denis Pushkarev (zloirock.ru); Copyright (c) 2025–2026 CoreJS Company (core-js.io)",
+]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = "vendor/pdfjs/pdf.worker.min.mjs"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "Copyright 2024 Mozilla Foundation",
+  "Copyright (c) 2013–2025 Denis Pushkarev (zloirock.ru); Copyright (c) 2025–2026 CoreJS Company (core-js.io)",
+  "Copyright (c) 2024, Mozilla Foundation",
+  "Copyright 2026 Mozilla Foundation",
+  "The Mozilla Foundation (its licence text names no year)",
+  "Copyright (c) 2014 Alex Crichton",
+  "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
+]
+SPDX-License-Identifier = "Apache-2.0 AND MIT AND BSD-2-Clause"
+
+[[annotations]]
+path = "vendor/pdfjs/LICENSE"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2024 Mozilla Foundation"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "vendor/licences/core-js-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2013–2025 Denis Pushkarev (zloirock.ru); Copyright (c) 2025–2026 CoreJS Company (core-js.io)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/pdfjs/cmaps/LICENSE"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 1990-2009 Adobe Systems Incorporated"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "vendor/pdfjs/standard_fonts/LICENSE_FOXIT"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2014 PDFium Authors"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = [
+  "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION",
+  "vendor/sources/fonts-liberation_1.07.4.orig.tar.gz",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2007 Red Hat, Inc. All rights reserved. LIBERATION is a trademark of Red Hat, Inc. (the fonts' own notice; designed by Steve Matteson, Ascender Corporation)"
+SPDX-License-Identifier = "LicenseRef-Liberation-1.x"
+
+[[annotations]]
+path = "vendor/pdfjs/pdf.min.d.mts"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2024 Mozilla Foundation"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = [
+  "vendor/pdfjs/wasm/openjpeg.wasm",
+  "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js",
+]
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "Copyright (c) 2002-2014, Universite catholique de Louvain (UCL), Belgium; Copyright (c) 2002-2014, Professor Benoit Macq; and the others its licence text names",
+  "Copyright (c) 2024, Mozilla Foundation",
+  "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
+  "Copyright © 2005-2020 Rich Felker, et al.",
+  "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)",
+]
+SPDX-License-Identifier = "BSD-2-Clause AND MIT AND (Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT))"
+
+[[annotations]]
+path = "vendor/pdfjs/wasm/LICENSE_OPENJPEG"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2002-2014, Universite catholique de Louvain (UCL), Belgium; Copyright (c) 2002-2014, Professor Benoit Macq; and the others its licence text names"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+[[annotations]]
+path = "vendor/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2024, Mozilla Foundation"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+[[annotations]]
+path = [
+  "vendor/pdfjs/wasm/jbig2.wasm",
+  "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js",
+]
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "Copyright 2014 The PDFium Authors",
+  "Copyright 2026 Mozilla Foundation",
+  "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
+  "Copyright © 2005-2020 Rich Felker, et al.",
+  "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)",
+  "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+]
+SPDX-License-Identifier = "(BSD-3-Clause AND Apache-2.0) AND Apache-2.0 AND MIT AND (Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT))"
+
+[[annotations]]
+path = "vendor/pdfjs/wasm/LICENSE_JBIG2"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2014 The PDFium Authors"
+SPDX-License-Identifier = "BSD-3-Clause AND Apache-2.0"
+
+[[annotations]]
+path = "vendor/pdfjs/wasm/LICENSE_PDFJS_JBIG2"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2026 Mozilla Foundation"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "vendor/pdfjs/wasm/qcms_bg.wasm"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "Copyright (C) 2009-2024 Mozilla Corporation; Copyright (C) 1998-2007 Marti Maria",
+  "The Mozilla Foundation (its licence text names no year)",
+  "Copyright (c) The Rust Project Contributors",
+  "Copyright (c) 2014 Alex Crichton",
+]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/pdfjs/wasm/LICENSE_QCMS"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (C) 2009-2024 Mozilla Corporation; Copyright (C) 1998-2007 Marti Maria"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/pdfjs/wasm/LICENSE_PDFJS_QCMS"
+precedence = "override"
+SPDX-FileCopyrightText = "The Mozilla Foundation (its licence text names no year)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/rust-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) The Rust Project Contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/wasm-bindgen-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2014 Alex Crichton"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/pdfjs/iccs/LICENSE"
+precedence = "override"
+SPDX-FileCopyrightText = "None claimed: Clinton Ingram dedicated it to the public domain (CC0-1.0)"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = "src/geometry/csg.ts"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Copyright (c) 2011 Evan Wallace (http://madebyevan.com/)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/licences/csg.js-MIT.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright (c) 2011 Evan Wallace (http://madebyevan.com/)"
+SPDX-License-Identifier = "MIT"

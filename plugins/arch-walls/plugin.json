@@ -1,0 +1,8 @@
+{
+  "id": "arch-walls",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Walls: the class with its properties and types, its geometry, plans and IFC, the Wall and Tapered Wall tools, Edit Wall Outline, Connect."
+}

@@ -1,0 +1,1888 @@
+{
+  "about": "Every piece of code, font or model made by others that this tree carries: what it is, the version, where it came from, its licence and where that licence's text is (THIRD-PARTY-NOTICES.md lists the same). In \"files\", a path ending in / is a folder and one ending in * is every file whose path starts so. \"spdx\" is the licence as an SPDX expression (of a choice of licences, the one taken; LicenseRef- where SPDX has none); \"npm\", for what was taken from a package on npm, is the package, its tarball and that tarball's integrity as npm published it, and which of the package's files each file (or folder, or prefix) is; \"sha256\" is the SHA-256 of each file as this tree carries it. tools/notices.mjs says how each is checked.",
+  "components": [
+    {
+      "id": "three",
+      "name": "three.js",
+      "version": "r187",
+      "files": [
+        "vendor/three.module.js",
+        "vendor/three.core.js"
+      ],
+      "source": "https://github.com/mrdoob/three.js/tree/r187",
+      "npm": {
+        "package": "three@0.187.0",
+        "tarball": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
+        "integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+        "files": {
+          "vendor/three.module.js": "build/three.module.js",
+          "vendor/three.core.js": "build/three.core.js",
+          "vendor/licences/three.js-MIT.txt": "LICENSE"
+        }
+      },
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright 2010-2026 three.js authors",
+      "licenceFile": "vendor/licences/three.js-MIT.txt",
+      "changes": "None.",
+      "usedFor": "Every 3D view.",
+      "versionIn": {
+        "file": "vendor/three.core.js",
+        "text": "REVISION = '187'"
+      },
+      "sha256": {
+        "vendor/licences/three.js-MIT.txt": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+        "vendor/three.core.js": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578",
+        "vendor/three.module.js": "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341"
+      }
+    },
+    {
+      "id": "three-addons",
+      "name": "three.js add-ons: GLTFLoader, BufferGeometryUtils and SkeletonUtils",
+      "version": "r187",
+      "files": [
+        "vendor/three-addons/"
+      ],
+      "source": "https://github.com/mrdoob/three.js/tree/r187/examples/jsm",
+      "npm": {
+        "package": "three@0.187.0",
+        "tarball": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
+        "integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+        "files": {
+          "vendor/three-addons/loaders/GLTFLoader.js": "examples/jsm/loaders/GLTFLoader.js",
+          "vendor/three-addons/utils/BufferGeometryUtils.js": "examples/jsm/utils/BufferGeometryUtils.js",
+          "vendor/three-addons/utils/SkeletonUtils.js": "examples/jsm/utils/SkeletonUtils.js",
+          "vendor/licences/three.js-MIT.txt": "LICENSE"
+        }
+      },
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright 2010-2026 three.js authors",
+      "licenceFile": "vendor/licences/three.js-MIT.txt",
+      "changes": "None.",
+      "usedFor": "Loading the people Walk shows in third person.",
+      "versionIn": {
+        "file": "vendor/three-addons/README.md",
+        "text": "three.js r187"
+      },
+      "sha256": {
+        "vendor/licences/three.js-MIT.txt": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+        "vendor/three-addons/README.md": "a8385ab193ac4f0bc1394584d140947d25120431d959122901c7b061221e0378",
+        "vendor/three-addons/loaders/GLTFLoader.d.ts": "9ab7f0837b6f18e5b055172f515cf818ef44b38f80693e50003553b67e5a6cb5",
+        "vendor/three-addons/loaders/GLTFLoader.js": "532ac726e120039acbcd6cf54328c57acbf7b438176afaa6951257126d11bff1",
+        "vendor/three-addons/utils/BufferGeometryUtils.js": "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
+        "vendor/three-addons/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
+      }
+    },
+    {
+      "id": "three-types",
+      "name": "three.js's type declarations (@types/three)",
+      "version": "0.187.0",
+      "files": [
+        "types/vendor/three/",
+        "vendor/three-addons/loaders/GLTFLoader.d.ts"
+      ],
+      "source": "https://www.npmjs.com/package/@types/three/v/0.187.0 (published from https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/three, written at https://github.com/three-types/three-ts-types)",
+      "npm": {
+        "package": "@types/three@0.187.0",
+        "tarball": "https://registry.npmjs.org/@types/three/-/three-0.187.0.tgz",
+        "integrity": "sha512-v+vKNarUtk4n2QRZ4+CN5ygMM0ARUjXjIQl0R/unMUfmStFeVqGbgqarbrpoGTXRZoulSH16ePrVJVxPJEbMUA==",
+        "files": {
+          "types/vendor/three/": ""
+        }
+      },
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) Microsoft Corporation. (its LICENSE's line; README.md names the declarations' writers)",
+      "licenceFile": "types/vendor/three/LICENSE",
+      "changes": "Only the files that the declarations of three.module.js (build/three.module.d.ts) and of the two add-ons (examples/jsm: GLTFLoader, BufferGeometryUtils) reach, each as published, and its LICENSE, README.md and package.json. vendor/three-addons/loaders/GLTFLoader.d.ts is this tree's own: it says these are the types of the add-on beside it.",
+      "usedFor": "The types of three.js and of its add-ons, as the app uses them (tsconfig.json gives \"three\" build/three.module.d.ts, as the page's import map gives it vendor/three.module.js). Types only: the build leaves them out.",
+      "versionIn": {
+        "file": "types/vendor/three/package.json",
+        "text": "\"version\": \"0.187.0\""
+      },
+      "sha256": {
+        "types/vendor/three/LICENSE": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+        "types/vendor/three/README.md": "4a268480b81257a4cebb5bdb349593f120c1ec08af86b2ca3464872a26de435d",
+        "types/vendor/three/build/three.module.d.ts": "a715a2786c285a9e27ea2bbaa2ed249d3017e7139782f5ebb8eeedb777b26926",
+        "types/vendor/three/examples/jsm/libs/meshopt_decoder.module.d.ts": "a46f49dd0091c1e4f88bdac889521cba9f232956667f8ecdddf1ec2531f94455",
+        "types/vendor/three/examples/jsm/loaders/DRACOLoader.d.ts": "bb0db550ea4babf2f7bb48ab027e4eaf148a670c0c740363e53d7a93e249cd79",
+        "types/vendor/three/examples/jsm/loaders/GLTFLoader.d.ts": "f4e3c6986b28ccbd4a978784d18e9382e8207544234c667bcce7c45bfb45a6ef",
+        "types/vendor/three/examples/jsm/loaders/KTX2Loader.d.ts": "0de0cca4f61af767d1c42fdadf00bbdeec178bf893b246ba5c9ddb12b95c02b6",
+        "types/vendor/three/examples/jsm/utils/BufferGeometryUtils.d.ts": "9e327cfbe879784839345873af64217f710f989b4fdb41db1ff17654b8447d40",
+        "types/vendor/three/examples/jsm/utils/WorkerPool.d.ts": "9182895ee287168e3bcdb91586df3299368c23c9fe3e9297058ecacf6e4d878b",
+        "types/vendor/three/package.json": "ea6b3d184b224214293a870fd79c760401c35a0f15bcc87665d9cf856f77298d",
+        "types/vendor/three/src/Three.Core.d.ts": "f44c848d0bdcd4d230d9fc3c6c1589ca404313922a8fdd41e1d6377a6f3e6119",
+        "types/vendor/three/src/Three.d.ts": "9afbc901fc06deade8c3f3918fb9dccf9d5f83a020f8dfa03ea73068a1989020",
+        "types/vendor/three/src/animation/AnimationAction.d.ts": "6086a8117a0ad8a317557ad7f8f07b6b8c5dea0540de8591c34bb8e26e7843d8",
+        "types/vendor/three/src/animation/AnimationClip.d.ts": "e7e99099c73d2613878a20168e9267927b95c209089095724fbe6ef9295a9d24",
+        "types/vendor/three/src/animation/AnimationMixer.d.ts": "ee0ac3fee47973c09334c9e6c83021b8e58e4ac532a45047c2794d0278e32aff",
+        "types/vendor/three/src/animation/AnimationObjectGroup.d.ts": "10f60c4f46231065e5a4815651300d69925049b6d654c141eea7bc3410fa5b4d",
+        "types/vendor/three/src/animation/AnimationUtils.d.ts": "8f5a74d87efe210b4526a843c857044eb279fbb5645bb4930afed27a4a988052",
+        "types/vendor/three/src/animation/KeyframeTrack.d.ts": "fdfd9e4a16ebcb5eb8661e780ae08c6a21e3d268bfb07f564b78290e929e7870",
+        "types/vendor/three/src/animation/PropertyBinding.d.ts": "8ca97507cc241216ed30a5c73091a6dd4818dc9cf6dbd3bdab039e40f474202e",
+        "types/vendor/three/src/animation/PropertyMixer.d.ts": "89221579f7e073535bd1dc5fbfdb5047bbdbbe52995fdfbf238f71f428dcadb0",
+        "types/vendor/three/src/animation/tracks/BooleanKeyframeTrack.d.ts": "cdc154f5e44aa28c4f948ddce70d8cc57acd0992809549761b2f352c409e03b4",
+        "types/vendor/three/src/animation/tracks/ColorKeyframeTrack.d.ts": "d7697f915c61a7f7ee03922e9f4e2dd3ef8122a3bcdafc1d7824f2c664b67ad0",
+        "types/vendor/three/src/animation/tracks/NumberKeyframeTrack.d.ts": "8ae0357ed41745154782684b1cd3a8b9c84dc92935348d3711b8c949472d6398",
+        "types/vendor/three/src/animation/tracks/QuaternionKeyframeTrack.d.ts": "ece19f08fb075c84c2e22fee2af1991bd2f67f60157b72a2993dc6d1087a7e80",
+        "types/vendor/three/src/animation/tracks/StringKeyframeTrack.d.ts": "4804c3e9ab498d31144a0c9b95defba9f913a4326063d19d8583eb4ba9708a15",
+        "types/vendor/three/src/animation/tracks/VectorKeyframeTrack.d.ts": "f7292171fc81d858880863eeea33c85f9522909b6929559f780b5ed697c99020",
+        "types/vendor/three/src/audio/Audio.d.ts": "7299aed934f999ad939eef04327c25c1db4019bde85c868298da307f1336ccb6",
+        "types/vendor/three/src/audio/AudioAnalyser.d.ts": "a56c6a07f61f7382a1744d14a0d13894e07994a503c90436489d37efa49e3aa1",
+        "types/vendor/three/src/audio/AudioContext.d.ts": "645a5bec26181feec0c9a78b341322474cc6c3259eeda2ec36a05a6e365d73c0",
+        "types/vendor/three/src/audio/AudioListener.d.ts": "8cfa20678d5f41cb97d6afdf5076903e9ede523379c97bb7ae47efe0d25566e2",
+        "types/vendor/three/src/audio/PositionalAudio.d.ts": "ca15c38c9fdcc210ef6382fa4c06fb513eb5623ecacaf225f77f1750cf0fcff6",
+        "types/vendor/three/src/cameras/ArrayCamera.d.ts": "0fa7af54844e1d1dd801deb8118026857adbfdc90a468b5da8feb6f2e2b77e4a",
+        "types/vendor/three/src/cameras/Camera.d.ts": "b2cffd94d21441b20acb17ece596272895b793daba29964dcc8dd17feb3e0e85",
+        "types/vendor/three/src/cameras/CubeCamera.d.ts": "8b3f0012a7e5d117922f89928113b901b80dc344295597bc9b66fad4fd346a28",
+        "types/vendor/three/src/cameras/OrthographicCamera.d.ts": "edde198b353f71feac0536fdb7bbfc6822054d2b37990ddb60bf94ad2a0a9b4b",
+        "types/vendor/three/src/cameras/PerspectiveCamera.d.ts": "6f85727348a1b82b55deb40e9bbf6be7f8f2a00f0ebe44c02e16477f52b090dd",
+        "types/vendor/three/src/cameras/StereoCamera.d.ts": "2f2dfea24dd48624f71de12000ea7e1d1d6d950b02b6d887d68f3a0749ad2866",
+        "types/vendor/three/src/constants.d.ts": "5aa5b22ee8af21ad080178241916c03b88745c4d7cc7174cd5473381a51f94bd",
+        "types/vendor/three/src/core/BufferAttribute.d.ts": "4639f44f8353745df24f126226b8f045644c1be906900f3f1090308fccd9a70a",
+        "types/vendor/three/src/core/BufferGeometry.d.ts": "6dd4686bc0fc894051b6a93cff4f77b6a0159dd20801841dbc233231c5275082",
+        "types/vendor/three/src/core/Clock.d.ts": "50914a9162d152c14337a597d41e56929e18c1f2eb6a139355530bb2821e96fa",
+        "types/vendor/three/src/core/EventDispatcher.d.ts": "75ad38105b8decc3c60ee068c8d76e3f546b4db1ca55255d0a509f45e4b52990",
+        "types/vendor/three/src/core/GLBufferAttribute.d.ts": "13ce682bb57f9df36d87418dba739412fd47a143f0846ea8a1eb579f85eeed5d",
+        "types/vendor/three/src/core/InstancedBufferAttribute.d.ts": "d94acd15b4a3517523756dfeabcb7b4fb8ee853bba680d892ccfd3df4c81edc1",
+        "types/vendor/three/src/core/InstancedBufferGeometry.d.ts": "0f65f9b61383ffcfa1a409da90c35741cd81ece1a2dc6f2ebd094d81599bc5f6",
+        "types/vendor/three/src/core/InstancedInterleavedBuffer.d.ts": "9abd03a84d5473e66b038270dbeae266129ab97261d348a5fbd32ec876161a85",
+        "types/vendor/three/src/core/InterleavedBuffer.d.ts": "1ac05b40234929508acffab8bc2bcefa399ea7dde61b55fc478c013912d5c430",
+        "types/vendor/three/src/core/InterleavedBufferAttribute.d.ts": "c3aa1b9d09adac7ac5e49aba8e8fa7114c2c842d46c2c5f51da53ec889787bac",
+        "types/vendor/three/src/core/Layers.d.ts": "ae046314c0651da4a01e9e48ddf370ce9d22ad21f48962f25a12c1c09de9b01a",
+        "types/vendor/three/src/core/Object3D.d.ts": "4b3d0f93a62be0375c093382acdf876068b9697d75a389b88341e73cf30ced2b",
+        "types/vendor/three/src/core/Raycaster.d.ts": "8fa060b55694a9427afa2346181d988302de37181cac7df6e29f252b3741164c",
+        "types/vendor/three/src/core/RenderTarget.d.ts": "55c5b3cf8ed2badb33faeb0c658ddb32c788ee89ce826a964c8baf4c3de0d4f3",
+        "types/vendor/three/src/core/RenderTarget3D.d.ts": "884f8073c4687a2058be4f15a8f3d8ad613864a4f2d637bf8523fa52b32cf93f",
+        "types/vendor/three/src/core/Timer.d.ts": "59c845cfeae6a2c46f03dee7918d7ed6327bd9b79a2d0a21edc42db181871bf5",
+        "types/vendor/three/src/core/Uniform.d.ts": "c91b058ab74323c57dda1cbda7eb8cee56272002249a642deebbbd977c4a0baa",
+        "types/vendor/three/src/core/UniformsGroup.d.ts": "b90e8bc53fdb9b52d394de183f44b6a5900c2f6cd54d6d9330a22d550300d980",
+        "types/vendor/three/src/extras/Controls.d.ts": "741ec1e813d824905ca3cd7c81c5126b4c0f9be2f10ea05eb70d9e00e09ff5aa",
+        "types/vendor/three/src/extras/DataUtils.d.ts": "e06bc5a68917139f31f323293f575cf1eb75231ac23ac1b95341079364ef1873",
+        "types/vendor/three/src/extras/ImageUtils.d.ts": "31a4b6d0c23346d5fb30b52bd3a8f83113fc928ee6474338d5571361943d58ea",
+        "types/vendor/three/src/extras/PMREMGenerator.d.ts": "2198f4fff54dbbe6db5685dfa9af82409c8d6485eae43cbddbea91e50c38436e",
+        "types/vendor/three/src/extras/ShapeUtils.d.ts": "aecd83ca7059d21a33fb7ed01dfa06a36c545698dbe0017073dba45532a8487d",
+        "types/vendor/three/src/extras/TextureUtils.d.ts": "7fb874c17f3c769961d1b07b6bb0ef07b3ca3d49da344726d8b69608997ef190",
+        "types/vendor/three/src/extras/core/Curve.d.ts": "94cfe3be66e4a6a1d52eaff0eb03bea21b4cded83428272c28feedfa5f9a152a",
+        "types/vendor/three/src/extras/core/CurvePath.d.ts": "c2cf5eb33fc641dd321afd12c726ac3e753a81ab1618270ce6cd508f927989c7",
+        "types/vendor/three/src/extras/core/Path.d.ts": "a7f2f38cd72a96e7678555a1166a4488771b94e5a9c799d1c8943974ada483bd",
+        "types/vendor/three/src/extras/core/Shape.d.ts": "c519327110a82e5eeaad683dc64f36994f19d9893fe69c4ea2b19d41b7e3e45b",
+        "types/vendor/three/src/extras/core/ShapePath.d.ts": "159d5431615c09542175706a7d101f1a882ada7671230d3fd04f2ef4b16a8af5",
+        "types/vendor/three/src/extras/curves/ArcCurve.d.ts": "727b3a462015bbed74b520861445761ebaecf94e09d95bbf59dfcf22afaccae9",
+        "types/vendor/three/src/extras/curves/CatmullRomCurve3.d.ts": "2c0300921d8d04b21353c94a8f50a2b6c902feccd1303b6f136bedbb2cec5ed1",
+        "types/vendor/three/src/extras/curves/CubicBezierCurve.d.ts": "d496217c7f38f218fc162e8f3e6ed611343aa65615f730f82c494dee6c892bc0",
+        "types/vendor/three/src/extras/curves/CubicBezierCurve3.d.ts": "282ed4ab5b5c4759d5c917c51a5b2f03ca1df4072275b6bccb936cf60078e973",
+        "types/vendor/three/src/extras/curves/Curves.d.ts": "a0f217b01453d43058cea514325ac8bd3ac3a184265314429eec8059c62824b6",
+        "types/vendor/three/src/extras/curves/EllipseCurve.d.ts": "94dab3752006a2cd2726462342f1775ef18ff4986404d016d317fe79a9d0a14c",
+        "types/vendor/three/src/extras/curves/LineCurve.d.ts": "2c96813e14e7edcd8e846f009b24fb1bd842b90e2dcd85481136e52588de7982",
+        "types/vendor/three/src/extras/curves/LineCurve3.d.ts": "aa70da8072bb8b6e8fae35c7d394d543be8e5c946dad666225a3475010fd2bf0",
+        "types/vendor/three/src/extras/curves/QuadraticBezierCurve.d.ts": "d2c35cb9836cae1899ae9e7e114410dc128bcff4a79cc26318db285699e0223a",
+        "types/vendor/three/src/extras/curves/QuadraticBezierCurve3.d.ts": "f89fbb50fd3736e09b418a2e66b98ff9a04820259856afe54bc67977e1acd05b",
+        "types/vendor/three/src/extras/curves/SplineCurve.d.ts": "4c76aceec7002f299d9a57ec8e6623f3573bea208b1ea51cc5ea03bf140adad4",
+        "types/vendor/three/src/geometries/BoxGeometry.d.ts": "979e969f86456425e505f6054f5d299f848223d70770a5283fa7c405020b47e1",
+        "types/vendor/three/src/geometries/CapsuleGeometry.d.ts": "2ad6c5849a68263e12b9f246ffd09b4713cef96d617618076adbe2f7907f3d12",
+        "types/vendor/three/src/geometries/CircleGeometry.d.ts": "acd7f9268858029bcec5eba752515b9351d4435b21f1956461242c706dcc0cf9",
+        "types/vendor/three/src/geometries/ConeGeometry.d.ts": "ea2b6112bfd326f1075896bf76c9108dfd08ccbae2482ba31f68ca43f0b59ca5",
+        "types/vendor/three/src/geometries/CylinderGeometry.d.ts": "53e2856f8644978742fae88b3c7f570ab509dc4d13288b3912a4446993fa3bc7",
+        "types/vendor/three/src/geometries/DodecahedronGeometry.d.ts": "0f2d4be859066fc3ea8d04b583cd0774e1f9dce7f60b9890bcc0a10efb9fac33",
+        "types/vendor/three/src/geometries/EdgesGeometry.d.ts": "ac09b9131c553c189311d9e94d3853b7942d0097925304fe043220a893701ce9",
+        "types/vendor/three/src/geometries/ExtrudeGeometry.d.ts": "289a9f06791d5a34ceeb1bab693171068c23d96c37414421856930c9da43ee32",
+        "types/vendor/three/src/geometries/Geometries.d.ts": "a96d6463ab2a5a4cf31b01946f1b0929dc3f8be9f28c7c43da29a9e6b7649db1",
+        "types/vendor/three/src/geometries/IcosahedronGeometry.d.ts": "873da6c837a1ee62b5f9b286845be06dc887290a75c553bed7f431107d25a3b6",
+        "types/vendor/three/src/geometries/LatheGeometry.d.ts": "b2abee3c001c024d4e552c4a3319bf3fcc94a1f48bb0d21f5d300d9b4920bde9",
+        "types/vendor/three/src/geometries/OctahedronGeometry.d.ts": "f9740d044306830442cac761b593538117f46c5ea57a8dc6d61f0bee12e971b6",
+        "types/vendor/three/src/geometries/PlaneGeometry.d.ts": "7cf786964e26f0e2c3a904f93f6e31609e2636723df8c1ce248d39b55055c89f",
+        "types/vendor/three/src/geometries/PolyhedronGeometry.d.ts": "3f9368aa15d0cc227a3af7af3e3df431dadf0f7cd9897fcc54507f7eb68761cc",
+        "types/vendor/three/src/geometries/RingGeometry.d.ts": "41c6aff52e4289763ea30f0849b712437aaeb420c8448aeb8047ee2eca4549f4",
+        "types/vendor/three/src/geometries/ShapeGeometry.d.ts": "f5db101f7d90f614627bcab5f8d06d9ccd144a1735b475637940c54097786b67",
+        "types/vendor/three/src/geometries/SphereGeometry.d.ts": "8c575a8e1b6032e576577f28d74066f73aefa7a35d741d0015be36956bbc30aa",
+        "types/vendor/three/src/geometries/TetrahedronGeometry.d.ts": "1989cb4fb2174c56b15f8b10d18ecb0c053e7b39f94582581d69767d7bfb9b32",
+        "types/vendor/three/src/geometries/TorusGeometry.d.ts": "5934309a770018b5c1448018844f10a051e04d9b121a9ae0f6ec68e9386db890",
+        "types/vendor/three/src/geometries/TorusKnotGeometry.d.ts": "47921880701610e8d8a5930d0c9ea03ee9c13773e6665f4ffc8378d5f8c8c168",
+        "types/vendor/three/src/geometries/TubeGeometry.d.ts": "41cbf6c58f2f4e1e5ee95a829b3f193f83952385fa303062f648040a314f939b",
+        "types/vendor/three/src/geometries/WireframeGeometry.d.ts": "bb11cd0d046d21d4ae4a28fc4b0eb5d9336a728f9bd489807a6a313142903bc1",
+        "types/vendor/three/src/helpers/ArrowHelper.d.ts": "33608206c858324ce0c4e12ba82ccb17e73dd4d94c1d00835a53c278e7eaf4fa",
+        "types/vendor/three/src/helpers/AxesHelper.d.ts": "87920a6b18fd83ec22619f44046fdbd55ff3e3f725ff7d1bff43156686e8c27c",
+        "types/vendor/three/src/helpers/Box3Helper.d.ts": "1774ec918951bcc2adbfe5a62415013e2bc9e6bec057655d73a5e98302dc5117",
+        "types/vendor/three/src/helpers/BoxHelper.d.ts": "b5f26ab1bc0126cd3bbfdeaa068070e025f99147c83534ca32fb9833a696428f",
+        "types/vendor/three/src/helpers/CameraHelper.d.ts": "56cf45282b5779bfeb1a7d20218b18799a7084fb9852b6a5a9196b6999e7bfa6",
+        "types/vendor/three/src/helpers/DirectionalLightHelper.d.ts": "30122f1acd0c456d3f598401a4a9a787e0397791eb4609dfe9bafc56c6b55276",
+        "types/vendor/three/src/helpers/GridHelper.d.ts": "e04f0200b4dcde542c633d1c69aa5e7f469954e820775a7ad17934e549ad680f",
+        "types/vendor/three/src/helpers/HemisphereLightHelper.d.ts": "ac201ea8274277bb75b662443592718efa0ec7ced61b95b76c91c44212b7b0d5",
+        "types/vendor/three/src/helpers/PlaneHelper.d.ts": "3394e4ef5598cc9392dc936187d90e6c0c46ad7b52852322b89cde44e4390c0b",
+        "types/vendor/three/src/helpers/PointLightHelper.d.ts": "c25307f3c4d60118ac11f6e1d70fcb7d8a34d47edb1fd81b94667246da8a4941",
+        "types/vendor/three/src/helpers/PolarGridHelper.d.ts": "24211b70c03b912748b140e6b96cbd873fa9689fb32416427f7abb60c675ce16",
+        "types/vendor/three/src/helpers/SkeletonHelper.d.ts": "8a36f1e596a8c5ec5ccbc561751a28807eb7b7ca956ac4b9b2a00a426e48d252",
+        "types/vendor/three/src/helpers/SpotLightHelper.d.ts": "2dba75b4e80987b5d190815be5e6fb200b796f57f4238bfafd4dfac8f2224fe3",
+        "types/vendor/three/src/lights/AmbientLight.d.ts": "d9f027b229ad5d8b026a206ce31aa5b7898efe0ab708a96fe9a45f54c941e080",
+        "types/vendor/three/src/lights/DirectionalLight.d.ts": "b05cdfa9e1da98c66320978c734e5799d87d65e4459a9e6c48379f481052b3af",
+        "types/vendor/three/src/lights/DirectionalLightShadow.d.ts": "4542ce8669240889dd3352a9182afa770d03c4ebb6d3e7ea0f57b251e5cf1141",
+        "types/vendor/three/src/lights/HemisphereLight.d.ts": "220331b446307cba2380436654a5d152178fb9da8a21cdf5ff81fa976f18d391",
+        "types/vendor/three/src/lights/Light.d.ts": "85705cc0f7304eea95ea788eb925ac7fe7056bf2d058929bf7f01e112f71ccee",
+        "types/vendor/three/src/lights/LightProbe.d.ts": "381f3accb1b022a35c043d19cbe0cd5218e97077ec6a90f40ed79fb987c40f23",
+        "types/vendor/three/src/lights/LightShadow.d.ts": "a59e6589d60432a3ab45c4ba58e6172fd0103ca1e868ac71b47b406c451fbcd9",
+        "types/vendor/three/src/lights/PointLight.d.ts": "cd24b9b6ddc36df82c5d3e128d5d64e8de214ee89f203638e4c00a1af24d27f3",
+        "types/vendor/three/src/lights/PointLightShadow.d.ts": "96a687e0c2304bc17be245728797469b6b8ea2eef6dcada4a2b849672596b516",
+        "types/vendor/three/src/lights/RectAreaLight.d.ts": "4b83e2822d39bafdf3744edf8c9ff0517b660bb786b3703cbdd74a5c71c566cd",
+        "types/vendor/three/src/lights/SpotLight.d.ts": "9c49ee718d249015c6b382bb212a878fabde622b9b8b2bb19dc21803d70bd7c6",
+        "types/vendor/three/src/lights/SpotLightShadow.d.ts": "c5b5f78341ba3c47f29796899640a816660c483c1780796eaeab41fe1e8ace53",
+        "types/vendor/three/src/loaders/AnimationLoader.d.ts": "6e688e8aeba98c268b195f80355a8d163d87ac135ad03c708ceda608e6e269b2",
+        "types/vendor/three/src/loaders/AudioLoader.d.ts": "802a6978c1b38822934ce43a3505e13b555584848c50bc5db9deb2e896c0940e",
+        "types/vendor/three/src/loaders/BufferGeometryLoader.d.ts": "f502c7d829f5774109007ec2262c23efc941dd1ce42acc140f293a7c5ccfd25b",
+        "types/vendor/three/src/loaders/Cache.d.ts": "af3444bd00030bae3bef81569f8703ecddc2e569cb6b728ec045f0d73d47572b",
+        "types/vendor/three/src/loaders/CompressedTextureLoader.d.ts": "53102281f8a153bb051e0223a8dc51ff9c4cf92da127d91e3f60e74b4e8f41ca",
+        "types/vendor/three/src/loaders/CubeTextureLoader.d.ts": "e402e111fadcd36fa26ea1ad74f3defd6ef478f6d278a69c547e664b57770392",
+        "types/vendor/three/src/loaders/DataTextureLoader.d.ts": "56ad3a31dcca0680feb60190c70d0800b2419a79d385b9cc6bebf8d60b90029e",
+        "types/vendor/three/src/loaders/FileLoader.d.ts": "a61967be93294c9676ac0c45d5bca7db4b9c65a42273442acc69ee99dfb88012",
+        "types/vendor/three/src/loaders/ImageBitmapLoader.d.ts": "77676a7a58c79c467b6afdb39bed7261a8d3ba510e9fd9b4dbb84a71dd947df3",
+        "types/vendor/three/src/loaders/ImageLoader.d.ts": "dad5c38d723d08fc0134279b90fac87441ee99b71b0d30814b86954e0111d504",
+        "types/vendor/three/src/loaders/Loader.d.ts": "9864a15f3137b9a517fedbd9b102772e64ba2e221568980f62fa507c64ab99d0",
+        "types/vendor/three/src/loaders/LoaderUtils.d.ts": "dd7510a9a4d30db5ac6418ef1d5381202c6b42c550efeb5fb24dd663eac3f6a2",
+        "types/vendor/three/src/loaders/LoadingManager.d.ts": "8f47a2e6bd2914f74471a693fc3389f243a97367d8bdd920f27198b6018872ad",
+        "types/vendor/three/src/loaders/MaterialLoader.d.ts": "d7da1a5aa0dea4a9d8032e1a2cffb96ae58e6145f1695915785f72d8040fe5a0",
+        "types/vendor/three/src/loaders/ObjectLoader.d.ts": "62fbc964eb38bcbb2657bc4516dcf0845a3fcad936d58bd607e76d93d39234b7",
+        "types/vendor/three/src/loaders/TextureLoader.d.ts": "34e0a7e03021f1f29f109cee7054216f94a6a769aa965070b3d00cf4648a8ce4",
+        "types/vendor/three/src/materials/LineBasicMaterial.d.ts": "23624247c381bee1e036274e3e97ae8bbaaf363b69fd782e5d81291e27e51fa2",
+        "types/vendor/three/src/materials/LineDashedMaterial.d.ts": "c35b0845639396a86ea5bf1276550dc0db6aadbbfb1d7145fe5974701065f99a",
+        "types/vendor/three/src/materials/Material.d.ts": "c55b03774077ac0f39ec948468d1224f20524c4770c35fb5ef79707547b23c4f",
+        "types/vendor/three/src/materials/Materials.d.ts": "7c7a960997d3470573faaaa089e6effd21cd6233d97ba7245974b4adf46597fd",
+        "types/vendor/three/src/materials/MeshBasicMaterial.d.ts": "3782e4f666850b4e6515886a6c511cb23735ca47f680649998f522d20b8f7faa",
+        "types/vendor/three/src/materials/MeshDepthMaterial.d.ts": "c546fbe56698ec19689e6820cda1439aa4776f53c5fa7324dcbe87a19c770079",
+        "types/vendor/three/src/materials/MeshDistanceMaterial.d.ts": "65376625dfa0fb494ab2ec339f6d6c7b0b694efa107915262ea8d09a5e6253e1",
+        "types/vendor/three/src/materials/MeshLambertMaterial.d.ts": "49556b5f9c83134c29beb30d8109fe909621ede4e594cf3c665f836d4000a2c8",
+        "types/vendor/three/src/materials/MeshMatcapMaterial.d.ts": "a7fb3106955079afd1304ba6307e9cc38adf9bb3edbd905402e3581bbda8382c",
+        "types/vendor/three/src/materials/MeshNormalMaterial.d.ts": "2c3ce7baee2b8fc0ebbae452080eb61c2420db8f3b7da0306247e6a8788e7fa2",
+        "types/vendor/three/src/materials/MeshPhongMaterial.d.ts": "2682d20b4bed40cdf6c961ed8ebf5b5505b0622d5a11c6b6b2dbceebe387ae6d",
+        "types/vendor/three/src/materials/MeshPhysicalMaterial.d.ts": "27181118b8adf07e58dcb3f4207e9eab5abc05fba5bc5cf012538b98ca0cdf28",
+        "types/vendor/three/src/materials/MeshStandardMaterial.d.ts": "256e56fcd3eb53133bc4c71f47cefcd5be65f750468e2579224ffcb0632e0a8b",
+        "types/vendor/three/src/materials/MeshToonMaterial.d.ts": "31f675590fd9a3f05e961bb5353a780dbd2523bf43d6fcdcf4c5cf7a92255973",
+        "types/vendor/three/src/materials/PointsMaterial.d.ts": "cc06daec0aaf2a4dfe4dc35384ebab3d66a2ce54af346016de0bdbcb373a475e",
+        "types/vendor/three/src/materials/RawShaderMaterial.d.ts": "13c2e1798a144acb07b57bc6b66d4eadf6e79f1bbd72472357d303e7b794842a",
+        "types/vendor/three/src/materials/ShaderMaterial.d.ts": "b1bc97e1a14512675e9ae1fe74197b6a8a30556a9a7864bdb3834da91cdd7e70",
+        "types/vendor/three/src/materials/ShadowMaterial.d.ts": "516f5feb685e00a96e4d4c148f9f71f0c388bdc223350c76b7fb97a2750d4d98",
+        "types/vendor/three/src/materials/SpriteMaterial.d.ts": "9df8bd2527df4606e97aa54f1dbd7cd85ba15ce3b41cd7f1480a649d555a37dd",
+        "types/vendor/three/src/materials/nodes/NodeMaterial.d.ts": "67e5a581b5aca10b582b34ed0dda77dcd6afe3b001d0f6eddeb27397afb45400",
+        "types/vendor/three/src/materials/nodes/manager/NodeMaterialObserver.d.ts": "9d3e6c9e17f6c19a63dfdfae16ec57719a7b69706eab319dea29ff7c858b7543",
+        "types/vendor/three/src/math/Box2.d.ts": "2d8ab11b6db20cd066492742106679c57e3c9c9baf364f788db9004301a6ce92",
+        "types/vendor/three/src/math/Box3.d.ts": "3a9284a0b9374894d3c4f78f1f8dc7d25603daee9364c05758122904a2b2078a",
+        "types/vendor/three/src/math/Color.d.ts": "3b6720f2e0ed55f7c2d9a2743b4029755c4ffd9077a39c9a985564f64749f4bc",
+        "types/vendor/three/src/math/ColorManagement.d.ts": "5964d429c77869cd9055136196be0ccdba49971442bd255400e66550892da5ab",
+        "types/vendor/three/src/math/Cylindrical.d.ts": "6e5aa91099e2fe5d1d05f6f3100a90e5a5d9b8aea7b0ea6f4d05a0f192899a64",
+        "types/vendor/three/src/math/Euler.d.ts": "0f4f54801406a0a67455a9ad950bed9f4d2921fd66a91682f83a985086d60082",
+        "types/vendor/three/src/math/Frustum.d.ts": "69a24ce73bd1a72860582848f778a9404611a2cb05adeb2313c7d13bbc8fbad1",
+        "types/vendor/three/src/math/FrustumArray.d.ts": "f4601680e02ac214bb85b2087ada3eabc6219b528e5305064a586df9de14e54f",
+        "types/vendor/three/src/math/Interpolant.d.ts": "c154664bc790ca3525efd4babaac8e37e0a0383daf0bf183dcaa8f581a71ba77",
+        "types/vendor/three/src/math/Line3.d.ts": "fa525a25eaf81e3eaef7ca328c352bf4b38e1392ba468aeef117477a5dc42ea7",
+        "types/vendor/three/src/math/MathUtils.d.ts": "953d15c717df84b57e1183833f60c5ab5a2e687452f222c9416562b4f99b9a3c",
+        "types/vendor/three/src/math/Matrix2.d.ts": "292856f47dad178fe1cb3401554428b3b0157369a8fa52792587fd2bd06fcbec",
+        "types/vendor/three/src/math/Matrix3.d.ts": "59841884cd111e1e2c785539aac91f2e957b0d83a24629e44046f407027a28a5",
+        "types/vendor/three/src/math/Matrix4.d.ts": "c6edcb1486e08b2fbbd82be383556f395b648aa12eb4b459d79cc1ae761c28c6",
+        "types/vendor/three/src/math/Plane.d.ts": "046c842eebbba9ba78f951483ba67a2e2c8ee316d8f37e0ed21f5ca6ac2aebc9",
+        "types/vendor/three/src/math/Quaternion.d.ts": "7cd8fbd00f9608795145d427ff641d7abc485cd485d833ea1d9a90222ee73778",
+        "types/vendor/three/src/math/Ray.d.ts": "8d4a70e05b1f8450f5fb8997e5bfc336dd0baec3f2c8117f6f260d4eb68de0ac",
+        "types/vendor/three/src/math/Sphere.d.ts": "74a3f8babbd6269b402051673c8b255ad31db07539e37bc15aedcf6311fbb53c",
+        "types/vendor/three/src/math/Spherical.d.ts": "bd85cba544b37cd32e8d02b138c3a2a4075930d01146b3f5e33d713b39dafe77",
+        "types/vendor/three/src/math/SphericalHarmonics3.d.ts": "94a2d7c15538d8e83415299f17fd00ab88c594b6a0a40be1e26c99febbab45f6",
+        "types/vendor/three/src/math/Triangle.d.ts": "f8e1fd0e462a1208e7c1e804fa87790112a6ba8c90ad3dc341d7c6430a8b79e1",
+        "types/vendor/three/src/math/Vector2.d.ts": "d0e136d6bf3c38be7af296b7e01912b6e8944a428ba7fd1e415a10acd9e687e8",
+        "types/vendor/three/src/math/Vector3.d.ts": "9e14f4014aa44112983607b98c5e0dc9f6bb3a6b604bd8a6796f970014f5c23f",
+        "types/vendor/three/src/math/Vector4.d.ts": "8c18a2ccca01e6ec6bb951c9a376d12b08112ee5237826caa913d85b4e3cadb5",
+        "types/vendor/three/src/math/interpolants/BezierInterpolant.d.ts": "e6f6527f5d26f24e9d3b2e6fe8211b064bdc3506b7283edfa72c1948b31367df",
+        "types/vendor/three/src/math/interpolants/CubicInterpolant.d.ts": "fa6dca176dfc2216d8a3c50d41e414c863c49b706dd5c765fd5655cdc17cc027",
+        "types/vendor/three/src/math/interpolants/DiscreteInterpolant.d.ts": "cd400649802efa8f8a63437073afabac83467eff23a876ac627a945747b1353c",
+        "types/vendor/three/src/math/interpolants/LinearInterpolant.d.ts": "f7bdfea7600902f3524c1b91e5138a17ccaab57dda71f09df5119efe88c1d63f",
+        "types/vendor/three/src/math/interpolants/QuaternionLinearInterpolant.d.ts": "86be98bdae7544f3b33ee6eabdeed4a99cbac3f51318d5cbbaaf6ede2a26ce73",
+        "types/vendor/three/src/nodes/Nodes.d.ts": "68c5bbadededa1ad1370f39b1112d30fb053ede952bb9126aa1a5c5df998b50a",
+        "types/vendor/three/src/nodes/accessors/BufferAttributeNode.d.ts": "4344c1a174cbe5a80a4dc08dec167a7560dd70e48e22c02af51f138166376c6f",
+        "types/vendor/three/src/nodes/accessors/BufferNode.d.ts": "8c5cdd079401ed60f317bdce7ad8d1f196c83ff5ba809769e0e072c7ba5130ff",
+        "types/vendor/three/src/nodes/accessors/BuiltinNode.d.ts": "59ed96cde583387980522a6c849eb384c6b957761c3cc91c2342d8b8ac60a79f",
+        "types/vendor/three/src/nodes/accessors/ClippingNode.d.ts": "ccd5a443fc8f869f27b9f3bb04fe2b0c925d976c45127c5d0fa319c9ec5fc126",
+        "types/vendor/three/src/nodes/accessors/CubeTextureNode.d.ts": "fa2c1d795363840e2debe01f19457c1a89d505b39fb5ceb96079057a483b435b",
+        "types/vendor/three/src/nodes/accessors/MaterialNode.d.ts": "afbf986e47007e3524c19db9b5945618267cab7525b880c044ac24baf019f90d",
+        "types/vendor/three/src/nodes/accessors/MaterialReferenceNode.d.ts": "98b9c7fc8737e993293399c73a3820520b23e30da0e3e8a0dacef9598bba1007",
+        "types/vendor/three/src/nodes/accessors/ModelNode.d.ts": "bf49b30aa3584144186e8c2d730c4ded290a55fe875dd309456039d043cb81c2",
+        "types/vendor/three/src/nodes/accessors/Object3DNode.d.ts": "acbb26b2575aaf25926e685314c43f40d0df046562d4cbc809739584be5e7641",
+        "types/vendor/three/src/nodes/accessors/PointUVNode.d.ts": "3de5f40d2d7f91a7ac258399ec6814e92850aa84743f17efcbd4cc038f18cdd5",
+        "types/vendor/three/src/nodes/accessors/ReferenceAttributeNode.d.ts": "b8d085ad506e3f543318f1526eca2a38d1f69a2d4c320e61945b66acd54e51bf",
+        "types/vendor/three/src/nodes/accessors/ReferenceBaseNode.d.ts": "2752b702a7652cb6d1c254578d67e2b658fb933495cd93fcea09785bbb694f27",
+        "types/vendor/three/src/nodes/accessors/ReferenceElementNode.d.ts": "a471f444b903a1d0ccfaf8ca372088990330c74a6b3b2cff738c4e7c60b9fe9b",
+        "types/vendor/three/src/nodes/accessors/ReferenceNode.d.ts": "c29c50bd09cd900f291c046d2e933b86af24d525fd99636f235c6b21ef3ea2ad",
+        "types/vendor/three/src/nodes/accessors/RendererReferenceNode.d.ts": "7d1de45ea13fddacf53d4586e1a3e8cb6da52395f640744246910c35f13bdb89",
+        "types/vendor/three/src/nodes/accessors/StorageBufferNode.d.ts": "389934dbe12e011b7e1767eba6675c321f4412793040cd11bbda2fe8b0cdf6c8",
+        "types/vendor/three/src/nodes/accessors/StorageTexture3DNode.d.ts": "3141ee4d9f6f6c038cebc0ecc31eb07dc77f0c2351e7b369aa3308a5aac22f35",
+        "types/vendor/three/src/nodes/accessors/StorageTextureNode.d.ts": "07f56b43789921ac0a1a03f0c7ff6738eb9d7d8b7e1fa79bf1b525a2412a7ebf",
+        "types/vendor/three/src/nodes/accessors/Texture3DNode.d.ts": "2992a29cf3c36433ac5d5e70a67035ba4a5984d11c1cacc91a5528f96c9afd03",
+        "types/vendor/three/src/nodes/accessors/TextureNode.d.ts": "81799e41a4e1f8de370ac10e111e8a0e0e3b64ff0577641e7cc5094c0b058859",
+        "types/vendor/three/src/nodes/accessors/TextureSizeNode.d.ts": "3d04d3a7d162c68f649aba06921e4e2327c881e9d0f8b658a29b18b0091f6c33",
+        "types/vendor/three/src/nodes/accessors/UniformArrayNode.d.ts": "1e58dc12245162f002ccfbdd1acf1f4341e0874c50a71b3d03dce84678ae050d",
+        "types/vendor/three/src/nodes/accessors/UserDataNode.d.ts": "0c209eeab11eaadde8d9757835fc6681155c4c7ed655411e67b8e230fd82308b",
+        "types/vendor/three/src/nodes/accessors/VelocityNode.d.ts": "e513dcf377ffb5d711694e5626fc24849c801bb1737f8c7c66c56123661e0cbf",
+        "types/vendor/three/src/nodes/accessors/VertexColorNode.d.ts": "b508bd524c943d80149d34dcb99e76a8d3431df9f707fbc5a5f5e5f07a69bb59",
+        "types/vendor/three/src/nodes/code/CodeNode.d.ts": "e3e1cc8cf08e8aae175190a365f0e62976007c0aeea56b71bec6aa30c9adb3bc",
+        "types/vendor/three/src/nodes/code/ExpressionNode.d.ts": "967cb6dfbf602ff0348b21e33785dee66516a8dd853e47f8797e19aa39d8acaa",
+        "types/vendor/three/src/nodes/code/FunctionCallNode.d.ts": "874c81c4d98a305d239b1c616f70519a0ae84469631d5cb19b09dc1803ba54e1",
+        "types/vendor/three/src/nodes/code/FunctionNode.d.ts": "c573b0c6a67c0b0e1f2ee07374624fac22b63637254d1ac626cc361143dd1968",
+        "types/vendor/three/src/nodes/core/ArrayNode.d.ts": "0a03081c95d480a0878dce164c24281c962655f57f2cce190edf5b9c73684af8",
+        "types/vendor/three/src/nodes/core/AssignNode.d.ts": "26fdf4d020876c4bea982bcd04f56d2caf6c68d91e5a761e26d19928baf71749",
+        "types/vendor/three/src/nodes/core/AttributeNode.d.ts": "355b5fcd7fda386c566e9667095d0e8be98ebf4285d703bc5e9306de161f5891",
+        "types/vendor/three/src/nodes/core/BypassNode.d.ts": "9bed9d3d3b1ffbf89af378638ce3ef0742a7bbcfa4ac32c950d4acb163421436",
+        "types/vendor/three/src/nodes/core/ConstNode.d.ts": "43b5c21a3753c888e1f60c856d046f756c7beada41b85618d1ba9b7a4877b5f7",
+        "types/vendor/three/src/nodes/core/ContextNode.d.ts": "468c5cf725fa0837c068bd4290da6154d300ddc1e9972740c245076fb0cedf89",
+        "types/vendor/three/src/nodes/core/IndexNode.d.ts": "7deb559b01045a41440095d8860c5d59c5ab1b2aa96c01e36074f4c58632b365",
+        "types/vendor/three/src/nodes/core/InputNode.d.ts": "0ce5d0ce2ab178aa2aa2e448e6a0c5cb5d4b38533ba0dd2491e5b85946783208",
+        "types/vendor/three/src/nodes/core/InspectorNode.d.ts": "2a335ffe65c95b678d7dd23e544706259a9c45301c2ffa1e1a5bf66627ba60e7",
+        "types/vendor/three/src/nodes/core/IsolateNode.d.ts": "43c212e31056c922b3928552737293a984c6b329d41e4ea30d819648de5242cd",
+        "types/vendor/three/src/nodes/core/LightingModel.d.ts": "2545e8ef07c7887a6e3673c3a05f2122bcef0514c32bf32b680f57728c405bb5",
+        "types/vendor/three/src/nodes/core/MRTNode.d.ts": "0478d235db9e85789ba5a28a7dae56052c51726eff485d4217d45dcc1c5b9091",
+        "types/vendor/three/src/nodes/core/Node.d.ts": "913585890f16a575f015cd9e721b67af97b1bb098c6f74c52fa8a9160afc22f9",
+        "types/vendor/three/src/nodes/core/NodeAttribute.d.ts": "05489ce1388e63ed911ffbdc0986ffae9a1131e51897133d7a1bcd34d5b8b54d",
+        "types/vendor/three/src/nodes/core/NodeBuilder.d.ts": "264d7263b4c4679f6b3f2cd3997ca816c3ab8d4e2e86e0fdaa0044c197dda3e5",
+        "types/vendor/three/src/nodes/core/NodeCache.d.ts": "b6352f615b5720d827308152fc030237636d5ae9eadfc542f86ad8343ea600f4",
+        "types/vendor/three/src/nodes/core/NodeCode.d.ts": "97a51fa3169e333c5aec82f2bfc559e1a14cfe9a6e7b0c3684edbce0481e302c",
+        "types/vendor/three/src/nodes/core/NodeError.d.ts": "48c7ace1bb243f4828b917a32ad4a44ad70ceeb996598a608a7d8e7e532d35b1",
+        "types/vendor/three/src/nodes/core/NodeFrame.d.ts": "e920dcf39608fda3fcb2f8f0211869d225b6bfc6767de10054cb6d3bbe6ca84e",
+        "types/vendor/three/src/nodes/core/NodeFunction.d.ts": "132d7d3bfa9fdabb1988e6c68930db6675e3fc34bbe296e5fa39821936836bdd",
+        "types/vendor/three/src/nodes/core/NodeFunctionInput.d.ts": "ef1ce13d614f887ac1a4ce2a4a282c2582dc7e321477e87fb15564c5d7755dd5",
+        "types/vendor/three/src/nodes/core/NodeParser.d.ts": "5a36d974ba70c571928fe8343254501b903c38590983df4d5e1a6e6e3d1d1cda",
+        "types/vendor/three/src/nodes/core/NodeUniform.d.ts": "86c032d6a08297f2d6107881b091c3e4b494abb6cbabf7af04128bd315010133",
+        "types/vendor/three/src/nodes/core/NodeUtils.d.ts": "c2bc879419d6b9ab6edfa8005126807838c1a496c20ad64bd2135f8b27078ee1",
+        "types/vendor/three/src/nodes/core/NodeVar.d.ts": "3674e59967d09c7b447175ac3333a1eced4a00a411b1ace1e319606d946f2cca",
+        "types/vendor/three/src/nodes/core/NodeVarying.d.ts": "9689a980013b2f1787a2da7dae1aacbf82e9ce2fe5f5172b4867feca8f98e0b0",
+        "types/vendor/three/src/nodes/core/OutputStructNode.d.ts": "b1012eafec8c934bb9cb9fcb5e41e3e7e2e013e4ea8d2e5f537d3ad747030810",
+        "types/vendor/three/src/nodes/core/OverrideContextNode.d.ts": "346a3ab819532800bc32880923447106e8cdd3e8c110b1dd43b3334a671f23cb",
+        "types/vendor/three/src/nodes/core/ParameterNode.d.ts": "4363c23b6d9b290d6eb6ab986a62473892cae3a7783b7b1468a3d0c2a25f0f55",
+        "types/vendor/three/src/nodes/core/PropertyNode.d.ts": "7919fdd254e1d5fa5d59ceccd161c0a68e26ed040093b339372f7c4a63064665",
+        "types/vendor/three/src/nodes/core/StackNode.d.ts": "e01b4f47daf2b5c0317e5a11f43ad2aecf1ac1f3cff15fab9530020b09d3024b",
+        "types/vendor/three/src/nodes/core/StackTrace.d.ts": "037ea0ac2272c05cb37157bff722effde2402b224ea90cd6e0d4acabc7938480",
+        "types/vendor/three/src/nodes/core/StructNode.d.ts": "32141a9a734761387dad3f8f620a0bfe1e361265eb15ba449ce339679f8f2a06",
+        "types/vendor/three/src/nodes/core/StructTypeNode.d.ts": "b4180c56b140f07216c3bb8aa96f1e7aeab6b45fcb4b24d0897d7e5381feef98",
+        "types/vendor/three/src/nodes/core/SubBuildNode.d.ts": "9deec5832bc5f0cdc3045db3956b47fa92482a44b5262cdb97b7019552170ea5",
+        "types/vendor/three/src/nodes/core/TempNode.d.ts": "d08ab286fabe5662ce384b750a66ad4778004cb86d484361636388456d64bd59",
+        "types/vendor/three/src/nodes/core/UniformGroupNode.d.ts": "5de5fc2c1c6b59f8887af2e84d2e444d6ec7bdf9abe16045b0e8600aaa059fb8",
+        "types/vendor/three/src/nodes/core/UniformNode.d.ts": "4ef52066fc2ffe470ab772073dfbd7f132839a0fb503976cd2c004178e8eaaf5",
+        "types/vendor/three/src/nodes/core/VarNode.d.ts": "b53622cfdbf19f2528f12c36779fc35cedfd39aea0755789b055646cd6dfc563",
+        "types/vendor/three/src/nodes/core/VaryingNode.d.ts": "9bdb6e828cb364d75e79cff4584e5e812f9b56b726e8bd51ca7c92dacee18814",
+        "types/vendor/three/src/nodes/core/constants.d.ts": "d836b34bc823fca290361ab1697d11e82a213a6fd3057d0f82f12d57676efc64",
+        "types/vendor/three/src/nodes/display/BumpMapNode.d.ts": "e89338e7e403d4f3fbdad53301e7d801f89611f3a7be432d518102531ab32aea",
+        "types/vendor/three/src/nodes/display/ColorSpaceNode.d.ts": "569cb4fc053441575392cf41c0e332a61314dcd224dd21b3e6bae331f4b7ab2e",
+        "types/vendor/three/src/nodes/display/FrontFacingNode.d.ts": "dba9e1ddd7a8e0aaf56e625c927a8ad33a7e638858a2c0dbb92b6d27392387a3",
+        "types/vendor/three/src/nodes/display/NormalMapNode.d.ts": "77709a17027ad2e915120a37b3c7c729b7d37208eed3708745e83b7ff9096df9",
+        "types/vendor/three/src/nodes/display/PassNode.d.ts": "98e77186db3465020f31b96b203a74be3feb9100e3b2ffeedae6f61d866e5c96",
+        "types/vendor/three/src/nodes/display/RenderOutputNode.d.ts": "d743daadae3be27696f766cac1f8f87adbc33fed2cd9196322809949dbcbbe53",
+        "types/vendor/three/src/nodes/display/ScreenNode.d.ts": "d9087a9821788df084148dcb82a5ca4ecdfe752df16ce72e425923f50cf7c3aa",
+        "types/vendor/three/src/nodes/display/ToneMappingNode.d.ts": "ad68a1babc0bc2896b10657471a1c6b141806e10d23aea6dc370d679d9e8d663",
+        "types/vendor/three/src/nodes/display/ToonOutlinePassNode.d.ts": "4b8869f1ba1c4189b81db38bd1db63383fdc9b99ae7fc532a9a3ac9de39df668",
+        "types/vendor/three/src/nodes/display/ViewportDepthNode.d.ts": "96d3a44fd6bd7d90d3d2c2bae0d3285f81f6b447410798c62305df3840b3a20f",
+        "types/vendor/three/src/nodes/display/ViewportDepthTextureNode.d.ts": "b4a66d978a419aaea21a262abc1b2aede0529894aae554a2d8d0153271b8646e",
+        "types/vendor/three/src/nodes/display/ViewportSharedTextureNode.d.ts": "bc43cd39e4dcf3b341cd90967df9c100abcade224412ee1ea56b94129fa96250",
+        "types/vendor/three/src/nodes/display/ViewportTextureNode.d.ts": "a98913b94c0f0645f37a7385a8b462d2f366f72bc2bd3daae8394dbd0e90b4a7",
+        "types/vendor/three/src/nodes/functions/BasicLightingModel.d.ts": "e0ac5ac97e881b7dea0bd259c9c824abb1a25fe13f5e15e98eeba9cb88bd5b55",
+        "types/vendor/three/src/nodes/functions/PhongLightingModel.d.ts": "f2ec7c52bd4fc835d880524898f1eee0f81d46adaa2e7f99246ab17698b257d3",
+        "types/vendor/three/src/nodes/functions/PhysicalLightingModel.d.ts": "4330818653501db21073cd256a5d12144d3541698f16c1e72f38cb1fc5d021f2",
+        "types/vendor/three/src/nodes/geometry/RangeNode.d.ts": "54f15014cb20913f5270ab54780e9228ee844fd7aa611c121d9582bca4653f1c",
+        "types/vendor/three/src/nodes/gpgpu/AtomicFunctionNode.d.ts": "dfc9d7b2d8efcd10bda412f73edd22e261ceeb5b17382396dff7f3464aabba0b",
+        "types/vendor/three/src/nodes/gpgpu/BarrierNode.d.ts": "d7d520deeb7d668dc6414c44187d2f578ca8be16c99eb204934adcb75bb34971",
+        "types/vendor/three/src/nodes/gpgpu/ComputeBuiltinNode.d.ts": "dc37c97d81b264e6d880bb41748f6c1b4bf680ed30d285d5f2fdb5bc1729ebd5",
+        "types/vendor/three/src/nodes/gpgpu/ComputeNode.d.ts": "613a856b5500d2bd815641f851244369759afd40a89223ce7691772c236b443e",
+        "types/vendor/three/src/nodes/gpgpu/SubgroupFunctionNode.d.ts": "dab13523eb0ff475668ec69d3b1063357f21fcadef4f6982a4dc1946a629f26c",
+        "types/vendor/three/src/nodes/gpgpu/WorkgroupInfoNode.d.ts": "4b8085a07156fbb58aa45be28a23a7ef95ccef40895a191616ba73da227853c8",
+        "types/vendor/three/src/nodes/lighting/AONode.d.ts": "223092be51660bc7f4d58c5e0d710af4a1d141640062211c79a39b6bd794c833",
+        "types/vendor/three/src/nodes/lighting/AmbientLightNode.d.ts": "5220818fcb21764a4238fb5f6e80c33469da6ffc37312346266b7a4146450c62",
+        "types/vendor/three/src/nodes/lighting/AnalyticLightNode.d.ts": "d5b27f01ba5f58111d778a35fe732688c83140202ae614436946997557938f33",
+        "types/vendor/three/src/nodes/lighting/BasicEnvironmentNode.d.ts": "3e85bd0741475d6fd494462a5b2b0583669b24662586dcd84e79b0b57a4f473d",
+        "types/vendor/three/src/nodes/lighting/BasicLightMapNode.d.ts": "ea33b0b6a133fdc5f24d73731ca316d6746492cd1111fd8486ff18a0c5e4476c",
+        "types/vendor/three/src/nodes/lighting/DirectionalLightNode.d.ts": "7bf2a520da5bcd1e809b5dc2a97c4856b907310d499b7b1afee2e819870376c1",
+        "types/vendor/three/src/nodes/lighting/EnvironmentNode.d.ts": "3f54f74fd23f4996d3d1e4f13c2f400f984e936f7c2624e66fdfd4dde3e01c74",
+        "types/vendor/three/src/nodes/lighting/HemisphereLightNode.d.ts": "0878c3f58ae43b9f60fc0fed46ad96514ca73b20dea188fa88502317e7385b20",
+        "types/vendor/three/src/nodes/lighting/IESSpotLightNode.d.ts": "0faaac76aaa8aac11ef1a5c7963a4f5f0a6d0bd4f4685a179861f0de5863118b",
+        "types/vendor/three/src/nodes/lighting/IrradianceNode.d.ts": "d82f6d8f1886f7b27e0d6d55edf506d6a6bd0c4dd469df07b839368f487f1e46",
+        "types/vendor/three/src/nodes/lighting/LightProbeNode.d.ts": "db1c146bb98f18eefe1aa37079090ddc200713f10dd0b53e5795aa1c30612264",
+        "types/vendor/three/src/nodes/lighting/LightingContextNode.d.ts": "29266086f65487b1f49de773bd974151bf99b58218a3aae50e25c76630fd4e38",
+        "types/vendor/three/src/nodes/lighting/LightingNode.d.ts": "1d083ca29e6e874200bab83efd40e5d85c3d4da21b46b8b00799ba03e0f4fb86",
+        "types/vendor/three/src/nodes/lighting/LightsNode.d.ts": "da96b529dd2f191491e91fcc0618ae648f539baa9653af9a076d4cb9fe5e3beb",
+        "types/vendor/three/src/nodes/lighting/PointLightNode.d.ts": "da0b84be87479b7d7be8c2e4101a231ca55328efa99714bb54a35d03f689bd4d",
+        "types/vendor/three/src/nodes/lighting/PointShadowNode.d.ts": "453119d148ed059fc4811724d35820514a78a596e0b41f357b152eebe821c024",
+        "types/vendor/three/src/nodes/lighting/ProjectorLightNode.d.ts": "282612c337fafe5695bb3617d1d4d51cfaa11e0c4923af9fb65852c8dd5028db",
+        "types/vendor/three/src/nodes/lighting/RectAreaLightNode.d.ts": "aa5d645ea3ff7c41a3ffc327c6d85c7de11c281a5199426d79d7d9a23fcb7a83",
+        "types/vendor/three/src/nodes/lighting/ShadowBaseNode.d.ts": "bdf0f75206e5ab6c5969e2836f95ae51623ff56a55c3bd33e78c7c72bbf55c7e",
+        "types/vendor/three/src/nodes/lighting/ShadowNode.d.ts": "77ea0401a7e29547cbfc7312f37f5a5a5af8a9503d10bdd5f3adf405e04b5f44",
+        "types/vendor/three/src/nodes/lighting/SpotLightNode.d.ts": "8d83324e9e2c32400cb73467d84a62dd728211cedc97bbb87373644416e77d1c",
+        "types/vendor/three/src/nodes/math/BitcastNode.d.ts": "daa4f40391e71ab4654a455eedbf1bc22c60184e4141102b1d281d72a43d6bb0",
+        "types/vendor/three/src/nodes/math/BitcountNode.d.ts": "c0b71b4fa28e2fb8ddb164e292213135f0ab788c35705850f22f7d0ce847988e",
+        "types/vendor/three/src/nodes/math/ConditionalNode.d.ts": "5c834ed67b61fdd842a8f3e0fc92901d4f35474bc305d97380144ce2f607ed7a",
+        "types/vendor/three/src/nodes/math/MathNode.d.ts": "ede122755c63ac51c2ddacad1671c9d700720d979fb1124a41089470f2222a8f",
+        "types/vendor/three/src/nodes/math/OperatorNode.d.ts": "e1285af59781ada06df5de25414a0f5ac6852912e57b9408e6958e7ded9627b4",
+        "types/vendor/three/src/nodes/math/PackFloatNode.d.ts": "b1d7daf3d42331bcbd3ec3960cffce2a8d8712137f73a6e9f997bf274382331f",
+        "types/vendor/three/src/nodes/math/Packed4x8IntegerNode.d.ts": "02560ce70fa3e0d6fe074c7de627bc7bb432048526daafa013e00fe97d7b2dbe",
+        "types/vendor/three/src/nodes/math/UnpackFloatNode.d.ts": "451a5b1b3af449eeed144ca5065db0aa1c13f299acc36144a37e131eaf7a8ea6",
+        "types/vendor/three/src/nodes/parsers/GLSLNodeFunction.d.ts": "53eaebb4ff9eeb4b93499decc874f630f844612dee2cf7b44c4ae09a1b7cf64f",
+        "types/vendor/three/src/nodes/parsers/GLSLNodeParser.d.ts": "f262f10ff10bf39f760b5f56ed941b496082f840cb34f4ea765aaac84e3cebed",
+        "types/vendor/three/src/nodes/pmrem/PMREMNode.d.ts": "306fd060d2ff7831b71ae9ae2809b185765b10ac6cd261794823c9c1edeafa6d",
+        "types/vendor/three/src/nodes/tsl/TSLCore.d.ts": "0dcbddf80910a3ab2fb35773c60210bed9a5c2ae70c9b859f62b1f76a9ab8ea0",
+        "types/vendor/three/src/nodes/utils/ArrayElementNode.d.ts": "66267f95b5f15f65d1cb690c2407dca77bab0ba5da715300c9734b7544e253dc",
+        "types/vendor/three/src/nodes/utils/ConvertNode.d.ts": "e43bca711f308ab8c4fffe3e4a040f9b61c19e6441fb17b3c9394754b0844c28",
+        "types/vendor/three/src/nodes/utils/CubeMapNode.d.ts": "8c60360a85df8fec669183f0d72bf45850361f61a314a4f46a1aee672c2285df",
+        "types/vendor/three/src/nodes/utils/DebugNode.d.ts": "c86908383b2221733cf3675c6542784e281e35e1f4e7dd23c5b94ca7444bafea",
+        "types/vendor/three/src/nodes/utils/EventNode.d.ts": "c98fe2bc0e21629bc0a7d0f4e789c94ba1fffeeb5e64368b9c288e4f77b3a44a",
+        "types/vendor/three/src/nodes/utils/FlipNode.d.ts": "ebf8fe73e43baf2aef2c3ee691fbf24b39129ada4b4246d0622cc7ebe8b054d5",
+        "types/vendor/three/src/nodes/utils/FunctionOverloadingNode.d.ts": "9d71a05a06f08b2f2ab08b66ca9dac1ca23fc697f34c258fca57cd89d93c961e",
+        "types/vendor/three/src/nodes/utils/JoinNode.d.ts": "a5f075948101598d560a39c458eab1a1cf46534694ac691dd0c1fdfcfabd3e38",
+        "types/vendor/three/src/nodes/utils/LoopNode.d.ts": "15118eab6fdd71e4e8a62d1d6efb587db28a9981d947f62551068f2dfbbb1937",
+        "types/vendor/three/src/nodes/utils/MaxMipLevelNode.d.ts": "92e3b9ea30da527321733d32184070b241842e399da807f83374f95106b67e75",
+        "types/vendor/three/src/nodes/utils/MemberNode.d.ts": "ec273e29d916d26c4231c3a9b8efb3ddb4ef448243e0bc8919081ed8f057023e",
+        "types/vendor/three/src/nodes/utils/RTTNode.d.ts": "ef13a96e75d284a23196a87ef352b330850d0465e64675b4a491b3092608fd22",
+        "types/vendor/three/src/nodes/utils/ReflectorNode.d.ts": "5ca92a8e1445d95869725101cd28e3b6a343beee53fca72f0d718e31288bd11f",
+        "types/vendor/three/src/nodes/utils/RotateNode.d.ts": "039c0ff90c6f094d16b46592c46995ddd150dabf9aa8c01209bd144310ef36ad",
+        "types/vendor/three/src/nodes/utils/SampleNode.d.ts": "d11a9eb54a0a8119a84780278b031fba3add495b2de6804ba9131494af8101f3",
+        "types/vendor/three/src/nodes/utils/SetNode.d.ts": "f0c3469bb1d7269ec3583e3524de2368d48c919a00774dbb79e47fb7a80df9ee",
+        "types/vendor/three/src/nodes/utils/SplitNode.d.ts": "bcc7494f86855366ced0fab58c5be2f48633519957320158bd97834f520ff477",
+        "types/vendor/three/src/nodes/utils/StorageArrayElementNode.d.ts": "f7b5edfa4d033068a292b298b326eb4671c257d065c06fdc03d9b18e88874eb5",
+        "types/vendor/three/src/objects/BatchedMesh.d.ts": "c1a86f93203abe30857b4f22e0483a1157349e64fec79feb494a763144d71947",
+        "types/vendor/three/src/objects/Bone.d.ts": "20ca05d62223bf6f117925ef8f9b9781e894cb146d30ac491e0763d34e53a5d0",
+        "types/vendor/three/src/objects/ClippingGroup.d.ts": "579fa7e0a81dc470473e651382981f18557ade5146e7f88b73e963574cb4dea7",
+        "types/vendor/three/src/objects/Group.d.ts": "d45218d368df27abcfd0253d4b1287e1b954156f32ff263f31913bad81a80918",
+        "types/vendor/three/src/objects/InstancedMesh.d.ts": "bbc4116aae6750bc48c7b7417b0939aaf38f4b9e668909e78281f6a434080340",
+        "types/vendor/three/src/objects/LOD.d.ts": "7b3749cff64a3e801c9c324338abf939c3bfdd96803cf4af87280497626d8a51",
+        "types/vendor/three/src/objects/Line.d.ts": "c8cd293c6c28634dcc8c114f331e96475cefd91ba3c0cee14369284047abbfba",
+        "types/vendor/three/src/objects/LineLoop.d.ts": "b8562e5aefa86c069ec1c61dff56ef0492e9fbd731cbcdd4d7fce28a8644e9f6",
+        "types/vendor/three/src/objects/LineSegments.d.ts": "79ffce57ab318282b29bceb505812c490957124a3a96c7d280a342488b0859bf",
+        "types/vendor/three/src/objects/Mesh.d.ts": "14119c4d00ebf734245a3101af720707a9145d022b88a57d95f8089fa0ea2888",
+        "types/vendor/three/src/objects/Points.d.ts": "9cfebb32e00ee66d27391171b4dce7b3fd8772e12255512cb9205a4eb3c1c9bc",
+        "types/vendor/three/src/objects/Skeleton.d.ts": "2f19a2b6045caaaa1b8595736fdaa708d98d2088ecbe86263839150a582fff55",
+        "types/vendor/three/src/objects/SkinnedMesh.d.ts": "c64e565cad80384c767add402628a2aa72f475a1db44b20825cfd6fa5c589afe",
+        "types/vendor/three/src/objects/Sprite.d.ts": "1dbc6b0978dbc774ed3104594d68bfb342e85806fb00c58ebd806ad6a12a0e3f",
+        "types/vendor/three/src/renderers/WebGL3DRenderTarget.d.ts": "440c9aba92c41b63d718656bd3758f8f98619dbe827448e47601faa51e7a42fa",
+        "types/vendor/three/src/renderers/WebGLArrayRenderTarget.d.ts": "d9cf429fa9667112f53e9bb67bb7b32eeb3697f524d01b9781b65247f1733da4",
+        "types/vendor/three/src/renderers/WebGLCubeRenderTarget.d.ts": "1bf37ee765332c794b18b5c0e97bdbdccd18f59c00048166fcff8fc2fce1e450",
+        "types/vendor/three/src/renderers/WebGLRenderTarget.d.ts": "017907864b01ae728f5be6be99ea7632e68b2a35c2d7c9606bde20f85f10f838",
+        "types/vendor/three/src/renderers/WebGLRenderer.d.ts": "f836122806a3a7571d4619aa08c11b4dfb1f5c2232395898fc01e866b900e1db",
+        "types/vendor/three/src/renderers/common/Backend.d.ts": "368083988cc2714dedc77542e54e9230cc42c3a8d277650e918c3c7e6c47f75f",
+        "types/vendor/three/src/renderers/common/BlendMode.d.ts": "3c823aae91938552265e8451ca319f87a1a951a978c6e79e37e080242d50ebcf",
+        "types/vendor/three/src/renderers/common/CanvasTarget.d.ts": "8efe230826646d5d4d2d9a6e61c88b04ae95d833380f54f6306146430fe6e05e",
+        "types/vendor/three/src/renderers/common/ClippingContext.d.ts": "36ff9155f3b5b80aedd13c308563434df18579360c3ebc8414fb7c04840809c0",
+        "types/vendor/three/src/renderers/common/Color4.d.ts": "29e31cdcf8b6bcc662bf3fe704c74fb06740c61e28255dcaf79f7c1041aa5ae4",
+        "types/vendor/three/src/renderers/common/CubeRenderTarget.d.ts": "a4e1132f2695d9d8d6a4c5703930086aac73158c2613cdca53d0af8b28eb1b94",
+        "types/vendor/three/src/renderers/common/IndirectStorageBufferAttribute.d.ts": "e437fb52a096addea9cf385b00cadc5fc34b8b8f6a7e63ef02b26cdc495478ab",
+        "types/vendor/three/src/renderers/common/Info.d.ts": "45946dc029ac6f4fdd2769ed41999dfe92a0956f56c3865d3317edf5296c7639",
+        "types/vendor/three/src/renderers/common/InspectorBase.d.ts": "bcdae0648ec5ea9e11998ca53c1823c4bcfdc2953a9af75a1ac8963b9e327f76",
+        "types/vendor/three/src/renderers/common/Lighting.d.ts": "fcf0a1218b43ae24ec4acc3d8bacf1f35bb17c1b2e38bfcd678d91f3bc6ad202",
+        "types/vendor/three/src/renderers/common/ReadbackBuffer.d.ts": "f7ac11888fb118656f8421974a162ff10ece2073dce001d4ab581be7b1c8d321",
+        "types/vendor/three/src/renderers/common/RenderPipeline.d.ts": "ed99ccba9fbade99d5ba86e0a929b05dbd1b4a052df8ec5e04fff904e991667a",
+        "types/vendor/three/src/renderers/common/Renderer.d.ts": "5d8acb7f80533eb2eb0c3cb2a16b931493352946cad4d7d0daf9c92aa5405824",
+        "types/vendor/three/src/renderers/common/StandardDrawingPipeline.d.ts": "c4f056cfd9744a5548b0b339f040136ad57b6d11796786207d0b16d35da61a83",
+        "types/vendor/three/src/renderers/common/Storage3DTexture.d.ts": "2a0bd8dc1e587d5852ce5494da05e26135669e071f5f65644d6ced013950d8cc",
+        "types/vendor/three/src/renderers/common/StorageBufferAttribute.d.ts": "6fbdecf06e73381e692ae1c2637a93fe2fa21f08e7cfebfac1cd2d50c6c6df6c",
+        "types/vendor/three/src/renderers/common/StorageInstancedBufferAttribute.d.ts": "e76b77b319d694a0a6eaa2083bfff21bc11a95f13c439dda60607d8d66dcec47",
+        "types/vendor/three/src/renderers/common/StorageTexture.d.ts": "26a9fbf38d1fcf994fdbca7f32e958763a6f7d2d577f5ec5ff6072b13a5b7321",
+        "types/vendor/three/src/renderers/common/XRManager.d.ts": "1401f65495eb7f49e3013a17f9955250980e6381d7f9b480292c763671dfeded",
+        "types/vendor/three/src/renderers/common/nodes/NodeLibrary.d.ts": "dcd76dad9820fab90bcad5bc29b421abcba2dfc40ac6a35330310668815018ca",
+        "types/vendor/three/src/renderers/shaders/ShaderChunk.d.ts": "7d3836fd169b29b95a4d523131eafc80be220fd5a2864cd6503f25f37e63bc25",
+        "types/vendor/three/src/renderers/shaders/ShaderLib.d.ts": "a5866d75f24b41f3e88db8b580f0e892ea87a357be865ced4bce8bead6cd7a12",
+        "types/vendor/three/src/renderers/shaders/UniformsLib.d.ts": "21a811bdf25bc060b5883f34acaefc8590db5400c90758d805feec65559dba83",
+        "types/vendor/three/src/renderers/shaders/UniformsUtils.d.ts": "fe395a24df9ffd344cb825575d4b35c1cf69275208c0f99517c715bd7d08ff79",
+        "types/vendor/three/src/renderers/webgl/WebGLAttributes.d.ts": "99e0db809b99a0a2d55a3eef8b41d2b247ce0233cf29e39b85704ddaa536c776",
+        "types/vendor/three/src/renderers/webgl/WebGLBindingStates.d.ts": "217800577a2c9a7232e5a9d1abd1c1836acbb004e7522a5261299aa867713f96",
+        "types/vendor/three/src/renderers/webgl/WebGLBufferRenderer.d.ts": "49892916f2097adc15ddbb8ecedef007625ddc778c24ac6cde652d6cc8739efb",
+        "types/vendor/three/src/renderers/webgl/WebGLCapabilities.d.ts": "923814ad5e253966d718fae2f1308528eecd1209c627bfde484d740fe310d36f",
+        "types/vendor/three/src/renderers/webgl/WebGLClipping.d.ts": "60981ae7c2a8926f7855d8068c42e05a3b1959f0bb795a8bb9773c912a9a6f16",
+        "types/vendor/three/src/renderers/webgl/WebGLEnvironments.d.ts": "811600963f726a8eb66c6883bdf39aaed77cd94cb6b7fd92d4b882cf0fb23fb6",
+        "types/vendor/three/src/renderers/webgl/WebGLExtensions.d.ts": "235f9ab7ecfe06e72b7d86612ec7abe2e60a8521d10614ebde48af12915bcd64",
+        "types/vendor/three/src/renderers/webgl/WebGLGeometries.d.ts": "15444d6a7ea171ec3a1ba77d99b7ae43681f958f84ac43acb0311ca177b55974",
+        "types/vendor/three/src/renderers/webgl/WebGLIndexedBufferRenderer.d.ts": "7e79fea5e5d99bce5c9de78d11c07c455fd2cf60defec5acaa078a21675742ec",
+        "types/vendor/three/src/renderers/webgl/WebGLInfo.d.ts": "14d3c7499d1759af5c78eec4f26a6f5b85bdd5b0e41ef3f5e6e813f1ae88c06a",
+        "types/vendor/three/src/renderers/webgl/WebGLLights.d.ts": "60c1e7017641bcc45e48bc56c266a944ad1ec8da06091497bbefea58567954a8",
+        "types/vendor/three/src/renderers/webgl/WebGLObjects.d.ts": "0063836258a86deea4e1e16c22a508e57fa3c42307048c8703885bf6676e94e9",
+        "types/vendor/three/src/renderers/webgl/WebGLProgram.d.ts": "815095b585fc89e31a644c99c8533f542c485acab1e9e52e48de01eac616e325",
+        "types/vendor/three/src/renderers/webgl/WebGLPrograms.d.ts": "3515eab206e556d0ff3f099251e26c0cf33dd36adca80cad6614bca3e1b4d3c7",
+        "types/vendor/three/src/renderers/webgl/WebGLProperties.d.ts": "7714308befeeb34cbc1d6715bb650d05e2b4e0516db9e58ef4c399e462d222b1",
+        "types/vendor/three/src/renderers/webgl/WebGLRenderLists.d.ts": "a0bc0776d8cf4f279ea05dd539773e5768570453d0f71f1fdb597c48ac8fec48",
+        "types/vendor/three/src/renderers/webgl/WebGLShader.d.ts": "b71e7f69e72d51d44ad171e6e93aedc2c33c339dab5fa2656e7b1ee5ba19b2ad",
+        "types/vendor/three/src/renderers/webgl/WebGLShadowMap.d.ts": "feef3243cf2988daa9cc63a7a0c40bf39e4748759c18f020837085d24745c526",
+        "types/vendor/three/src/renderers/webgl/WebGLState.d.ts": "0fe7791d02e9f4889522bbdedc75e906ea618eabda984690c30dc1723b89df55",
+        "types/vendor/three/src/renderers/webgl/WebGLTextures.d.ts": "a878a79f466ed78104da3cdbca81cb6092a778311b62eefa6347d19c32070450",
+        "types/vendor/three/src/renderers/webgl/WebGLUniforms.d.ts": "069e9adb92a941ed9f45cebc7b6ecf5d6f249a46142d267dffea594f712b5e56",
+        "types/vendor/three/src/renderers/webgl/WebGLUtils.d.ts": "eb8a258495db43e8e4641def32bbbee1b73ecdc680407f948543bd9950668293",
+        "types/vendor/three/src/renderers/webxr/WebXRController.d.ts": "31139dee8a5bb69a23f1c15dfb0551df69dba5212eca1f2c8b21583853b20d40",
+        "types/vendor/three/src/renderers/webxr/WebXRDepthSensing.d.ts": "d17f54b297c4a0ba7be1621b4d696ef657764e3acddcc8380e9bfc66eeb324a3",
+        "types/vendor/three/src/renderers/webxr/WebXRManager.d.ts": "58ae40cc002442d91cc0f83a88ae7a6fc68315b342cb2d3f97dc42bcd12fb094",
+        "types/vendor/three/src/scenes/Fog.d.ts": "cdad6c3490b00ab05d414adc133e8c73e560f0c3fbfccd0a95a64a051cbe749a",
+        "types/vendor/three/src/scenes/FogExp2.d.ts": "d8f79448f4f860aec6c69d9953abcc95dbb8d4c8b99df7a2fbf3dd7ef779254f",
+        "types/vendor/three/src/scenes/Scene.d.ts": "43c35f9f9c400443ee27bedb55565af3ecec35a6f1490af644ef5724a753f708",
+        "types/vendor/three/src/textures/CanvasTexture.d.ts": "d12caf569803d56c5f827e4d90b00da9e631e8dfc088fa836256c647c0ac21d3",
+        "types/vendor/three/src/textures/CompressedArrayTexture.d.ts": "ea7b50e95a07d4958009daa7820eeda23f7d215bed0d516d5c98271f5466645f",
+        "types/vendor/three/src/textures/CompressedCubeTexture.d.ts": "4e549cbc811726ceeb47b55c3a68ec89b7d4413710f03eda57fd43b85b73d8af",
+        "types/vendor/three/src/textures/CompressedTexture.d.ts": "358879b2a8afa2ed876768b30a58b44b0b62e22b4aca06bb3cf0fbe869b188a9",
+        "types/vendor/three/src/textures/CubeDepthTexture.d.ts": "915eda85f7ffaf77200217c1919f963a0e40acc909fc2808965d4fa8513a82dc",
+        "types/vendor/three/src/textures/CubeTexture.d.ts": "bdefac7b63b287f001df6473f691e46819338cdade107df98781b1650c76a42c",
+        "types/vendor/three/src/textures/Data3DTexture.d.ts": "b8ecf3aa6da346b8dcf36e93c4dd9232bbf3a413fae23f5bcc950eaa62d0139d",
+        "types/vendor/three/src/textures/DataArrayTexture.d.ts": "e158b62ea32452d2348fcc677503f890127f3efe3daca5dcbdfe4ca96ce268f5",
+        "types/vendor/three/src/textures/DataTexture.d.ts": "89a8b0e6fe5c1e0eed5106d856a8ffe664368f2014fa3611237f7a5f2df9e4bd",
+        "types/vendor/three/src/textures/DepthTexture.d.ts": "aaa3ded954b3257563cfce2d4cdc70f93b90518004d1a1b79a014e784e4ed31f",
+        "types/vendor/three/src/textures/ExternalTexture.d.ts": "16a80a954b883c800245b1afd74d2dee034f20a6958ba524f1ccd88c8b871a2d",
+        "types/vendor/three/src/textures/FramebufferTexture.d.ts": "c6b196ae0b930bc53f969cac072d2d5484727ff7574533d65c52202c226433ac",
+        "types/vendor/three/src/textures/HTMLTexture.d.ts": "584a1d1e076e3fd1b81ee91332e841861d220b47043ff832605076192ac86bcd",
+        "types/vendor/three/src/textures/Texture.d.ts": "fed9d5e74e13860b99d9d8bcc1aaa65ed2da7dd2399006859bc9cf41fe99d80a",
+        "types/vendor/three/src/textures/TextureSource.d.ts": "57e8d6aba8b482fd57444cf4cece5ab7ae9cc0bae2f98a3f739d9c4a21f2ae80",
+        "types/vendor/three/src/textures/VideoFrameTexture.d.ts": "2fcb9b13c206fa4f6e88a2c090e4d591e4a963f8fc53b70ddc67507a976b7dcf",
+        "types/vendor/three/src/textures/VideoTexture.d.ts": "21c180c753baa409e924458db18bbe02c838c9b8a37605e042c3701488ecc561",
+        "types/vendor/three/src/utils.d.ts": "150dad61fbc648ab6f9ab3b6cc4d74a99a20bbbec64c8b21b16abadfbac49e28",
+        "vendor/three-addons/loaders/GLTFLoader.d.ts": "9ab7f0837b6f18e5b055172f515cf818ef44b38f80693e50003553b67e5a6cb5"
+      }
+    },
+    {
+      "id": "dm-sans",
+      "name": "DM Sans (a typeface)",
+      "version": "4.004",
+      "files": [
+        "vendor/fonts/dm-sans-latin.woff2",
+        "vendor/fonts/dm-sans-latin-ext.woff2"
+      ],
+      "source": "https://fonts.google.com/specimen/DM+Sans (the files Google Fonts serves; the project: https://github.com/googlefonts/dm-fonts)",
+      "licence": "OFL-1.1",
+      "spdx": "OFL-1.1",
+      "copyright": "Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)",
+      "licenceFile": "vendor/licences/OFL-DM-Sans.txt",
+      "changes": "None: its Latin and Latin Extended files as Google Fonts serves them, renamed.",
+      "usedFor": "Headings, tabs and the labels of the 3D view (styles/fonts.css).",
+      "versionIn": {
+        "file": "styles/fonts.css",
+        "text": "DM Sans 4.004"
+      },
+      "sha256": {
+        "vendor/fonts/dm-sans-latin-ext.woff2": "a5d38fe99f930275684999b462c7123faa063d9e44e73b4b241723d884aa0f49",
+        "vendor/fonts/dm-sans-latin.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "vendor/licences/OFL-DM-Sans.txt": "9af36190332437f5ecd09974de43c1f7c77a310a996cdd8ceb25628b458840e1"
+      }
+    },
+    {
+      "id": "source-sans-3",
+      "name": "Source Sans 3 (a typeface)",
+      "version": "3.052",
+      "files": [
+        "vendor/fonts/SourceSans3VF-Upright.otf.woff2"
+      ],
+      "source": "https://github.com/adobe-fonts/source-sans (the release, WOFF2/VF)",
+      "licence": "OFL-1.1",
+      "spdx": "OFL-1.1",
+      "copyright": "Copyright 2010-2024 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'",
+      "licenceFile": "vendor/licences/OFL-Source-Sans-3.txt",
+      "changes": "None.",
+      "usedFor": "The text of the interface (styles/fonts.css).",
+      "versionIn": {
+        "file": "styles/fonts.css",
+        "text": "Source Sans 3 3.052"
+      },
+      "sha256": {
+        "vendor/fonts/SourceSans3VF-Upright.otf.woff2": "f9e4eac0e8f8ffdae91cf6eff3962b96e81417cba5c728bc1c89efe9510e7653",
+        "vendor/licences/OFL-Source-Sans-3.txt": "56af9b9c6715597e458284a474dc118a50a4150e9d547c70f7b4a33c3e6a9328"
+      }
+    },
+    {
+      "id": "clipper",
+      "name": "Javascript Clipper, a translation of Angus Johnson's Clipper",
+      "version": "6.4.2.2",
+      "files": [
+        "vendor/clipper.js"
+      ],
+      "source": "https://sourceforge.net/projects/jsclipper/ (Clipper 6.4.2: http://www.angusj.com)",
+      "licence": "BSL-1.0",
+      "spdx": "BSL-1.0",
+      "copyright": "Copyright Angus Johnson 2010-2017; JavaScript translation by Timo",
+      "licenceFile": "vendor/licences/BSL-1.0.txt",
+      "changes": "None.",
+      "usedFor": "Polygon clipping and offsetting.",
+      "maintained": "Here: Javascript Clipper has had no release since 2017, so this repository keeps it, tests it (tests/clipper.mjs) and fixes what is wrong in it; a fault in it is reported to this project (SECURITY.md).",
+      "versionIn": {
+        "file": "vendor/clipper.js",
+        "text": "ClipperLib.version = '6.4.2.2'"
+      },
+      "sha256": {
+        "vendor/clipper.js": "a650c6946682edc1a64016f6553eeb5c32ce45eb7ca0ad5d8221961af011d97c",
+        "vendor/licences/BSL-1.0.txt": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+      }
+    },
+    {
+      "id": "jsbn",
+      "name": "JSBN, Tom Wu's big integer library (inside Javascript Clipper)",
+      "version": "as included in Javascript Clipper 6.4.2.2",
+      "files": [
+        "vendor/clipper.js"
+      ],
+      "source": "http://www-cs-students.stanford.edu/~tjw/jsbn/",
+      "licence": "MIT-style (JSBN licence, with its condition that redistributions keep the notice intact)",
+      "spdx": "LicenseRef-JSBN",
+      "copyright": "Copyright (c) 2003-2005 Tom Wu",
+      "licenceFile": "vendor/licences/jsbn.txt",
+      "changes": "None.",
+      "usedFor": "Clipper's 128-bit integers.",
+      "versionIn": {
+        "file": "vendor/clipper.js",
+        "text": "Copyright (c) 2005  Tom Wu"
+      },
+      "sha256": {
+        "vendor/clipper.js": "a650c6946682edc1a64016f6553eeb5c32ce45eb7ca0ad5d8221961af011d97c",
+        "vendor/licences/jsbn.txt": "e0e396530fd1624126e9a7e0df94811e4062e03baeccb07bc33c934b0fd93a85"
+      }
+    },
+    {
+      "id": "web-ifc",
+      "name": "web-ifc",
+      "version": "0.0.81",
+      "files": [
+        "vendor/web-ifc/"
+      ],
+      "source": "https://github.com/ThatOpen/engine_web-ifc/tree/0.81 (tag 0.81, commit 43189a7d65cd6e471d3fb674939dd1844ee46ac6, from which npm's web-ifc 0.0.81 was published)",
+      "npm": {
+        "package": "web-ifc@0.0.81",
+        "tarball": "https://registry.npmjs.org/web-ifc/-/web-ifc-0.0.81.tgz",
+        "integrity": "sha512-1RV6EGpny6im7USgSXMn0HYavy4VCNZCp9UV+zfy1xffku3OBLL5DxQR475HMgs1CCfMvxG41dqGtQYAkGS5lw==",
+        "files": {
+          "vendor/web-ifc/": "",
+          "vendor/web-ifc/node/": ""
+        }
+      },
+      "licence": "MPL-2.0",
+      "spdx": "MPL-2.0",
+      "copyright": "The web-ifc authors (That Open Company)",
+      "licenceFile": "vendor/web-ifc/LICENSE.md",
+      "changes": "None: the files of npm's web-ifc 0.0.81. Its source code is at the address above, as the MPL-2.0 asks.",
+      "usedFor": "Reading IFC files (Import IFC and linked IFC models). Its own declarations (web-ifc-api.d.ts and the files it imports, beside it) are the types of what the app uses of it: the build leaves them out.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/web-ifc/LICENSE.md": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+        "vendor/web-ifc/helpers/log.d.ts": "ebce8fe80811fd1088ff016eab8b5dadde985499edd8635c034e27f8d624da91",
+        "vendor/web-ifc/helpers/properties.d.ts": "4b88e4274b8e3f0780b16e06e746caa3a80d88599a0b3438bdfb0dd6f7f1817c",
+        "vendor/web-ifc/ifc-schema.d.ts": "c95cd1e2ed838494ae2b12071e8e89f96c73a97a39675311b21e419ffea8b698",
+        "vendor/web-ifc/node/web-ifc-api-node.js": "39e8678ab9875455e32967b1c27319708a2702c1e37f690016ceeeabbc9847ea",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/package.json": "f589edd533bcb88f5c04d41e2c23b5ff8206a25c29811693e2cac3196827d6bb",
+        "vendor/web-ifc/web-ifc-api.d.ts": "a7ad0192d7c806d2d0b1822c3102d796b8d4e51c9bdf7b2a51222e11d012d5eb",
+        "vendor/web-ifc/web-ifc-api.js": "1de7dbdc6d21addb5ed617ecc0c932830fba8713b290505dd84c0d0836cdb494",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-spdlog",
+      "name": "spdlog (compiled into web-ifc's WebAssembly)",
+      "version": "1.17.0 (commit 79524dd), in web-ifc 0.0.81",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/gabime/spdlog/tree/79524ddd08a4ec981b7fea76afd08ee05f83755d (fetched by web-ifc 0.0.81's src/cpp/CMakeLists.txt)",
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2016 - present, Gabi Melman and spdlog contributors.",
+      "licenceFile": "vendor/licences/spdlog-MIT.txt",
+      "changes": "None: web-ifc compiles it, as fetched, into its WebAssembly.",
+      "usedFor": "web-ifc's messages about what it could not read.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/spdlog-MIT.txt": "d678c20826e1392578508e1c78649a1e3c31bda05ef4388d967dbd654461b140",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-fmt",
+      "name": "{fmt}, as bundled with spdlog (compiled into web-ifc's WebAssembly)",
+      "version": "12.1.0 (bundled with spdlog 1.17.0), in web-ifc 0.0.81",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/gabime/spdlog/tree/79524ddd08a4ec981b7fea76afd08ee05f83755d/include/spdlog/fmt/bundled (the project: https://github.com/fmtlib/fmt)",
+      "licence": "MIT (with its exception for compiled code)",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors",
+      "licenceFile": "vendor/licences/fmt-MIT.txt",
+      "changes": "None: web-ifc compiles it, as fetched, into its WebAssembly.",
+      "usedFor": "Formatting spdlog's messages.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/fmt-MIT.txt": "07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-glm",
+      "name": "GLM, OpenGL Mathematics (compiled into web-ifc's WebAssembly)",
+      "version": "1.0.3 (commit 8d1fd52), in web-ifc 0.0.81",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/g-truc/glm/tree/8d1fd52e5ab5590e2c81768ace50c72bae28f2ed (fetched by web-ifc 0.0.81's src/cpp/CMakeLists.txt)",
+      "licence": "MIT (GLM is offered under the Happy Bunny License or the MIT License)",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2005 - G-Truc Creation",
+      "licenceFile": "vendor/licences/glm-MIT.txt",
+      "changes": "None: web-ifc compiles it, as fetched, into its WebAssembly.",
+      "usedFor": "web-ifc's vector and matrix maths.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/glm-MIT.txt": "62d2d642c7d054d4fb4c9b42faad617d6c88fcd91e317f8035aa9f277cc159c3",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-tinynurbs",
+      "name": "tinynurbs (compiled into web-ifc's WebAssembly)",
+      "version": "commit 47115cd of Quim Moya's fork, in web-ifc 0.0.81",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/QuimMoya/tinynurbs/tree/47115cd9b6e922b27bbc4ab01fdeac2e9ea597a4 (fetched by web-ifc 0.0.81's src/cpp/CMakeLists.txt; the original: https://github.com/pradeep-pyro/tinynurbs)",
+      "licence": "BSD-3-Clause",
+      "spdx": "BSD-3-Clause",
+      "copyright": "Copyright (c) 2017, Pradeep Kumar Jayaraman",
+      "licenceFile": "vendor/licences/tinynurbs-BSD-3-Clause.txt",
+      "changes": "None: web-ifc compiles it, as fetched, into its WebAssembly.",
+      "usedFor": "NURBS curves and surfaces (B-spline geometry in IFC files).",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/tinynurbs-BSD-3-Clause.txt": "1347f9b571f2b03cbfc494d9dbc205e0c04250f6d982e79b186c0b886314a40a",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-cdt",
+      "name": "CDT, constrained Delaunay triangulation (compiled into web-ifc's WebAssembly)",
+      "version": "2.1.0 (commit d66c202), in web-ifc 0.0.81",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/artem-ogre/CDT/tree/d66c2024ea3d7f06dca22bcbea93a8d5211ef5fb (fetched by web-ifc 0.0.81's src/cpp/CMakeLists.txt)",
+      "licence": "MPL-2.0",
+      "spdx": "MPL-2.0",
+      "copyright": "The CDT authors (https://github.com/artem-ogre/CDT): its files carry the MPL-2.0 notice and no copyright line",
+      "licenceFile": "vendor/licences/CDT-MPL-2.0.txt",
+      "changes": "None: web-ifc compiles it, as fetched, into its WebAssembly.",
+      "usedFor": "Triangulating faces in web-ifc's geometry.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/CDT-MPL-2.0.txt": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-earcut",
+      "name": "earcut.hpp (compiled into web-ifc's WebAssembly)",
+      "version": "commit 92acda9, in web-ifc 0.0.81",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/mapbox/earcut.hpp/tree/92acda9e2ed96ff1f910cda35de444727e9da7b0 (fetched by web-ifc 0.0.81's src/cpp/CMakeLists.txt)",
+      "licence": "ISC",
+      "spdx": "ISC",
+      "copyright": "Copyright (c) 2015, Mapbox",
+      "licenceFile": "vendor/licences/earcut.hpp-ISC.txt",
+      "changes": "None: web-ifc compiles it, as fetched, into its WebAssembly.",
+      "usedFor": "Triangulating polygons in web-ifc's geometry.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/earcut.hpp-ISC.txt": "828f2aed51b6526881a236758ec9b08cd69928fbfc70346d9d44a0b3a3444fe1",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-fast-float",
+      "name": "fast_float (compiled into web-ifc's WebAssembly)",
+      "version": "8.3.3 (commit dbeabee), in web-ifc 0.0.81",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/fastfloat/fast_float/tree/dbeabeeb3e6791cb96994c2a7a084c36e62ccfb2 (fetched by web-ifc 0.0.81's src/cpp/CMakeLists.txt)",
+      "licence": "MIT (fast_float is offered under Apache-2.0, MIT or BSL-1.0)",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2021 The fast_float authors",
+      "licenceFile": "vendor/licences/fast_float-MIT.txt",
+      "changes": "None: web-ifc compiles it, as fetched, into its WebAssembly.",
+      "usedFor": "Reading the numbers in an IFC file.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/fast_float-MIT.txt": "e562f3f974ced7e69dd1db77b820b36bcf8f30377f1aa105723fba449c53c4e6",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-stduuid",
+      "name": "stduuid (compiled into web-ifc's WebAssembly)",
+      "version": "commit 3afe719, in web-ifc 0.0.81",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/mariusbancila/stduuid/tree/3afe7193facd5d674de709fccc44d5055e144d7a (fetched by web-ifc 0.0.81's src/cpp/CMakeLists.txt)",
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2017 (its licence names no holder; the project is Marius Bancila's)",
+      "licenceFile": "vendor/licences/stduuid-MIT.txt",
+      "changes": "None: web-ifc compiles it, as fetched, into its WebAssembly.",
+      "usedFor": "Making new GUIDs in web-ifc.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/stduuid-MIT.txt": "afb11426e09da40a1ae4f8fa17ddcc6b6a52d14df04c29bc5bcd06eb8730624d",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-unordered-dense",
+      "name": "unordered_dense, Martin Leitner-Ankerl's hash map (compiled into web-ifc's WebAssembly)",
+      "version": "5.3.3 (commit 7c58a8b), in web-ifc 0.0.81",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/martinus/unordered_dense/tree/7c58a8b7a48e790fe72f6508eb3b46317cbba9d5 (fetched by web-ifc 0.0.81's src/cpp/CMakeLists.txt)",
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2022 Martin Leitner-Ankerl",
+      "licenceFile": "vendor/licences/unordered_dense-MIT.txt",
+      "changes": "None: web-ifc compiles it, as fetched, into its WebAssembly.",
+      "usedFor": "The tables web-ifc keeps a file's lines and its geometry cache in.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/unordered_dense-MIT.txt": "4f5a62734899ec0ba85d3e8264a7ed1fcb4bcb8f0b4359c0afd627b6314ae599",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-libcxx",
+      "name": "libc++, the LLVM C++ library (compiled into web-ifc's WebAssembly by Emscripten)",
+      "version": "as in Emscripten 4.0.23, which web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/libcxx (from https://github.com/llvm/llvm-project)",
+      "licence": "Apache-2.0 WITH LLVM-exception (code from before the LLVM relicensing: NCSA or MIT, as its licence text says)",
+      "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+      "licenceFile": "vendor/licences/libcxx-Apache-2.0-with-LLVM-exception.txt",
+      "changes": "None: Emscripten links it into every C++ program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
+      "usedFor": "The C++ standard library of web-ifc's code.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/libcxx-Apache-2.0-with-LLVM-exception.txt": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-libcxxabi",
+      "name": "libc++abi, the LLVM C++ ABI library (compiled into web-ifc's WebAssembly by Emscripten)",
+      "version": "as in Emscripten 4.0.23, which web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/libcxxabi (from https://github.com/llvm/llvm-project)",
+      "licence": "Apache-2.0 WITH LLVM-exception (code from before the LLVM relicensing: NCSA or MIT, as its licence text says)",
+      "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+      "licenceFile": "vendor/licences/libcxxabi-Apache-2.0-with-LLVM-exception.txt",
+      "changes": "None: Emscripten links it into every C++ program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
+      "usedFor": "The C++ exceptions and run-time type information under web-ifc's C++ standard library.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/libcxxabi-Apache-2.0-with-LLVM-exception.txt": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-compiler-rt",
+      "name": "compiler-rt, LLVM's runtime routines (compiled into web-ifc's WebAssembly by Emscripten)",
+      "version": "as in Emscripten 4.0.23, which web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/compiler-rt (from https://github.com/llvm/llvm-project)",
+      "licence": "Apache-2.0 WITH LLVM-exception (code from before the LLVM relicensing: NCSA or MIT, as its licence text says)",
+      "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)",
+      "licenceFile": "vendor/licences/compiler-rt-Apache-2.0-with-LLVM-exception.txt",
+      "changes": "None: Emscripten links it into every program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
+      "usedFor": "Arithmetic the WebAssembly instructions do not do themselves.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/compiler-rt-Apache-2.0-with-LLVM-exception.txt": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-musl",
+      "name": "musl, the C library (compiled into web-ifc's WebAssembly by Emscripten)",
+      "version": "as in Emscripten 4.0.23, which web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/libc/musl (from https://musl.libc.org/)",
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright © 2005-2020 Rich Felker, et al.",
+      "licenceFile": "vendor/licences/musl-MIT.txt",
+      "changes": "None by this project: Emscripten carries it with changes of its own for WebAssembly and links it into every program it compiles.",
+      "usedFor": "The C standard library of web-ifc's code (memory, text, numbers).",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/musl-MIT.txt": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "web-ifc-emscripten",
+      "name": "Emscripten's runtime and embind (in web-ifc's WebAssembly and in web-ifc-api.js)",
+      "version": "4.0.23, the release web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "files": [
+        "vendor/web-ifc/web-ifc.wasm",
+        "vendor/web-ifc/node/web-ifc-node.wasm",
+        "vendor/web-ifc/web-ifc-api.js"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/4.0.23",
+      "licence": "MIT (Emscripten is offered under the MIT licence or the University of Illinois/NCSA licence)",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
+      "licenceFile": "vendor/licences/emscripten-MIT.txt",
+      "changes": "None: Emscripten writes this code into what it compiles.",
+      "usedFor": "Loading web-ifc's WebAssembly and passing values between it and JavaScript.",
+      "versionIn": {
+        "file": "vendor/web-ifc/package.json",
+        "text": "\"version\": \"0.0.81\""
+      },
+      "sha256": {
+        "vendor/licences/emscripten-MIT.txt": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+        "vendor/web-ifc/node/web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e",
+        "vendor/web-ifc/web-ifc-api.js": "1de7dbdc6d21addb5ed617ecc0c932830fba8713b290505dd84c0d0836cdb494",
+        "vendor/web-ifc/web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"
+      }
+    },
+    {
+      "id": "pdfjs",
+      "name": "PDF.js (legacy build)",
+      "version": "6.5.438",
+      "files": [
+        "vendor/pdfjs/pdf.min.mjs",
+        "vendor/pdfjs/pdf.worker.min.mjs"
+      ],
+      "source": "https://github.com/mozilla/pdf.js/tree/v6.5.438 (the files as npm's pdfjs-dist 6.5.438 has them in legacy/build)",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/pdf.min.mjs": "legacy/build/pdf.min.mjs",
+          "vendor/pdfjs/pdf.worker.min.mjs": "legacy/build/pdf.worker.min.mjs",
+          "vendor/pdfjs/LICENSE": "LICENSE"
+        }
+      },
+      "licence": "Apache-2.0",
+      "spdx": "Apache-2.0",
+      "copyright": "Copyright 2024 Mozilla Foundation",
+      "licenceFile": "vendor/pdfjs/LICENSE",
+      "changes": "None.",
+      "usedFor": "Reading PDF files (Import PDF).",
+      "versionIn": {
+        "file": "vendor/pdfjs/pdf.min.mjs",
+        "text": "\"6.5.438\""
+      },
+      "sha256": {
+        "vendor/pdfjs/LICENSE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "vendor/pdfjs/pdf.min.mjs": "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42",
+        "vendor/pdfjs/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31"
+      }
+    },
+    {
+      "id": "core-js",
+      "name": "core-js, Denis Pushkarev's JavaScript standard library polyfills (bundled in PDF.js's legacy build)",
+      "version": "3.51.0, in PDF.js 6.5.438",
+      "files": [
+        "vendor/pdfjs/pdf.min.mjs",
+        "vendor/pdfjs/pdf.worker.min.mjs"
+      ],
+      "source": "https://github.com/zloirock/core-js/tree/v3.51.0",
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2013–2025 Denis Pushkarev (zloirock.ru); Copyright (c) 2025–2026 CoreJS Company (core-js.io)",
+      "licenceFile": "vendor/licences/core-js-MIT.txt",
+      "changes": "None: PDF.js's build bundles the parts its legacy build needs into these two files.",
+      "usedFor": "The newer JavaScript features PDF.js uses, where a browser lacks them.",
+      "versionIn": {
+        "file": "vendor/pdfjs/pdf.worker.min.mjs",
+        "text": "version:\"3.51.0\""
+      },
+      "sha256": {
+        "vendor/licences/core-js-MIT.txt": "b87653fff2d44426ab5cd4723cee3b1364dc8d35a0acdf098c54689543123bf8",
+        "vendor/pdfjs/pdf.min.mjs": "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42",
+        "vendor/pdfjs/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31"
+      }
+    },
+    {
+      "id": "pdfjs-cmaps",
+      "name": "Adobe character maps (with PDF.js)",
+      "version": "as shipped with PDF.js 6.5.438",
+      "files": [
+        "vendor/pdfjs/cmaps/"
+      ],
+      "source": "https://github.com/mozilla/pdf.js/tree/v6.5.438/external/bcmaps (from Adobe's cmap-resources)",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/cmaps/": "cmaps/"
+        }
+      },
+      "licence": "BSD-3-Clause",
+      "spdx": "BSD-3-Clause",
+      "copyright": "Copyright 1990-2009 Adobe Systems Incorporated",
+      "licenceFile": "vendor/pdfjs/cmaps/LICENSE",
+      "changes": "None.",
+      "usedFor": "Reading text in PDF files that use CJK and other multi-byte encodings.",
+      "versionIn": {
+        "file": "vendor/pdfjs/cmaps/LICENSE",
+        "text": "Adobe Systems Incorporated"
+      },
+      "sha256": {
+        "vendor/pdfjs/cmaps/78-EUC-H.bcmap": "d92a261336dc18b8c03a46eb4d462382d33f4338fa195d303256b2031434c874",
+        "vendor/pdfjs/cmaps/78-EUC-V.bcmap": "61670bebc4e4827b67230c054fd0d820d6e30c3584d02e386804e62bbedc032a",
+        "vendor/pdfjs/cmaps/78-H.bcmap": "ece6415b853d61e1b2560165151407d35cf16e6556932b85a13ea75276b77402",
+        "vendor/pdfjs/cmaps/78-RKSJ-H.bcmap": "696b1f973c97623496703809eaaa5f9b40696c77540057413f4b826a08edfa7b",
+        "vendor/pdfjs/cmaps/78-RKSJ-V.bcmap": "53cb6d560ab377da48cf65d6dcacb0bdb31f13fab7066c580de38c12a73a7ff9",
+        "vendor/pdfjs/cmaps/78-V.bcmap": "289000f02fd34872b6975503217f33abae6bee676e7d28f640473a67c8db1712",
+        "vendor/pdfjs/cmaps/78ms-RKSJ-H.bcmap": "a2442595218f5f8bd8e1b42188e368587d876cfe0cc4cd87196f077c878f72e2",
+        "vendor/pdfjs/cmaps/78ms-RKSJ-V.bcmap": "f8ddceba96bfd9d3740bd1789ee30d1f47c78371520a8084f71f7df58f19be0b",
+        "vendor/pdfjs/cmaps/83pv-RKSJ-H.bcmap": "44040051ec818fe09b9703472bea72efd2759d5eeb5ff0d77c718d6bb5e6d1df",
+        "vendor/pdfjs/cmaps/90ms-RKSJ-H.bcmap": "c13e043e85ff715b75bb03801e8fd0fb8f3a75e4a48496faa6baaf92b5b48ba1",
+        "vendor/pdfjs/cmaps/90ms-RKSJ-V.bcmap": "499bb916ce1adbe4289b6e5811f4dc20eb238cdc2ffad20cf26ae56716885bab",
+        "vendor/pdfjs/cmaps/90msp-RKSJ-H.bcmap": "7b8b3b8bbf821702e9a4df9f3596ce292380c8c1b0925dedadbb4e4b2d80498b",
+        "vendor/pdfjs/cmaps/90msp-RKSJ-V.bcmap": "6296c2b5c07dca8128e96d5296d621a3268803d4fa0e5812a21e52fe2802aacb",
+        "vendor/pdfjs/cmaps/90pv-RKSJ-H.bcmap": "fb5103f03d3a34547e18d316e52b6d9b26e485c662999222f84d2ba54c2e4fa8",
+        "vendor/pdfjs/cmaps/90pv-RKSJ-V.bcmap": "7bcb5ad2ba55b9662ce379e16c2d9cc2b82d621a579807353741172e4af615c2",
+        "vendor/pdfjs/cmaps/Add-H.bcmap": "a2ffab28b990998181bcca9b0e914bb2207820f100ae31d5c469444892e5ad8e",
+        "vendor/pdfjs/cmaps/Add-RKSJ-H.bcmap": "b29f4b52e2465d0485856d5e69f1ba69927deb2848d8fd328c8035583b35bb7e",
+        "vendor/pdfjs/cmaps/Add-RKSJ-V.bcmap": "2aa2232c283a3f5d0997c2834a36cead0b79ce2657944cfeed08140c293460ff",
+        "vendor/pdfjs/cmaps/Add-V.bcmap": "25125d3b1be64e86b2df5b3344170b45a42bcaa0b46e43a34314ef73c166e542",
+        "vendor/pdfjs/cmaps/Adobe-CNS1-0.bcmap": "8c65be9d51a9f269a547dc12460707aaf4031ab67ebe8a2900f4b4cc6b3e450e",
+        "vendor/pdfjs/cmaps/Adobe-CNS1-1.bcmap": "73152bc1a59cc594b414ac6068be48e5512b96ae85920c40e32a99269fdb0c04",
+        "vendor/pdfjs/cmaps/Adobe-CNS1-2.bcmap": "a1b8d353bdef9584c820464e8f1c9e2013d64ebf433cba0aa831dddf515818c2",
+        "vendor/pdfjs/cmaps/Adobe-CNS1-3.bcmap": "2ffc0c75c79fafde506163d3c08c390d183251009f3fbf6ae50d1167d14b9570",
+        "vendor/pdfjs/cmaps/Adobe-CNS1-4.bcmap": "98a1f470c878c6b9691a4d7aef776af8ac9b55f5587c9fafa00547f3bf655716",
+        "vendor/pdfjs/cmaps/Adobe-CNS1-5.bcmap": "ddd6e29955eb8cb545f2ebd09c628c3bbda5023256eda1b728f743c75fb77829",
+        "vendor/pdfjs/cmaps/Adobe-CNS1-6.bcmap": "317bb2db71e0e5b7b0c47b75de1da915c2e22f65f0c0861507f9ca7ba238f8a2",
+        "vendor/pdfjs/cmaps/Adobe-CNS1-UCS2.bcmap": "e665837f2197c6bd08cd8955ad4d6932cee2398e2e328b25b00e6bfb3bd72af9",
+        "vendor/pdfjs/cmaps/Adobe-GB1-0.bcmap": "8b81cce8a11d510e505704953cfa4e4ab080c1a0cab991145a3512ee433946b9",
+        "vendor/pdfjs/cmaps/Adobe-GB1-1.bcmap": "0426983081788ec7202703e71f1efa4b860f75b936994236010b39d89251a81e",
+        "vendor/pdfjs/cmaps/Adobe-GB1-2.bcmap": "e67b37a83b160ab3831306a71a605893b24454ee81ac9b6123bf2d3984d268d5",
+        "vendor/pdfjs/cmaps/Adobe-GB1-3.bcmap": "aa299afc3e12a28726147305f191be28c7498078c8b182ece7886ac79cd99078",
+        "vendor/pdfjs/cmaps/Adobe-GB1-4.bcmap": "8fbd7d74c2ddb1350c1cecce54a73fde3f5453093d4bed445283ec0033d2097f",
+        "vendor/pdfjs/cmaps/Adobe-GB1-5.bcmap": "c22cb2fcff24112fa31dab2111bdc51957006576d31aad5a25e67793ac01428c",
+        "vendor/pdfjs/cmaps/Adobe-GB1-UCS2.bcmap": "20507620260c0c935c35afc1e70e5888aa7125d5ec7ffc03cef1959feb2c1641",
+        "vendor/pdfjs/cmaps/Adobe-Japan1-0.bcmap": "464f08905236f5703b1f5cf8358767c8b18e6bcc808840d081f1de2c7ab38134",
+        "vendor/pdfjs/cmaps/Adobe-Japan1-1.bcmap": "4c823848722187d1ffe75ae3f5f9126ccd2d7895a05fad14c919fb119e037008",
+        "vendor/pdfjs/cmaps/Adobe-Japan1-2.bcmap": "7810fb808e367e70429e90a9478fe6a3fdc3e214f25c7582ce9c2da6a242315c",
+        "vendor/pdfjs/cmaps/Adobe-Japan1-3.bcmap": "84deb1828711ad3d390c9899c38abce1bf619d65ff7bf1a326ec95acc45f08f8",
+        "vendor/pdfjs/cmaps/Adobe-Japan1-4.bcmap": "3f8a4f974919c2b8bae5d10175ffa2673be140481e00840542c85d48ef184067",
+        "vendor/pdfjs/cmaps/Adobe-Japan1-5.bcmap": "1d3ce4ff28d977f8cf37a912ae4ec811f4175c3167b1ec0b2567feec3e79e1db",
+        "vendor/pdfjs/cmaps/Adobe-Japan1-6.bcmap": "5609797b9401b30be72ef9645da62a87829f058c3be4b5c623383119f584b1d9",
+        "vendor/pdfjs/cmaps/Adobe-Japan1-UCS2.bcmap": "66c5d0dc4964f4093e77b194023f3a0f689324028ec8330e1e1d0570bcba7c2f",
+        "vendor/pdfjs/cmaps/Adobe-Korea1-0.bcmap": "dfb8c3874f0e5a8c3acf597d2c12d2b63e90bc5e4f0fce990ec4c56077d80b32",
+        "vendor/pdfjs/cmaps/Adobe-Korea1-1.bcmap": "62f277b7b1c441c007797ae707d5c37258d029ce4661a2b911e2e1ee35e6adc1",
+        "vendor/pdfjs/cmaps/Adobe-Korea1-2.bcmap": "1d77068af462f96d7ad28ad7e7d43eef6423c685b479d7dc25ff5df38db0380d",
+        "vendor/pdfjs/cmaps/Adobe-Korea1-UCS2.bcmap": "857b723088be97255053562bfa41bd1075a7f7910d3bab59a0645c8bbc7060ff",
+        "vendor/pdfjs/cmaps/B5-H.bcmap": "718ad0ffbef4c34f8f3f31292c462e519cd567a5511fc8b346c60010d64f4ef9",
+        "vendor/pdfjs/cmaps/B5-V.bcmap": "b5c37383517477620ced927b6b4ffd4f4cc6230d8051b5b46a21d6768e07f7d8",
+        "vendor/pdfjs/cmaps/B5pc-H.bcmap": "bab6028aead1d6149400e904ab10cfd319082d826473ed4c582c8eeed920f17e",
+        "vendor/pdfjs/cmaps/B5pc-V.bcmap": "41543142b9767f3b76133899fc8453282b01ad3c653acaeea42d78c5a7d08c63",
+        "vendor/pdfjs/cmaps/CNS-EUC-H.bcmap": "e8f89cd61e6486b948205da46499d659ed0aed949b7095fd3c8e95ffe2b0e7a9",
+        "vendor/pdfjs/cmaps/CNS-EUC-V.bcmap": "cae422bec2ac6dbe86bf921cec942bacd2d0b733ffcca5f91b3ba14e917025a0",
+        "vendor/pdfjs/cmaps/CNS1-H.bcmap": "e8487971ab20cd16f3de3e8ac56ec994b72b658ad113f2818239dfd5108f501a",
+        "vendor/pdfjs/cmaps/CNS1-V.bcmap": "42df8076aaa7574505e7304af83a3323ec032c4177d64b1309db8c043d594a8a",
+        "vendor/pdfjs/cmaps/CNS2-H.bcmap": "bc6024d274d440f0625c69e25f37036ef6cb6689432ceaa160d3432a2a716ca7",
+        "vendor/pdfjs/cmaps/CNS2-V.bcmap": "2e4f70a8afd23a121030fc2e5b5f3816e903b11e7ba8b8c09654b31c80399c38",
+        "vendor/pdfjs/cmaps/ETHK-B5-H.bcmap": "d2f10fa519336bc4efcc7b6deb9604b75429946b40d82e311cb3a97a1994c89a",
+        "vendor/pdfjs/cmaps/ETHK-B5-V.bcmap": "1fea3fd0d9f0f679f80505800851ef2e4131d81127e18c006938ffa2f4c8b247",
+        "vendor/pdfjs/cmaps/ETen-B5-H.bcmap": "87ee6b3f5bfda5fe26fa35431264c7d73070d10dbbf398a75185d63ae322c18d",
+        "vendor/pdfjs/cmaps/ETen-B5-V.bcmap": "47dc0d2c21e3bde317947aec1675ceabc1d5460a60bf9c24334b8c407a17172c",
+        "vendor/pdfjs/cmaps/ETenms-B5-H.bcmap": "d5f5a73da4173b7da9a3a20e16f26f9cd5d12deb1553409919e0cec6fd37fdee",
+        "vendor/pdfjs/cmaps/ETenms-B5-V.bcmap": "18252fca90f472f479af1bddd60d6ab51c8e1b55dcf6845951426504934543e0",
+        "vendor/pdfjs/cmaps/EUC-H.bcmap": "f9939cd57fccdc65c5d9f4c205fd497ebdbd283643308da5663801a8c1d9c595",
+        "vendor/pdfjs/cmaps/EUC-V.bcmap": "1283a50a706507c4436da83ede9ad7a4440be25378f2e96f6c81a430081426a3",
+        "vendor/pdfjs/cmaps/Ext-H.bcmap": "4000ed4e61a1c668ef453bbd0603cfa383defa793abd46a57ed870d7f527350b",
+        "vendor/pdfjs/cmaps/Ext-RKSJ-H.bcmap": "e0d2f0df337660e73813238dd4a725f11f0621b90f3273857db253d0e7694caa",
+        "vendor/pdfjs/cmaps/Ext-RKSJ-V.bcmap": "f617a22b6d67febb187990952006c91a9f5a4db21155d268c656252d0c21985d",
+        "vendor/pdfjs/cmaps/Ext-V.bcmap": "c2087fb845a9e3acea0c2922cd40e6af67e11957bec74dcd597f1285edd490ce",
+        "vendor/pdfjs/cmaps/GB-EUC-H.bcmap": "928bad06fd84a48f5ba7150d7716609119fb660f2aaa73eccad81ddab9b9d203",
+        "vendor/pdfjs/cmaps/GB-EUC-V.bcmap": "a9ad88ac2479da529b16dc48abc5952332e27bc355335f91df5729a587533324",
+        "vendor/pdfjs/cmaps/GB-H.bcmap": "1018c777a8910b5bb46d7d54a4aee9d51ca5cff8addb2b41c969d9101cb3fd1c",
+        "vendor/pdfjs/cmaps/GB-V.bcmap": "0b96789143c0bbf9f1641ae7165b3456dccd14dabffcbb0bd654d5bf6f94f863",
+        "vendor/pdfjs/cmaps/GBK-EUC-H.bcmap": "2103fed28650ede096a2281104a1a8a4304dae0db414342c636867522307123b",
+        "vendor/pdfjs/cmaps/GBK-EUC-V.bcmap": "a7fd35dd14d9dbdb955f34e6c0630618b6620dfd09d4283b2f65a65ce77fcaea",
+        "vendor/pdfjs/cmaps/GBK2K-H.bcmap": "3d919ae72af16c5cc6846ec87a4326a9f125e493c59d3628429d35c2c95fe8c4",
+        "vendor/pdfjs/cmaps/GBK2K-V.bcmap": "b927fdfd595c07ce9158bf2ec13f4641b2e83b01c70989dadfabd6ed7c6ac2dc",
+        "vendor/pdfjs/cmaps/GBKp-EUC-H.bcmap": "d15ebd8e81fb4fe8a244f1b1e877922e03500ac69eddf5001093e502430451d2",
+        "vendor/pdfjs/cmaps/GBKp-EUC-V.bcmap": "fdc736d46e642625dccc8ad8c59f2c69fc7db7a13f2e799c6c6b779e707bb97a",
+        "vendor/pdfjs/cmaps/GBT-EUC-H.bcmap": "dc5f44e48a39f3367ae28665027d8ab1d8cedb5a9dcc5068a900acd6709f60f9",
+        "vendor/pdfjs/cmaps/GBT-EUC-V.bcmap": "a1ad24e63653b8aa388c18fa5e498f007564e43dde699a9f91ccb4645c999be8",
+        "vendor/pdfjs/cmaps/GBT-H.bcmap": "8afda745a505763f3ff54c8126eeb48ef376ea9ed07d9f42ff9a22c5c547ec57",
+        "vendor/pdfjs/cmaps/GBT-V.bcmap": "cdc2ec5c3c7c7033290c9a8894878202f08674eb9b1ae7d36218430326768771",
+        "vendor/pdfjs/cmaps/GBTpc-EUC-H.bcmap": "7b23e2f7bfdb6c918f567b7324bf858f398bd8cd5f268d74ece19a3c91bf4f32",
+        "vendor/pdfjs/cmaps/GBTpc-EUC-V.bcmap": "d7a1b13ead9ab511cf2cd01de6ce8b02aa8e8767e84895337d7a3b67f039f93b",
+        "vendor/pdfjs/cmaps/GBpc-EUC-H.bcmap": "3c4a4eb82f05abe51f6650985c630e180438bfdd491318f5d20d2ec29236e1c3",
+        "vendor/pdfjs/cmaps/GBpc-EUC-V.bcmap": "215bdfa2842705624b4cf4cd29b8e3c720f1e192365e0305c11030a424c84d7c",
+        "vendor/pdfjs/cmaps/H.bcmap": "a0233e21047ec00b852125b243cbcf30abee511155b6d8159c24f944384bc9ee",
+        "vendor/pdfjs/cmaps/HKdla-B5-H.bcmap": "5242bce18fb13ab4cc59b146a03eba36e4ce42667eeff09e10981a9d2aa4996b",
+        "vendor/pdfjs/cmaps/HKdla-B5-V.bcmap": "2e0537f786c0791d41a925f72bad2d4e7268aa6cbf15a1400a722672cec38e2c",
+        "vendor/pdfjs/cmaps/HKdlb-B5-H.bcmap": "fdc8159984bf5dbe475c0d5dfcb621ecee4dea07c38c668bd77f4c679e23b9b3",
+        "vendor/pdfjs/cmaps/HKdlb-B5-V.bcmap": "b249eb9dcb915ab45057c5d4d7aa55ef88d0efbb092af6bae0b2d4705d139abf",
+        "vendor/pdfjs/cmaps/HKgccs-B5-H.bcmap": "ab64c7fc5e9b2e97750cc4f269b0da14fd8649e49151b7598c8df86599bac591",
+        "vendor/pdfjs/cmaps/HKgccs-B5-V.bcmap": "02ebdf7cdffb5395fb21091cd58a013a18ae5388922822f9dc6292ef16b98956",
+        "vendor/pdfjs/cmaps/HKm314-B5-H.bcmap": "bfd8bbde6b36a9da4c1c902c74121a30d9807a7079a00eeea218be6adc223cef",
+        "vendor/pdfjs/cmaps/HKm314-B5-V.bcmap": "2a64a815cfb6fdd480674a868762e3d161fda17543b20c9209978559f0667164",
+        "vendor/pdfjs/cmaps/HKm471-B5-H.bcmap": "49d7c037758826b5b6c0fa329c35bbf25d3943197754e72ecd30c6fb04d745e6",
+        "vendor/pdfjs/cmaps/HKm471-B5-V.bcmap": "be24c109e78aa4fe3c1f27d30aab3ed0741e783fa1b6b6c2719741072b54b132",
+        "vendor/pdfjs/cmaps/HKscs-B5-H.bcmap": "08599378f41d96b40537adef6e6edcc4a787bc63f5accf47c026df4905a13914",
+        "vendor/pdfjs/cmaps/HKscs-B5-V.bcmap": "d073542b7dad1c4cbf01c1af5f0cd13218d1281a491956e310c55702fc8705c4",
+        "vendor/pdfjs/cmaps/Hankaku.bcmap": "b454701f7aecd7856769016dfd04ca64280a060f2c67a2466d50b4395d24974e",
+        "vendor/pdfjs/cmaps/Hiragana.bcmap": "2ed669394756dd9458651cd9995ab29ab691ecb7686659003306cdf22767a414",
+        "vendor/pdfjs/cmaps/KSC-EUC-H.bcmap": "6784e16dbc5861c036c23d3e55f0d4ba0975a3e464da0ee8e49bcfff0be070c4",
+        "vendor/pdfjs/cmaps/KSC-EUC-V.bcmap": "fdb36bad85e9924823d49db374067988e024cf80fc894711f2c9178951cbbe95",
+        "vendor/pdfjs/cmaps/KSC-H.bcmap": "c1f6d61f1d3304fd539a65ae72624fa567ecc3853bf52e283958a7a2515b3eee",
+        "vendor/pdfjs/cmaps/KSC-Johab-H.bcmap": "939993d213f68db763bf156217c217ae23af082b91a0eacecf3d11eb4ff8ef8c",
+        "vendor/pdfjs/cmaps/KSC-Johab-V.bcmap": "5d61967aac0e666def721e8b8d0fed8f95a879a14f2e76ce516c3d11c621e519",
+        "vendor/pdfjs/cmaps/KSC-V.bcmap": "d7da5afd9f1fe74816d79c9325f0139a4efb6438664ebfdf9a7aa92f3034360f",
+        "vendor/pdfjs/cmaps/KSCms-UHC-H.bcmap": "5b70d8f6a4fa9e2283dc649f0ff95d906d56efbee50a20e8d2faec3a8fed078e",
+        "vendor/pdfjs/cmaps/KSCms-UHC-HW-H.bcmap": "a5e6ba22aceb02fdedee11bfb9ed138463d89e85b87810b9f075b469d936f8ec",
+        "vendor/pdfjs/cmaps/KSCms-UHC-HW-V.bcmap": "890332a6a26880d463a12f2a6ff048bf9cf7e45077cfb1ca8815b89baa7bf411",
+        "vendor/pdfjs/cmaps/KSCms-UHC-V.bcmap": "1631b531c9a40c8cbe24c2317dba107362e49fa6e18af620414d627c111d570c",
+        "vendor/pdfjs/cmaps/KSCpc-EUC-H.bcmap": "709480682c55cedbb0124b9960d78e28febeee0df2e34607d61aac6601647ec7",
+        "vendor/pdfjs/cmaps/KSCpc-EUC-V.bcmap": "031707887d6fc2378a36cdb6775334fd7a236c3f95048d8436abf43fe26fc49d",
+        "vendor/pdfjs/cmaps/Katakana.bcmap": "3b6ca6642fbf8822da00d5e58a8aa275216d5c32dbf2bd73e934197fc9fc5c53",
+        "vendor/pdfjs/cmaps/LICENSE": "aa92ab5a472974865a96fd4a4e9c13bb41bf6fe1b309cb6b8da48bc9e19839a2",
+        "vendor/pdfjs/cmaps/NWP-H.bcmap": "286c6c9e335da330928a01edc3c97a3a623f1f7f3c42762b0a7dc2f651b1a78f",
+        "vendor/pdfjs/cmaps/NWP-V.bcmap": "3a75fb7b59adfb172710758c425d8ac6c93fd5360a64dd4afd5dd04e60ab4b4d",
+        "vendor/pdfjs/cmaps/RKSJ-H.bcmap": "a70de61a22a898f693f02cc011c3e3cff2e10aaa7cddb4661e456a21ae859f78",
+        "vendor/pdfjs/cmaps/RKSJ-V.bcmap": "68c1a64506471a524ea5cfc3b3a9f8f70031989a6bd95427b1351f33ccf50b06",
+        "vendor/pdfjs/cmaps/Roman.bcmap": "1c6b3ef9d9e5cb1aa329142ce9414b90f9b6d7f9182a2a9e927378dab8f0d43f",
+        "vendor/pdfjs/cmaps/UniCNS-UCS2-H.bcmap": "779428116752f34e2490a1941d24e4634c71e3c22d053b811d2090ae2fb3c704",
+        "vendor/pdfjs/cmaps/UniCNS-UCS2-V.bcmap": "1e5cc184b850ea44abc2df8ae5674279df668e8edf5e2a1a2ea2bd77adbd280f",
+        "vendor/pdfjs/cmaps/UniCNS-UTF16-H.bcmap": "32ff139b3c7b91d6ad25f994701f3ce7b242906022c418fd73e6493fc228bfe5",
+        "vendor/pdfjs/cmaps/UniCNS-UTF16-V.bcmap": "278eb1e68d1a236c60ef59472cf0176ee0d45f364285e76ca12419a08d46fb9a",
+        "vendor/pdfjs/cmaps/UniCNS-UTF32-H.bcmap": "bf26eb67fe19ee5ba915799e80ca72408400aa8342fdf6a244a4f44de8f97336",
+        "vendor/pdfjs/cmaps/UniCNS-UTF32-V.bcmap": "f7da3caf83ceb1cb37936fa10700d9ba6e9c3f72c5bc9724e3ac79bff0c0179e",
+        "vendor/pdfjs/cmaps/UniCNS-UTF8-H.bcmap": "2f2a742bcd1a84a148a4a518b9eed51a8f9c6ca5ed3bc5e2e41fff97de5dc2d8",
+        "vendor/pdfjs/cmaps/UniCNS-UTF8-V.bcmap": "b7c3f10780a8c62dd1c8ff6c30dc1e4e23b6cdc87c3a96fcd514cc98ffd3af9d",
+        "vendor/pdfjs/cmaps/UniGB-UCS2-H.bcmap": "9201569b402e81ad8860650bd86350c4fa28e5dd5971f05fcacaf40f51de18ed",
+        "vendor/pdfjs/cmaps/UniGB-UCS2-V.bcmap": "f10282335e4d64203bc2a653a3a47d745ec76c8ae04549f4d50180c1899be216",
+        "vendor/pdfjs/cmaps/UniGB-UTF16-H.bcmap": "386fd39581245c034da016a92d23f3df1117d169f996100050b264fc09a84e35",
+        "vendor/pdfjs/cmaps/UniGB-UTF16-V.bcmap": "0473cfbba612b92dd9918f0ff8aee9112897c48e0ffdc0eb82da3144ed8ea84a",
+        "vendor/pdfjs/cmaps/UniGB-UTF32-H.bcmap": "f48a145dc4e3ed1dca1dde7111716a72306a2a4191ab05c6bae3a5c3a961cd2f",
+        "vendor/pdfjs/cmaps/UniGB-UTF32-V.bcmap": "106acc49b7118bdef944e32107b4f348238f3929a0a15d3b7aab7b9101535993",
+        "vendor/pdfjs/cmaps/UniGB-UTF8-H.bcmap": "f217b439c80ee5fa1bc2cf6d1defcc319f8d84483d166a00ee199e05a68588df",
+        "vendor/pdfjs/cmaps/UniGB-UTF8-V.bcmap": "a64df947632878eacc532fa193c735c92a383b7d66e6f8374ac193af7c64fc63",
+        "vendor/pdfjs/cmaps/UniJIS-UCS2-H.bcmap": "ad2352f40870880fbf7f8ee5abadff743fbd025fbf9830b8ada472d1c5e4da0b",
+        "vendor/pdfjs/cmaps/UniJIS-UCS2-HW-H.bcmap": "16e87edca954177c0881c874859d6783220925d821b5cdfb8755b61ebd93f9ce",
+        "vendor/pdfjs/cmaps/UniJIS-UCS2-HW-V.bcmap": "1973457e2c0192819947e56068625b34fb9a72ecc8a476ce6d7eaae5f73e2e5c",
+        "vendor/pdfjs/cmaps/UniJIS-UCS2-V.bcmap": "42a133d8e2ce9dd6d2288018e01592d2bf2435b326d39b94ea0b6e6a44ac33d3",
+        "vendor/pdfjs/cmaps/UniJIS-UTF16-H.bcmap": "f6a89c5688978548c83fcee990e205bc63c74274d5c69b49032a3bd4c49a05ee",
+        "vendor/pdfjs/cmaps/UniJIS-UTF16-V.bcmap": "c67126fc7c73850855186bb0d6482ac0a365057e0b58778c4ab9f234683fef53",
+        "vendor/pdfjs/cmaps/UniJIS-UTF32-H.bcmap": "96195950ce0fe24443d8eb426fa6b88534ec421d7bef9046f0b2362809cfba73",
+        "vendor/pdfjs/cmaps/UniJIS-UTF32-V.bcmap": "ed4dafda402bdd19c4d5d8bf2ab41473c0f86f384552b4c7b963d6627daedeb1",
+        "vendor/pdfjs/cmaps/UniJIS-UTF8-H.bcmap": "798fb0bf06ab0788d1f6a91c2db7de581612eef03c628f10e8f7ecd8f70ab448",
+        "vendor/pdfjs/cmaps/UniJIS-UTF8-V.bcmap": "1021611424f913b2df0bfdbe94bd327c04e224ec89d8e821c6501ea3d21f4265",
+        "vendor/pdfjs/cmaps/UniJIS2004-UTF16-H.bcmap": "710a32d7cb43fd6bd9dbf30da5971f8c941590f74441e208d852c2be0e74cc97",
+        "vendor/pdfjs/cmaps/UniJIS2004-UTF16-V.bcmap": "3b149aff5c5707b57fb3215d1775852c8b1f413ec0f679ea628f25cf87fe098d",
+        "vendor/pdfjs/cmaps/UniJIS2004-UTF32-H.bcmap": "8d2658e18741af7937d586a57c89729a6fec0d86121197c1f8518aa58b29cdfb",
+        "vendor/pdfjs/cmaps/UniJIS2004-UTF32-V.bcmap": "6dd475782f2897648a683c48b2fa015a15b8f06856760bddc8a17a63f418bacb",
+        "vendor/pdfjs/cmaps/UniJIS2004-UTF8-H.bcmap": "691c614ce432b3e62486efb54e5c84c6da5afe9b51b21253bde4758feb484183",
+        "vendor/pdfjs/cmaps/UniJIS2004-UTF8-V.bcmap": "40a8c7ea2d46711c5f78fc9a878a7db68b1543ba5cd60ecf14f519a2deb829b7",
+        "vendor/pdfjs/cmaps/UniJISPro-UCS2-HW-V.bcmap": "6826f94d789d7bf1960668c1c5819c34c9585c1b23152fbc19ee81c7df08524b",
+        "vendor/pdfjs/cmaps/UniJISPro-UCS2-V.bcmap": "493de9fd1a08f7946065d8ab58f0c3c9fe489f5a0f109f2d05a3169b4bd5789f",
+        "vendor/pdfjs/cmaps/UniJISPro-UTF8-V.bcmap": "6181d382cf736c5e09492e8be9f26f31fa25b7462253f23ab16646af432cad81",
+        "vendor/pdfjs/cmaps/UniJISX0213-UTF32-H.bcmap": "692044e1fb33445668632bc9fe7386805c624864be1ddeb29d65bb0c99fc630c",
+        "vendor/pdfjs/cmaps/UniJISX0213-UTF32-V.bcmap": "dd54e16ca7bffb3a886242549b2bf7d78a277087f7c60d2636f118c21a5b0646",
+        "vendor/pdfjs/cmaps/UniJISX02132004-UTF32-H.bcmap": "f80ea5a989be30ccda5a8804baef6d3b4b044d2b339bf8b31c671b2466171cf6",
+        "vendor/pdfjs/cmaps/UniJISX02132004-UTF32-V.bcmap": "94c22bd99e771c5fbe0dd8dc39850570d4db0075074aca13e272813edd7cc57f",
+        "vendor/pdfjs/cmaps/UniKS-UCS2-H.bcmap": "a1081396ab4adb6f4a5b6c15f896963c244c1c9bcb65ce5616d06096a1b9811c",
+        "vendor/pdfjs/cmaps/UniKS-UCS2-V.bcmap": "6cab547431958fbdc1d401d06ebd4dd61a73f5509a10f974df32bcbca11a2e43",
+        "vendor/pdfjs/cmaps/UniKS-UTF16-H.bcmap": "42d35b396286499dfae1737a07adb3a64500df37b426580bfb1d3ea872938519",
+        "vendor/pdfjs/cmaps/UniKS-UTF16-V.bcmap": "5bdb7390c80dcc136cb47d41dc7460082560969c17322ee739fe3020fb642410",
+        "vendor/pdfjs/cmaps/UniKS-UTF32-H.bcmap": "3a01ec51ed1b828101351e337ffb8250abe11880032e5210f881170fed2588de",
+        "vendor/pdfjs/cmaps/UniKS-UTF32-V.bcmap": "dfda895eceaed081af030dbbb962b49629eea817fc3c02bae15db93d0c68acd7",
+        "vendor/pdfjs/cmaps/UniKS-UTF8-H.bcmap": "3fac9c65145f72d7d42157a3b9c5ed6904632184e6a0888f2b828699afd2002f",
+        "vendor/pdfjs/cmaps/UniKS-UTF8-V.bcmap": "9ecc6cf30dd354b9778ddba163b6cc7302b087ce9f39d1ba73472d2b75ed13ca",
+        "vendor/pdfjs/cmaps/V.bcmap": "b9ad1c0c09ff14bca52f9a28a9767eb857ad0e8946e64ba14c7387a7eb69866a",
+        "vendor/pdfjs/cmaps/WP-Symbol.bcmap": "543923bead225732aba30976690ee89095a19628277b5863efecc2c728d5d7bf"
+      }
+    },
+    {
+      "id": "pdfjs-foxit",
+      "name": "Foxit standard fonts from PDFium (with PDF.js)",
+      "version": "as shipped with PDF.js 6.5.438",
+      "files": [
+        "vendor/pdfjs/standard_fonts/Foxit*"
+      ],
+      "source": "https://github.com/mozilla/pdf.js/tree/v6.5.438/external/standard_fonts (from PDFium)",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/standard_fonts/": "standard_fonts/"
+        }
+      },
+      "licence": "BSD-3-Clause",
+      "spdx": "BSD-3-Clause",
+      "copyright": "Copyright 2014 PDFium Authors",
+      "licenceFile": "vendor/pdfjs/standard_fonts/LICENSE_FOXIT",
+      "changes": "None.",
+      "usedFor": "Drawing PDF text set in the standard PDF fonts.",
+      "versionIn": {
+        "file": "vendor/pdfjs/standard_fonts/LICENSE_FOXIT",
+        "text": "PDFium Authors"
+      },
+      "sha256": {
+        "vendor/pdfjs/standard_fonts/FoxitDingbats.pfb": "845c752392b6c914fb989c75a08b7792b88f542d2499042ef2889f8c814a16ed",
+        "vendor/pdfjs/standard_fonts/FoxitFixed.pfb": "b6c8fe53f134b8b6d4578cd2d544df4cee9624c4efa8d51a560fb40ea296101b",
+        "vendor/pdfjs/standard_fonts/FoxitFixedBold.pfb": "f1b7159702973f54fc86254ea38bcf3712b2a736eb3a0995751e9f4bb45ad603",
+        "vendor/pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb": "8a000945843bd31add06aee63bf9fd41b7578b4f3242a4b7cd46349ad9d24d4d",
+        "vendor/pdfjs/standard_fonts/FoxitFixedItalic.pfb": "5007faf8320fa1fcc08b8894b356ad976f60b992ba29ee5272578bbdebaf3876",
+        "vendor/pdfjs/standard_fonts/FoxitSerif.pfb": "4f57d2b9d884af8f907bf22df6019b52d86cbf6214fdbd02b1ae05472a543f35",
+        "vendor/pdfjs/standard_fonts/FoxitSerifBold.pfb": "0bdf4b04e964139818d51eda03d566ba999fc3ba2421b1c6c51f9dc969022e80",
+        "vendor/pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb": "a406cac82583bf98175cb62c87ed5e95c45fbb34eece63a10b0a13e793cb2e10",
+        "vendor/pdfjs/standard_fonts/FoxitSerifItalic.pfb": "610ae0687198045c4db5d1a6650fd5e92536631706382eb8b72e38df578d0ae9",
+        "vendor/pdfjs/standard_fonts/FoxitSymbol.pfb": "47967d055530e7357088a08403115425643ec2cdfd6201ba8af0fbd7116c1539",
+        "vendor/pdfjs/standard_fonts/LICENSE_FOXIT": "b578cdd2345840ada550bd12519533812320d5f1d21cf4c1c7e1b1b0a31c98b7"
+      }
+    },
+    {
+      "id": "pdfjs-liberation",
+      "name": "Liberation Sans 1.07.4 (with PDF.js)",
+      "version": "1.07.4, as shipped with PDF.js 6.5.438",
+      "files": [
+        "vendor/pdfjs/standard_fonts/Liberation*",
+        "vendor/sources/fonts-liberation_1.07.4.orig.tar.gz"
+      ],
+      "source": "https://github.com/mozilla/pdf.js/tree/v6.5.438/external/standard_fonts (the unmodified Liberation 1.07.4 release). Its source, as the GPL-2.0 asks, is in this tree: vendor/sources/fonts-liberation_1.07.4.orig.tar.gz (the fonts' FontForge sources, src/LiberationSans-*.sfd, and the scripts that build them), byte for byte as Ubuntu publishes it at http://archive.ubuntu.com/ubuntu/pool/main/f/fonts-liberation/ (SHA-256 ad98b7498dc2992f7f0868f79b65ce4a720a3acdb63ab3f1f1cb6881117a5406)",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/standard_fonts/Liberation*": "standard_fonts/Liberation",
+          "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION": "standard_fonts/LICENSE_LIBERATION"
+        }
+      },
+      "licence": "GPL-2.0-only with the Liberation font exceptions (Red Hat's Liberation Fonts licence for Liberation 1.x, as the fonts' name tables say; Liberation 2.0 and later are OFL-1.1, these files are not)",
+      "spdx": "LicenseRef-Liberation-1.x",
+      "copyright": "Copyright (c) 2007 Red Hat, Inc. All rights reserved. LIBERATION is a trademark of Red Hat, Inc. (the fonts' own notice; designed by Steve Matteson, Ascender Corporation)",
+      "licenceFile": "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION",
+      "changes": "None. (LICENSE_LIBERATION is the text PDF.js ships from 6.3.289 on: Red Hat's licence and the GPL-2.0, for these 1.07.4 files; 4.10.38 shipped the OFL-1.1 text with them by mistake.)",
+      "usedFor": "Drawing PDF text set in Helvetica or Arial when the file does not carry the font.",
+      "versionIn": {
+        "file": "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION",
+        "text": "GNU General Public License v.2 with the exceptions"
+      },
+      "sha256": {
+        "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION": "d2c4d5b3e115a519cb58eb691aa64538397e2611f9ebe801392cf9667997e7dc",
+        "vendor/pdfjs/standard_fonts/LiberationSans-Bold.ttf": "361c61b82d575c5c35fd9157fda8b0194bcfcd0d88ea8521a4fb5dd53d33dddc",
+        "vendor/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf": "a224075ac17495ad0a3af3bc0a419ac0704a8b3fd1095456201fb9b095fc281d",
+        "vendor/pdfjs/standard_fonts/LiberationSans-Italic.ttf": "832b4406dbef23628800d3aaad21048534ac84d7e3ad955be83b8172ed8ef512",
+        "vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf": "f8ace1f892b2bd9dc1792ba7f097fa7588f84fed48321480e04de5390828221f",
+        "vendor/sources/fonts-liberation_1.07.4.orig.tar.gz": "ad98b7498dc2992f7f0868f79b65ce4a720a3acdb63ab3f1f1cb6881117a5406"
+      }
+    },
+    {
+      "id": "pdfjs-types",
+      "name": "PDF.js's type declarations (from pdfjs-dist)",
+      "version": "6.5.438",
+      "files": [
+        "types/vendor/pdfjs-dist/",
+        "vendor/pdfjs/pdf.min.d.mts"
+      ],
+      "source": "https://www.npmjs.com/package/pdfjs-dist/v/6.5.438 (its types folder; the project: https://github.com/mozilla/pdf.js/tree/v6.5.438)",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "types/vendor/pdfjs-dist/": "",
+          "vendor/pdfjs/LICENSE": "LICENSE"
+        }
+      },
+      "licence": "Apache-2.0",
+      "spdx": "Apache-2.0",
+      "copyright": "Copyright 2024 Mozilla Foundation",
+      "licenceFile": "vendor/pdfjs/LICENSE",
+      "changes": "Only the files that types/src/pdf.d.ts reaches, each as published, and the package's package.json. vendor/pdfjs/pdf.min.d.mts is this tree's own: it says these are the types of the legacy build beside it, as the package's legacy/build/pdf.d.mts does.",
+      "usedFor": "The types of PDF.js, as Import PDF uses it. Types only: the build leaves them out.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "types/vendor/pdfjs-dist/package.json": "bf96384ed16c41f33b30f8d7461c3da61c971c17438b6f81e95a225af794db45",
+        "types/vendor/pdfjs-dist/types/src/core/base_stream.d.ts": "c778ae2e56db7fa3ce5e8e65a62433b0d812e130631abdf4724eb246048c0c76",
+        "types/vendor/pdfjs-dist/types/src/core/catalog.d.ts": "e3435c037cd2287bacbfb1a38e70515834676d3e07c5bdc9aede9015bd8a989b",
+        "types/vendor/pdfjs-dist/types/src/core/crypto.d.ts": "1c2f6090815a82dc9ea7bc0d843d143a875b7116153767f5858fdf70be06ab20",
+        "types/vendor/pdfjs-dist/types/src/core/decode_stream.d.ts": "7ffa230ceee805a9d44eb9d8d0259da9e09f9af13614ff472e026275e153e362",
+        "types/vendor/pdfjs-dist/types/src/core/decrypt_stream.d.ts": "c0801f5564dee3351293510b61c9c2e38fe78872af10d4ffe73e0dc3f4829395",
+        "types/vendor/pdfjs-dist/types/src/core/image_utils.d.ts": "aac17b00ae784a3feb34f5d1e203a45582bbc6c1815b13095a96f042b2db65cd",
+        "types/vendor/pdfjs-dist/types/src/core/primitives.d.ts": "625eddef36232f61e419a54a8cfded55a0949e3014246ee6c30a096f397d0973",
+        "types/vendor/pdfjs-dist/types/src/core/stream.d.ts": "012290b89ae349c1955bebb2788232ee350924bcbedc550e2e5266c6704cd6ed",
+        "types/vendor/pdfjs-dist/types/src/core/xref.d.ts": "533fa935b3bb1b1d94166132450ebc610eac0bd38fa1c6b1ec33dfef86f9c483",
+        "types/vendor/pdfjs-dist/types/src/display/annotation_layer.d.ts": "98c0fdb33d361f4bdc8c39fb148e80d64bd4624b608ba1815d8ccb8fe6142b4d",
+        "types/vendor/pdfjs-dist/types/src/display/annotation_storage.d.ts": "930b3623228dfab48905a0ab440682f210dca435e64cf53afc30b72c95000c88",
+        "types/vendor/pdfjs-dist/types/src/display/api.d.ts": "b95af182b5ebcb3faa31d0e6594d33ded5bcce1075132793aeb25416536cc451",
+        "types/vendor/pdfjs-dist/types/src/display/api_utils.d.ts": "f8778ebeb9909094c9ffc17b8cdbe9ad0b1f075056e41869a62bc7dd12f72447",
+        "types/vendor/pdfjs-dist/types/src/display/display_utils.d.ts": "16722050bd835d51b99d2ff42631f158de3e53daab3570394eea989c341fafea",
+        "types/vendor/pdfjs-dist/types/src/display/dom_utils.d.ts": "103c811866f0f824b92afd4a8b1018746832dc915531a3d6d7d6c53af3b66252",
+        "types/vendor/pdfjs-dist/types/src/display/draw_layer.d.ts": "9dd2d11db4196fa4aee41e3e6d1515614f2c7da09fedacfde87168f1755321db",
+        "types/vendor/pdfjs-dist/types/src/display/editor/annotation_editor_layer.d.ts": "ff619044aad82e56b7628e8ef78043c50a1d399405e53bd7bb0482967fd73905",
+        "types/vendor/pdfjs-dist/types/src/display/editor/color_picker.d.ts": "f93252b7de8853289eb8b5601e8bd5901a30e74efb02be3c5538857fc2c843c3",
+        "types/vendor/pdfjs-dist/types/src/display/editor/comment.d.ts": "54b9f78ad1f428e06c8d4d00cfc8d7544ad474d19a30fe47a2b8842ffdb2a516",
+        "types/vendor/pdfjs-dist/types/src/display/editor/draw.d.ts": "c62b1eabab1fe8dc3b5fc05872a5f77c823f78d4fde5ec0e7535f849290f77ce",
+        "types/vendor/pdfjs-dist/types/src/display/editor/drawers/freedraw.d.ts": "5410316ebb6e6045838e78b287ce6ce65c36ad92b4e52e449ec149936b2d7351",
+        "types/vendor/pdfjs-dist/types/src/display/editor/drawers/highlight.d.ts": "ef8fca7500be7a104a3e48a816d6b9835ce21c1c57f7705cac296873e005da27",
+        "types/vendor/pdfjs-dist/types/src/display/editor/drawers/inkdraw.d.ts": "b6ba905a3790402ad3da816d0ffd10aee6943d65a58afb124b2247c865f3d487",
+        "types/vendor/pdfjs-dist/types/src/display/editor/drawers/outline.d.ts": "b895936dc141c2520338c75dbb5d52abdd8ca6cf4c83de151d5671c21ec5d4aa",
+        "types/vendor/pdfjs-dist/types/src/display/editor/drawers/signaturedraw.d.ts": "2244d3a7dcb203968127e13d4d83d507fbe91529c434fc20426ae6c814e6e351",
+        "types/vendor/pdfjs-dist/types/src/display/editor/editor.d.ts": "7bd14ceea540223d3f7a95c06c0a397aaed165388f7dece16e7ff2be85b05352",
+        "types/vendor/pdfjs-dist/types/src/display/editor/freetext.d.ts": "0c2ab3df99dd84fdd05a8aff1deb6fe34e8a3ff4537faa69cc199339e3e3cc56",
+        "types/vendor/pdfjs-dist/types/src/display/editor/highlight.d.ts": "6051306b2031c8bca5b8d40d40f6161131819910c4ea63e0a7da29e3373d28dc",
+        "types/vendor/pdfjs-dist/types/src/display/editor/ink.d.ts": "05b22faa9501ede351def31f5c40d0b97ce53ced623b7b75a040e90388543a31",
+        "types/vendor/pdfjs-dist/types/src/display/editor/signature.d.ts": "d713078712400f84d8a7d4a2d1a1fd7eeb4879603ef87ee06580220ef12d1bc9",
+        "types/vendor/pdfjs-dist/types/src/display/editor/stamp.d.ts": "c6d92ba3e9ca2097645bf4a350db64ce499b1e6c09acf8261336934f29d85d58",
+        "types/vendor/pdfjs-dist/types/src/display/editor/toolbar.d.ts": "60217ee6f9bdcfd23ef32ffeee3fc08951b3c4d1ffbcf9ad4955b662a67335c5",
+        "types/vendor/pdfjs-dist/types/src/display/editor/tools.d.ts": "9dd74db0ff0eab2899e063ef0d0cf07168f92cf616a0cb8cbdc4bf32f52bbc09",
+        "types/vendor/pdfjs-dist/types/src/display/metadata.d.ts": "83e01ec16b5a8424ba35047471fe772e4fdeba7dfa7884d9ced04dd84c01a26c",
+        "types/vendor/pdfjs-dist/types/src/display/optional_content_config.d.ts": "c29404d7e2e3121580988dde115a606a2c6e61107a37f48fea250bbc1f9e2e43",
+        "types/vendor/pdfjs-dist/types/src/display/page_viewport.d.ts": "42685ce1ac3e954632ec46acb8b5a04ac60d675a25d59c6195ad674c82ba4c10",
+        "types/vendor/pdfjs-dist/types/src/display/pages_mapper.d.ts": "a0d3fcf64a3bad43bf08f239afab66aab5812dcda36882f3b1829a50a25f3cd2",
+        "types/vendor/pdfjs-dist/types/src/display/pdf_objects.d.ts": "d49e1d6f1e79ebb9a308c8aa619f4f2cde0152bb31b76a22b1c9d7687d2176fa",
+        "types/vendor/pdfjs-dist/types/src/display/svg_factory.d.ts": "22759dfadc7f47badde31230a0a34ba6810f88b29ff314fb5e0ffd5fe91ba379",
+        "types/vendor/pdfjs-dist/types/src/display/text_layer.d.ts": "83007f7fda8d4bb02df27aa1c2028978b390821a6ef347882c79562f051dc603",
+        "types/vendor/pdfjs-dist/types/src/display/text_layer_images.d.ts": "a69008712ab6c633c5a735856a33f490cb74077fcd9c4cb1393f1ca036957e4b",
+        "types/vendor/pdfjs-dist/types/src/display/touch_manager.d.ts": "eaabaec39200945796546dcdad5025127e9b1095d21bcb528d049881b7128ae0",
+        "types/vendor/pdfjs-dist/types/src/display/worker_options.d.ts": "12f928345ed745aa377e5be6e804ccb200745653a615437ee433f474c1bec40c",
+        "types/vendor/pdfjs-dist/types/src/display/xfa_layer.d.ts": "7cabe8159e64a3bb53f61eb2102f1424a7a0d1437249e63d647ee2ae9cd4f2a2",
+        "types/vendor/pdfjs-dist/types/src/pdf.d.ts": "fc82808f01c6a2b305f01f689dd2a6c89e363e6cc2896875ab8d4adf90950147",
+        "types/vendor/pdfjs-dist/types/src/shared/math_clamp.d.ts": "d0d901c56e02004e6a31e49f51a08293f54ca7faa0fa1cff4d6a01cac24b2644",
+        "types/vendor/pdfjs-dist/types/src/shared/message_handler.d.ts": "c696c1bb3a08a5bfbec826e184237c7f236b730e3cab3ed90228616a2517328f",
+        "types/vendor/pdfjs-dist/types/src/shared/util.d.ts": "e570562f00b4b96f42519f116601917ac36678b4328735a717dafdf186da1151",
+        "types/vendor/pdfjs-dist/types/web/base_download_manager.d.ts": "634a9cddf163b092e0612d07b64aa68e0f5c3e53d105b3fb2b2e587122af3f94",
+        "types/vendor/pdfjs-dist/types/web/comment_manager.d.ts": "31170205d4db6086561abc7ca5a80740b0fd4c33b925f14f470667dfc11e110d",
+        "types/vendor/pdfjs-dist/types/web/event_utils.d.ts": "589e25d75ad4bfcde6e6058db0bc3264b95b1e7d1866c015042c6853de78edd4",
+        "types/vendor/pdfjs-dist/types/web/l10n.d.ts": "28628cfe6ec6d805c544f2ed16b471da84a98fd902b74155a44b4d1b86094dcb",
+        "types/vendor/pdfjs-dist/types/web/pdf_link_service.d.ts": "fead4204ff7a4be81b5b7863948e0049a270743db2ad1538ac3df78e00b79305",
+        "types/vendor/pdfjs-dist/types/web/struct_tree_layer_builder.d.ts": "796e95799fd64c99effb4d57f01eb834e9a8b6909d06851d521158de88e1b8e5",
+        "types/vendor/pdfjs-dist/types/web/text_accessibility.d.ts": "937f87dae6d313bce5e4fe2ca59e22c2de544e4b700ba4f32c5df63aa66c63a5",
+        "vendor/pdfjs/LICENSE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "vendor/pdfjs/pdf.min.d.mts": "31529528027305601e0c6185c332ac728cd35c00d3d1d2052e7cfe408695fbdd"
+      }
+    },
+    {
+      "id": "openjpeg",
+      "name": "OpenJPEG, the JPEG 2000 codec (compiled to WebAssembly, and to JavaScript where that cannot run, for PDF.js)",
+      "version": "commit 8314119 (after 2.5.4), with pdf.js.openjpeg's patch for reading from memory",
+      "files": [
+        "vendor/pdfjs/wasm/openjpeg.wasm",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js"
+      ],
+      "source": "https://github.com/uclouvain/openjpeg/tree/8314119b067c0fc77834731168daaebd379fdb12, built by Mozilla's pdf.js.openjpeg (https://github.com/mozilla/pdf.js.openjpeg, as of commit d5f16ba of 2026-10-13), which PDF.js took in its commit 0d5441e6; the files as npm's pdfjs-dist 6.5.438 has them in wasm/",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/wasm/": "wasm/"
+        }
+      },
+      "licence": "BSD-2-Clause",
+      "spdx": "BSD-2-Clause",
+      "copyright": "Copyright (c) 2002-2014, Universite catholique de Louvain (UCL), Belgium; Copyright (c) 2002-2014, Professor Benoit Macq; and the others its licence text names",
+      "licenceFile": "vendor/pdfjs/wasm/LICENSE_OPENJPEG",
+      "changes": "None by this project: pdf.js.openjpeg adds a patch of its own (reading a picture from memory) before compiling it.",
+      "usedFor": "Drawing JPEG 2000 pictures in PDF files (Import PDF), such as scanned drawings.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/pdfjs/wasm/LICENSE_OPENJPEG": "a6af136f3e15038a666b61f376612a07d9a4e48cb7c01adbf3e33b3f14ab49b6",
+        "vendor/pdfjs/wasm/openjpeg.wasm": "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js": "2855f1590e7fd7abbbf204cd13a5c09d30c92fe2c9313fb72b64aa763fe8b4f3"
+      }
+    },
+    {
+      "id": "pdfjs-openjpeg",
+      "name": "PDF.js's OpenJPEG decoder (pdf.js.openjpeg: what hands OpenJPEG a picture and takes its pixels)",
+      "version": "as shipped with PDF.js 6.5.438 (commit d5f16ba of pdf.js.openjpeg)",
+      "files": [
+        "vendor/pdfjs/wasm/openjpeg.wasm",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js",
+        "vendor/pdfjs/pdf.worker.min.mjs"
+      ],
+      "source": "https://github.com/mozilla/pdf.js.openjpeg/tree/d5f16ba; the files as npm's pdfjs-dist 6.5.438 has them (its loader is in legacy/build/pdf.worker.min.mjs)",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/wasm/": "wasm/",
+          "vendor/pdfjs/pdf.worker.min.mjs": "legacy/build/pdf.worker.min.mjs"
+        }
+      },
+      "licence": "BSD-2-Clause",
+      "spdx": "BSD-2-Clause",
+      "copyright": "Copyright (c) 2024, Mozilla Foundation",
+      "licenceFile": "vendor/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG",
+      "changes": "None.",
+      "usedFor": "Running OpenJPEG for PDF.js.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/pdfjs/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
+        "vendor/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG": "717fc62da03292dbb4dd0c8280bd4ce7bb8550dcf31d772bc93455fb50313425",
+        "vendor/pdfjs/wasm/openjpeg.wasm": "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js": "2855f1590e7fd7abbbf204cd13a5c09d30c92fe2c9313fb72b64aa763fe8b4f3"
+      }
+    },
+    {
+      "id": "pdfium-jbig2",
+      "name": "PDFium's JBIG2 decoder (compiled to WebAssembly, and to JavaScript where that cannot run, for PDF.js)",
+      "version": "PDFium commit bb1f9f71 (jbig2.wasm); the fallback as rebuilt from it on 2026-10-13",
+      "files": [
+        "vendor/pdfjs/wasm/jbig2.wasm",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+      ],
+      "source": "https://pdfium.googlesource.com/pdfium/+/bb1f9f71e7b15afdd5937adf8cfe5807522b882f (its core/fxcodec/jbig2), built by Mozilla's pdf.js.jbig2 (https://github.com/mozilla/pdf.js.jbig2: jbig2.wasm as of commit 15f6f93 of 2026-09-18, which PDF.js took in its commit c3a27987; the fallback as of commit d11108f of 2026-10-13, taken in 0d5441e6); the files as npm's pdfjs-dist 6.5.438 has them in wasm/",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/wasm/": "wasm/"
+        }
+      },
+      "licence": "BSD-3-Clause, with parts under Apache-2.0 (PDFium's licence text has both)",
+      "spdx": "BSD-3-Clause AND Apache-2.0",
+      "copyright": "Copyright 2014 The PDFium Authors",
+      "licenceFile": "vendor/pdfjs/wasm/LICENSE_JBIG2",
+      "changes": "None.",
+      "usedFor": "Drawing JBIG2 pictures in PDF files (Import PDF): black and white scans.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/pdfjs/wasm/LICENSE_JBIG2": "9e66b7f1b934a28b37f3bc4dac97915de1674271e79a0a88182a18ed9731b4d1",
+        "vendor/pdfjs/wasm/jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js": "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494"
+      }
+    },
+    {
+      "id": "pdfjs-jbig2",
+      "name": "PDF.js's JBIG2 decoder (pdf.js.jbig2: what hands PDFium's decoder a picture and takes its pixels)",
+      "version": "as shipped with PDF.js 6.5.438",
+      "files": [
+        "vendor/pdfjs/wasm/jbig2.wasm",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js",
+        "vendor/pdfjs/pdf.worker.min.mjs"
+      ],
+      "source": "https://github.com/mozilla/pdf.js.jbig2; the files as npm's pdfjs-dist 6.5.438 has them (its loader is in legacy/build/pdf.worker.min.mjs)",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/wasm/": "wasm/",
+          "vendor/pdfjs/pdf.worker.min.mjs": "legacy/build/pdf.worker.min.mjs"
+        }
+      },
+      "licence": "Apache-2.0",
+      "spdx": "Apache-2.0",
+      "copyright": "Copyright 2026 Mozilla Foundation",
+      "licenceFile": "vendor/pdfjs/wasm/LICENSE_PDFJS_JBIG2",
+      "changes": "None.",
+      "usedFor": "Running PDFium's JBIG2 decoder for PDF.js.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/pdfjs/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
+        "vendor/pdfjs/wasm/LICENSE_PDFJS_JBIG2": "aad3cce09842e00e9e11ad5e8fef8cc02fbc3a3768fe2f007443b9cee37aaee5",
+        "vendor/pdfjs/wasm/jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js": "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494"
+      }
+    },
+    {
+      "id": "qcms",
+      "name": "qcms, Mozilla's colour management library (compiled to WebAssembly for PDF.js)",
+      "version": "0.3.0 (the crate)",
+      "files": [
+        "vendor/pdfjs/wasm/qcms_bg.wasm"
+      ],
+      "source": "https://crates.io/crates/qcms/0.3.0, built by Mozilla's pdf.js.qcms (https://github.com/mozilla/pdf.js.qcms, as of commit 2ae4ee7) with rustc 1.97.1 and wasm-bindgen 0.2.126, as the file's own producers section says; the file as npm's pdfjs-dist 6.5.438 has it in wasm/",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/wasm/": "wasm/"
+        }
+      },
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright (C) 2009-2024 Mozilla Corporation; Copyright (C) 1998-2007 Marti Maria",
+      "licenceFile": "vendor/pdfjs/wasm/LICENSE_QCMS",
+      "changes": "None.",
+      "usedFor": "Showing the colours of PDF files that carry colour profiles (Import PDF).",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/pdfjs/wasm/LICENSE_QCMS": "36d847ae882f6574ebc72f56a4f354e4f104fde4a584373496482e97d52d31bc",
+        "vendor/pdfjs/wasm/qcms_bg.wasm": "663d86126d5f5fcb1c61490f94353e2a8375660b8c5498ab3ebab5a34b08800e"
+      }
+    },
+    {
+      "id": "pdfjs-qcms",
+      "name": "PDF.js's qcms bindings (pdf.js.qcms)",
+      "version": "as shipped with PDF.js 6.5.438 (commit 2ae4ee7 of pdf.js.qcms)",
+      "files": [
+        "vendor/pdfjs/wasm/qcms_bg.wasm",
+        "vendor/pdfjs/pdf.worker.min.mjs"
+      ],
+      "source": "https://github.com/mozilla/pdf.js.qcms/tree/2ae4ee7; the files as npm's pdfjs-dist 6.5.438 has them (its loader is in legacy/build/pdf.worker.min.mjs)",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/wasm/": "wasm/",
+          "vendor/pdfjs/pdf.worker.min.mjs": "legacy/build/pdf.worker.min.mjs"
+        }
+      },
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "The Mozilla Foundation (its licence text names no year)",
+      "licenceFile": "vendor/pdfjs/wasm/LICENSE_PDFJS_QCMS",
+      "changes": "None.",
+      "usedFor": "Running qcms for PDF.js.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/pdfjs/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
+        "vendor/pdfjs/wasm/LICENSE_PDFJS_QCMS": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
+        "vendor/pdfjs/wasm/qcms_bg.wasm": "663d86126d5f5fcb1c61490f94353e2a8375660b8c5498ab3ebab5a34b08800e"
+      }
+    },
+    {
+      "id": "pdfjs-rust-std",
+      "name": "Rust's standard library (core, alloc and std, compiled into qcms_bg.wasm)",
+      "version": "1.97.1, the release qcms_bg.wasm was built with (its producers section)",
+      "files": [
+        "vendor/pdfjs/wasm/qcms_bg.wasm"
+      ],
+      "source": "https://github.com/rust-lang/rust/tree/1.97.1/library",
+      "licence": "MIT (Rust is offered under the MIT licence or Apache-2.0; this tree takes it under the MIT licence)",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) The Rust Project Contributors",
+      "licenceFile": "vendor/licences/rust-MIT.txt",
+      "changes": "None: the Rust compiler links the parts a program uses into what it compiles.",
+      "usedFor": "The standard library of qcms's code (memory, numbers).",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/licences/rust-MIT.txt": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+        "vendor/pdfjs/wasm/qcms_bg.wasm": "663d86126d5f5fcb1c61490f94353e2a8375660b8c5498ab3ebab5a34b08800e"
+      }
+    },
+    {
+      "id": "pdfjs-wasm-bindgen",
+      "name": "wasm-bindgen's runtime (in qcms_bg.wasm, and the JavaScript it writes, in PDF.js's worker)",
+      "version": "0.2.126, the release qcms_bg.wasm was built with (its producers section)",
+      "files": [
+        "vendor/pdfjs/wasm/qcms_bg.wasm",
+        "vendor/pdfjs/pdf.worker.min.mjs"
+      ],
+      "source": "https://crates.io/crates/wasm-bindgen/0.2.126 (https://github.com/wasm-bindgen/wasm-bindgen)",
+      "licence": "MIT (offered under the MIT licence or Apache-2.0; this tree takes it under the MIT licence)",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2014 Alex Crichton",
+      "licenceFile": "vendor/licences/wasm-bindgen-MIT.txt",
+      "changes": "None: wasm-bindgen writes this code into what it builds.",
+      "usedFor": "Passing values between qcms's WebAssembly and JavaScript.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/licences/wasm-bindgen-MIT.txt": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+        "vendor/pdfjs/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
+        "vendor/pdfjs/wasm/qcms_bg.wasm": "663d86126d5f5fcb1c61490f94353e2a8375660b8c5498ab3ebab5a34b08800e"
+      }
+    },
+    {
+      "id": "pdfjs-wasm-emscripten",
+      "name": "Emscripten's runtime (in PDF.js's OpenJPEG and JBIG2 decoders, and the JavaScript that loads them, in its worker)",
+      "version": "the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "files": [
+        "vendor/pdfjs/wasm/openjpeg.wasm",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js",
+        "vendor/pdfjs/wasm/jbig2.wasm",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js",
+        "vendor/pdfjs/pdf.worker.min.mjs"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/6.0.12",
+      "licence": "MIT (Emscripten is offered under the MIT licence or the University of Illinois/NCSA licence)",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
+      "licenceFile": "vendor/licences/emscripten-MIT.txt",
+      "changes": "None: Emscripten writes this code into what it compiles.",
+      "usedFor": "Loading the decoders' WebAssembly and passing values between it and JavaScript.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/licences/emscripten-MIT.txt": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+        "vendor/pdfjs/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
+        "vendor/pdfjs/wasm/jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js": "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494",
+        "vendor/pdfjs/wasm/openjpeg.wasm": "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js": "2855f1590e7fd7abbbf204cd13a5c09d30c92fe2c9313fb72b64aa763fe8b4f3"
+      }
+    },
+    {
+      "id": "pdfjs-wasm-musl",
+      "name": "musl, the C library (compiled into PDF.js's OpenJPEG and JBIG2 decoders by Emscripten)",
+      "version": "as in the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "files": [
+        "vendor/pdfjs/wasm/openjpeg.wasm",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js",
+        "vendor/pdfjs/wasm/jbig2.wasm",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/6.0.12/system/lib/libc/musl (from https://musl.libc.org/)",
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright © 2005-2020 Rich Felker, et al.",
+      "licenceFile": "vendor/licences/musl-MIT.txt",
+      "changes": "None by this project: Emscripten carries it with changes of its own for WebAssembly and links it into every program it compiles.",
+      "usedFor": "The C standard library of the decoders' code (memory, numbers).",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/licences/musl-MIT.txt": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
+        "vendor/pdfjs/wasm/jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js": "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494",
+        "vendor/pdfjs/wasm/openjpeg.wasm": "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js": "2855f1590e7fd7abbbf204cd13a5c09d30c92fe2c9313fb72b64aa763fe8b4f3"
+      }
+    },
+    {
+      "id": "pdfjs-wasm-compiler-rt",
+      "name": "compiler-rt, LLVM's runtime routines (compiled into PDF.js's OpenJPEG and JBIG2 decoders by Emscripten)",
+      "version": "as in the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "files": [
+        "vendor/pdfjs/wasm/openjpeg.wasm",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js",
+        "vendor/pdfjs/wasm/jbig2.wasm",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/6.0.12/system/lib/compiler-rt (from https://github.com/llvm/llvm-project)",
+      "licence": "Apache-2.0 WITH LLVM-exception (code from before the LLVM relicensing: NCSA or MIT, as its licence text says)",
+      "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)",
+      "licenceFile": "vendor/licences/compiler-rt-Apache-2.0-with-LLVM-exception.txt",
+      "changes": "None: Emscripten links it into every program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
+      "usedFor": "Arithmetic the WebAssembly instructions do not do themselves.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/licences/compiler-rt-Apache-2.0-with-LLVM-exception.txt": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d",
+        "vendor/pdfjs/wasm/jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js": "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494",
+        "vendor/pdfjs/wasm/openjpeg.wasm": "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46",
+        "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js": "2855f1590e7fd7abbbf204cd13a5c09d30c92fe2c9313fb72b64aa763fe8b4f3"
+      }
+    },
+    {
+      "id": "pdfjs-wasm-libcxx",
+      "name": "libc++, the LLVM C++ library (compiled into PDF.js's JBIG2 decoder by Emscripten)",
+      "version": "as in the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "files": [
+        "vendor/pdfjs/wasm/jbig2.wasm",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/6.0.12/system/lib/libcxx (from https://github.com/llvm/llvm-project)",
+      "licence": "Apache-2.0 WITH LLVM-exception (code from before the LLVM relicensing: NCSA or MIT, as its licence text says)",
+      "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+      "licenceFile": "vendor/licences/libcxx-Apache-2.0-with-LLVM-exception.txt",
+      "changes": "None: Emscripten links it into every C++ program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
+      "usedFor": "The C++ standard library of PDFium's JBIG2 decoder (OpenJPEG is C).",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/licences/libcxx-Apache-2.0-with-LLVM-exception.txt": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
+        "vendor/pdfjs/wasm/jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js": "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494"
+      }
+    },
+    {
+      "id": "pdfjs-wasm-libcxxabi",
+      "name": "libc++abi, the LLVM C++ runtime (compiled into PDF.js's JBIG2 decoder by Emscripten)",
+      "version": "as in the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "files": [
+        "vendor/pdfjs/wasm/jbig2.wasm",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+      ],
+      "source": "https://github.com/emscripten-core/emscripten/tree/6.0.12/system/lib/libcxxabi (from https://github.com/llvm/llvm-project)",
+      "licence": "Apache-2.0 WITH LLVM-exception (code from before the LLVM relicensing: NCSA or MIT, as its licence text says)",
+      "spdx": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)",
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+      "licenceFile": "vendor/licences/libcxxabi-Apache-2.0-with-LLVM-exception.txt",
+      "changes": "None: Emscripten links it into every C++ program it compiles. (Its LLVM exception lets portions embedded in compiled code go without this notice; it is listed so that what the .wasm files hold is all said.)",
+      "usedFor": "Memory for the C++ objects of PDFium's JBIG2 decoder.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/licences/libcxxabi-Apache-2.0-with-LLVM-exception.txt": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c",
+        "vendor/pdfjs/wasm/jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+        "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js": "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494"
+      }
+    },
+    {
+      "id": "pdfjs-icc",
+      "name": "CGATS001Compat-v2-micro, a compact CMYK colour profile (with PDF.js)",
+      "version": "revision bdd8466 of Compact-ICC-Profiles, as shipped with PDF.js 6.5.438",
+      "files": [
+        "vendor/pdfjs/iccs/"
+      ],
+      "source": "https://github.com/saucecontrol/Compact-ICC-Profiles/tree/bdd84663061bc4ae95ca70decff54f581e27f702 (its profiles folder), as PDF.js's external/iccs/README.md says; the files as npm's pdfjs-dist 6.5.438 has them in iccs/",
+      "npm": {
+        "package": "pdfjs-dist@6.5.438",
+        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
+        "files": {
+          "vendor/pdfjs/iccs/": "iccs/"
+        }
+      },
+      "licence": "CC0-1.0 (dedicated to the public domain)",
+      "spdx": "CC0-1.0",
+      "copyright": "None claimed: Clinton Ingram dedicated it to the public domain (CC0-1.0)",
+      "licenceFile": "vendor/pdfjs/iccs/LICENSE",
+      "changes": "None.",
+      "usedFor": "Showing PDF pictures in print colours (CMYK) on screen.",
+      "versionIn": {
+        "file": "types/vendor/pdfjs-dist/package.json",
+        "text": "\"version\": \"6.5.438\""
+      },
+      "sha256": {
+        "vendor/pdfjs/iccs/CGATS001Compat-v2-micro.icc": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0",
+        "vendor/pdfjs/iccs/LICENSE": "286e4fd7b447330b2c88e23890e3cd0a9d38cb398d4a59cb247f578ccbda3213"
+      }
+    },
+    {
+      "id": "csg-js",
+      "name": "csg.js, Evan Wallace's BSP-tree solid booleans (ported)",
+      "version": "the 2011 original",
+      "files": [
+        "src/geometry/csg.ts"
+      ],
+      "source": "https://github.com/evanw/csg.js",
+      "licence": "MIT",
+      "spdx": "MIT",
+      "copyright": "Copyright (c) 2011 Evan Wallace (http://madebyevan.com/)",
+      "licenceFile": "vendor/licences/csg.js-MIT.txt",
+      "changes": "Ported to flat triangle lists in millimetres, with a winding fix-up for closed meshes (orientSoup) and a volume (meshVolume); only subtraction is kept.",
+      "usedFor": "Void forms that cut an object's solids.",
+      "versionIn": {
+        "file": "src/geometry/csg.ts",
+        "text": "Evan Wallace's csg.js"
+      },
+      "sha256": {
+        "vendor/licences/csg.js-MIT.txt": "c67f1e0d14a17441c37fdb59341449e09cfab741d6cf159d2996d14477b060eb"
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "schedules",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Schedules: tables of a class's elements as a kind of view, Schedule Settings (fields, filters, sorting and grouping) and the Table Style."
+}

@@ -1,0 +1,8 @@
+{
+  "id": "views-sections",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Sections and elevations as a kind of view: the cut, the model beyond it, the Section and Elevation tools, markers in plans, on paper as an image or as lines."
+}

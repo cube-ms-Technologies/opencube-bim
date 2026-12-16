@@ -1,0 +1,49 @@
+# The contributor licence agreement check (CLA Assistant Lite), on every pull request: it asks each
+# person who has not yet signed docs/cla/individual.md to sign it by posting the sentence it gives as
+# a comment, and passes once everyone in the pull request has. The signatures are kept outside this
+# repository, in the private repository cube-ms-Technologies/opencube-cla-signatures (one file per
+# version of the agreement), so the Company holds its own record of them.
+#
+# It is off until the agreement is approved by counsel: the repository variable CLA_IN_FORCE must be
+# 'true', and the secret CLA_SIGNATURES_TOKEN must be a token that can write to the signatures
+# repository. Then make "CLA" a required status check on main. A new version of the agreement takes a
+# new path-to-signatures (and a new sentence naming that version), so everyone signs it again.
+#
+# It runs on pull_request_target so that it can comment and record signatures on pull requests from
+# forks; it never checks out or runs the pull request's code.
+name: CLA
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: write
+  statuses: write
+
+jobs:
+  cla:
+    if: >-
+      vars.CLA_IN_FORCE == 'true' && (github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request && (github.event.comment.body == 'recheck' ||
+      github.event.comment.body == 'I have read the openCUBE BIM Individual Contributor Licence Agreement, version 1, and I hereby sign it.')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PERSONAL_ACCESS_TOKEN: ${{ secrets.CLA_SIGNATURES_TOKEN }}
+        with:
+          remote-organization-name: cube-ms-Technologies
+          remote-repository-name: opencube-cla-signatures
+          branch: main
+          path-to-signatures: signatures/individual-v1.json
+          path-to-document: https://github.com/cube-ms-Technologies/opencube-bim/blob/main/docs/cla/individual.md
+          custom-pr-sign-comment: I have read the openCUBE BIM Individual Contributor Licence Agreement, version 1, and I hereby sign it.
+          allowlist: dependabot[bot],github-actions[bot]
+          lock-pullrequest-aftermerge: false

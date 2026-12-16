@@ -1,0 +1,16 @@
+# What the secret scan (.github/workflows/secrets.yml) looks for: gitleaks' own rules, with one exception.
+# vendor/manifest.json gives the SHA-256 of each vendored file, keyed by the file's path, and where that
+# path holds "api" (web-ifc-api.js, api.d.ts) gitleaks' generic API-key rule reads the hash as a key. The
+# exception is only a value that is exactly a SHA-256 (64 lowercase hex digits) in that one file, and
+# tests/repo_docs.mjs checks that each of those is the hash of the file it names, so none can be a secret.
+# tests/repo_docs.mjs also checks that this is the only exception.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The SHA-256 of each vendored file, in vendor/manifest.json"
+condition = "AND"
+paths = ['''^vendor/manifest\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']

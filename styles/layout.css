@@ -1,0 +1,949 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 CDBE Technologies Private Limited */
+
+/* The window layout (src/ui/layout): frames of tabs in docks around the views area, floating
+   windows, pop-outs, the drag compass and its preview. Brand blue is the only accent. The CUBE
+   token names below follow the app's light and dark values. */
+:root {
+  --cube-blue-500: var(--accent, #4794ba);
+  --cube-blue-600: var(--accent-btn, #2f7aa0);
+  --cube-blue-050: var(--accent-050, #f4fafd);
+  --cube-blue-100: var(--press, #b9d6e6);
+  --cube-navy-800: var(--navy, #0e1e33);
+  --th-surface: var(--panel, #ffffff);
+  --th-surface-2: var(--tint, #f5f9fd);
+  --bg-subtle: var(--hover, #eef2f5);
+  --border-default: var(--border-2, #d3dae0);
+  --border-strong: var(--border, #c3ccd3);
+  --fg-1: var(--ink, #1c2228);
+  --fg-2: var(--ink-2, #4a545c);
+  --fg-3: var(--muted, #6b757d);
+  --fg-4: var(--faint, #9aa5ad);
+  --lay-blue-a35: rgba(71, 148, 186, 0.35);
+  --lay-blue-a18: rgba(71, 148, 186, 0.18);
+  --lay-shadow: 0 10px 28px rgba(14, 30, 51, 0.16), 0 2px 6px rgba(14, 30, 51, 0.08);
+}
+
+/* ---------------------------------------------------------------- the viewer */
+#viewer {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-subtle, #eef2f5);
+  font-family: var(--font, "DM Sans", sans-serif);
+}
+#view-host {
+  position: absolute;
+  overflow: hidden;
+  background: var(--canvas, #fff);
+}
+#panel-park {
+  display: none;
+}
+.lr {
+  position: absolute;
+  background: var(--th-surface, #fff);
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- frames */
+.lf {
+  position: absolute;
+  background: var(--th-surface, #fff);
+  overflow: hidden;
+  container-type: inline-size;
+}
+.lf-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 40px;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 0 4px 0 0;
+  background: var(--th-surface-2, #f5f9fd);
+  border-bottom: 1px solid var(--border-default, #dde3e8);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.lf-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40px;
+  bottom: 0;
+  overflow: hidden;
+  background: var(--th-surface, #fff);
+}
+.lf-grip {
+  flex: none;
+  width: 22px;
+  display: grid;
+  place-items: center;
+  color: var(--fg-4, #9aa5ad);
+  cursor: grab;
+}
+.lf-grip:hover {
+  color: var(--fg-2, #4a545c);
+}
+.lf-tabs {
+  display: flex;
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.lf-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  max-width: 240px;
+  min-width: 0;
+  flex: none;
+  font-size: 13px;
+  color: var(--fg-3, #6b757d);
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 6px 6px 0 0;
+}
+.lf-tab svg {
+  flex: none;
+  color: var(--fg-3, #6b757d);
+}
+.lf-tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lf-tab:hover {
+  color: var(--fg-1, #1c2228);
+}
+.lf-tab:hover svg {
+  color: var(--fg-2, #4a545c);
+}
+.lf-tab.on {
+  color: var(--fg-1, #1c2228);
+  font-weight: 700;
+}
+.lf-tab.on svg {
+  color: var(--accent-strong, #1f5f80);
+}
+.lf-multi .lf-tab.on {
+  box-shadow: inset 0 -2px 0 var(--cube-blue-500, #4794ba);
+}
+.lf-tab.lf-dragging {
+  opacity: 0.55;
+}
+.lf-fill {
+  flex: 1;
+  min-width: 8px;
+  cursor: grab;
+}
+.lf-more {
+  display: none;
+  align-self: center;
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  margin-left: 2px;
+  border: 1px solid var(--border-default, #dde3e8);
+  border-radius: 6px;
+  background: var(--th-surface, #fff);
+  color: var(--fg-2, #4a545c);
+  font: 600 12px var(--font, sans-serif);
+  cursor: pointer;
+}
+.lf-more:hover {
+  background: var(--bg-subtle, #eef2f5);
+  color: var(--fg-1, #1c2228);
+}
+/* tabs that do not fit fold into "+N" (as many show as fit, the active one always) */
+.lf-tab.lf-off {
+  display: none;
+}
+.lf-narrow .lf-more {
+  display: inline-flex;
+  align-items: center;
+}
+.lf-btn {
+  flex: none;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-3, #6b757d);
+  cursor: pointer;
+  padding: 0;
+}
+.lf-btn:hover {
+  background: var(--bg-subtle, #eef2f5);
+  color: var(--fg-1, #1c2228);
+}
+.lf-btn.lf-x:hover {
+  background: var(--danger-bg, #fbeae8);
+  color: var(--danger, #c4342a);
+}
+.lf-btn svg {
+  display: block;
+}
+/* very narrow frames keep the close button and the tab */
+@container (max-width: 200px) {
+  .lf-grip,
+  .lf-btn.lf-max {
+    display: none;
+  }
+  .lf-tab {
+    padding: 0 6px;
+  }
+}
+/* the view that tools and the keyboard act on, when several views are on screen */
+.lay-views-many .lf-focus.lf-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--cube-blue-500, #4794ba);
+  pointer-events: none;
+  z-index: 4;
+}
+.lf.lf-max {
+  z-index: 60;
+  box-shadow: var(--lay-shadow);
+}
+.lf-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--cube-blue-500, #4794ba);
+  pointer-events: none;
+  z-index: 5;
+  animation: lay-flash 900ms ease-out forwards;
+}
+@keyframes lay-flash {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* items in a frame: only the active tab shows */
+.lay-item {
+  position: absolute;
+  inset: 0;
+}
+/* biome-ignore-start lint/complexity/noImportantStyles: a panel not shown stays hidden, whatever display its own styles give it */
+.lay-item:not(.lay-on) {
+  display: none !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: (the rule above) */
+.lf-body > .dock-panel > .dock-head:first-child {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- resize handles */
+.lh {
+  position: absolute;
+  z-index: 8;
+  touch-action: none;
+}
+.lh::before {
+  content: "";
+  position: absolute;
+  background: var(--border-default, #dde3e8);
+}
+.lh-x {
+  cursor: col-resize;
+}
+.lh-y {
+  cursor: row-resize;
+}
+.lh-x::before {
+  left: 2.5px;
+  width: 1px;
+  top: 0;
+  bottom: 0;
+}
+.lh-y::before {
+  top: 2.5px;
+  height: 1px;
+  left: 0;
+  right: 0;
+}
+.lh:hover,
+.lh.drag {
+  background: var(--lay-blue-a35);
+}
+.lh:hover::before,
+.lh.drag::before {
+  background: transparent;
+}
+/* biome-ignore-start lint/complexity/noImportantStyles: while resizing, the resize cursor shows over every element */
+body.lay-resizing-x,
+body.lay-resizing-x * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: (the rule above) */
+/* biome-ignore-start lint/complexity/noImportantStyles: while resizing, the resize cursor shows over every element */
+body.lay-resizing-y,
+body.lay-resizing-y * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: (the rule above) */
+
+/* ---------------------------------------------------------------- floating windows */
+.lw {
+  position: absolute;
+  background: var(--th-surface, #fff);
+  border: 1px solid var(--border-strong, #c3ccd3);
+  border-radius: 10px;
+  box-shadow: var(--lay-shadow);
+  overflow: hidden;
+}
+.lw > .lf {
+  border-radius: 0;
+}
+.lw-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  z-index: 9;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 0 55%, var(--fg-4, #9aa5ad) 55% 62%, transparent 62% 72%, var(--fg-4, #9aa5ad) 72% 79%, transparent 79%);
+  border-bottom-right-radius: 9px;
+}
+.lw-grip:hover {
+  background-color: var(--lay-blue-a18);
+}
+
+/* ---------------------------------------------------------------- pop-outs */
+.lp {
+  position: fixed;
+  z-index: 400;
+  background: var(--th-surface, #fff);
+  border: 1px solid var(--border-strong, #c3ccd3);
+  border-radius: 10px;
+  box-shadow: 0 24px 60px rgba(14, 30, 51, 0.28);
+  overflow: hidden;
+}
+.lp-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 12px;
+  background: var(--cube-navy-800, #0e1e33);
+  color: #fff;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.lp-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 13px var(--font, sans-serif);
+}
+.lp-back {
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font: 600 12px var(--font, sans-serif);
+  cursor: pointer;
+}
+.lp-back:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+.lp-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34px;
+  bottom: 0;
+  overflow: hidden;
+  background: var(--bg-subtle, #eef2f5);
+}
+/* a pop-out that is its own browser window */
+.lp.lp-win {
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.lp.lp-win .lp-body {
+  top: 0;
+}
+html:has(.lp-win),
+html:has(.lp-win) body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg, #f7f9fb);
+  color: var(--ink, #1c2228);
+  font-family: var(--font, sans-serif);
+}
+
+/* ---------------------------------------------------------------- dragging */
+/* biome-ignore-start lint/complexity/noImportantStyles: while dragging, the drag cursor shows over every element */
+body.lay-dragging,
+body.lay-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: (the rule above) */
+.lg {
+  position: fixed;
+  z-index: 2600;
+  width: 220px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  background: #fff;
+  color: #1c2228;
+  border: 1px solid var(--cube-blue-500, #4794ba);
+  border-radius: 8px;
+  box-shadow: 0 8px 22px rgba(14, 30, 51, 0.2);
+  pointer-events: none;
+}
+:root[data-theme="dark"] .lg {
+  background: var(--panel, #18222f);
+  color: var(--ink, #e8eef3);
+}
+.lg svg {
+  flex: none;
+  color: var(--cube-blue-500, #4794ba);
+}
+.lg-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.lg-t b {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lg-hint {
+  font-size: 11.5px;
+  color: var(--fg-3, #6b757d);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lpv {
+  position: fixed;
+  z-index: 2400;
+  box-sizing: border-box;
+  border: 2px solid var(--cube-blue-500, #4794ba);
+  background: var(--lay-blue-a18);
+  border-radius: 8px;
+  pointer-events: none;
+  transition:
+    left 120ms ease,
+    top 120ms ease,
+    width 120ms ease,
+    height 120ms ease;
+}
+.lpv.snap {
+  transition: none;
+}
+.lc {
+  position: fixed;
+  z-index: 2500;
+  pointer-events: none;
+  animation: lay-pop 120ms ease-out;
+}
+.lc-t {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--cube-blue-500, #4794ba);
+  border-radius: 7px;
+  background: var(--th-surface, #fff);
+  color: var(--cube-blue-500, #4794ba);
+  box-shadow: 0 2px 8px rgba(14, 30, 51, 0.14);
+  transition:
+    background 80ms ease,
+    color 80ms ease;
+}
+.lc-t.on {
+  background: var(--cube-blue-500, #4794ba);
+  color: #fff;
+}
+.lc-t svg {
+  display: block;
+}
+/* biome-ignore-start lint/complexity/noImportantStyles: hidden wins over the display these elements are given */
+.lg[hidden],
+.lc[hidden],
+.lc-t[hidden],
+.lpv[hidden],
+.lay-scrim[hidden] {
+  display: none !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: (the rule above) */
+/* under the targets while dragging: a light veil over the area the pointer is in, so the targets stand out */
+.lay-scrim {
+  position: fixed;
+  z-index: 2300;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--th-surface, #fff) 64%, transparent);
+  -webkit-backdrop-filter: blur(1.5px) saturate(0.7);
+  backdrop-filter: blur(1.5px) saturate(0.7);
+  transition:
+    left 120ms ease,
+    top 120ms ease,
+    width 120ms ease,
+    height 120ms ease;
+  animation: lay-fade 120ms ease-out;
+}
+@keyframes lay-fade {
+  from {
+    opacity: 0;
+  }
+}
+.lc-edge {
+  animation: none;
+}
+
+/* ---------------------------------------------------------------- menus (dock menu, tab list, layouts) */
+.menu.lm {
+  width: 200px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 10px;
+  box-shadow: var(--lay-shadow);
+}
+.menu.lm .mi {
+  height: 34px;
+  padding: 0 10px 0 6px;
+  gap: 6px;
+  justify-content: flex-start;
+  border-radius: 7px;
+}
+.menu.lm .mi .ck {
+  width: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--cube-blue-500, #4794ba);
+}
+.menu.lm .mi .ml {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu.lm .mi.cur {
+  font-weight: 700;
+  background: var(--cube-blue-050, #f4fafd);
+  color: var(--cube-blue-600, #2f7aa0);
+  cursor: default;
+}
+.menu.lm .mi.checked {
+  font-weight: 600;
+}
+
+/* the layout picker in the project window header */
+.dw-lay {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--border-default, #dde3e8);
+  border-radius: 8px;
+  background: var(--th-surface, #fff);
+  color: var(--fg-2, #4a545c);
+  font: 600 13px var(--font, sans-serif);
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+}
+.dw-lay:hover {
+  background: var(--bg-subtle, #eef2f5);
+  color: var(--fg-1, #1c2228);
+}
+.dw-lay svg {
+  color: currentColor;
+  flex: none;
+}
+.dw-lay i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--fg-3, #6b757d);
+}
+@media (max-height: 820px) {
+  .dw-lay {
+    height: 30px;
+  }
+}
+@media (max-width: 900px) {
+  .dw-lay span {
+    display: none;
+  }
+}
+/* phones: the picker is its icon alone, so the header keeps Save in view */
+@media (max-width: 640px) {
+  .dw-lay {
+    padding: 0 8px;
+  }
+  .dw-lay > svg:last-child {
+    display: none;
+  }
+}
+
+/* the Panels button beside it: only on narrow windows, where the docks fold away (manager.js NARROW) */
+.dw-panels {
+  display: none;
+}
+.dw-panels.on {
+  background: var(--cube-blue-100, #b9d6e6);
+  color: var(--fg-1, #1c2228);
+}
+@media (max-width: 900px) {
+  .dw-panels {
+    display: grid;
+  }
+}
+
+/* ---------------------------------------------------------------- panels */
+.lp-sub {
+  padding: 10px 12px 6px;
+  font-size: 12.5px;
+  color: var(--fg-3, #6b757d);
+}
+.lp-sub b {
+  color: var(--fg-1, #1c2228);
+}
+.lp-list {
+  padding: 0 6px 8px;
+}
+.lp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 4px 0 8px;
+  border-radius: 6px;
+}
+.lp-row:hover {
+  background: var(--bg-subtle, #eef2f5);
+}
+.lp-row .lp-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lp-row.off .lp-name {
+  color: var(--fg-4, #9aa5ad);
+}
+.lp-count {
+  flex: none;
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg-subtle, #eef2f5);
+  color: var(--fg-3, #6b757d);
+  font-size: 11.5px;
+  text-align: center;
+}
+.tree .lp-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lp-eye {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-2, #4a545c);
+  cursor: pointer;
+}
+.lp-eye:hover:not(:disabled) {
+  background: var(--th-surface, #fff);
+  color: var(--cube-blue-600, #2f7aa0);
+  box-shadow: inset 0 0 0 1px var(--border-default, #dde3e8);
+}
+.lp-eye[aria-pressed="false"] {
+  color: var(--fg-4, #9aa5ad);
+}
+.lp-eye:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.lp-types {
+  display: flex;
+  flex-direction: column;
+}
+.lp-tbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.lp-tbar .browser-search {
+  width: 240px;
+  margin: 6px 0 6px 10px;
+}
+.lp-hint {
+  font-size: 12px;
+  color: var(--fg-3, #6b757d);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.lp-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 700;
+  color: var(--fg-2, #4a545c);
+  background: var(--th-surface-2, #f5f9fd);
+  border-bottom: 1px solid var(--border-default, #dde3e8);
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.lp-table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border-default, #dde3e8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+.lp-table .num {
+  text-align: right;
+  width: 90px;
+}
+.lp-table tbody tr {
+  cursor: pointer;
+}
+.lp-table tbody tr:hover {
+  background: var(--bg-subtle, #eef2f5);
+}
+.lp-table tbody tr.on {
+  background: var(--cube-blue-050, #f4fafd);
+  box-shadow: inset 3px 0 0 var(--cube-blue-500, #4794ba);
+}
+.lp-settings {
+  display: flex;
+  flex-direction: column;
+}
+.lp-sections {
+  padding: 6px;
+}
+.lp-sec + .lp-sec {
+  margin-top: 4px;
+}
+.lp-sec-head {
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-1, #1c2228);
+  font: 700 13px var(--font, sans-serif);
+  cursor: pointer;
+  text-align: left;
+}
+.lp-sec-head:hover {
+  background: var(--bg-subtle, #eef2f5);
+}
+.lp-sec-head .tw {
+  width: 14px;
+  font-size: 9px;
+  color: var(--fg-4, #9aa5ad);
+}
+.lp-sec.closed .lp-sec-body {
+  display: none;
+}
+.lp-sec-body {
+  padding: 2px 4px 6px 26px;
+}
+.lp-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 3px 4px;
+  border-radius: 6px;
+}
+.lp-switch:hover {
+  background: var(--bg-subtle, #eef2f5);
+}
+.lp-switch > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lp-note {
+  font-size: 11.5px;
+  color: var(--fg-3, #6b757d);
+}
+.sw {
+  flex: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border-strong, #c3ccd3);
+  border-radius: 6px;
+  background: var(--bg-subtle, #eef2f5);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
+}
+.sw i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(14, 30, 51, 0.25);
+  transition: transform 120ms ease;
+}
+.sw[aria-checked="true"] {
+  background: var(--cube-blue-500, #4794ba);
+  border-color: var(--cube-blue-500, #4794ba);
+}
+.sw[aria-checked="true"] i {
+  transform: translateX(14px);
+}
+.sw:hover {
+  border-color: var(--cube-blue-500, #4794ba);
+}
+.lp-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-default, #dde3e8);
+  background: var(--th-surface-2, #f5f9fd);
+}
+.lp-settings .dock-body {
+  flex: 1;
+}
+
+/* ---------------------------------------------------------------- narrow windows: docks slide over the views */
+/* (folded away until the Panels button shows them) */
+.lr[hidden] {
+  display: none;
+}
+.lay-mobile .lr {
+  box-shadow: 0 16px 40px rgba(14, 30, 51, 0.28);
+}
+.lay-mobile .lh-x,
+.lay-mobile .lh-y {
+  z-index: 70;
+}
+.lay-mobile .lr-left.lay-in {
+  animation: lay-from-left 180ms ease-out;
+}
+.lay-mobile .lr-right.lay-in {
+  animation: lay-from-right 180ms ease-out;
+}
+.lay-mobile .lr-bottom.lay-in {
+  animation: lay-from-bottom 180ms ease-out;
+}
+.lw.lay-in,
+.lp.lay-in {
+  animation: lay-pop 140ms ease-out;
+}
+@keyframes lay-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lay-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes lay-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes lay-from-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpv,
+  .lay-scrim {
+    transition: none;
+    animation: none;
+  }
+  .lc,
+  .lw.lay-in,
+  .lp.lay-in,
+  .lay-mobile .lr.lay-in,
+  .lf-flash::after {
+    animation: none;
+  }
+  .sw,
+  .sw i,
+  .lc-t {
+    transition: none;
+  }
+}

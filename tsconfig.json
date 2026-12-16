@@ -1,0 +1,37 @@
+{
+  // The app is TypeScript: every module of src/ and plugins/ is a .ts file, in TypeScript that strips to
+  // JavaScript (erasableSyntaxOnly), checked here in strict mode. Nothing is emitted: serve.py, the tests
+  // (tools/overlay.mjs) and tools/build.mjs run each module with its types stripped (tools/strip-types.mjs).
+  // The JavaScript the app carries from others (vendor/) is read for its types (allowJs), not checked; where
+  // its makers publish declarations, they type it: a .d.ts beside the module (vendor/web-ifc/web-ifc-api.d.ts,
+  // web-ifc's own) or beside it pointing to types/vendor/ (the declaration packages, as published: @types/three,
+  // pdfjs-dist's types), and "paths" gives "three" what the page's import map gives it (vendor/three.module.js),
+  // the declarations of that file. types/vendor/ is reached through those, not checked on its own.
+  // No module turns the check off (// @ts-nocheck, // @ts-ignore, // @ts-expect-error): tests/typescript.mjs says so.
+  // A name declared and never used is an error (noUnusedLocals): it is dead code, or a mistake. So is a function
+  // that returns a value on some paths and nothing on others (noImplicitReturns), and a case of a switch that
+  // runs on into the next without a break or return (noFallthroughCasesInSwitch).
+  // tests/typescript.mjs checks this file and the program; types/globals.d.ts declares what the page adds.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": [],
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": { "three": ["./types/vendor/three/build/three.module.d.ts"] }
+  },
+  "include": ["src", "plugins", "types"],
+  "exclude": ["**/node_modules", "**/tests/out", "dist-site", "types/vendor"]
+}

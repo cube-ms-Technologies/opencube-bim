@@ -1,0 +1,17 @@
+{
+  "id": "overlay-demo",
+  "plugins": [
+    "io-obj-export",
+    "overlay-demo"
+  ],
+  "branding": {
+    "name": "Overlay demo",
+    "about": "an edition with a plugin from an overlay.",
+    "links": [],
+    "maker": ""
+  },
+  "kernel": {
+    "projectFile": "ifc",
+    "walkPeople": false
+  }
+}

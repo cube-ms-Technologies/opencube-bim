@@ -1,0 +1,8 @@
+{
+  "id": "civil-terrain",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Terrain: the ground as a surface through survey points, with contours; and what the other civil plugins bring their classes through."
+}

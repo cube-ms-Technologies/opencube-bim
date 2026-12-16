@@ -1,0 +1,23 @@
+{
+  "name": "opencube-bim",
+  "private": true,
+  "description": "openCUBE BIM: building information modelling in the browser. The app needs no install; this file pins the tools its tests use (npm ci installs them).",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "python3 serve.py",
+    "test": "node tools/run-tests.mjs",
+    "typecheck": "tsc -p .",
+    "lint": "biome lint --error-on-warnings .",
+    "format": "node tools/format.mjs --write",
+    "build": "node tools/build.mjs --bundle"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "typescript": "6.0.3"
+  }
+}

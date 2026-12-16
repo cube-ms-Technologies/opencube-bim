@@ -1,0 +1,10 @@
+{
+  "id": "schedules-export",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "schedules"
+  ],
+  "optional": [],
+  "description": "Schedules as CSV: Export Schedule (CSV) and the Export CSV button of a schedule."
+}

@@ -1,0 +1,8 @@
+{
+  "id": "datums",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Datums: grids, reference lines and 3D lines; the Storey tool and storeys in sections; the working plane of views, with its commands."
+}

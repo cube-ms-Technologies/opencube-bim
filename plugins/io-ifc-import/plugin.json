@@ -1,0 +1,8 @@
+{
+  "id": "io-ifc-import",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "IFC import: web-ifc and the importer, Import IFC, and opening an .ifc file. What reads each IFC class is registered."
+}

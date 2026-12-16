@@ -1,0 +1,8 @@
+{
+  "id": "annotate-dimensions",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Dimensions, spot heights, Slope Indicators and Coordinate Labels: the classes, how they draw in plans, sections and 2D views, and their tools."
+}

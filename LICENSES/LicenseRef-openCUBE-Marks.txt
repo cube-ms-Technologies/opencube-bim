@@ -1,0 +1,7 @@
+The openCUBE marks
+
+The names "openCUBE", "openCUBE BIM" and "CUBE", and the openCUBE and CUBE logos, including the files
+docs/images/opencube-*.svg, belong to CDBE Technologies Private Limited. All rights reserved.
+
+They are not licensed under the GNU Affero General Public License that covers the code of openCUBE
+BIM. TRADEMARKS.md says how they may and may not be used.

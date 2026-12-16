@@ -1,0 +1,49 @@
+# Dependabot: a pull request each week that moves the GitHub Actions the workflows use, the tools
+# package.json pins for the tests (Playwright, TypeScript), and the Python packages the IFC validation
+# uses (tests/requirements.txt), to their latest releases. The workflows name each action by the commit
+# of its release, with the release in a comment (tests/repo_docs.mjs checks they do), so a tag moved by
+# someone else changes nothing here; Dependabot updates both together.
+#
+# Minor and patch updates come together, one pull request a kind; a major update comes on its own, so
+# one that breaks the build never holds back the ones that do not. A release is proposed once it is a
+# week old (cooldown), and TypeScript's majors not at all until the code is ported to the next one
+# (see below).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # TypeScript stays on 6.x: from 7.0, require('typescript') gives only its version, and the
+    # compiler API that tests/typescript.mjs, tests/plugin_types.mjs, tests/code_health.mjs,
+    # tools/check-plugin-types.mjs and tools/same-as-js.mjs read the program with is not there
+    # (7.0 has a different one, under typescript/unstable/). This goes when those move to it.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+    groups:
+      test-tools:
+        patterns: ['*']
+        update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /tests
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      ifc-validation:
+        patterns: ['*']
+        update-types: [minor, patch]
