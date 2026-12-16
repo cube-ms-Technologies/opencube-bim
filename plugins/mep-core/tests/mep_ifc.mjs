@@ -27,9 +27,10 @@ api.SetWasmPath(fileURLToPath(new URL('vendor/web-ifc/node/', ROOT)), true);
 await api.Init();
 const IFC = { api, W };
 
-// IFC_PYTHON: full path to a Python with ifcopenshell 0.9. OPENCUBE_SAMPLES: the Text-to-IFC project folder.
+// IFC_PYTHON: full path to a Python with ifcopenshell 0.9. OPENCUBE_SAMPLES: a folder of IFC files from other
+// programs, with the MEP files in its mep folder.
 const PY = (await import('../../../tests/support.mjs')).ifcPython() || '';
-const SAMPLES = process.env.OPENCUBE_SAMPLES ? `${process.env.OPENCUBE_SAMPLES}/samples/mep` : '';
+const SAMPLES = process.env.OPENCUBE_SAMPLES ? `${process.env.OPENCUBE_SAMPLES}/mep` : '';
 // networks: connected runs the app should rebuild. The water file's one system runs through a pump
 // and two tanks, which have no built-in type and stay generic, so it splits into three there.
 const EXTERNAL = SAMPLES ? [{ path: `${SAMPLES}/office_hvac_MECH.ifc`, networks: 2 }, { path: `${SAMPLES}/two_storey_water_PLUMB.ifc`, networks: 3 }] : [];

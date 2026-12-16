@@ -13,7 +13,7 @@
 // taken again.
 import './harness.mjs';
 
-const { Doc, FORMAT_VERSION, SETTINGS_REST } = await import('../src/model/doc.js');
+const { Doc, FORMAT_VERSION, SETTINGS_REST, SETTINGS_RECORDS } = await import('../src/model/doc.js');
 const { newProject } = await import('../src/model/template.js');
 const { canonical, toOps, composeChanges } = await import('../src/kernel/changes.js');
 const { ChangeLog } = await import('../src/kernel/changelog.js');
@@ -268,14 +268,14 @@ const otherType = base.typesOf('wall').find((t) => t.id !== 'wt-gen200').id;
   B.run('Massing', () => B.patch('meta', 'settings', { massing: { floorHeight: 3600 } }));
   r.sync();
   ok(A.settings.units.length === 'm' && A.settings.massing.floorHeight === 3600 && B.settings.units.decimals === 2 && r.same(), 'two people changing different settings: both survive');
-  A.run('Steel', () => A.patch('meta', 'settings', { steel: { standard: 'code A' } }));
+  A.run('Site', () => A.patch('meta', 'settings', { massing: { ...A.settings.massing, climate: 'temperate' } }));
   r.sync();
-  A.run('Steel choice', () => A.patch('meta', 'settings', { steel: { ...A.settings.steel, connectChoice: 'endplate' } }));
-  B.run('Steel standard', () => B.patch('meta', 'settings', { steel: { ...B.settings.steel, standard: 'code B' } }));
+  A.run('Site latitude', () => A.patch('meta', 'settings', { massing: { ...A.settings.massing, lat: 45 } }));
+  B.run('Site climate', () => B.patch('meta', 'settings', { massing: { ...B.settings.massing, climate: 'arid' } }));
   r.sync();
-  ok(A.settings.steel.connectChoice === 'endplate' && A.settings.steel.standard === 'code B' && r.same(), 'two fields of the same settings, changed by two people: both survive');
-  ok(A.meta('project.units') && A.meta('massing.settings') && A.meta('steel.settings') && A.meta('project.defaults') && A.meta('project.marks') && A.meta(SETTINGS_REST) && !A.meta('settings'),
-    'settings are kept as one record per namespace (project.units, massing.settings, steel.settings, ...)');
+  ok(A.settings.massing.lat === 45 && A.settings.massing.climate === 'arid' && A.settings.massing.floorHeight === 3600 && r.same(), 'two fields of the same settings, changed by two people: both survive');
+  ok(A.meta('project.units') && A.meta('massing.settings') && A.meta('project.defaults') && A.meta('project.marks') && A.meta(SETTINGS_REST) && !A.meta('settings'),
+    'settings are kept as one record per namespace (project.units, massing.settings, project.defaults, ...)');
   A.run('Marks', () => A.patch('meta', 'settings', { nextMark: { ...A.settings.nextMark, door: 12 } }));
   B.run('Marks', () => B.patch('meta', 'settings', { nextMark: { ...B.settings.nextMark, window: 7 } }));
   r.sync();
@@ -295,6 +295,32 @@ const otherType = base.typesOf('wall').find((t) => t.id !== 'wt-gen200').id;
   ok(canonical(d.settings) === canonical({ ...s, massing: { id: 'site', lat: 45, climate: 'temperate' }, steel: { standard: 'code A' }, openingView: 'v1' }), 'and reads back exactly the same settings (a field called "id" included)');
   const again = new Doc(JSON.parse(JSON.stringify(d.toJSON())), { clientId: 'old002' });
   ok(d.toJSON().version === FORMAT_VERSION && FORMAT_VERSION === 2 && canonical(again.settings) === canonical(d.settings), 'it is saved in the new form and opens the same again');
+}
+
+// ---------------------------------------------------------------- settings of features this edition does not have
+// A project saved by an edition with more features may hold their settings, as records of their own
+// ('rebar.settings', 'steel.settings') or as fields of its one old settings record: it opens, and they are kept
+// as they were. This edition names no records for them: a setting of that name it is given is one of the rest.
+{
+  const saved = JSON.parse(JSON.stringify(base.toJSON()));
+  saved.meta['rebar.settings'] = { id: 'rebar.settings', cover: 40 };
+  saved.meta['steel.settings'] = { id: 'steel.settings', standard: 'code A' };
+  let d = null, threw = '';
+  try { d = new Doc(saved, { clientId: 'more01' }); } catch (e) { threw = e.message; }
+  const again = d && JSON.parse(JSON.stringify(d.toJSON()));
+  ok(!threw && d.meta('rebar.settings')?.cover === 40 && d.meta('steel.settings')?.standard === 'code A' && again.meta['rebar.settings'].cover === 40 && again.meta['steel.settings'].standard === 'code A'
+    && d.settings.units.length === base.settings.units.length, `a project with records of settings for features this edition does not have opens, and saves them as they were${threw ? ` (${threw})` : ''}`);
+  const old = JSON.parse(JSON.stringify(base.toJSON()));
+  for (const id of Object.keys(old.meta)) if (id !== 'info') delete old.meta[id];
+  old.meta.settings = { id: 'settings', ...base.settings, rebar: { cover: 40 }, steel: { standard: 'code A' } };
+  old.version = 1;
+  delete old.assets;
+  const o = new Doc(old, { clientId: 'more02' });
+  ok(o.settings.rebar.cover === 40 && o.settings.steel.standard === 'code A' && o.meta(SETTINGS_REST).rebar?.cover === 40, 'nor does one saved with a single settings record: they are read with the rest');
+  const n = new Doc(JSON.parse(JSON.stringify(base.toJSON())), { clientId: 'more03' });
+  n.run('Other', () => n.patch('meta', 'settings', { rebar: { cover: 50 }, steel: { standard: 'code B' } }));
+  ok(!Object.values(SETTINGS_RECORDS).some((id) => /rebar|steel/.test(id)) && !n.meta('rebar.settings') && !n.meta('steel.settings') && n.meta(SETTINGS_REST).rebar?.cover === 50 && n.settings.steel.standard === 'code B',
+    'and it writes no record of its own for them: given such settings, it keeps them with the rest');
 }
 
 // ---------------------------------------------------------------- ids

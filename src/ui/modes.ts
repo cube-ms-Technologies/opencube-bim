@@ -10,7 +10,7 @@
 // and promises only what it has.
 export const MODES = [
   { id: 'build', label: 'Build', icon: 'modebuild', tabs: ['architecture', 'structure', 'systems', 'site', 'setout'] },
-  { id: 'concept', label: 'Conceptualize', icon: 'mass', tabs: ['massing', 'options'] },
+  { id: 'concept', label: 'Conceptualize', icon: 'mass', tabs: ['massing'] },
   { id: 'analyze', label: 'Analyze', icon: 'sun', tabs: ['environment', 'checks'] },
   { id: 'document', label: 'Documentation', icon: 'sheet', tabs: ['annotate', 'sheets'] },
   { id: 'exchange', label: 'Import & Export', icon: 'linkmodel', tabs: ['insert', 'export'] },

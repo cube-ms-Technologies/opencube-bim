@@ -52,8 +52,10 @@ came from is Chrome's and Edge's: in Firefox and Safari, Save downloads the file
 A small kernel and plugins. The kernel holds the document (records, transactions, change sets, undo), the views, the
 tools, the shell and the contribution points; the features (the classes of element, the exporters, the panels) are
 plugins that register what they add and take it back out when they are unloaded. An edition is a manifest that names
-the plugins it loads (`editions/`). The kernel registers a few classes of its own (storeys, groups, generic objects),
-and asks a class's definition what to do with its elements rather than naming the class: `tests/kernel_classes.mjs`
+the plugins it loads (`editions/`). The kernel registers a few classes of its own (`src/model/categories.ts`): storeys,
+groups, clip zones, view markers and colour fill legends, generic objects, and the classes a custom object can be made
+in that no plugin brings (built-in and system furniture, equipment, site elements, vegetation, parking, people and
+vehicles). It asks a class's definition what to do with its elements rather than naming the class: `tests/kernel_classes.mjs`
 fails where it names one that no plugin here brings (`tests/kernel-classes.json` lists any it still does).
 
 - **Writing a plugin:** `docs/PLUGIN-TUTORIAL.md` builds a working plugin step by step, and `docs/PLUGINS.md` is the

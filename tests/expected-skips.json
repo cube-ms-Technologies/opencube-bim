@@ -7,7 +7,7 @@
     ],
     [
       "tests/ifc_import.mjs",
-      "^the Text-to-IFC files \\(OPENCUBE_SAMPLES not set\\)$"
+      "^the IFC files from other programs \\(OPENCUBE_SAMPLES not set\\)$"
     ],
     [
       "plugins/mep-core/tests/mep_ifc.mjs",
