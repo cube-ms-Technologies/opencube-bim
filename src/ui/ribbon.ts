@@ -58,8 +58,6 @@ type CommandButton = HTMLButtonElement & { readonly dataset: { readonly cmd: str
 //   | { split: [...], labels: [...] } (a split button: the top runs the first, its arrow lists them all)
 // Place Object and Custom Object, two buttons side by side, on Architecture and Structure
 const OBJECTS = ['component', 'modelInPlace'];
-// tabs that were merged into another: a remembered or asked-for old tab opens the one it joined
-const MERGED_TABS: Record<string, string> = { steel: 'structure' };
 // The ribbon's tabs (src/builtin.js registers them; TABS below is what is registered). They name the
 // kernel's commands and those of the plugins every edition has. A plugin that an edition can be
 // without brings its own panels and items, at their places among these (ribbon.addPanel and
@@ -113,13 +111,9 @@ export const BUILTIN_TABS: [id: string, label: string, panels: RibbonTab['panels
     ['Massing', ['building', 'mass', ['lineBuilding', 'editStack']]],
     ['Convert', [null, ['exportOBJ']]],
   ]],
-  ['options', 'Design Options', [
-    ['Select', ['select']],
-  ]],
   // Analyze
   ['environment', 'Environment', [
     ['Select', ['select']],
-    null, null, null, null, null, null, null, // (places for plugins' panels)
     ['Colour Fill', [['colourFills', 'colourFillLegend']]],
   ]],
   ['checks', 'Checks', [
@@ -356,7 +350,7 @@ export class Ribbon {
     const P = app.prefs || {};
     const remembered = P.ribbonMode;
     this.mode = remembered && MODES.some((m) => m.id === remembered) ? remembered : DEFAULT_MODE;
-    this.lastTab = Object.fromEntries(Object.entries<string>(P.ribbonTabs || {}).map(([m, t]) => [m, MERGED_TABS[t] || t]));
+    this.lastTab = Object.fromEntries(Object.entries<string>(P.ribbonTabs || {}));
     this.active = this.tabFor(this.mode);
     this.context = null;
     this.contextActive = false;
@@ -419,7 +413,6 @@ export class Ribbon {
   }
   /** Show a tab, changing to its mode when it belongs to another. */
   setTab(id: string) {
-    id = MERGED_TABS[id] || id;
     if (!TABS.some((t) => t[0] === id) || (!COMMON_TABS.includes(id) && !tabHasCommands(id))) return;
     const m = modeOf(id);
     if (m) this.mode = m.id;

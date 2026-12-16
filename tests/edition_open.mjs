@@ -124,14 +124,14 @@ const listed = EDITION.plugins;
 // nor does what it shows elsewhere: its commands' names and where they are, the tabs it shows and their panels, and its actions
 {
   const { actions } = await import('../src/kernel/actions.js');
-  const { tabHasCommands } = await import('../src/ui/ribbon.js');
   const words = [
     ...commands.all().flatMap((c) => [[`command ${c.id}`, c.label], [`command ${c.id}'s path`, c.path]]),
-    ...TABS.filter(([id]) => tabHasCommands(id)).flatMap(([id, label, panels]) => [[`tab ${id}`, label], ...panels.filter(Boolean).map(([p]) => [`a panel of ${id}`, p])]),
+    // (every tab, the ones it does not show for having nothing on them too)
+    ...TABS.flatMap(([id, label, panels]) => [[`tab ${id}`, label], ...panels.filter(Boolean).map(([p]) => [`a panel of ${id}`, p])]),
     ...actions.list().flatMap((a) => [[`action ${a.id}`, a.title], [`action ${a.id}'s description`, a.description]]),
   ].filter(([, t]) => typeof t === 'string');
   const theirs = words.filter(([, t]) => OTHERS.test(t));
-  ok(words.length > 300 && !theirs.length, `no command, path, tab, panel or action of the ${words.length} names it shows names a feature only other editions have${theirs.length ? `: ${theirs.map(([w, t]) => `${w} ("${t.match(OTHERS)[0]}")`).join('; ')}` : ''}`);
+  ok(words.length > 300 && !theirs.length, `no command, path, tab (shown or not), panel or action of the ${words.length} names it has names a feature only other editions have${theirs.length ? `: ${theirs.map(([w, t]) => `${w} ("${t.match(OTHERS)[0]}")`).join('; ')}` : ''}`);
 }
 
 // nor do the notes and messages in its source: a text with a space in it, in quotes, that speaks of a drawing sheet or its

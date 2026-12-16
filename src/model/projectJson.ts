@@ -73,7 +73,7 @@ export function projectProblem(json: unknown, maxDepth = 64): string | null {
 // patch('meta', 'settings', { ... }) is taken apart into the same records.
 export const SETTINGS_RECORDS = {
   units: 'project.units', defaults: 'project.defaults', nextMark: 'project.marks',
-  massing: 'massing.settings', rebar: 'rebar.settings', steel: 'steel.settings',
+  massing: 'massing.settings',
 };
 export const SETTINGS_REST = 'project.settings';
 // (a key of a project's settings is looked up as the map's own key only: a file can hold any key, `__proto__` too)

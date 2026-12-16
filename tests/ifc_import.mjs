@@ -24,15 +24,15 @@ api.SetWasmPath(fileURLToPath(new URL('vendor/web-ifc/node/', ROOT)), true);
 await api.Init();
 const IFC = { api, W };
 
-// IFC_PYTHON: full path to a Python with ifcopenshell 0.9. OPENCUBE_SAMPLES: the Text-to-IFC project folder.
+// IFC_PYTHON: full path to a Python with ifcopenshell 0.9. OPENCUBE_SAMPLES: a folder of IFC files from other
+// programs, with sample_two_storey_office.ifc in it and the MEP files in its mep folder.
 const PY = (await import('./support.mjs')).ifcPython() || '';
 const SAMPLES = process.env.OPENCUBE_SAMPLES || '';
 const EXTERNAL = SAMPLES ? [
-  `${SAMPLES}/samples/sample_two_storey_office.ifc`,
-  `${SAMPLES}/samples/mep/office_hvac_ARCH.ifc`,
-  `${SAMPLES}/eval/results/3_g3_residential.ifc`,
+  `${SAMPLES}/sample_two_storey_office.ifc`,
+  `${SAMPLES}/mep/office_hvac_ARCH.ifc`,
 ] : [];
-if (!SAMPLES) console.log('SKIP the Text-to-IFC files (OPENCUBE_SAMPLES not set)');
+if (!SAMPLES) console.log('SKIP the IFC files from other programs (OPENCUBE_SAMPLES not set)');
 const OUT = new URL('tests/out/', ROOT);
 mkdirSync(OUT, { recursive: true });
 
