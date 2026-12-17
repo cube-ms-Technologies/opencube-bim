@@ -20,7 +20,7 @@ Below are the changes users have seen on the way to it, newest first.
 ### 2026-12-17: Terrains whose boundary is far from their points open at once
 
 - A project with a terrain of more than 1,000,000 survey points is refused as it opens, with a message naming the terrain and the limit, and the project you have open stays as it is.
-- A terrain whose boundary runs far from its survey points opens in a second or two. Before, a few survey points in a boundary hundreds of metres round could keep the page busy for half a minute and fill its memory, or stop it with an error. The points put along a boundary between its corners are spaced further apart where there would be more than 20,000; its corners are kept as they are.
+- A terrain whose boundary runs far from its survey points opens in a second or two. Before, a few survey points in a boundary hundreds of metres round could keep the page busy for half a minute and fill its memory, or stop it with an error. The points put along a boundary between its corners are spaced further apart where there would be more than 5,000; its corners are kept as they are.
 - A terrain whose boundary crosses itself more than 1,000 times is not drawn, and Model Checks says why. Import Survey Points refuses a file of more than 1,000,000 points.
 
 ### 2026-12-17: Crafted outlines and objects no longer freeze the app

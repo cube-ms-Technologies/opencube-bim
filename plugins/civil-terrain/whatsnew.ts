@@ -7,7 +7,7 @@ export default [
   ['2026-12-17-terrain-boundaries', 1, 'A terrain whose boundary runs far from its survey points opens in a second or two.'
     + ' Before, a few survey points in a boundary hundreds of metres round could keep the page busy for half a minute and fill its memory, or stop it'
     + ' with an error. The points put along a boundary between its corners are spaced further apart where there would be more'
-    + ' than 20,000; its corners are kept as they are.'],
+    + ' than 5,000; its corners are kept as they are.'],
   ['2026-12-17-terrain-boundaries', 2, 'A terrain whose boundary crosses itself more than 1,000 times is not drawn,'
     + ' and Model Checks says why. Import Survey Points refuses a file of more than 1,000,000 points.'],
   ['2026-12-04-told-what-could-not-be-drawn', 4, 'A terrain whose grading could not be worked out is listed in Model Checks with the reason (it is drawn '

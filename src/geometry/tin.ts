@@ -23,6 +23,8 @@ import type { Box, Box3, Shape, Soup, Tri, Vec2, Vec3 } from './solids.js';
 import { nxt, triangulatePts } from './delaunay.js';
 import { entryIn } from '../core/lists.js';
 import { idwZ, treeOf } from './nearest.js';
+import { inRing, ringIndex } from './ringIndex.js';
+import type { RingIndex } from './ringIndex.js';
 
 export { delaunay } from './delaunay.js';
 
@@ -56,7 +58,7 @@ interface Grid {
   start: Int32Array; items: Int32Array; C: Float64Array; eps: number;
 }
 // A boundary shape as toShapes gives it, with its extent.
-interface BoxedShape extends Shape { bb: Box }
+interface BoxedShape extends Shape { bb: Box; inside: RingIndex[] }
 // What march finds along a ray: where it ends, how far out, why it stopped and whether it cut or filled.
 interface Ray { p: Vec3; d: number; kind: 'outside' | 'daylight' | 'edge' | 'max'; mode: 'none' | 'cut' | 'fill' }
 // How far apart grade puts its rays and steps along them (spacing, step, maxDist in mm; fanStep in radians).
@@ -281,14 +283,17 @@ function toShapes(b: TinBoundary): BoxedShape[] {
   });
   let shapes: Shape[];
   try { shapes = union(joined); } catch { return []; }
-  return shapes.filter((s) => shapeArea(s) > 1e-3).map((s) => ({ outer: s.outer, holes: s.holes || [], bb: bboxOf(s.outer) }));
+  return shapes.filter((s) => shapeArea(s) > 1e-3).map((s) => {
+    const holes = s.holes || [];
+    return { outer: s.outer, holes, bb: bboxOf(s.outer), inside: [s.outer, ...holes].map(ringIndex) };
+  });
 }
 
+// (as pointInPoly says of the outline and of each hole: src/geometry/ringIndex.js)
 function inShapes(shapes: BoxedShape[], x: number, y: number): boolean {
-  const p = [x, y];
   for (const s of shapes) {
     if (x < s.bb.minX || x > s.bb.maxX || y < s.bb.minY || y > s.bb.maxY) continue;
-    if (pointInPoly(p, s.outer) && !s.holes.some((h) => pointInPoly(p, h))) return true;
+    if (inRing(s.inside[0], x, y) && !s.inside.slice(1).some((h) => inRing(h, x, y))) return true;
   }
   return false;
 }
@@ -373,7 +378,7 @@ export const MOST_SURVEY_POINTS = 1000000;
 /** The most points a TIN's boundary may have, all its rings together, each tidied as an outline is. */
 export const MOST_BOUNDARY_CORNERS = 50000;
 /** The most points the boundary of one TIN is laid out with (its corners and the points put between them, all its rings together). */
-export const MOST_BOUNDARY_POINTS = 20000;
+export const MOST_BOUNDARY_POINTS = 5000;
 // The spacing of the points put along a boundary's edges: `step`, or wider where that would put more than
 // MOST_BOUNDARY_POINTS along all its rings together (an edge takes ceil(length / step) of them, its corner
 // included); none between its corners where it has that many. Where it crosses an edge of the surface a point

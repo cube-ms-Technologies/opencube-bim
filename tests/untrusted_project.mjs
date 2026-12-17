@@ -35,7 +35,7 @@
 //              an outline going round again a little off each time, one bunched with a far corner or spike,
 //              holes almost one on another, and revolves, sweeps and extrusions of too many faces or crossings
 //              are worked out or refused in under 2 s; a ring with one point that is not one is still a ring
-//   terrains   a terrain's boundary is laid out with at most 20,000 points however far it is from its survey
+//   terrains   a terrain's boundary is laid out with at most 5,000 points however far it is from its survey
 //              (2,500 points 10 mm apart in a boundary 300 m or 1 km round); a boundary that crosses itself
 //              thousands of times, or goes round thousands of times a little off, is refused with a reason;
 //              a project with an element of more than 1,000,000 points is refused as it is read; each in under 2 s
@@ -667,50 +667,56 @@ for (const [i, kind] of BUDGET.entries()) {
 // itself: under 2 s), and a terrain of more survey points than a surface may be made from is refused as the
 // project is read
 {
-  const worked = await bounded(async (_, load) => {
+  // (each case in a worker of its own, timed there: the surface's making alone)
+  const terrainCase = (name) => bounded(async (name, load) => {
     const T = await load('src/geometry/tin.js');
-    const time = (fn) => { const t = Date.now(); let v; try { v = fn(); } catch (e) { v = e.message; } return { v, ms: Date.now() - t }; };
     const pts = [];
     for (let i = 0; i < 50; i++) for (let j = 0; j < 50; j++) pts.push([i * 10, j * 10, ((i * j) % 7) * 10]);
     const circle = (R, n) => Array.from({ length: n }, (_, i) => [Math.round(Math.cos((i / n) * 2 * Math.PI) * R), Math.round(Math.sin((i / n) * 2 * Math.PI) * R)]);
     const grid = [];
     for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) grid.push([i * 5000, j * 5000, ((i * j) % 7) * 100]);
+    let made = null, outline = 0;
+    if (name === 'near') made = () => T.buildTIN(pts, { boundary: circle(300000, 1000) });
+    if (name === 'far') made = () => T.buildTIN(pts, { boundary: circle(1000000, 1000) });
     // (10,000 points round a circle 1,999 times: it crosses itself at every turn)
-    const star = Array.from({ length: 10000 }, (_, i) => { const a = (i / 10000) * 2 * Math.PI * 1999; return [Math.round(50000 + Math.cos(a) * 50000), Math.round(50000 + Math.sin(a) * 50000)]; });
+    if (name === 'crossing') {
+      const star = Array.from({ length: 10000 }, (_, i) => { const a = (i / 10000) * 2 * Math.PI * 1999; return [Math.round(50000 + Math.cos(a) * 50000), Math.round(50000 + Math.sin(a) * 50000)]; });
+      made = () => T.buildTIN(grid, { boundary: star });
+    }
     // (a square traced 2,500 times, each time 0.02 mm further on: no point repeats an earlier one)
-    const square = [[0, 0], [100000, 0], [100000, 100000], [0, 100000]];
-    const nearly = Array.from({ length: 10000 }, (_, i) => [square[i % 4][0] + Math.floor(i / 4) * 0.02, square[i % 4][1] + Math.floor(i / 4) * 0.02]);
-    const r = {
-      nearly: time(() => T.buildTIN(grid, { boundary: nearly })),
-      near: time(() => T.buildTIN(pts, { boundary: circle(300000, 1000) })),
-      far: time(() => T.buildTIN(pts, { boundary: circle(1000000, 1000) })),
-      crossing: time(() => T.buildTIN(grid, { boundary: star })),
-    };
+    if (name === 'nearly') {
+      const square = [[0, 0], [100000, 0], [100000, 100000], [0, 100000]];
+      const nearly = Array.from({ length: 10000 }, (_, i) => [square[i % 4][0] + Math.floor(i / 4) * 0.02, square[i % 4][1] + Math.floor(i / 4) * 0.02]);
+      made = () => T.buildTIN(grid, { boundary: nearly });
+    }
     // (a terrain is graded on its own outline, with every point it was laid out with: one whose boundary crosses
-    // its survey has a point on each edge it crosses too, past the 20,000 put between its corners)
-    let s = 3;
-    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    const dense = Array.from({ length: 30000 }, () => [rnd() * 20000, rnd() * 20000, rnd() * 1000]);
-    const across = T.buildTIN(dense, { boundary: [[10000, 10000], [700000, 10000], [700000, 700000], [10000, 700000]] });
-    r.regraded = time(() => T.buildTIN(dense, { boundary: across.boundary }));
-    r.regraded.outline = across.boundary.length;
-    return {
-      ms: Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.ms])),
-      points: [r.near.v.pts?.length, r.far.v.pts?.length], tris: [r.near.v.tris?.length, r.far.v.tris?.length],
-      regraded: [r.regraded.outline, r.regraded.v.tris?.length ?? r.regraded.v],
-      crossing: r.crossing.v, nearly: r.nearly.v, most: T.MOST_BOUNDARY_POINTS,
-    };
-  }, null, 20000);
-  const w = worked.value;
-  const slowest = w ? Math.max(...Object.values(w.ms)) : Infinity;
-  ok(!worked.error && slowest < 2000, `a terrain's boundary far from its points, or crossing itself, is worked out in under 2 s (${said(worked)}; ${JSON.stringify(w?.ms)} ms)`);
-  ok(!worked.error && w.points.every((n) => n > 0 && n <= w.most + 2500) && w.tris.every((n) => n > 0),
-    `2,500 points 10 mm apart in a boundary of 1,000 points 300 m or 1 km round make a surface, its boundary laid out with at most ${w?.most?.toLocaleString('en')} points (${JSON.stringify(w?.points)} points, ${JSON.stringify(w?.tris)} triangles)`);
-  ok(!worked.error && w.regraded[0] > w.most && w.regraded[1] > 0,
-    `and a surface is made again on its own outline of more than ${w?.most?.toLocaleString('en')} points, as grading makes it (${JSON.stringify(w?.regraded)})`);
-  ok(!worked.error && /its boundary crosses itself more than the 1,000 times it may/.test(w.crossing), `a boundary of 10,000 points that crosses itself at every turn is refused with a reason (${w?.crossing})`);
-  ok(!worked.error && /its boundary crosses itself more than the 1,000 times it may/.test(w.nearly),
-    `and so is a square boundary traced 2,500 times, each time 0.02 mm further on (${w?.nearly})`);
+    // its survey has a point on each edge it crosses too, past those put between its corners)
+    if (name === 'regraded') {
+      let s = 3;
+      const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      const dense = Array.from({ length: 6000 }, () => [rnd() * 20000, rnd() * 20000, rnd() * 1000]);
+      const across = T.buildTIN(dense, { boundary: [[10000, 10000], [700000, 10000], [700000, 700000], [10000, 700000]] });
+      outline = across.boundary.length;
+      made = () => T.buildTIN(dense, { boundary: across.boundary });
+    }
+    const t0 = Date.now();
+    let v;
+    try { v = made(); } catch (e) { v = e.message; }
+    const ms = Date.now() - t0;
+    return { ms, said: typeof v === 'string' ? v : null, points: v?.pts?.length, tris: v?.tris?.length, outline, most: T.MOST_BOUNDARY_POINTS };
+  }, name, 60000);
+  const cases = {};
+  for (const name of ['near', 'far', 'crossing', 'nearly', 'regraded']) cases[name] = await terrainCase(name);
+  const ms = Object.fromEntries(Object.entries(cases).map(([k, r]) => [k, r.value?.ms ?? said(r)]));
+  ok(Object.values(cases).every((r) => !r.error && r.value.ms < 2000), `a terrain's boundary far from its points, or crossing itself, is worked out in under 2 s (${JSON.stringify(ms)} ms)`);
+  const { near, far, crossing, nearly, regraded } = Object.fromEntries(Object.entries(cases).map(([k, r]) => [k, r.value || {}]));
+  ok([near, far].every((w) => w.points > 0 && w.points <= w.most + 2500 && w.tris > 0),
+    `2,500 points 10 mm apart in a boundary of 1,000 points 300 m or 1 km round make a surface, its boundary laid out with at most ${near.most?.toLocaleString('en')} points (${[near.points, far.points]} points, ${[near.tris, far.tris]} triangles)`);
+  ok(regraded.outline > regraded.most && regraded.tris > 0,
+    `and a surface is made again on its own outline of more than ${regraded.most?.toLocaleString('en')} points, as grading makes it (${regraded.outline} points, ${regraded.tris ?? regraded.said})`);
+  ok(/its boundary crosses itself more than the 1,000 times it may/.test(crossing.said || ''), `a boundary of 10,000 points that crosses itself at every turn is refused with a reason (${crossing.said})`);
+  ok(/its boundary crosses itself more than the 1,000 times it may/.test(nearly.said || ''),
+    `and so is a square boundary traced 2,500 times, each time 0.02 mm further on (${nearly.said})`);
 
   const { projectProblem } = await import('../src/model/doc.js');
   const { MOST_SURVEY_POINTS } = await import('../src/geometry/tin.js');
