@@ -26,6 +26,7 @@ import { evaluateFamily, resolveValues, arcToPolyline } from './build.js';
 import { formulaEditing, formulaParams, storedResults, dropFormulaInProject } from './formulas.js';
 import { classLabel, withNewGroups } from '../../src/model/migrate.js'; // object files with the old class names
 import { OBJECT_FORMAT, objectFormats } from '../../src/kernel/namespace.js';
+import { ringsProblem } from '../../src/core/geom.js';
 import type { Doc, ElementRecord, FamilyRecord, TypeRecord } from '../../src/plugin-api/declared.js';
 import type { Param, ParamCtx } from '../../src/plugin/model.js';
 import type { Box3, PartData, Vec2 } from '../../src/plugin/geometry.js';
@@ -267,6 +268,9 @@ export function parseFamilyFile(text: string): FamilyDraft {
   const fam = found as FamilyDraft; // (its fields are checked next)
   if (!['furniture', 'door', 'window'].includes(fam.cat)) throw new Error(`Unsupported family category "${fam.cat}".`);
   if (!Array.isArray(fam.params) || !Array.isArray(fam.solids)) throw new Error('The family file is incomplete.');
+  // (a sketch of more points or loops than can be worked out: src/core/geom.js)
+  const tooBig = ringsProblem(fam, 'This object');
+  if (tooBig) throw new Error(`${tooBig}, so it cannot be loaded.`);
   if (!Array.isArray(fam.types) || !fam.types.length) fam.types = [{ name: 'Type 1', values: {} }];
   fam.symbolic = fam.symbolic || [];
   if (fam.category) fam.category = classLabel(fam.category);

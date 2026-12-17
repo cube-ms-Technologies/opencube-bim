@@ -317,3 +317,173 @@ export function hullRoute<P extends PointLike>(hull: readonly P[] | null | undef
   const pick = lenOf(f) > lenOf(r) ? f : r;
   return pick;
 }
+
+// ---------------------------------------------------------------- rings a file gives
+// An outline, a hole or a sketch's loop is a ring of points that a file can give any way it likes. What
+// the clipper and the triangulators are handed is held to these: a ring of more points, an outline of
+// more rings, or rings that cross each other more often than this are not worked out, and a project
+// or an object file that holds one is refused as it is read (ringsProblem). Their cost grows faster
+// than their size, so a few such rings would keep the page from answering for minutes.
+/** The most points one ring may have. */
+export const MOST_RING_POINTS = 10000;
+/** The most rings one outline (with its holes) or one sketch may have. */
+export const MOST_RINGS = 1000;
+/** The most crossings of their edges the rings of one outline may have, for the clipper to work them out. */
+export const MOST_CROSSINGS = 1000;
+/** How long the work on one outline or one sketched form may take, in milliseconds, past what the caps hold. */
+export const OUTLINE_BUDGET_MS = 1000;
+
+/** A clock for a budget of `ms` milliseconds: true once it is spent. */
+export function deadline(ms: number): () => boolean {
+  const now = () => globalThis.performance?.now?.() ?? Date.now();
+  const until = now() + ms;
+  return () => now() > until;
+}
+
+// (whether the path a -> m -> b turns back on itself at m, along the same line)
+function turnsBack(a: PointLike, m: PointLike, b: PointLike, tol: number) {
+  const ux = m[0] - a[0], uy = m[1] - a[1], vx = b[0] - m[0], vy = b[1] - m[1];
+  const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
+  if (!lu || !lv) return true;
+  return Math.abs(ux * vy - uy * vx) <= tol * Math.max(lu, lv) && ux * vx + uy * vy < 0;
+}
+
+/**
+ * A ring without what adds nothing to its area: points that repeat the one before (within tol), points
+ * where it turns back along the line it came on, and, where the ring goes round the same points more
+ * than once, every time round after the first. The ring itself when nothing is dropped.
+ */
+export function tidyRing<P extends PointLike>(ring: readonly P[], tol = 0.01): P[] {
+  const same = (p: PointLike, q: PointLike) => Math.abs(p[0] - q[0]) <= tol && Math.abs(p[1] - q[1]) <= tol;
+  const out: P[] = [];
+  for (const p of ring) {
+    let last = out[out.length - 1];
+    if (last && same(last, p)) continue;
+    while (out.length >= 2 && turnsBack(out[out.length - 2], out[out.length - 1], p, tol)) out.pop();
+    last = out[out.length - 1];
+    if (!last || !same(last, p)) out.push(p);
+  }
+  // (where it closes: the last point repeating the first, or turning back over the first)
+  let lo = 0, hi = out.length;
+  for (let changed = true; changed && hi - lo >= 3;) {
+    changed = false;
+    if (same(out[lo], out[hi - 1]) || turnsBack(out[hi - 2], out[hi - 1], out[lo], tol)) { hi--; changed = true; }
+    else if (turnsBack(out[hi - 1], out[lo], out[lo + 1], tol)) { lo++; changed = true; }
+  }
+  let r = lo || hi < out.length ? out.slice(lo, hi) : out;
+  // (once round: the shortest run of points the ring is that run repeated, found as the longest of its
+  // starts that also ends it)
+  const key = (p: PointLike) => `${Math.round(p[0] / tol)},${Math.round(p[1] / tol)}`;
+  const keys = r.map(key), fail = new Int32Array(keys.length);
+  for (let i = 1, k = 0; i < keys.length; i++) {
+    while (k && keys[i] !== keys[k]) k = fail[k - 1];
+    if (keys[i] === keys[k]) k++;
+    fail[i] = k;
+  }
+  const period = keys.length - (keys.length ? fail[keys.length - 1] : 0);
+  if (period < keys.length && keys.length % period === 0) r = r.slice(0, period);
+  return r.length === ring.length ? (ring as P[]) : r;
+}
+
+/** Rings as tidyRing leaves them, without those of fewer than three points or that repeat an earlier ring (the same points, either way round). */
+export function tidyRings<P extends PointLike>(rings: readonly (readonly P[])[], tol = 0.01): P[][] {
+  const key = (p: PointLike) => `${Math.round(p[0] / tol)},${Math.round(p[1] / tol)}`;
+  // (a ring's points from its least, either way round: the same ring gives the same text)
+  const canon = (r: readonly P[]) => {
+    const ks = r.map(key);
+    let at = 0;
+    for (let i = 1; i < ks.length; i++) if (ks[i] < ks[at]) at = i;
+    const fwd = [...ks.slice(at), ...ks.slice(0, at)], back = [fwd[0], ...fwd.slice(1).reverse()];
+    const a = fwd.join(';'), b = back.join(';');
+    return a < b ? a : b;
+  };
+  const seen = new Set<string>(), out: P[][] = [];
+  for (const ring of rings) {
+    const r = tidyRing(ring, tol);
+    if (r.length < 3) continue;
+    const c = canon(r);
+    if (seen.has(c)) continue;
+    seen.add(c);
+    out.push(r);
+  }
+  return out;
+}
+
+/**
+ * How many times the edges of these closed rings cross one another, counted up to `most` (past it, the
+ * count stops at most + 1). Edges that meet at a corner they share do not count. Each edge is put in the
+ * cells of a grid it passes through, and only the edges that share a cell are tried against one another;
+ * a crossing is counted in the cell it lies in.
+ */
+export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_CROSSINGS): number {
+  const segs: [number, number, number, number][] = [];
+  for (const r of rings) for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; segs.push([p[0], p[1], q[0], q[1]]); }
+  const n = segs.length;
+  if (n < 4) return 0;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [ax, ay, bx, by] of segs) {
+    minX = Math.min(minX, ax, bx); minY = Math.min(minY, ay, by); maxX = Math.max(maxX, ax, bx); maxY = Math.max(maxY, ay, by);
+  }
+  if (!Number.isFinite(maxX - minX) || !Number.isFinite(maxY - minY)) return most + 1; // (not numbers, or too far apart to grid)
+  const side = Math.max(1, Math.ceil(Math.sqrt(n))), w = (maxX - minX) / side || 1, h = (maxY - minY) / side || 1;
+  const col = (x: number) => Math.max(0, Math.min(side - 1, Math.floor((x - minX) / w)));
+  const row = (y: number) => Math.max(0, Math.min(side - 1, Math.floor((y - minY) / h)));
+  const cells = new Map<number, number[]>();
+  const put = (k: number, s: number) => { const l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]); };
+  for (let s = 0; s < n; s++) {
+    const [ax, ay, bx, by] = segs[s];
+    const c0 = col(Math.min(ax, bx)), c1 = col(Math.max(ax, bx));
+    // (column by column, the rows the edge passes through in that column)
+    for (let c = c0; c <= c1; c++) {
+      const x0 = Math.max(Math.min(ax, bx), minX + c * w), x1 = Math.min(Math.max(ax, bx), minX + (c + 1) * w);
+      const yAt = (x: number) => (bx === ax ? ay : ay + ((by - ay) * (x - ax)) / (bx - ax));
+      const ya = bx === ax ? Math.min(ay, by) : yAt(x0), yb = bx === ax ? Math.max(ay, by) : yAt(x1);
+      for (let r = row(Math.min(ya, yb)), r1 = row(Math.max(ya, yb)); r <= r1; r++) put(r * side + c, s);
+    }
+  }
+  let count = 0;
+  for (const [k, list] of cells) {
+    for (let i = 0; i < list.length; i++) {
+      const [ax, ay, bx, by] = segs[list[i]];
+      for (let j = i + 1; j < list.length; j++) {
+        const [cx, cy, dx, dy] = segs[list[j]];
+        if ((ax === cx && ay === cy) || (ax === dx && ay === dy) || (bx === cx && by === cy) || (bx === dx && by === dy)) continue;
+        const hit = segSeg([ax, ay], [bx, by], [cx, cy], [dx, dy], 0);
+        if (!hit || hit.t <= 0 || hit.t >= 1 || hit.u <= 0 || hit.u >= 1) continue;
+        if (row(hit.p[1]) * side + col(hit.p[0]) !== k) continue; // (counted once: in the cell it lies in)
+        if (++count > most) return count;
+      }
+    }
+  }
+  return count;
+}
+
+// The fields of a record that hold a ring (a list of points) or a list of rings, as ringsProblem reads them.
+const RING_FIELDS = new Set(['boundary', 'holes', 'outer', 'loops', 'profile', 'base', 'top', 'path']);
+const isPoint3 = (p: unknown) => Array.isArray(p) && p.length >= 2 && p.length <= 3 && !p.some(Array.isArray);
+const isPointList = (v: unknown): v is unknown[] => Array.isArray(v) && v.length > 0 && v.every(isPoint3);
+/**
+ * What makes a value from a file (a record, an object definition) one whose rings cannot be worked out:
+ * a ring of more than MOST_RING_POINTS points, or a list of more than MOST_RINGS rings, under a field
+ * that holds rings, at any depth; null when there is none. `what` names the value in the sentence.
+ */
+export function ringsProblem(value: unknown, what: string): string | null {
+  const n = (x: number) => x.toLocaleString('en');
+  const stack: unknown[] = [value];
+  for (let v = stack.pop(); v !== undefined; v = stack.pop()) {
+    if (!v || typeof v !== 'object') continue;
+    for (const [k, x] of Object.entries(v as { [field: string]: unknown })) {
+      if (!x || typeof x !== 'object') continue;
+      if (RING_FIELDS.has(k) && Array.isArray(x)) {
+        const rings: unknown[] = x, tooLong = (r: unknown) => isPointList(r) && r.length > MOST_RING_POINTS;
+        const long = tooLong(rings) ? rings : (rings.find(tooLong) as unknown[] | undefined);
+        if (long) return `${what} has an outline of ${n(long.length)} points, more than the ${n(MOST_RING_POINTS)} one may have`;
+        if (rings.length > MOST_RINGS && rings.every(isPointList)) {
+          return `${what} has ${n(rings.length)} outlines in one, more than the ${n(MOST_RINGS)} it may have`;
+        }
+      }
+      stack.push(x);
+    }
+  }
+  return null;
+}

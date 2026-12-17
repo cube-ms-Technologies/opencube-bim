@@ -55,7 +55,7 @@ function drawViewMarker(v: ViewRecord, geo: SectionGeometry, push: Push, paper: 
     const c = G.add(p, G.mul(out, r));
     const tri = [G.add(c, G.mul(geo.look, r * 1.7)), G.add(c, G.mul(out, -r * 0.2)), G.add(c, G.mul(out, r))];
     push({ id, cat: 'viewMarker', t: 'poly', pts: tri, fill: '#1d1d1d', z: 97, pick: 'none' });
-    refBubble(push, id, c, r, ref, (v.name || '').replace(/^Section\s*/i, ''), paper);
+    refBubble(push, id, c, r, ref, String(v.name ?? '').replace(/^Section\s*/i, ''), paper);
   };
   head(geo.a, G.mul(geo.d, -1));
   push({ id, cat: 'viewMarker', t: 'line', a: geo.b, b: G.add(geo.b, G.mul(geo.d, r)), stroke: BLACK, w: 'medium', z: 97, pick: 'edge', viewMarker: true });

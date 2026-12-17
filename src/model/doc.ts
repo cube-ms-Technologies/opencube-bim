@@ -46,7 +46,7 @@ import type {
 } from './docTypes.js';
 import {
   approxSize, COLLS, FORMAT, FORMAT_VERSION, PLUGINS_RECORD, SETTINGS_RECORDS, SETTINGS_REST, settingsRecordOf,
-  SETTINGS_IDS, isPlain, toSettingsRecord, fromSettingsRecord, migrateSettings, finiteRecord,
+  SETTINGS_IDS, isPlain, toSettingsRecord, fromSettingsRecord, migrateSettings, readRecord,
 } from './projectJson.js';
 import { invertChanges } from './undo.js';
 import { entryIn, listOf } from '../core/lists.js';
@@ -174,7 +174,7 @@ export class Doc {
     for (const k of COLLS) {
       this.c[k].clear();
       const src = json[k] || {};
-      for (const id of Object.keys(src)) if (!(k === 'meta' && id === PLUGINS_RECORD)) (this.c[k] as RecMap).set(id, finiteRecord(src[id]) as Rec);
+      for (const id of Object.keys(src)) if (!(k === 'meta' && id === PLUGINS_RECORD)) (this.c[k] as RecMap).set(id, readRecord(k, src[id]) as Rec);
     }
     migrateNames(this.c);
     migrateSettings(this.c.meta);

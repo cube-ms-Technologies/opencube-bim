@@ -27,6 +27,13 @@
 //              and where a few long walls or beams spend a lookup grid's budget, the ordinary ones
 //              after them keep cells of their own (each case runs in a worker that is stopped when it
 //              runs too long or out of memory)
+//   outlines   an outline, a hole or a sketch's loop is worked out at once or refused as the file is read:
+//              more than 10,000 points in a ring or 1,000 rings is refused (a project and an object file),
+//              one ring repeated is worked out once round, the same hole many times cuts as one, an outline
+//              crossing itself thousands of times is not worked out and Model Checks says why, a sketch's
+//              loop repeated makes the solid it makes once; an ordinary 10,000-point outline is kept as it was
+//   names      a record's name that is not text is text as a project opens, and a section named so draws;
+//              an element's coordinates and lengths past 1,000 km are brought to it, other records kept
 //   groups     groups a file makes each other's members (or a group its own) are walked once each:
 //              their members are listed, and a plan with them draws
 //   styles     a colour or alignment from the project that goes into CSS is a colour or an alignment
@@ -485,6 +492,105 @@ for (const [i, kind] of BUDGET.entries()) {
   ok(!r.error && (kind === 'model checks' ? v.checks >= 0 : v && v.cells > 1e6 && v.inEveryCell > 0 && v.ordinaryInEveryCell === 0),
     kind === 'model checks' ? `Model Checks of 600 long walls, past its grid's budget, and 6,000 short ones is worked out at once (${said(r)}; ${JSON.stringify(v)})`
       : `the short ${kind} after long ones that spend the grid's budget keep cells of their own (${said(r)}; ${JSON.stringify(v)})`);
+}
+
+// ------------------------------------------------------------------ outlines
+// An outline, a hole or a sketch's loop a file gives is worked out at once, or refused as the file is read:
+// one ring repeated many times, the same hole many times, an outline that crosses itself thousands of
+// times, a sketch's loop repeated many times (each in a worker stopped after 2 s), while an ordinary
+// outline of 10,000 points is kept as it was, point for point
+{
+  const rect = [[0, 0], [6000, 0], [6000, 4000], [0, 4000]];
+  const repeat = (ring, n) => Array.from({ length: n }, (_, i) => ring[i % ring.length]);
+  const project = (boundary, loops) => ({ format: 'opencube-bim', version: 2,
+    elements: { f1: { id: 'f1', cat: 'floor', boundary, holes: [] } },
+    families: { o1: { id: 'o1', name: 'Odd', solids: [{ kind: 'extrusion', loops, from: '0', to: '400' }] } } });
+  const { projectProblem } = await import('../src/model/doc.js');
+  const { parseFamilyFile } = await import('../plugins/families-runtime/eval.js');
+  const t0 = Date.now();
+  const tooMany = projectProblem(project(repeat(rect, 100000), [rect]));
+  const loopTooMany = projectProblem(project(rect, [repeat(rect, 80000)]));
+  const holesTooMany = projectProblem({ format: 'opencube-bim', elements: { f1: { id: 'f1', cat: 'floor', boundary: rect, holes: Array.from({ length: 1001 }, () => rect) } } });
+  const fine = projectProblem(project(repeat(rect, 10000), [repeat(rect, 10000)]));
+  let familyFile = null;
+  try { parseFamilyFile(JSON.stringify({ params: [], solids: [{ kind: 'extrusion', loops: [repeat(rect, 80000)], from: '0', to: '400' }], cat: 'furniture' })); } catch (e) { familyFile = e.message; }
+  ok(/100,000 points, more than the 10,000/.test(tooMany) && /object definition 'o1' has an outline of 80,000 points/.test(loopTooMany) && /1,001 outlines in one, more than the 1,000/.test(holesTooMany) && fine === null && Date.now() - t0 < 2000,
+    `a project whose outline or sketch has more than 10,000 points, or more than 1,000 rings, is refused as it is read, and one of 10,000 is not (${tooMany}; ${loopTooMany}; ${holesTooMany}; ${Date.now() - t0} ms)`);
+  ok(/80,000 points/.test(familyFile || '') && /cannot be loaded/.test(familyFile || ''), `and so is an object file (${familyFile})`);
+
+  const worked = await bounded(async (_, load) => {
+    const C = await load('src/core/clip.js');
+    const G = await load('src/core/geom.js');
+    const { extrusionMesh } = await load('plugins/families-runtime/forms.js');
+    const rect = [[0, 0], [6000, 0], [6000, 4000], [0, 4000]], hole = [[1000, 1000], [1500, 1000], [1500, 1500], [1000, 1500]];
+    const repeat = (ring, n) => Array.from({ length: n }, (_, i) => ring[i % ring.length]);
+    const time = (fn) => { const t = Date.now(); const v = fn(); return { v, ms: Date.now() - t }; };
+    let s = 1;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const random = Array.from({ length: 5000 }, () => [Math.round(rnd() * 10000), Math.round(rnd() * 10000)]);
+    const circle = Array.from({ length: 10000 }, (_, i) => [Math.cos((i / 10000) * 2 * Math.PI) * 5000, Math.sin((i / 10000) * 2 * Math.PI) * 5000]);
+    const once = extrusionMesh([rect], 0, 400).length;
+    const r = {
+      repeated: time(() => C.outlineShapes(repeat(rect, 9996), [])),
+      holes: time(() => C.outlineShapes(rect, Array.from({ length: 999 }, () => hole))),
+      crossing: time(() => C.outlineShapes(random, [])),
+      circle: time(() => C.outlineShapes(circle, [])),
+      loop: time(() => extrusionMesh([repeat(rect, 8000)], 0, 400).length),
+      loops: time(() => extrusionMesh([rect, ...Array.from({ length: 500 }, () => hole)], 0, 400).length),
+    };
+    return {
+      repeated: [r.repeated.v.shapes.length, r.repeated.v.shapes[0]?.outer.length, r.repeated.ms],
+      holes: [r.holes.v.shapes[0]?.holes.length, r.holes.ms],
+      crossing: [r.crossing.v.shapes.length, r.crossing.v.faults.join(), r.crossing.ms, C.outlineWarnings('Slab', random)[0]],
+      circle: [r.circle.v.shapes[0]?.outer === circle, r.circle.v.faults.length, r.circle.ms],
+      loop: [r.loop.v, once, r.loop.ms],
+      loops: [r.loops.v, extrusionMesh([rect, hole], 0, 400).length, r.loops.ms],
+      bowtie: G.crossings([[[0, 0], [10, 10], [10, 0], [0, 10]]]),
+      tidy: G.tidyRing([[0, 0], [10, 0], [10, 0], [10, 10], [10, 20], [10, 10], [0, 10], [0, 0]]),
+    };
+  }, null, 2000);
+  const w = worked.value;
+  ok(!worked.error && w.repeated[0] === 1 && w.repeated[1] === 4, `a floor outline of one rectangle repeated to 9,996 points is worked out once round, 4 points (${said(worked)}; ${JSON.stringify(w?.repeated)})`);
+  ok(!worked.error && w.holes[0] === 1, `the same hole 999 times cuts as one hole (${JSON.stringify(w?.holes)})`);
+  ok(!worked.error && w.crossing[0] === 0 && w.crossing[1] === 'large' && /more points, holes or crossings than can be worked out/.test(w.crossing[3]),
+    `an outline that crosses itself thousands of times (5,000 points at random) is not worked out, and Model Checks says why (${JSON.stringify(w?.crossing)})`);
+  ok(!worked.error && w.circle[0] === true && w.circle[1] === 0, `an ordinary outline of 10,000 points is kept as it was, point for point (${JSON.stringify(w?.circle)})`);
+  ok(!worked.error && w.loop[0] === w.loop[1] && w.loops[0] === w.loops[1], `a sketch's loop repeated 2,000 times, or one hole 500 times, makes the solid it makes once (${JSON.stringify(w?.loop)}; ${JSON.stringify(w?.loops)})`);
+  ok(!worked.error && w.bowtie === 1 && JSON.stringify(w.tidy) === '[[0,0],[10,0],[10,10],[0,10]]', `a bow tie crosses once, and a ring keeps no repeated point and no spike (${w?.bowtie}; ${JSON.stringify(w?.tidy)})`);
+}
+
+// ------------------------------------------------------------------ names and far numbers
+// A record's name that is not text (a section view's, say) is text as a project is opened, and every
+// section is drawn with it; an element's coordinates and lengths beyond 1,000 km are brought to it, and
+// the numbers of other records are kept as they were
+{
+  const { newProject } = await import('../src/model/template.js');
+  const { Doc } = await import('../src/model/doc.js');
+  const { MOST_COORD } = await import('../src/model/projectJson.js');
+  const { Regen } = await import('../src/geometry/regen.js');
+  const { buildPlan } = await import('../src/views/display.js');
+  const src = newProject({ clientId: 'unt020', user: 'Test' }, { name: 'Names' });
+  const [L] = src.levels();
+  src.run('Model', () => {
+    src.addEl({ cat: 'wall', typeId: src.defaultType('wall').id, a: [0, 0], b: [6000, 0], baseLevel: L.id, baseOffset: 0, topLevel: null, height: 3000, topOffset: 0, loc: 'center' });
+    src.add('views', { id: 'sx1', kind: 'section', name: 'Section 9', a: [3000, -3000], b: [3000, 3000], depth: 9000, scale: 100, detail: 'medium', style: 'hidden', elevation: false, vg: {}, hidden: [] });
+  });
+  const json = JSON.parse(JSON.stringify(src.toJSON()));
+  json.views.sx1.name = 7;
+  const v2 = Object.values(json.views).find((v) => v.kind === 'plan');
+  v2.name = ['Plan', 2];
+  const wall = Object.values(json.elements).find((e) => e.cat === 'wall');
+  wall.b = [1e15, -1e15]; wall.height = 1e12;
+  json.types[wall.typeId] = { ...json.types[wall.typeId], cost: 5e9 };
+  const doc = new Doc(json, { clientId: 'unt020', user: 'Test' });
+  const w = doc.el(wall.id);
+  ok(doc.view('sx1').name === '7' && doc.view(v2.id).name === '',
+    `a view's name that is a number or a list is text as the project opens ("${doc.view('sx1').name}", "${doc.view(v2.id).name}")`);
+  let drew = null;
+  try { const regen = new Regen(doc); drew = buildPlan(doc, regen, doc.view(v2.id)).items.filter((it) => it.viewMarker).length; } catch (e) { drew = e.message; }
+  ok(typeof drew === 'number' && drew > 0, `and the plan draws the section's marker with it (${drew})`);
+  ok(w.b[0] === MOST_COORD && w.b[1] === -MOST_COORD && w.height === MOST_COORD && w.a[0] === 0 && doc.type(wall.typeId).cost === 5e9,
+    `an element's coordinates and lengths past ${MOST_COORD} mm are brought to it as the project opens, and a type's numbers are kept (${JSON.stringify([w.b, w.height, doc.type(wall.typeId).cost])})`);
 }
 
 // ------------------------------------------------------------------ groups
