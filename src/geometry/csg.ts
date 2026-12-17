@@ -147,13 +147,15 @@ const bboxOf = (pos: Soup): Bounds => {
 const overlaps = (a: Bounds, b: Bounds): boolean => [0, 1, 2].every((k) => a.min[k] <= b.max[k] + EPS && b.min[k] <= a.max[k] + EPS);
 
 // Consistent outward winding for a closed triangle mesh: neighbours across a shared edge must run
-// it in opposite directions; each connected piece is then turned so its volume is positive.
-export function orientSoup(pos: Soup): Soup {
+// it in opposite directions; each connected piece is then turned so its volume is positive. `check` is
+// called every few thousand triangles, to stop the work (by throwing) once its time is spent.
+export function orientSoup(pos: Soup, check: () => void = () => {}): Soup {
   const nT = Math.floor(pos.length / 9);
   const key = (i: number) => `${Math.round(pos[i] * 1000)},${Math.round(pos[i + 1] * 1000)},${Math.round(pos[i + 2] * 1000)}`;
   const ids = new Map<string, number>();
   const tv = new Int32Array(nT * 3);
   for (let t = 0; t < nT; t += 1) {
+    if (t % 4096 === 0) check();
     for (let k = 0; k < 3; k++) {
       const s = key(t * 9 + k * 3);
       let id = ids.get(s);
@@ -163,6 +165,7 @@ export function orientSoup(pos: Soup): Soup {
   }
   const edges = new Map<string, [number, number, number][]>();
   for (let t = 0; t < nT; t++) {
+    if (t % 4096 === 0) check();
     for (let k = 0; k < 3; k += 1) {
       const a = tv[t * 3 + k], b = tv[t * 3 + ((k + 1) % 3)];
       if (a === b) continue;
@@ -176,6 +179,7 @@ export function orientSoup(pos: Soup): Soup {
   const comp = new Int32Array(nT).fill(-1);
   const comps: number[][] = [];
   for (let s = 0; s < nT; s++) {
+    if (s % 4096 === 0) check();
     if (comp[s] >= 0) continue;
     const members = [s];
     comp[s] = comps.length;

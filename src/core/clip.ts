@@ -328,7 +328,8 @@ const enclosed = guarded('outlineShapes', (subject: PointLike[][], clip: PointLi
  * that repeat the one before or where a ring turns back on itself are dropped, a ring that goes round
  * more than once is taken once round, and a hole that repeats another is dropped (G.tidyRing). An
  * outline of more points, holes or crossings than G.MOST_RING_POINTS, G.MOST_RINGS and G.MOST_CROSSINGS
- * gives no shapes, and the fault 'large'. Clipper then reads it as what the outline goes round less
+ * gives no shapes, and the fault 'large', and so does one whose edges take more work to try against one
+ * another than G.crossings does, or more than G.OUTLINE_BUDGET_MS before Clipper is reached. Clipper then reads it as what the outline goes round less
  * what any hole goes round. Where that is the area of the outline less the area of each hole (no ring
  * crosses another or itself, every hole is inside the outline, no two holes overlap; rings may touch),
  * the outline and holes are kept point for point, the outline CCW and the holes CW, as they always
@@ -343,15 +344,18 @@ export function outlineShapes<P extends PointLike>(outer: P[] | null | undefined
   // (too many points, rings or crossings for Clipper to work out in time: none, and 'large' says why)
   const long = (r: readonly unknown[] | null | undefined) => (r?.length ?? 0) > G.MOST_RING_POINTS;
   if (long(outer) || (holes?.length ?? 0) > G.MOST_RINGS || (holes || []).some(long)) return { shapes: [], faults: ['large'] };
+  // (the budget counts from here: the crossings are counted in it, and once it is spent before Clipper
+  // starts, which cannot be stopped once started, the outline is too large to work out)
+  const spent = G.deadline(G.OUTLINE_BUDGET_MS);
   const o = cleanRing(outer);
   const hs = G.tidyRings((holes || []).map(cleanRing), SAME);
-  if (o.length >= 3 && G.crossings([o, ...hs]) > G.MOST_CROSSINGS) return { shapes: [], faults: ['large'] };
+  if (o.length >= 3 && G.crossings([o, ...hs], G.MOST_CROSSINGS, spent) > G.MOST_CROSSINGS) return { shapes: [], faults: ['large'] };
   // (an outline with no holes that touches itself nowhere is what Clipper would give back, point for point,
   // and Clipper's way of finding that out grows with the square of its points: kept as it is)
   if (!hs.length && o.length >= 3 && ringArea(o) > 0.01 + 0.008 * G.polyPerimeter(o) && G.simpleRing(o, SAME)) {
     return { shapes: [{ outer: G.ccw(o), holes: [] }], faults: [] };
   }
-  const spent = G.deadline(G.OUTLINE_BUDGET_MS);
+  if (spent()) return { shapes: [], faults: ['large'] };
   const shapes = o.length >= 3 ? enclosed([o], hs).map((s) => ({ outer: G.ccw(s.outer), holes: s.holes.map(G.cw) })) : [];
   if (!shapes.length) return { shapes, faults: ['empty'] };
   // (Clipper rounds points to 0.01 mm, which can move an area by up to about 0.007 mm² for each mm of edge)

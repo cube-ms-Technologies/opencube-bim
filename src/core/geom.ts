@@ -410,7 +410,9 @@ export function tidyRings<P extends PointLike>(rings: readonly (readonly P[])[],
 }
 
 // The edges of closed rings in a grid of about as many cells as edges: each edge in the cells it passes
-// through, `pad` around it too. Null for edges whose extent is not a finite number.
+// through, `pad` around it too. The grid spans where the middles of all but the outermost hundredth of
+// the edges lie on each side, so that a few far points do not leave the rest in one cell; an edge beyond
+// it is put in the cells at the grid's edge. Null for edges whose extent is not a finite number.
 function edgeGrid(rings: readonly (readonly PointLike[])[], pad = 0) {
   const segs: [number, number, number, number][] = [];
   for (const r of rings) for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; segs.push([p[0], p[1], q[0], q[1]]); }
@@ -420,63 +422,83 @@ function edgeGrid(rings: readonly (readonly PointLike[])[], pad = 0) {
     minX = Math.min(minX, ax, bx); minY = Math.min(minY, ay, by); maxX = Math.max(maxX, ax, bx); maxY = Math.max(maxY, ay, by);
   }
   if (!Number.isFinite(maxX - minX) || !Number.isFinite(maxY - minY)) return null;
-  const side = Math.max(1, Math.ceil(Math.sqrt(n))), w = (maxX - minX) / side || 1, h = (maxY - minY) / side || 1;
-  const col = (x: number) => Math.max(0, Math.min(side - 1, Math.floor((x - minX) / w)));
-  const row = (y: number) => Math.max(0, Math.min(side - 1, Math.floor((y - minY) / h)));
+  // (the middles of the edges, sorted, read at a hundredth from each end)
+  const mx = Float64Array.from(segs, (e) => (e[0] + e[2]) / 2).sort(), my = Float64Array.from(segs, (e) => (e[1] + e[3]) / 2).sort();
+  const cut = Math.floor(n / 100), x0 = mx[cut], y0 = my[cut], x1 = mx[n - 1 - cut], y1 = my[n - 1 - cut];
+  const side = Math.max(1, Math.ceil(Math.sqrt(n))), w = (x1 - x0) / side || 1, h = (y1 - y0) / side || 1;
+  const col = (x: number) => Math.max(0, Math.min(side - 1, Math.floor((x - x0) / w)));
+  const row = (y: number) => Math.max(0, Math.min(side - 1, Math.floor((y - y0) / h)));
   const cells = new Map<number, number[]>();
-  const put = (k: number, s: number) => { const l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]); };
+  let placed = 0;
+  const put = (k: number, s: number) => { placed++; const l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]); };
   for (let s = 0; s < n; s++) {
+    // (edges that each run across much of the grid fill it in time that grows faster than their number:
+    // past MOST_CELL_ENTRIES, the grid is not made further and counts as too much work)
+    if (placed > MOST_CELL_ENTRIES) return { segs, cells, side, col, row, pairs: Infinity };
     const [ax, ay, bx, by] = segs[s];
     const lo = Math.min(ax, bx), hi = Math.max(ax, bx);
-    // (column by column, the rows the edge passes through in that column)
+    // (column by column, the rows the edge passes through in that column; the first and last columns
+    // run on past the grid's sides)
     for (let c = col(lo - pad), c1 = col(hi + pad); c <= c1; c++) {
-      const x0 = Math.max(lo, minX + c * w), x1 = Math.min(hi, minX + (c + 1) * w);
+      const xa = Math.max(lo, c ? x0 + c * w : -Infinity), xb = Math.min(hi, c < side - 1 ? x0 + (c + 1) * w : Infinity);
       const yAt = (x: number) => (bx === ax ? ay : ay + ((by - ay) * (Math.max(lo, Math.min(hi, x)) - ax)) / (bx - ax));
-      const ya = bx === ax ? Math.min(ay, by) : yAt(x0), yb = bx === ax ? Math.max(ay, by) : yAt(x1);
+      const ya = bx === ax ? Math.min(ay, by) : yAt(xa), yb = bx === ax ? Math.max(ay, by) : yAt(xb);
       for (let r = row(Math.min(ya, yb) - pad), r1 = row(Math.max(ya, yb) + pad); r <= r1; r++) put(r * side + c, s);
     }
   }
-  return { segs, cells, side, col, row };
+  // (how many pairs of edges share a cell: the work of trying them against one another)
+  let pairs = 0;
+  for (const l of cells.values()) pairs += (l.length * (l.length - 1)) / 2;
+  return { segs, cells, side, col, row, pairs };
 }
+
+/** The most places in the grid the edges of crossings and simpleRing may be put in, all told. */
+const MOST_CELL_ENTRIES = 4000000;
+/** The most pairs of edges that crossings and simpleRing try against one another; past it, an outline is not worked out. */
+export const MOST_EDGE_PAIRS = 2000000;
 
 /**
  * How many times the edges of these closed rings cross one another, counted up to `most` (past it, the
  * count stops at most + 1). Edges that meet at a corner they share do not count. Each edge is put in the
  * cells of a grid it passes through, and only the edges that share a cell are tried against one another;
- * a crossing is counted in the cell it lies in.
+ * a pair of edges that cross is counted once, whichever cells they share. Where more than MOST_EDGE_PAIRS pairs share cells, or
+ * `spent` says the time for it is up, the count is most + 1 too: too many to work out.
  */
-export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_CROSSINGS): number {
+export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_CROSSINGS, spent: () => boolean = () => false): number {
   if (rings.reduce((n, r) => n + r.length, 0) < 4) return 0;
   const grid = edgeGrid(rings);
-  if (!grid) return most + 1; // (not numbers, or too far apart to grid)
-  const { segs, cells, side, col, row } = grid;
-  let count = 0;
-  for (const [k, list] of cells) {
+  if (!grid || grid.pairs > MOST_EDGE_PAIRS) return most + 1; // (not numbers, too far apart to grid, or too much work)
+  const { segs, cells } = grid, n = segs.length, crossed = new Set<number>();
+  let tried = 0;
+  for (const list of cells.values()) {
     for (let i = 0; i < list.length; i++) {
       const [ax, ay, bx, by] = segs[list[i]];
+      tried += list.length - i;
+      if (tried > 65536) { tried = 0; if (spent()) return most + 1; }
       for (let j = i + 1; j < list.length; j++) {
         const [cx, cy, dx, dy] = segs[list[j]];
         if ((ax === cx && ay === cy) || (ax === dx && ay === dy) || (bx === cx && by === cy) || (bx === dx && by === dy)) continue;
         const hit = segSeg([ax, ay], [bx, by], [cx, cy], [dx, dy], 0);
         if (!hit || hit.t <= 0 || hit.t >= 1 || hit.u <= 0 || hit.u >= 1) continue;
-        if (row(hit.p[1]) * side + col(hit.p[0]) !== k) continue; // (counted once: in the cell it lies in)
-        if (++count > most) return count;
+        crossed.add(Math.min(list[i], list[j]) * n + Math.max(list[i], list[j])); // (counted once, in whichever cell)
+        if (crossed.size > most) return crossed.size;
       }
     }
   }
-  return count;
+  return crossed.size;
 }
 
 /**
  * Whether a closed ring is simple: no edge comes within `gap` of another, but where two edges that follow
  * one another share their corner (and even there, neither folds back to within `gap` of the other). A
- * simple ring encloses the area it goes round, as it is, with nothing for a clipper to split.
+ * simple ring encloses the area it goes round, as it is, with nothing for a clipper to split. A ring with
+ * more than MOST_EDGE_PAIRS pairs of edges to try is not taken as simple.
  */
 export function simpleRing(ring: readonly PointLike[], gap = 0.01): boolean {
   const n = ring.length;
   if (n < 3) return false;
   const grid = edgeGrid([ring], gap);
-  if (!grid) return false;
+  if (!grid || grid.pairs > MOST_EDGE_PAIRS) return false;
   const near = (p: PointLike, a: PointLike, b: PointLike) => distToSeg(p, a, b) <= gap;
   for (const list of grid.cells.values()) {
     for (let i = 0; i < list.length; i++) {
@@ -495,7 +517,8 @@ export function simpleRing(ring: readonly PointLike[], gap = 0.01): boolean {
 // The fields of a record that hold a ring (a list of points) or a list of rings, as ringsProblem reads them.
 const RING_FIELDS = new Set(['boundary', 'holes', 'outer', 'loops', 'profile', 'base', 'top', 'path']);
 const isPoint3 = (p: unknown) => Array.isArray(p) && p.length >= 2 && p.length <= 3 && !p.some(Array.isArray);
-const isPointList = (v: unknown): v is unknown[] => Array.isArray(v) && v.length > 0 && v.every(isPoint3);
+// (a list with any point in it is a ring: a point that is not one, among the rest, does not hide it)
+const isPointList = (v: unknown): v is unknown[] => Array.isArray(v) && v.length > 0 && v.some(isPoint3);
 /**
  * What makes a value from a file (a record, an object definition) one whose rings cannot be worked out:
  * a ring of more than MOST_RING_POINTS points, or a list of more than MOST_RINGS rings, under a field
@@ -512,7 +535,7 @@ export function ringsProblem(value: unknown, what: string): string | null {
         const rings: unknown[] = x, tooLong = (r: unknown) => isPointList(r) && r.length > MOST_RING_POINTS;
         const long = tooLong(rings) ? rings : (rings.find(tooLong) as unknown[] | undefined);
         if (long) return `${what} has an outline of ${n(long.length)} points, more than the ${n(MOST_RING_POINTS)} one may have`;
-        if (rings.length > MOST_RINGS && rings.every(isPointList)) {
+        if (rings.length > MOST_RINGS && rings.some(isPointList)) {
           return `${what} has ${n(rings.length)} outlines in one, more than the ${n(MOST_RINGS)} it may have`;
         }
       }

@@ -17,6 +17,11 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-17: Crafted outlines and objects no longer freeze the app
+
+- A slab, floor, ceiling or roof whose outline takes too much work to make out (one that goes round thousands of times, each time a little off, or thousands of holes laid almost one on another) is no longer drawn, and Model Checks says why, in under a second. Before, opening such a project could freeze the app for minutes. An outline with a few points far from the rest is worked out as quickly as any other.
+- A custom object's form may have up to 100,000 faces: a revolve, sweep or extrusion of more is refused, and says how many it would have. So is a sketch whose loops cross one another more than 1,000 times. Before, such an object could freeze the app for minutes as it was opened.
+
 ### 2026-12-17: A length such as 1,500 is no longer read as 1.5
 
 - A length typed with a comma before exactly three digits, such as 1,500, 1,000 or 1,500 mm, is not read, because it could mean 1500 or 1.5: the app says so and asks you to type the one you mean without the comma. Before, it was read as a decimal comma, so 1,500 became 1.5 mm in a project in millimetres. A decimal comma before any other number of digits is still read: 1,5 is 1.5, 0,25 is 0.25 and 2,5 m is 2.5 m.

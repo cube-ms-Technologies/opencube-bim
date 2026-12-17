@@ -38,6 +38,18 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-17-slow-outlines-and-forms',
+    date: '2026-12-17',
+    title: 'Crafted outlines and objects no longer freeze the app',
+    count: 2,
+    notes: [
+      [0, 'A slab, floor, ceiling or roof whose outline takes too much work to make out (one that goes round thousands of'
+        + ' times, each time a little off, or thousands of holes laid almost one on another) is no longer drawn, and Model'
+        + ' Checks says why, in under a second. Before, opening such a project could freeze the app for minutes. An outline'
+        + ' with a few points far from the rest is worked out as quickly as any other.'],
+    ],
+  },
+  {
     id: '2026-12-17-comma-before-three-digits',
     date: '2026-12-17',
     title: 'A length such as 1,500 is no longer read as 1.5',

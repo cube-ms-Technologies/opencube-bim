@@ -8,7 +8,7 @@
 // can cut them (csg.js).
 import { triangulate } from '../../src/geometry/solids.js';
 import { orientSoup } from '../../src/geometry/csg.js';
-import { MOST_RING_POINTS, MOST_RINGS, OUTLINE_BUDGET_MS, deadline, tidyRing, tidyRings } from '../../src/core/geom.js';
+import { MOST_CROSSINGS, MOST_RING_POINTS, MOST_RINGS, OUTLINE_BUDGET_MS, crossings, deadline, tidyRing, tidyRings } from '../../src/core/geom.js';
 import type { Frame, Vec3Like } from '../../src/core/vec3.js';
 import type { Soup, Vec2, Vec3 } from '../../src/plugin/geometry.js';
 
@@ -55,12 +55,18 @@ function checkLoops(loops: readonly (readonly Vec2[])[]) {
     if (l.length > MOST_RING_POINTS) throw new Error(`A loop of the sketch has ${l.length} points, more than the ${MOST_RING_POINTS} it may have`);
   }
 }
-// (and the faces a revolve or a sweep makes round its loops: what memory a form may take)
-const MOST_SIDES = 500000;
-const sides = (groups: NestedLoop[], steps: number) => {
-  const n = steps * groups.reduce((s, g) => s + g.outer.length + g.holes.reduce((t, h) => t + h.length, 0), 0);
-  if (n > MOST_SIDES) throw new Error(`The form would have ${n} faces, more than the ${MOST_SIDES} it may have`);
+// (and the faces, triangles, a form makes, counted before any is made: its sides round its loops, `steps`
+// of them for each edge of a loop, and its `caps` ends, about a triangle for each point of the loops. A
+// form of this many is made, wound and checked in about half a second.)
+export const MOST_SIDES = 100000;
+const sides = (groups: NestedLoop[], steps: number, caps: number) => {
+  const points = groups.reduce((s, g) => s + g.outer.length + g.holes.reduce((t, h) => t + h.length, 0), 0);
+  const n = steps * points + caps * points;
+  const say = (x: number) => x.toLocaleString('en');
+  if (n > MOST_SIDES) throw new Error(`The form would have ${say(n)} faces, more than the ${say(MOST_SIDES)} it may have`);
 };
+// (crossings past MOST_CROSSINGS, or past MOST_EDGE_PAIRS pairs of edges to try, src/core/geom.js)
+const crossed = `The sketch's loops cross one another more than the ${MOST_CROSSINGS.toLocaleString('en')} times they may, or are too bunched to work out`;
 /** A clock for the work on one form: throws once OUTLINE_BUDGET_MS is spent. */
 export function formBudget() {
   const spent = deadline(OUTLINE_BUDGET_MS);
@@ -72,7 +78,11 @@ export function formBudget() {
 // back, once round), and a loop that repeats another is left out.
 export function nestLoops(loops: Vec2[][], check = formBudget()): NestedLoop[] {
   checkLoops(loops);
-  const L = tidyRings(loops).filter((l) => Math.abs(area2(l)) > 1e-3).map((pts) => ({ pts, a: Math.abs(area2(pts)) })).sort((x, y) => y.a - x.a);
+  const tidy = tidyRings(loops);
+  // (loops whose edges cross one another more often than an outline's may are not triangulated: the
+  // triangulator cannot be stopped once started)
+  if (crossings(tidy, MOST_CROSSINGS, () => { check(); return false; }) > MOST_CROSSINGS) throw new Error(crossed);
+  const L = tidy.filter((l) => Math.abs(area2(l)) > 1e-3).map((pts) => ({ pts, a: Math.abs(area2(pts)) })).sort((x, y) => y.a - x.a);
   const depth = L.map((l, i) => { check(); return L.slice(0, i).filter((o) => inside(l.pts[0], o.pts)).length; });
   const out: NestedLoop[] = [];
   L.forEach((l, i) => {
@@ -84,7 +94,8 @@ export function nestLoops(loops: Vec2[][], check = formBudget()): NestedLoop[] {
   return out;
 }
 
-function capTris(outer: Vec2[], holes: Vec2[][], map: (p: Vec2) => Vec3, pos: Soup) {
+function capTris(outer: Vec2[], holes: Vec2[][], map: (p: Vec2) => Vec3, pos: Soup, check: () => void) {
+  check();
   const { pts, tris } = triangulate(outer, holes);
   const P = pts.map(map);
   for (const [a, b, c] of tris) pos.push(...P[a], ...P[b], ...P[c]);
@@ -93,9 +104,10 @@ function capTris(outer: Vec2[], holes: Vec2[][], map: (p: Vec2) => Vec3, pos: So
 const quad = (pos: Soup, a: Vec3, b: Vec3, c: Vec3, d: Vec3) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); };
 
 // Drop triangles with two corners on the same spot (revolve profiles touching the axis).
-function clean(pos: Soup): Soup {
+function clean(pos: Soup, check: () => void): Soup {
   const out: Soup = [];
   for (let i = 0; i + 8 < pos.length; i += 9) {
+    if (i % 36864 === 0) check();
     const a = [pos[i], pos[i + 1], pos[i + 2]], b = [pos[i + 3], pos[i + 4], pos[i + 5]], c = [pos[i + 6], pos[i + 7], pos[i + 8]];
     const n = cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
     if (Math.hypot(n[0], n[1], n[2]) < 1e-6) continue;
@@ -110,10 +122,11 @@ export function extrusionMesh(loops: Vec2[][], from: number, to: number, F = LEV
   const check = formBudget();
   const groups = nestLoops(loops, check);
   if (!groups.length) throw new Error('The sketch needs a closed loop enclosing an area');
+  sides(groups, 2, 2);
   const pos: Soup = [];
   for (const g of groups) {
     check();
-    for (const w of [from, to]) capTris(g.outer, g.holes, (p) => wpPoint(F, p[0], p[1], w), pos);
+    for (const w of [from, to]) capTris(g.outer, g.holes, (p) => wpPoint(F, p[0], p[1], w), pos, check);
     for (const ring of [g.outer, ...g.holes]) {
       for (let i = 0; i < ring.length; i++) {
         const p = ring[i], q = ring[(i + 1) % ring.length];
@@ -121,7 +134,7 @@ export function extrusionMesh(loops: Vec2[][], from: number, to: number, F = LEV
       }
     }
   }
-  return orientSoup(clean(pos));
+  return orientSoup(clean(pos, check), check);
 }
 
 // ---------------------------------------------------------------- blend
@@ -164,16 +177,21 @@ export function blendMesh(base: Vec2[], top: Vec2[], from: number, to: number, F
   if (!(base?.length >= 3) || !(top?.length >= 3)) throw new Error('A blend needs a base loop and a top loop');
   if (Math.abs(area2(base)) < 1e-3 || Math.abs(area2(top)) < 1e-3) throw new Error('The blend loops must enclose an area');
   if (Math.abs(to - from) < 1e-6) throw new Error('The blend ends are equal');
+  // (a side for each corner of either loop, and each loop's end)
+  sides([{ outer: base, holes: [] }, { outer: top, holes: [] }], 2, 1);
+  const check = formBudget(), spent = () => { check(); return false; };
+  if (crossings([base], MOST_CROSSINGS, spent) > MOST_CROSSINGS || crossings([top], MOST_CROSSINGS, spent) > MOST_CROSSINGS) throw new Error(crossed);
   const m = matchLoops(base, top);
   const pos: Soup = [];
-  capTris(ccw(base), [], (p) => wpPoint(F, p[0], p[1], from), pos);
-  capTris(ccw(top), [], (p) => wpPoint(F, p[0], p[1], to), pos);
+  capTris(ccw(base), [], (p) => wpPoint(F, p[0], p[1], from), pos, check);
+  capTris(ccw(top), [], (p) => wpPoint(F, p[0], p[1], to), pos, check);
   const n = m.base.length;
   for (let i = 0; i < n; i++) {
+    if (i % 4096 === 0) check();
     const a = m.base[i], b = m.base[(i + 1) % n], c = m.top[(i + 1) % n], d = m.top[i];
     quad(pos, wpPoint(F, a[0], a[1], from), wpPoint(F, b[0], b[1], from), wpPoint(F, c[0], c[1], to), wpPoint(F, d[0], d[1], to));
   }
-  return orientSoup(clean(pos));
+  return orientSoup(clean(pos, check), check);
 }
 
 // ---------------------------------------------------------------- revolve
@@ -207,7 +225,7 @@ export function revolveMesh(loops: Vec2[][], axis: Vec2[] | null | undefined, a0
     const r = Math.abs(r0), th = (deg * Math.PI) / 180;
     return add3(add3(A3, mul3(D3, h)), add3(mul3(E1, r * Math.cos(th)), mul3(E2, r * Math.sin(th))));
   };
-  sides(groups, n);
+  sides(groups, 2 * n, full ? 0 : 2);
   const angles = Array.from({ length: n + 1 }, (_, i) => a0 + (sweepDeg * i) / n);
   const pos: Soup = [];
   for (const g of groups) {
@@ -218,9 +236,9 @@ export function revolveMesh(loops: Vec2[][], axis: Vec2[] | null | undefined, a0
         for (let k = 0; k < n; k++) quad(pos, at(p, angles[k]), at(q, angles[k]), at(q, angles[k + 1]), at(p, angles[k + 1]));
       }
     }
-    if (!full) for (const deg of [a0, a1]) capTris(g.outer, g.holes, (p) => at(p, deg), pos);
+    if (!full) for (const deg of [a0, a1]) capTris(g.outer, g.holes, (p) => at(p, deg), pos, check);
   }
-  return orientSoup(clean(pos));
+  return orientSoup(clean(pos, check), check);
 }
 
 // ---------------------------------------------------------------- sweep
@@ -257,7 +275,7 @@ export function sweepMesh(path: Vec2[] | null | undefined, closed: boolean, prof
     const k = 1 / Math.max(0.2, u[0] * r1[0] + u[1] * r1[1]);
     return [u[0] * k, u[1] * k];
   };
-  sides(groups, segN);
+  sides(groups, 2 * segN, closed ? 0 : 2);
   const stations = [...P.keys()].map((i) => ({ p: P[i], m: miter(i) }));
   if (closed) stations.push(stations[0]);
   const at = (st: { p: Vec2; m: Vec2 }, q: Vec2) => wpPoint(F, st.p[0] + st.m[0] * q[0], st.p[1] + st.m[1] * q[0], q[1]);
@@ -272,9 +290,9 @@ export function sweepMesh(path: Vec2[] | null | undefined, closed: boolean, prof
         }
       }
     }
-    if (!closed) for (const st of [stations[0], stations[stations.length - 1]]) capTris(g.outer, g.holes, (q) => at(st, q), pos);
+    if (!closed) for (const st of [stations[0], stations[stations.length - 1]]) capTris(g.outer, g.holes, (q) => at(st, q), pos, check);
   }
-  return orientSoup(clean(pos));
+  return orientSoup(clean(pos, check), check);
 }
 
 // Outline of a mesh seen along an axis, as its points' convex hull (the Object Editor's panes).

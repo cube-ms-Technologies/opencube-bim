@@ -31,7 +31,10 @@
 //              more than 10,000 points in a ring or 1,000 rings is refused (a project and an object file),
 //              one ring repeated is worked out once round, the same hole many times cuts as one, an outline
 //              crossing itself thousands of times is not worked out and Model Checks says why, a sketch's
-//              loop repeated makes the solid it makes once; an ordinary 10,000-point outline is kept as it was
+//              loop repeated makes the solid it makes once; an ordinary 10,000-point outline is kept as it was;
+//              an outline going round again a little off each time, one bunched with a far corner or spike,
+//              holes almost one on another, and revolves, sweeps and extrusions of too many faces or crossings
+//              are worked out or refused in under 2 s; a ring with one point that is not one is still a ring
 //   names      a record's name that is not text is text as a project opens, and a section named so draws;
 //              an element's coordinates and lengths are kept however far out, as are other records'
 //   groups     groups a file makes each other's members (or a group its own) are walked once each:
@@ -568,6 +571,94 @@ for (const [i, kind] of BUDGET.entries()) {
   ok(!worked.error && w.simple && JSON.stringify(w.touching) === '[[false,2],[false,2]]',
     `an outline that touches itself nowhere is kept as it is without Clipper, and one that touches itself is split where it does (${JSON.stringify(w?.touching)})`);
   ok(!worked.error && w.bowtie === 1 && JSON.stringify(w.tidy) === '[[0,0],[10,0],[10,10],[0,10]]', `a bow tie crosses once, and a ring keeps no repeated point and no spike (${w?.bowtie}; ${JSON.stringify(w?.tidy)})`);
+}
+
+// ------------------------------------------------------------------ outlines and forms that take long
+// Outlines and sketched forms whose work grows faster than their size, each timed on its own (under 2 s)
+// and each with the step that took the time inside the timing: an outline that goes round again and again
+// drifting 0.02 mm each time, one bunched in a corner with one far corner, a circle with one far spike,
+// 1,000 holes each 0.02 mm from the last (their edges all in a few cells of the grid that finds crossings),
+// and a revolve, a sweep and an extrusion of many points (their faces counted before any is made, and the
+// loops' crossings before the triangulator, which cannot be stopped, starts). Ordinary ones are kept.
+{
+  const worked = await bounded(async (_, load) => {
+    const C = await load('src/core/clip.js');
+    const G = await load('src/core/geom.js');
+    const F = await load('plugins/families-runtime/forms.js');
+    const { orientSoup } = await load('src/geometry/csg.js');
+    const circle = (n, r = 5000) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 2 * Math.PI) * r, Math.sin((i / n) * 2 * Math.PI) * r]);
+    const rect = [[0, 0], [6000, 0], [6000, 4000], [0, 4000]], hole = [[1000, 1000], [1500, 1000], [1500, 1500], [1000, 1500]];
+    const drifting = Array.from({ length: 10000 }, (_, i) => { const p = rect[i % 4], k = Math.floor(i / 4); return [p[0] + k * 0.02, p[1] + k * 0.02]; });
+    const small = circle(9999, 500).map(([x, y]) => [x + 600, y + 600]);
+    const bunched = [...small.slice(0, 1250), [1e7, 1e7], ...small.slice(1250)];
+    const spike = circle(10000); spike[0] = [1e9, 0];
+    const holes = Array.from({ length: 1000 }, (_, k) => hole.map(([x, y]) => [x + k * 0.02, y + k * 0.02]));
+    let s = 7;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const crossing = Array.from({ length: 3000 }, () => [Math.round(rnd() * 10000), Math.round(rnd() * 10000)]);
+    // (20 rings of 10,000 points, each edge a long chord across a circle: every edge in hundreds of cells)
+    const chords = Array.from({ length: 20 }, (_, k) => Array.from({ length: 10000 }, (_, i) => {
+      const th = k * 0.01 + (Math.PI * i * 4999) / 5000 + i * 1e-4;
+      return [10000 * Math.cos(th), 10000 * Math.sin(th)];
+    }));
+    const time = (fn) => { const t = Date.now(); let v; try { v = fn(); } catch (e) { v = { error: e.message }; } return { v, ms: Date.now() - t }; };
+    const r = {
+      drifting: time(() => C.outlineShapes(drifting, [])),
+      bunched: time(() => C.outlineShapes(bunched, [])),
+      spike: time(() => C.outlineShapes(spike, [])),
+      holes: time(() => C.outlineShapes(rect, holes)),
+      chords: time(() => C.outlineShapes(chords[0], chords.slice(1))),
+      revolve: time(() => F.revolveMesh([circle(9000, 500).map(([x, y]) => [x + 2000, y])], [[0, 0], [0, 1000]], 0, 360)),
+      sweep: time(() => F.sweepMesh(circle(7000), true, [circle(64, 50)])),
+      crossing: time(() => F.extrusionMesh([crossing], 0, 400)),
+      blend: time(() => F.blendMesh(crossing, rect, 0, 400)),
+      // (ordinary ones: a circle of 10,000 points, a revolve of 500 points and a sweep of the round
+      // profile along 1,000, as they were)
+      circle: time(() => C.outlineShapes(circle(10000), [])),
+      revolveOk: time(() => F.revolveMesh([circle(500, 500).map(([x, y]) => [x + 2000, y])], [[0, 0], [0, 1000]], 0, 360).length / 9),
+      sweepOk: time(() => F.sweepMesh(circle(1000), true, F.profileLoops({ kind: 'circle', d: 100 })).length / 9),
+    };
+    let stopped = null;
+    try { orientSoup(F.extrusionMesh([rect], 0, 400), () => { throw new Error('stopped'); }); } catch (e) { stopped = e.message; }
+    return {
+      ms: Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.ms])),
+      large: ['drifting', 'holes', 'chords'].map((k) => r[k].v.faults?.join()),
+      bunched: [r.bunched.v.shapes?.length, r.bunched.v.shapes?.[0]?.outer.length, r.bunched.v.faults?.length, G.simpleRing(bunched)],
+      spike: [r.spike.v.shapes?.length, r.spike.v.shapes?.[0]?.outer.length, r.spike.v.faults?.length],
+      refused: ['revolve', 'sweep', 'crossing', 'blend'].map((k) => r[k].v.error),
+      circle: [r.circle.v.shapes?.[0]?.outer.length, r.circle.v.faults?.length],
+      ordinary: [r.revolveOk.v, r.sweepOk.v],
+      stopped,
+      // (two edges crossing on a line of the grid, a crossing its point rounds into a cell one of them is not in)
+      exact: G.crossings([[[0.1, 0.3], [0.1, 0.2], [0.2, 0.1], [0.2, 0.2], [0, 0]]]),
+    };
+  }, null, 30000);
+  const w = worked.value;
+  const slowest = w ? Math.max(...Object.values(w.ms)) : Infinity;
+  ok(!worked.error && slowest < 2000, `outlines and forms that took tens of seconds are worked out or refused in under 2 s (${said(worked)}; ${JSON.stringify(w?.ms)} ms)`);
+  ok(!worked.error && w.large.every((f) => f === 'large'),
+    `an outline going round 2,500 times, 0.02 mm further each time, 1,000 holes each 0.02 mm from the last, and 20 rings of 10,000 long chords, are too large to work out, and Model Checks says so (${JSON.stringify(w?.large)})`);
+  ok(!worked.error && w.exact === 1, `a crossing on a line of the grid is counted once (${w?.exact})`);
+  ok(!worked.error && JSON.stringify(w.bunched) === '[1,10000,0,true]' && JSON.stringify(w.spike) === '[1,10000,0]',
+    `an outline bunched in a corner with one far corner, and a circle with one far spike, are kept point for point (${JSON.stringify(w?.bunched)}; ${JSON.stringify(w?.spike)})`);
+  ok(!worked.error && /864,000 faces, more than the 100,000/.test(w.refused[0]) && /896,000 faces, more than the 100,000/.test(w.refused[1]),
+    `a revolve of a 9,000-point loop and a sweep of 64 points along 7,000 are refused before any face is made, and say why (${JSON.stringify(w?.refused.slice(0, 2))})`);
+  ok(!worked.error && w.refused.slice(2).every((e) => /cross one another more than the 1,000 times/.test(e || '')),
+    `an extrusion or a blend of a loop of 3,000 points that crosses itself thousands of times is refused before it is triangulated (${JSON.stringify(w?.refused.slice(2))})`);
+  ok(!worked.error && JSON.stringify(w.circle) === '[10000,0]' && w.ordinary[0] === 48000 && w.ordinary[1] > 0 && w.stopped === 'stopped',
+    `an ordinary outline of 10,000 points, a revolve of 500 points and a sweep along 1,000 are made as before, and winding a form stops when its budget says (${JSON.stringify(w?.circle)}; ${JSON.stringify(w?.ordinary)}; ${w?.stopped})`);
+}
+
+// A ring with one point that is not one among its points is still a ring as a project is read: one of more
+// than 10,000 points, or a list of more than 1,000 rings, is refused all the same
+{
+  const { projectProblem } = await import('../src/model/doc.js');
+  const rect = [[0, 0], [6000, 0], [6000, 4000], [0, 4000]];
+  const long = Array.from({ length: 100000 }, (_, i) => rect[i % 4]);
+  const odd = projectProblem({ format: 'opencube-bim', elements: { f1: { id: 'f1', cat: 'floor', boundary: [...long, null], holes: [] } } });
+  const oddHoles = projectProblem({ format: 'opencube-bim', elements: { f1: { id: 'f1', cat: 'floor', boundary: rect, holes: [...Array.from({ length: 1001 }, () => rect), 'x'] } } });
+  ok(/100,001 points, more than the 10,000/.test(odd || '') && /1,002 outlines in one, more than the 1,000/.test(oddHoles || ''),
+    `an outline with one point that is not a point, or a list of holes with one that is not a ring, is refused as it is read (${odd}; ${oddHoles})`);
 }
 
 // ------------------------------------------------------------------ names and far numbers
