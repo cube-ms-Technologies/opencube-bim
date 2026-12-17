@@ -547,6 +547,10 @@ for (const [i, kind] of BUDGET.entries()) {
       loops: [r.loops.v, extrusionMesh([rect, hole], 0, 400).length, r.loops.ms],
       ms: Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.ms])),
       bowtie: G.crossings([[[0, 0], [10, 10], [10, 0], [0, 10]]]),
+      // (an outline that touches itself, a corner on an edge or two corners at one point, is still split there)
+      touching: [[[0, 0], [100, 0], [100, 100], [50, 0], [0, 100]], [[0, 50], [50, 0], [100, 50], [150, 0], [200, 50], [150, 100], [100, 50], [50, 100]]]
+        .map((r) => [G.simpleRing(r), C.outlineShapes(r, []).shapes.length]),
+      simple: G.simpleRing(circle),
       tidy: G.tidyRing([[0, 0], [10, 0], [10, 0], [10, 10], [10, 20], [10, 10], [0, 10], [0, 0]]),
     };
   }, null, 20000);
@@ -561,6 +565,8 @@ for (const [i, kind] of BUDGET.entries()) {
     `an outline that crosses itself thousands of times (5,000 points at random) is not worked out, and Model Checks says why (${JSON.stringify(w?.crossing)})`);
   ok(!worked.error && w.circle[0] === true && w.circle[1] === 0, `an ordinary outline of 10,000 points is kept as it was, point for point (${JSON.stringify(w?.circle)})`);
   ok(!worked.error && w.loop[0] === w.loop[1] && w.loops[0] === w.loops[1], `a sketch's loop repeated 2,000 times, or one hole 500 times, makes the solid it makes once (${JSON.stringify(w?.loop)}; ${JSON.stringify(w?.loops)})`);
+  ok(!worked.error && w.simple && JSON.stringify(w.touching) === '[[false,2],[false,2]]',
+    `an outline that touches itself nowhere is kept as it is without Clipper, and one that touches itself is split where it does (${JSON.stringify(w?.touching)})`);
   ok(!worked.error && w.bowtie === 1 && JSON.stringify(w.tidy) === '[[0,0],[10,0],[10,10],[0,10]]', `a bow tie crosses once, and a ring keeps no repeated point and no spike (${w?.bowtie}; ${JSON.stringify(w?.tidy)})`);
 }
 

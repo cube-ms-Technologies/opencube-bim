@@ -346,6 +346,11 @@ export function outlineShapes<P extends PointLike>(outer: P[] | null | undefined
   const o = cleanRing(outer);
   const hs = G.tidyRings((holes || []).map(cleanRing), SAME);
   if (o.length >= 3 && G.crossings([o, ...hs]) > G.MOST_CROSSINGS) return { shapes: [], faults: ['large'] };
+  // (an outline with no holes that touches itself nowhere is what Clipper would give back, point for point,
+  // and Clipper's way of finding that out grows with the square of its points: kept as it is)
+  if (!hs.length && o.length >= 3 && ringArea(o) > 0.01 + 0.008 * G.polyPerimeter(o) && G.simpleRing(o, SAME)) {
+    return { shapes: [{ outer: G.ccw(o), holes: [] }], faults: [] };
+  }
   const spent = G.deadline(G.OUTLINE_BUDGET_MS);
   const shapes = o.length >= 3 ? enclosed([o], hs).map((s) => ({ outer: G.ccw(s.outer), holes: s.holes.map(G.cw) })) : [];
   if (!shapes.length) return { shapes, faults: ['empty'] };

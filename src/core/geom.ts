@@ -409,22 +409,17 @@ export function tidyRings<P extends PointLike>(rings: readonly (readonly P[])[],
   return out;
 }
 
-/**
- * How many times the edges of these closed rings cross one another, counted up to `most` (past it, the
- * count stops at most + 1). Edges that meet at a corner they share do not count. Each edge is put in the
- * cells of a grid it passes through, and only the edges that share a cell are tried against one another;
- * a crossing is counted in the cell it lies in.
- */
-export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_CROSSINGS): number {
+// The edges of closed rings in a grid of about as many cells as edges: each edge in the cells it passes
+// through, `pad` around it too. Null for edges whose extent is not a finite number.
+function edgeGrid(rings: readonly (readonly PointLike[])[], pad = 0) {
   const segs: [number, number, number, number][] = [];
   for (const r of rings) for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; segs.push([p[0], p[1], q[0], q[1]]); }
   const n = segs.length;
-  if (n < 4) return 0;
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const [ax, ay, bx, by] of segs) {
     minX = Math.min(minX, ax, bx); minY = Math.min(minY, ay, by); maxX = Math.max(maxX, ax, bx); maxY = Math.max(maxY, ay, by);
   }
-  if (!Number.isFinite(maxX - minX) || !Number.isFinite(maxY - minY)) return most + 1; // (not numbers, or too far apart to grid)
+  if (!Number.isFinite(maxX - minX) || !Number.isFinite(maxY - minY)) return null;
   const side = Math.max(1, Math.ceil(Math.sqrt(n))), w = (maxX - minX) / side || 1, h = (maxY - minY) / side || 1;
   const col = (x: number) => Math.max(0, Math.min(side - 1, Math.floor((x - minX) / w)));
   const row = (y: number) => Math.max(0, Math.min(side - 1, Math.floor((y - minY) / h)));
@@ -432,15 +427,29 @@ export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_
   const put = (k: number, s: number) => { const l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]); };
   for (let s = 0; s < n; s++) {
     const [ax, ay, bx, by] = segs[s];
-    const c0 = col(Math.min(ax, bx)), c1 = col(Math.max(ax, bx));
+    const lo = Math.min(ax, bx), hi = Math.max(ax, bx);
     // (column by column, the rows the edge passes through in that column)
-    for (let c = c0; c <= c1; c++) {
-      const x0 = Math.max(Math.min(ax, bx), minX + c * w), x1 = Math.min(Math.max(ax, bx), minX + (c + 1) * w);
-      const yAt = (x: number) => (bx === ax ? ay : ay + ((by - ay) * (x - ax)) / (bx - ax));
+    for (let c = col(lo - pad), c1 = col(hi + pad); c <= c1; c++) {
+      const x0 = Math.max(lo, minX + c * w), x1 = Math.min(hi, minX + (c + 1) * w);
+      const yAt = (x: number) => (bx === ax ? ay : ay + ((by - ay) * (Math.max(lo, Math.min(hi, x)) - ax)) / (bx - ax));
       const ya = bx === ax ? Math.min(ay, by) : yAt(x0), yb = bx === ax ? Math.max(ay, by) : yAt(x1);
-      for (let r = row(Math.min(ya, yb)), r1 = row(Math.max(ya, yb)); r <= r1; r++) put(r * side + c, s);
+      for (let r = row(Math.min(ya, yb) - pad), r1 = row(Math.max(ya, yb) + pad); r <= r1; r++) put(r * side + c, s);
     }
   }
+  return { segs, cells, side, col, row };
+}
+
+/**
+ * How many times the edges of these closed rings cross one another, counted up to `most` (past it, the
+ * count stops at most + 1). Edges that meet at a corner they share do not count. Each edge is put in the
+ * cells of a grid it passes through, and only the edges that share a cell are tried against one another;
+ * a crossing is counted in the cell it lies in.
+ */
+export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_CROSSINGS): number {
+  if (rings.reduce((n, r) => n + r.length, 0) < 4) return 0;
+  const grid = edgeGrid(rings);
+  if (!grid) return most + 1; // (not numbers, or too far apart to grid)
+  const { segs, cells, side, col, row } = grid;
   let count = 0;
   for (const [k, list] of cells) {
     for (let i = 0; i < list.length; i++) {
@@ -456,6 +465,31 @@ export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_
     }
   }
   return count;
+}
+
+/**
+ * Whether a closed ring is simple: no edge comes within `gap` of another, but where two edges that follow
+ * one another share their corner (and even there, neither folds back to within `gap` of the other). A
+ * simple ring encloses the area it goes round, as it is, with nothing for a clipper to split.
+ */
+export function simpleRing(ring: readonly PointLike[], gap = 0.01): boolean {
+  const n = ring.length;
+  if (n < 3) return false;
+  const grid = edgeGrid([ring], gap);
+  if (!grid) return false;
+  const near = (p: PointLike, a: PointLike, b: PointLike) => distToSeg(p, a, b) <= gap;
+  for (const list of grid.cells.values()) {
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i], a = ring[s], b = ring[(s + 1) % n];
+      for (let j = i + 1; j < list.length; j++) {
+        const t = list[j], c = ring[t], d = ring[(t + 1) % n];
+        if (t === (s + 1) % n) { if (near(d, a, b) || near(a, c, d)) return false; continue; } // (s, then t from b)
+        if (s === (t + 1) % n) { if (near(b, c, d) || near(c, a, b)) return false; continue; } // (t, then s from d)
+        if (segSeg(a, b, c, d, 0) || near(a, c, d) || near(b, c, d) || near(c, a, b) || near(d, a, b)) return false;
+      }
+    }
+  }
+  return true;
 }
 
 // The fields of a record that hold a ring (a list of points) or a list of rings, as ringsProblem reads them.
