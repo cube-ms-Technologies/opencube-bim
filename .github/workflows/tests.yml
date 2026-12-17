@@ -59,8 +59,11 @@ jobs:
         run: node tools/coverage.mjs --dir "$RUNNER_TEMP/coverage" --summary "$RUNNER_TEMP/coverage-summary.json" --check
       # (what each part ran, kept with the run: the floors in tests/coverage.json are set from it,
       # node tools/coverage.mjs --from coverage-summary.json --write)
+      # (a copy for whoever reads the run: the floors were checked in the step before, so a full artifact
+      # store does not fail the run)
       - name: Keep the coverage summary as the run's artifact
         if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-summary
