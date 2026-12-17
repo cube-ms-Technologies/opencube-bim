@@ -497,7 +497,7 @@ for (const [i, kind] of BUDGET.entries()) {
 // ------------------------------------------------------------------ outlines
 // An outline, a hole or a sketch's loop a file gives is worked out at once, or refused as the file is read:
 // one ring repeated many times, the same hole many times, an outline that crosses itself thousands of
-// times, a sketch's loop repeated many times (each in a worker stopped after 2 s), while an ordinary
+// times, a sketch's loop repeated many times (each timed on its own: under 2 s), while an ordinary
 // outline of 10,000 points is kept as it was, point for point
 {
   const rect = [[0, 0], [6000, 0], [6000, 4000], [0, 4000]];
@@ -545,11 +545,16 @@ for (const [i, kind] of BUDGET.entries()) {
       circle: [r.circle.v.shapes[0]?.outer === circle, r.circle.v.faults.length, r.circle.ms],
       loop: [r.loop.v, once, r.loop.ms],
       loops: [r.loops.v, extrusionMesh([rect, hole], 0, 400).length, r.loops.ms],
+      ms: Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.ms])),
       bowtie: G.crossings([[[0, 0], [10, 10], [10, 0], [0, 10]]]),
       tidy: G.tidyRing([[0, 0], [10, 0], [10, 0], [10, 10], [10, 20], [10, 10], [0, 10], [0, 0]]),
     };
-  }, null, 2000);
+  }, null, 20000);
   const w = worked.value;
+  // (the 2 s is each one's own work, timed in the worker: its start, which loads the app's modules, is
+  // the machine's; the worker's 20 s only stops one that never ends)
+  const slowest = w ? Math.max(...Object.values(w.ms)) : Infinity;
+  ok(!worked.error && slowest < 2000, `and each of them is worked out in under 2 s (${said(worked)}; ${JSON.stringify(w?.ms)} ms)`);
   ok(!worked.error && w.repeated[0] === 1 && w.repeated[1] === 4, `a floor outline of one rectangle repeated to 9,996 points is worked out once round, 4 points (${said(worked)}; ${JSON.stringify(w?.repeated)})`);
   ok(!worked.error && w.holes[0] === 1, `the same hole 999 times cuts as one hole (${JSON.stringify(w?.holes)})`);
   ok(!worked.error && w.crossing[0] === 0 && w.crossing[1] === 'large' && /more points, holes or crossings than can be worked out/.test(w.crossing[3]),
