@@ -7,7 +7,7 @@ import { app, shell } from '../ctx.js';
 import { viewKinds, keynoteChoices, paramInputs, categories, fileOpeners } from '../kernel/api.js';
 import { explorerKinds, explorerLabel, explorerCompare } from './explorerKinds.js';
 import { typeParams } from '../model/params.js';
-import { fmtLen, parseLen, LENGTH_UNITS, fmtAngle } from '../core/units.js';
+import { fmtLen, parseLen, lengthProblem, LENGTH_UNITS, fmtAngle } from '../core/units.js';
 import { CATS } from '../model/categories.js';
 import { LAYER_FUNCTIONS, PATTERNS } from '../model/catalog.js';
 import { uniqueName } from '../model/ops.js';
@@ -214,7 +214,7 @@ export function paramInput(p: InputParam, value: unknown, onChange: (v: unknown)
   const commit = () => {
     if (opts.mixed && i.value === '') return;
     let v: string | number = i.value;
-    if (p.kind === 'len') { v = parseLen(v); if (!Number.isFinite(v)) { shell().toast(`"${i.value}" is not a valid length.`, 'err'); i.value = show(value); return; } }
+    if (p.kind === 'len') { v = parseLen(v); if (!Number.isFinite(v)) { shell().toast(lengthProblem(i.value) || `"${i.value}" is not a valid length.`, 'err'); i.value = show(value); return; } }
     else if (p.kind === 'num') { v = parseFloat(v); if (!Number.isFinite(v)) { i.value = show(value); return; } }
     else if (p.kind === 'angle') { v = (parseFloat(String(v).replace('°', '')) * Math.PI) / 180; if (!Number.isFinite(v)) { i.value = show(value); return; } }
     onChange(v);

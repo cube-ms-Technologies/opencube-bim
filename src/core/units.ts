@@ -142,12 +142,38 @@ function parseInches(s: string) {
   return (m[1] ? parseFloat(m[1]) : 0) + (m[2] ? parseFloat(m[2]) / parseFloat(m[3]) : 0);
 }
 
+// A number whose commas each have three digits after them ("1,500", "12,345"), on its own or in a sum
+// ("1,500+200"): it could be a thousand and five hundred or one and a half, so it is not read as either.
+// One that starts with 0 ("0,500") can only be a decimal, and is read.
+const THOUSANDS = /(?<![\d.])[1-9]\d{0,2}(?:,\d{3})+(?![\d,.])/;
+// such a number alone, with or without a unit ("1,500 mm")
+const THOUSANDS_ALONE = /^(-?)\s*([1-9]\d{0,2}(?:,\d{3})+)\s*(mm|cm|km|m|in|ft|'|")?$/;
+
+/**
+ * Why a typed length is not read, where the reason is not plain: a number written with a comma before three
+ * digits, which could be either of two numbers ("1,500": 1500 or 1.5). null for anything else.
+ */
+export function lengthProblem(input: unknown): string | null {
+  const typed = String(input ?? '').trim();
+  if (!THOUSANDS.test(typed)) return null;
+  const m = THOUSANDS_ALONE.exec(typed.toLowerCase());
+  if (!m) return `"${typed}" has a number with a comma before three digits, which could mean thousands or a decimal: type it without the comma.`;
+  const [, sign, digits, unit = ''] = m;
+  const say = (n: string) => `${sign}${n}${unit && !/^['"]/.test(unit) ? ` ${unit}` : unit}`;
+  const whole = say(digits.replace(/,/g, ''));
+  if (digits.indexOf(',') !== digits.lastIndexOf(',')) return `"${typed}" is not read as a length: type ${whole}, without the commas.`;
+  const point = say(String(Number(digits.replace(',', '.'))));
+  return `"${typed}" could mean ${whole} or ${point}: type the one you mean, without the comma.`;
+}
+
 // Parse a typed length into mm. Returns NaN when it cannot be read. A decimal comma is read as a point
-// where it is the only separator (2,5 is 2.5; 1,250.5 and 1,2,5 are not read).
+// where it is the only separator and is not followed by exactly three digits (2,5 is 2.5; 1,500 could be
+// 1500 or 1.5 and is not read, lengthProblem says why; 1,250.5 and 1,2,5 are not read).
 export function parseLen(input: unknown, opts: { unit?: string } = {}) {
   if (input == null) return NaN;
   let s = String(input).trim().toLowerCase();
   if (!s) return NaN;
+  if (THOUSANDS.test(s)) return NaN;
   const unit = unitOf(opts.unit);
   const def = LENGTH_UNITS[unit];
   // (a unit that is not imperial has a factor)

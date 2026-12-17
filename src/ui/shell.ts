@@ -9,7 +9,7 @@ import { toolReason } from '../kernel/permissions.js';
 import { viewKinds, legendKinds, tools as toolKinds, editors, nested, contextMenus, idleTool } from '../kernel/api.js';
 import { settleEdit } from '../model/settle.js';
 import * as G from '../core/geom.js';
-import { fmtLen, parseLen, setUnits } from '../core/units.js';
+import { fmtLen, parseLen, lengthProblem, setUnits } from '../core/units.js';
 import { SelectTool } from '../tools/select.js';
 import { SketchTool, sketchKindOf, sketchEditsIn3d } from '../tools/sketch.js';
 import { catLabel, catOf } from '../model/categories.js';
@@ -637,7 +637,7 @@ export class Shell {
       if (!ok) return;
       if (opts.length) {
         const mm = parseLen(val);
-        if (!Number.isFinite(mm)) { this.toast(`"${val}" is not a length.`, 'err'); return; }
+        if (!Number.isFinite(mm)) { this.toast(lengthProblem(val) || `"${val}" is not a length.`, 'err'); return; }
         (onCommit as (mm: number) => void)(mm); // (opts.length: the overload that takes millimetres)
       } else (onCommit as (text: string) => void)(val);
       v.schedule?.(true);

@@ -38,6 +38,18 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-17-comma-before-three-digits',
+    date: '2026-12-17',
+    title: 'A length such as 1,500 is no longer read as 1.5',
+    count: 1,
+    notes: [
+      [0, 'A length typed with a comma before exactly three digits, such as 1,500, 1,000 or 1,500 mm, is not read, because it'
+        + ' could mean 1500 or 1.5: the app says so and asks you to type the one you mean without the comma. Before, it'
+        + ' was read as a decimal comma, so 1,500 became 1.5 mm in a project in millimetres. A decimal comma before any'
+        + ' other number of digits is still read: 1,5 is 1.5, 0,25 is 0.25 and 2,5 m is 2.5 m.'],
+    ],
+  },
+  {
     id: '2026-12-17-map-coordinates-kept',
     date: '2026-12-17',
     title: 'Models placed in map coordinates stay where they are',

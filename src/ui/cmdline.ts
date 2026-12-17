@@ -9,7 +9,7 @@
 //   options     a choice's name or its first letters, then its value: Height <3000>: 2700
 // Enter or Space on an empty line ends the tool, or repeats the last command. F2 opens the history.
 import { app, shell } from '../ctx.js';
-import { fmtLen, parseLen } from '../core/units.js';
+import { fmtLen, parseLen, lengthProblem } from '../core/units.js';
 import { icon } from './icons.js';
 import { esc } from './widgets.js';
 import type { Command } from '../kernel/commands.js';
@@ -667,7 +667,10 @@ export class CommandLine {
     let v: string | number = s;
     if (sub.kind === 'len') v = parseLen(s);
     else if (sub.kind === 'num') v = parseFloat(s);
-    if (sub.kind !== 'text' && !Number.isFinite(v)) { this.say(`"${s}" is not a ${sub.kind === 'len' ? 'length' : 'number'}.`, 'warn'); return; }
+    if (sub.kind !== 'text' && !Number.isFinite(v)) {
+      this.say((sub.kind === 'len' && lengthProblem(s)) || `"${s}" is not a ${sub.kind === 'len' ? 'length' : 'number'}.`, 'warn');
+      return;
+    }
     this.sub = null;
     sub.item.onChange?.(v);
     shell().refreshOptions();

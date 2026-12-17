@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-17: A length such as 1,500 is no longer read as 1.5
+
+- A length typed with a comma before exactly three digits, such as 1,500, 1,000 or 1,500 mm, is not read, because it could mean 1500 or 1.5: the app says so and asks you to type the one you mean without the comma. Before, it was read as a decimal comma, so 1,500 became 1.5 mm in a project in millimetres. A decimal comma before any other number of digits is still read: 1,5 is 1.5, 0,25 is 0.25 and 2,5 m is 2.5 m.
+
 ### 2026-12-17: Models placed in map coordinates stay where they are
 
 - A project opens with every element where it was saved, however far from the origin: a model imported from IFC with its site at a northing of 5,000 km, or a survey imported without moving it, keeps its coordinates when it is saved and opened again, or opened from its autosave. Before, coordinates further than 1,000 km out were brought to 1,000 km as the project opened, which moved such elements and could turn a grid into a line of no length.
