@@ -38,6 +38,16 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-17-terrain-boundaries',
+    date: '2026-12-17',
+    title: 'Terrains whose boundary is far from their points open at once',
+    count: 3,
+    notes: [
+      [0, 'A project with a terrain of more than 1,000,000 survey points is refused as it opens, with a message naming'
+        + ' the terrain and the limit, and the project you have open stays as it is.'],
+    ],
+  },
+  {
     id: '2026-12-17-slow-outlines-and-forms',
     date: '2026-12-17',
     title: 'Crafted outlines and objects no longer freeze the app',

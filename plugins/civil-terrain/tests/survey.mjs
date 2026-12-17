@@ -88,5 +88,33 @@ ok(second[0] - topo.points[0][0] === 100000 && second[1] === topo.points[0][1] &
   actions.setContext(() => ({ doc }));
 }
 
+// a survey of more points than a surface may be made from is refused as it is imported (a project with
+// such a terrain is refused as it is read: tests/untrusted_project.mjs), and a terrain whose boundary crosses
+// itself more often than an outline may is not made, with the reason as its failure (Model Checks lists it)
+{
+  const { MOST_SURVEY_POINTS } = await import('../terrain.js');
+  const big = newProject({ clientId: 'svy005', user: 'Test' });
+  actions.setContext(() => ({ doc: big }));
+  const lines = [];
+  for (let i = 0; i <= MOST_SURVEY_POINTS; i++) lines.push(`${i % 1000},${Math.floor(i / 1000)},0`);
+  let said = null;
+  try { await actions.run('civil.importPoints', { text: lines.join('\n'), order: 'XYZ' }); } catch (e) { said = e.message; }
+  ok(/1,000,001 points were read, more than the 1,000,000 a terrain may have/.test(said || '') && big.byCat('topo').length === 0,
+    `Import Survey Points refuses more than ${MOST_SURVEY_POINTS.toLocaleString('en')} points (${said})`);
+  // (2,000 points round a circle 399 times: it crosses itself at every turn)
+  const star = Array.from({ length: 2000 }, (_, i) => {
+    const a = (i / 2000) * 2 * Math.PI * 399;
+    return [Math.round(Math.cos(a) * 50000), Math.round(Math.sin(a) * 50000)];
+  });
+  const corners = [[-60000, -60000, 0], [60000, -60000, 0], [0, 60000, 0]];
+  let id;
+  big.run('Terrain', () => { id = big.addEl({ cat: 'topo', typeId: 'topo-earth', levelId: big.levels()[0].id, points: corners, boundary: star }).id; });
+  const regen = new Regen(big);
+  regen.get(id);
+  ok(/its boundary crosses itself more than the 1,000 times it may/.test(regen.failures.get(id) || ''),
+    `a terrain whose boundary crosses itself 1,000 times and more is not made, and says why (${regen.failures.get(id)})`);
+  actions.setContext(() => ({ doc }));
+}
+
 console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

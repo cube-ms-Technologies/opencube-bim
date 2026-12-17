@@ -5,6 +5,7 @@
 import * as G from '../../src/core/geom.js';
 import { ensureCivil } from './catalog.js';
 import { parsePoints } from './survey.js';
+import { MOST_SURVEY_POINTS } from './terrain.js';
 import type { Vec3 } from '../../src/core/vec3.js';
 import type { ActionDef } from '../../src/plugin-api/declared.js';
 import type { SurveyOrder, SurveyUnits } from './survey.js';
@@ -20,6 +21,8 @@ export const IMPORT_POINTS: ActionDef<{ text: string; order?: SurveyOrder; units
   run: ({ text, order = 'auto', units = 'm', recenter = true, levelId }, { doc }) => {
     let pts = parsePoints(text, { order, units });
     if (pts.length < 3) throw new Error('Fewer than three points could be read.');
+    const n = (x: number) => x.toLocaleString('en');
+    if (pts.length > MOST_SURVEY_POINTS) throw new Error(`${n(pts.length)} points were read, more than the ${n(MOST_SURVEY_POINTS)} a terrain may have.`);
     let shift = [0, 0];
     const sv = doc.settings.survey;
     if (recenter && sv) {

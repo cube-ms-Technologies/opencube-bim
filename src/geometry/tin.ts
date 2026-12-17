@@ -16,11 +16,13 @@
 //   tinSolid(tin, baseZ)                       -> [x, y, z, ...] closed triangle soup
 //   tinEdges(tin)                              -> [[[x, y, z], ...], ...] closed boundary loops
 
-import { cross, dot, norm, polyArea, pointInPoly, polyDistance, distToSeg, walkable } from '../core/geom.js';
+import { cross, crossings, dot, norm, polyArea, pointInPoly, polyDistance, distToSeg, walkable, tidyRing } from '../core/geom.js';
+import { MOST_CROSSINGS as MOST_OUTLINE_CROSSINGS } from '../core/geom.js';
 import { union, shapeArea } from '../core/clip.js';
 import type { Box, Box3, Shape, Soup, Tri, Vec2, Vec3 } from './solids.js';
 import { nxt, triangulatePts } from './delaunay.js';
 import { entryIn } from '../core/lists.js';
+import { idwZ, treeOf } from './nearest.js';
 
 export { delaunay } from './delaunay.js';
 
@@ -163,6 +165,8 @@ function boundaryLoops(tris: Tri[], H: Int32Array): number[][] {
   return loops;
 }
 
+// The most cells, all triangles together, a TIN's lookup grid lists them in, beyond four for each triangle.
+const MOST_GRID_ITEMS = 4e6;
 // Uniform grid over the plan extent; each cell lists the triangles whose bbox overlaps it.
 // C holds per triangle: x0, y0, the inverse barycentric matrix (4) and the three z values.
 function buildGrid(pts: Vec3[], tris: Tri[]): Grid | null {
@@ -171,9 +175,8 @@ function buildGrid(pts: Vec3[], tris: Tri[]): Grid | null {
   const bb = bboxOf(pts);
   const w = Math.max(bb.maxX - bb.minX, 1e-6), h = Math.max(bb.maxY - bb.minY, 1e-6);
   const cs0 = Math.sqrt((w * h) / Math.max(1, nt / 2));
-  const nx = Math.max(1, Math.min(1024, Math.ceil(w / cs0))), ny = Math.max(1, Math.min(1024, Math.ceil(h / cs0)));
-  const csx = w / nx, csy = h / ny;
-  const C = new Float64Array(nt * 9), R = new Int32Array(nt * 4), start = new Int32Array(nx * ny + 1);
+  let nx = Math.max(1, Math.min(1024, Math.ceil(w / cs0))), ny = Math.max(1, Math.min(1024, Math.ceil(h / cs0)));
+  const C = new Float64Array(nt * 9), R = new Int32Array(nt * 4);
   const ci = (v: number, n: number) => (v < 0 ? 0 : v >= n ? n - 1 : v);
   for (let t = 0; t < nt; t++) {
     const a = pts[tris[t][0]], b = pts[tris[t][1]], c = pts[tris[t][2]];
@@ -183,11 +186,26 @@ function buildGrid(pts: Vec3[], tris: Tri[]): Grid | null {
     if (det !== 0 && Number.isFinite(det)) { C[o + 2] = y2 / det; C[o + 3] = -x2 / det; C[o + 4] = -y1 / det; C[o + 5] = x1 / det; }
     else C[o + 2] = C[o + 3] = C[o + 4] = C[o + 5] = NaN;
     C[o + 6] = a[2]; C[o + 7] = b[2]; C[o + 8] = c[2];
+  }
+  // (each triangle is listed in every cell its extent covers: where long thin triangles would list more than
+  // MOST_GRID_ITEMS in all, the cells are made larger until they do not)
+  let csx = w / nx, csy = h / ny;
+  for (;;) {
+    let total = 0;
+    for (let t = 0; t < nt; t++) {
+      const a = pts[tris[t][0]], b = pts[tris[t][1]], c = pts[tris[t][2]], r = t * 4;
+      R[r] = ci(Math.floor((Math.min(a[0], b[0], c[0]) - bb.minX) / csx), nx);
+      R[r + 1] = ci(Math.floor((Math.min(a[1], b[1], c[1]) - bb.minY) / csy), ny);
+      R[r + 2] = ci(Math.floor((Math.max(a[0], b[0], c[0]) - bb.minX) / csx), nx);
+      R[r + 3] = ci(Math.floor((Math.max(a[1], b[1], c[1]) - bb.minY) / csy), ny);
+      total += (R[r + 2] - R[r] + 1) * (R[r + 3] - R[r + 1] + 1);
+    }
+    if (total <= MOST_GRID_ITEMS + 4 * nt || (nx === 1 && ny === 1)) break;
+    nx = Math.max(1, nx >> 1); ny = Math.max(1, ny >> 1); csx = w / nx; csy = h / ny;
+  }
+  const start = new Int32Array(nx * ny + 1);
+  for (let t = 0; t < nt; t++) {
     const r = t * 4;
-    R[r] = ci(Math.floor((Math.min(a[0], b[0], c[0]) - bb.minX) / csx), nx);
-    R[r + 1] = ci(Math.floor((Math.min(a[1], b[1], c[1]) - bb.minY) / csy), ny);
-    R[r + 2] = ci(Math.floor((Math.max(a[0], b[0], c[0]) - bb.minX) / csx), nx);
-    R[r + 3] = ci(Math.floor((Math.max(a[1], b[1], c[1]) - bb.minY) / csy), ny);
     for (let y = R[r + 1]; y <= R[r + 3]; y++) for (let x = R[r]; x <= R[r + 2]; x++) start[y * nx + x + 1]++;
   }
   for (let i = 1; i <= nx * ny; i++) start[i] += start[i - 1];
@@ -243,8 +261,26 @@ function toShapes(b: TinBoundary): BoxedShape[] {
     else if (s?.outer) { const r = xy(s.outer); if (r.length >= 3) clean.push({ outer: r, holes: (s.holes || []).map(xy).filter((h) => h.length >= 3) }); }
   }
   if (!clean.length) return [];
+  // (refused where Clipper could not work it out in time: more points than a boundary may have once each ring
+  // is tidied as an outline is, or edges that cross more often than an outline's may. A ring that goes round
+  // more than once is joined once round; any other as it is given, so that the surface is as it was.)
+  const n = (x: number) => x.toLocaleString('en');
+  const once = (r: Vec2[]) => { const t = tidyRing(r); return { t, use: t.length * 2 <= r.length ? t : r }; };
+  const tidy = clean.map((s) => (Array.isArray(s) ? [once(s)] : [once(s.outer), ...s.holes.map(once)]));
+  const tidied = tidy.flat().map((x) => x.t).filter((r) => r.length >= 3);
+  const corners = tidied.reduce((k, r) => k + r.length, 0);
+  if (corners > MOST_BOUNDARY_CORNERS) {
+    throw new Error(`its boundary has ${n(corners)} points, more than the ${n(MOST_BOUNDARY_CORNERS)} it may have`);
+  }
+  if (crossings(tidied, MOST_OUTLINE_CROSSINGS) > MOST_OUTLINE_CROSSINGS) {
+    throw new Error(`its boundary crosses itself more than the ${n(MOST_OUTLINE_CROSSINGS)} times it may`);
+  }
+  const joined = clean.map((s, i) => {
+    const [outer, ...holes] = tidy[i].map((x) => x.use);
+    return Array.isArray(s) ? outer : { outer, holes };
+  });
   let shapes: Shape[];
-  try { shapes = union(clean); } catch { return []; }
+  try { shapes = union(joined); } catch { return []; }
   return shapes.filter((s) => shapeArea(s) > 1e-3).map((s) => ({ outer: s.outer, holes: s.holes || [], bb: bboxOf(s.outer) }));
 }
 
@@ -255,24 +291,6 @@ function inShapes(shapes: BoxedShape[], x: number, y: number): boolean {
     if (pointInPoly(p, s.outer) && !s.holes.some((h) => pointInPoly(p, h))) return true;
   }
   return false;
-}
-
-// Inverse-distance z from the k nearest points (extrapolation outside the hull).
-function idwZ(pts: Vec3[], x: number, y: number, k = 4): number {
-  const bd: number[] = [], bz: number[] = [];
-  for (const p of pts) {
-    const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
-    if (d < 1e-12) return p[2];
-    if (bd.length < k || d < bd[bd.length - 1]) {
-      let i = bd.length < k ? bd.length : k - 1;
-      while (i > 0 && bd[i - 1] > d) { if (i < k) { bd[i] = bd[i - 1]; bz[i] = bz[i - 1]; } i--; }
-      bd[i] = d; bz[i] = p[2];
-    }
-  }
-  if (!bd.length) return 0;
-  let sw = 0, sz = 0;
-  for (let i = 0; i < bd.length; i++) { const w = 1 / bd[i]; sw += w; sz += w * bz[i]; }
-  return sz / sw;
 }
 
 function segX(a1: Vec2, a2: Vec2, b1: Vec2, b2: Vec2): Crossing | null {
@@ -311,7 +329,7 @@ function ringOnSurface(ring: Vec2[], tin: TinSurface | null, pts: Vec3[], step: 
   const out: Vec3[] = [], n = ring.length;
   const g = tin ? gridOf(tin) : null;
   const stamp = tin ? new Int32Array(tin.tris.length).fill(-1) : null;
-  const zAt = (x: number, y: number) => { const z = tin ? tinZ(tin, x, y) : null; return z !== null ? z : idwZ(pts, x, y); };
+  const zAt = (x: number, y: number) => { const z = tin ? tinZ(tin, x, y) : null; return z !== null ? z : idwZ(treeOf(pts), x, y); };
   for (let i = 0; i < n; i++) {
     const a = ring[i], b = ring[(i + 1) % n];
     const items = [[0, zAt(a[0], a[1])]];
@@ -344,6 +362,31 @@ function ringOnSurface(ring: Vec2[], tin: TinSurface | null, pts: Vec3[], step: 
     }
   }
   return out;
+}
+
+/**
+ * The most points one surface is made from (a terrain's survey points): its work grows with them, about a
+ * second for each 60,000. A project with an element of more points is refused as it is read, and Import Survey
+ * Points refuses more.
+ */
+export const MOST_SURVEY_POINTS = 1000000;
+/** The most points a TIN's boundary may have, all its rings together, each tidied as an outline is. */
+export const MOST_BOUNDARY_CORNERS = 50000;
+/** The most points the boundary of one TIN is laid out with (its corners and the points put between them, all its rings together). */
+export const MOST_BOUNDARY_POINTS = 20000;
+// The spacing of the points put along a boundary's edges: `step`, or wider where that would put more than
+// MOST_BOUNDARY_POINTS along all its rings together (an edge takes ceil(length / step) of them, its corner
+// included); none between its corners where it has that many. Where it crosses an edge of the surface a point
+// is put too, besides these.
+function boundaryStep(rings: Vec2[][], step: number): number {
+  let corners = 0, length = 0;
+  for (const r of rings) {
+    corners += r.length;
+    for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; length += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+  }
+  // (each edge takes at most one point more than length / step: room for one per corner is kept)
+  const room = MOST_BOUNDARY_POINTS - corners;
+  return room > 0 && length / step > room ? length / room : room > 0 ? step : Infinity;
 }
 
 function meanSpacing(pts: Vec3[], tris: Tri[]): number {
@@ -427,15 +470,14 @@ export function buildTIN(points3d: readonly (Vec3 | null | undefined)[] | null |
     const shapes = toShapes(opts.boundary);
     if (!shapes.length || !pts.length) return finishTIN([], []);
     const tmp = tris.length ? { pts, tris } : null;
-    const step = above0(opts.boundaryStep) ?? meanSpacing(pts, tris);
+    const rings = shapes.flatMap((s) => [s.outer, ...s.holes]);
+    const step = boundaryStep(rings, above0(opts.boundaryStep) ?? meanSpacing(pts, tris));
     const ringPts: Vec3[] = [], ringSegs: [number, number][] = [];
-    for (const s of shapes) {
-      for (const ring of [s.outer, ...s.holes]) {
-        const dense = ringOnSurface(ring, tmp, pts, step, tol);
-        const base = ringPts.length;
-        for (const p of dense) ringPts.push(p);
-        for (let i = 0; i < dense.length; i++) ringSegs.push([base + i, base + ((i + 1) % dense.length)]);
-      }
+    for (const ring of rings) {
+      const dense = ringOnSurface(ring, tmp, pts, step, tol);
+      const base = ringPts.length;
+      for (const p of dense) ringPts.push(p);
+      for (let i = 0; i < dense.length; i++) ringSegs.push([base + i, base + ((i + 1) % dense.length)]);
     }
     const keptIdx = new Int32Array(pts.length).fill(-1), kept: Vec3[] = [];
     pts.forEach((p, i) => { if (inShapes(shapes, p[0], p[1])) { keptIdx[i] = kept.length; kept.push(p); } });

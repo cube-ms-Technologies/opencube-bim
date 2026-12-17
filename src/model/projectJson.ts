@@ -6,6 +6,7 @@
 // number no file can keep), with how big a value is for the undo history.
 import { PROJECT_FORMAT, projectFormats } from '../kernel/namespace.js';
 import { ringsProblem } from '../core/geom.js';
+import { MOST_SURVEY_POINTS } from '../geometry/tin.js';
 import type { Coll, ProjectData, Rec } from './docTypes.js';
 
 export const COLLS: Coll[] = ['elements', 'types', 'materials', 'views', 'meta', 'families', 'files', 'assets'];
@@ -32,8 +33,9 @@ export const isProjectJSON = (json: unknown): json is ProjectData => {
  * What is wrong with a project's JSON, as a file gave it, before a document is made of it; null when
  * nothing is. A file is anyone's: each collection is an object of records, each record an object, an
  * element has a class, nothing is nested deeper than a document holds (a value nested 100,000 deep
- * opens, but can then never be saved), and no outline or sketch has more points or rings than can be
- * worked out (src/core/geom.js, ringsProblem).
+ * opens, but can then never be saved), no outline or sketch has more points or rings than can be
+ * worked out (src/core/geom.js, ringsProblem), and no element has more points than a surface may be made
+ * from (a terrain's survey points: src/geometry/tin.js, MOST_SURVEY_POINTS).
  */
 export function projectProblem(json: unknown, maxDepth = 64): string | null {
   if (!isProjectJSON(json)) return 'it is not a project';
@@ -52,6 +54,9 @@ export function projectProblem(json: unknown, maxDepth = 64): string | null {
     for (const [id, rec] of Object.entries(file[k])) {
       const problem = ringsProblem(rec, `the ${k === 'families' ? 'object definition' : k.replace(/s$/, '')} '${id}'`);
       if (problem) return problem;
+      const points = k === 'elements' && isPlain(rec) && Array.isArray(rec.points) ? rec.points.length : 0;
+      const most = MOST_SURVEY_POINTS.toLocaleString('en');
+      if (points > MOST_SURVEY_POINTS) return `the element '${id}' has ${points.toLocaleString('en')} points, more than the ${most} a surface may be made from`;
     }
   }
   for (const k of ['shapes', 'blobs']) if (file[k] !== undefined && !isPlain(file[k])) return `its ${k} are not a set`;

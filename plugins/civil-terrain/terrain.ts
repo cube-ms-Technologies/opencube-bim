@@ -5,7 +5,9 @@
 // formations that sit on it, with contours, daylight lines and a solid body down to the
 // type's thickness below the lowest point. Points are absolute [x, y, z] in mm.
 import * as G from '../../src/core/geom.js';
-import { buildTIN, tinZ, contours, grade, volumeBetween, tinSolid } from '../../src/geometry/tin.js';
+import { buildTIN, tinZ, contours, grade, volumeBetween, tinSolid, MOST_SURVEY_POINTS } from '../../src/geometry/tin.js';
+
+export { MOST_SURVEY_POINTS };
 import { listed } from '../../src/plugin.js';
 import { partFailed } from '../../src/plugin/geometry.js';
 import { rl } from './catalog.js';

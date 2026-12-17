@@ -17,6 +17,12 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-17: Terrains whose boundary is far from their points open at once
+
+- A project with a terrain of more than 1,000,000 survey points is refused as it opens, with a message naming the terrain and the limit, and the project you have open stays as it is.
+- A terrain whose boundary runs far from its survey points opens in a second or two. Before, a few survey points in a boundary hundreds of metres round could keep the page busy for half a minute and fill its memory, or stop it with an error. The points put along a boundary between its corners are spaced further apart where there would be more than 20,000; its corners are kept as they are.
+- A terrain whose boundary crosses itself more than 1,000 times is not drawn, and Model Checks says why. Import Survey Points refuses a file of more than 1,000,000 points.
+
 ### 2026-12-17: Crafted outlines and objects no longer freeze the app
 
 - A slab, floor, ceiling or roof whose outline takes too much work to make out (one that goes round thousands of times, each time a little off, or thousands of holes laid almost one on another) is no longer drawn, and Model Checks says why, in under a second. Before, opening such a project could freeze the app for minutes. An outline with a few points far from the rest is worked out as quickly as any other.

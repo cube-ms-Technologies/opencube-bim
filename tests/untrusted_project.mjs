@@ -35,6 +35,10 @@
 //              an outline going round again a little off each time, one bunched with a far corner or spike,
 //              holes almost one on another, and revolves, sweeps and extrusions of too many faces or crossings
 //              are worked out or refused in under 2 s; a ring with one point that is not one is still a ring
+//   terrains   a terrain's boundary is laid out with at most 20,000 points however far it is from its survey
+//              (2,500 points 10 mm apart in a boundary 300 m or 1 km round); a boundary that crosses itself
+//              thousands of times, or goes round thousands of times a little off, is refused with a reason;
+//              a project with an element of more than 1,000,000 points is refused as it is read; each in under 2 s
 //   names      a record's name that is not text is text as a project opens, and a section named so draws;
 //              an element's coordinates and lengths are kept however far out, as are other records'
 //   groups     groups a file makes each other's members (or a group its own) are walked once each:
@@ -655,6 +659,66 @@ for (const [i, kind] of BUDGET.entries()) {
   const oddHoles = projectProblem({ format: 'opencube-bim', elements: { f1: { id: 'f1', cat: 'floor', boundary: rect, holes: [...Array.from({ length: 1001 }, () => rect), 'x'] } } });
   ok(/100,001 points, more than the 10,000/.test(odd || '') && /1,002 outlines in one, more than the 1,000/.test(oddHoles || ''),
     `an outline with one point that is not a point, or a list of holes with one that is not a ring, is refused as it is read (${odd}; ${oddHoles})`);
+}
+
+// ------------------------------------------------------------------ terrains
+// A terrain's boundary far from its survey points, crossing itself thousands of times or going round thousands
+// of times each a little off, is worked out or refused at once (each timed on its own, the surface's making
+// itself: under 2 s), and a terrain of more survey points than a surface may be made from is refused as the
+// project is read
+{
+  const worked = await bounded(async (_, load) => {
+    const T = await load('src/geometry/tin.js');
+    const time = (fn) => { const t = Date.now(); let v; try { v = fn(); } catch (e) { v = e.message; } return { v, ms: Date.now() - t }; };
+    const pts = [];
+    for (let i = 0; i < 50; i++) for (let j = 0; j < 50; j++) pts.push([i * 10, j * 10, ((i * j) % 7) * 10]);
+    const circle = (R, n) => Array.from({ length: n }, (_, i) => [Math.round(Math.cos((i / n) * 2 * Math.PI) * R), Math.round(Math.sin((i / n) * 2 * Math.PI) * R)]);
+    const grid = [];
+    for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) grid.push([i * 5000, j * 5000, ((i * j) % 7) * 100]);
+    // (10,000 points round a circle 1,999 times: it crosses itself at every turn)
+    const star = Array.from({ length: 10000 }, (_, i) => { const a = (i / 10000) * 2 * Math.PI * 1999; return [Math.round(50000 + Math.cos(a) * 50000), Math.round(50000 + Math.sin(a) * 50000)]; });
+    // (a square traced 2,500 times, each time 0.02 mm further on: no point repeats an earlier one)
+    const square = [[0, 0], [100000, 0], [100000, 100000], [0, 100000]];
+    const nearly = Array.from({ length: 10000 }, (_, i) => [square[i % 4][0] + Math.floor(i / 4) * 0.02, square[i % 4][1] + Math.floor(i / 4) * 0.02]);
+    const r = {
+      nearly: time(() => T.buildTIN(grid, { boundary: nearly })),
+      near: time(() => T.buildTIN(pts, { boundary: circle(300000, 1000) })),
+      far: time(() => T.buildTIN(pts, { boundary: circle(1000000, 1000) })),
+      crossing: time(() => T.buildTIN(grid, { boundary: star })),
+    };
+    // (a terrain is graded on its own outline, with every point it was laid out with: one whose boundary crosses
+    // its survey has a point on each edge it crosses too, past the 20,000 put between its corners)
+    let s = 3;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const dense = Array.from({ length: 30000 }, () => [rnd() * 20000, rnd() * 20000, rnd() * 1000]);
+    const across = T.buildTIN(dense, { boundary: [[10000, 10000], [700000, 10000], [700000, 700000], [10000, 700000]] });
+    r.regraded = time(() => T.buildTIN(dense, { boundary: across.boundary }));
+    r.regraded.outline = across.boundary.length;
+    return {
+      ms: Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.ms])),
+      points: [r.near.v.pts?.length, r.far.v.pts?.length], tris: [r.near.v.tris?.length, r.far.v.tris?.length],
+      regraded: [r.regraded.outline, r.regraded.v.tris?.length ?? r.regraded.v],
+      crossing: r.crossing.v, nearly: r.nearly.v, most: T.MOST_BOUNDARY_POINTS,
+    };
+  }, null, 20000);
+  const w = worked.value;
+  const slowest = w ? Math.max(...Object.values(w.ms)) : Infinity;
+  ok(!worked.error && slowest < 2000, `a terrain's boundary far from its points, or crossing itself, is worked out in under 2 s (${said(worked)}; ${JSON.stringify(w?.ms)} ms)`);
+  ok(!worked.error && w.points.every((n) => n > 0 && n <= w.most + 2500) && w.tris.every((n) => n > 0),
+    `2,500 points 10 mm apart in a boundary of 1,000 points 300 m or 1 km round make a surface, its boundary laid out with at most ${w?.most?.toLocaleString('en')} points (${JSON.stringify(w?.points)} points, ${JSON.stringify(w?.tris)} triangles)`);
+  ok(!worked.error && w.regraded[0] > w.most && w.regraded[1] > 0,
+    `and a surface is made again on its own outline of more than ${w?.most?.toLocaleString('en')} points, as grading makes it (${JSON.stringify(w?.regraded)})`);
+  ok(!worked.error && /its boundary crosses itself more than the 1,000 times it may/.test(w.crossing), `a boundary of 10,000 points that crosses itself at every turn is refused with a reason (${w?.crossing})`);
+  ok(!worked.error && /its boundary crosses itself more than the 1,000 times it may/.test(w.nearly),
+    `and so is a square boundary traced 2,500 times, each time 0.02 mm further on (${w?.nearly})`);
+
+  const { projectProblem } = await import('../src/model/doc.js');
+  const { MOST_SURVEY_POINTS } = await import('../src/geometry/tin.js');
+  const terrain = (n) => ({ format: 'opencube-bim', version: 2, elements: { t1: { id: 't1', cat: 'topo', points: new Array(n).fill([0, 0, 0]) } } });
+  const t0 = Date.now();
+  const tooMany = projectProblem(terrain(MOST_SURVEY_POINTS + 1)), fine = projectProblem(terrain(MOST_SURVEY_POINTS));
+  ok(MOST_SURVEY_POINTS === 1000000 && /element 't1' has 1,000,001 points, more than the 1,000,000/.test(tooMany || '') && fine === null,
+    `a project with a terrain of more than 1,000,000 survey points is refused as it is read, and one of 1,000,000 is not (${tooMany}; ${Date.now() - t0} ms)`);
 }
 
 // ------------------------------------------------------------------ names and far numbers
