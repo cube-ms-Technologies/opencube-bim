@@ -38,6 +38,13 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-17-ifc-shapes-repeating-an-item',
+    date: '2026-12-17',
+    title: 'IFC files that list one shape many times open quickly',
+    count: 1,
+    notes: [],
+  },
+  {
     id: '2026-12-17-terrain-boundaries',
     date: '2026-12-17',
     title: 'Terrains whose boundary is far from their points open at once',

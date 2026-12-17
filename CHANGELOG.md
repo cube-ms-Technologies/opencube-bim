@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-17: IFC files that list one shape many times open quickly
+
+- Import IFC builds an item that a shape lists more than once, at the same place, only once, and says so: a file whose terrain listed one surface 20,000 times stopped the page for half a minute, and now opens in about a second. A file whose shapes list more than 100,000 items in one shape or 5,000,000 in all, or whose geometry has more than 10,000,000 triangles in one element or 30,000,000 in all, is refused with the element named, and the project is left as it was.
+
 ### 2026-12-17: Terrains whose boundary is far from their points open at once
 
 - A project with a terrain of more than 1,000,000 survey points is refused as it opens, with a message naming the terrain and the limit, and the project you have open stays as it is.

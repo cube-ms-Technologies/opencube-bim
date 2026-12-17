@@ -4,9 +4,10 @@
 // An IFC file that stopped the page as it opened, opened again: node tests/ifc_background.mjs
 //
 // web-ifc takes minutes over some files, or never returns, and the page stops responding meanwhile. Here
-// SLOW is a thousand proxies sharing one shape that holds two of the shape below it, sixteen deep: 65,536
-// boxes each, worked out afresh for each proxy (about 150 s in web-ifc 0.0.81; before 0.0.81, a text never
-// closed was enough, and it now refuses such a file at once). The app is served from this folder (serve.py)
+// SLOW is seventy proxies sharing one shape that holds two of the shape below it, sixteen deep: 65,536
+// boxes each, worked out afresh for each proxy (about 30 s in web-ifc 0.0.81; before 0.0.81, a text never
+// closed was enough, and it now refuses such a file at once). Its 4,587,520 boxes are within what the import
+// takes from a file (plugins/io-ifc-import/ifcShapes.ts: a thousand such proxies are refused as the file is read). The app is served from this folder (serve.py)
 // and opened in headless Chromium:
 //   - the background reader (plugins/io-ifc-import/probe.js) reads a whole file, and stops one that has
 //     not finished within its time limit while the page goes on responding
@@ -53,7 +54,7 @@ const SLOW = (() => {
     rep = n(`IFCSHAPEREPRESENTATION(${ctx},'Body','MappedRepresentation',(${n(`IFCMAPPEDITEM(${map},${op})`)},${n(`IFCMAPPEDITEM(${map},${op})`)}))`);
   }
   const shape = n(`IFCPRODUCTDEFINITIONSHAPE($,$,(${rep}))`), at = n(`IFCLOCALPLACEMENT($,${ax})`);
-  for (let i = 0; i < 1000; i++) n(`IFCBUILDINGELEMENTPROXY('${String(i).padStart(22, '0')}',$,'p',$,$,${at},${shape},$,$)`);
+  for (let i = 0; i < 70; i++) n(`IFCBUILDINGELEMENTPROXY('${String(i).padStart(22, '0')}',$,'p',$,$,${at},${shape},$,$)`);
   n(`IFCPROJECT('0YvctVUKr0kugbFTf53O9L',$,'x',$,$,$,$,(${ctx}),$)`);
   return ifc(`${L.join('\n')}\n`);
 })();

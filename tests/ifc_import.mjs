@@ -374,6 +374,113 @@ console.log(JSON.stringify({ grids: doc.byCat('grid').length, created: res.creat
   ok(r.status === 0 && /"grids":1/.test(out), `a circle trimmed at -1e300 is read in ${Math.round(performance.now() - t0)} ms, its grid line and all (${r.error ? 'stopped: it did not finish in half a minute' : out || r.stderr.trim().split('\n').pop()})`);
 }
 
+// ---------------------------------------------------------------- 4b. shapes that list items many times
+// An item a shape lists more than once at the same place is built once; a file whose shapes list more items,
+// or make more triangles, than can be built is refused with the element named, and the project is left as it was.
+{
+  const { LIMITS, countTriangles } = await import('../plugins/io-ifc-import/ifcShapes.js');
+  const { items: MOST_ITEMS, triangles: MOST_TRIANGLES, modelTriangles: MOST_MODEL_TRIANGLES } = LIMITS;
+  const { buildPlan, sectionGeometry } = await import('../src/views/display.js');
+  const { buildSection } = await import('../plugins/views-sections/sectionView.js');
+  const { gunzipSync } = await import('node:zlib');
+  // the file the fuzzer made (seed 20261217, case 891): the terrain's one shape lists its surface 20,002 times
+  const crafted = gunzipSync(readFileSync(new URL('tests/fixtures/fuzz/ifc/shape-lists-one-item-20000-times.ifc.gz', ROOT)));
+  const t0 = performance.now();
+  const { doc, res, ms } = await importInto(new Uint8Array(crafted), 'Repeated item');
+  const regen = new Regen(doc);
+  for (const id of doc.c.elements.keys()) regen.get(id);
+  for (const v of doc.c.views.values()) {
+    if (v.kind === 'plan') buildPlan(doc, regen, v);
+    else if (v.kind === 'section') { const geo = sectionGeometry(doc, regen, v); if (geo) buildSection(doc, regen, v, geo); }
+  }
+  const saved = JSON.stringify(doc.toJSON());
+  const all = performance.now() - t0;
+  const terrain = doc.byCat('generic').find((e) => e.name === 'Terrain');
+  const tris = terrain ? terrain.mesh.pos.length / 9 : 0;
+  ok(terrain && tris < 1000 && res.warnings.some((w) => /'Terrain'.*same item more than once.*20,002 items.*built once/.test(w)),
+    `a terrain whose shape lists one surface 20,002 times is built once (${tris} triangles), and the import says so (${res.warnings.find((w) => /Terrain/.test(w)) || 'no warning'})`);
+  ok(all < 5000, `that file is imported in ${Math.round(ms)} ms, and imported, drawn in every plan and section and saved in ${Math.round(all)} ms (${(saved.length / 1024).toFixed(0)} KB saved; it took over 30 s when each listing was built)`);
+
+  // a footing whose body lists its one extrusion twice is still read as a footing
+  const src = buildSampleProject(who);
+  const text = exportIFC(src, new Regen(src), {});
+  const footing = text.match(/^#\d+=IFCFOOTING\('[^']*',#\d+,'[^']*',\$,'[^']*',#\d+,(#\d+),/m);
+  const body = footing && text.match(new RegExp(`^${footing[1]}=IFCPRODUCTDEFINITIONSHAPE\\(\\$,\\$,\\((#\\d+)\\)\\);$`, 'm'));
+  const twice = body && text.replace(new RegExp(`^(${body[1]}=IFCSHAPEREPRESENTATION\\([^(]*\\()(#\\d+)\\)\\);$`, 'm'), '$1$2,$2));');
+  const { doc: once, res: onceRes } = await importInto(new TextEncoder().encode(twice || text), 'Footing listed twice');
+  ok(twice && twice !== text && once.byCat('footing').length === src.byCat('footing').length && onceRes.warnings.some((w) => /IfcFooting.*same item more than once/.test(w)),
+    `a footing whose body lists its extrusion twice comes in as a footing (${once.byCat('footing').length} of ${src.byCat('footing').length} footings)`);
+
+  // a shape listing one item more than MOST_ITEMS times, and one placing a shape of 300 items 400 times, are refused
+  const refusedWith = async (bytes, name) => {
+    const into = newProject(who, { name, levels: [] });
+    const before = JSON.stringify(into.toJSON());
+    let message = '';
+    try { await importIFC(bytes, into, IFC); } catch (e) { message = e.message; }
+    return { message, same: JSON.stringify(into.toJSON()) === before };
+  };
+  const rep = body?.[1];
+  const item = rep && text.match(new RegExp(`^${rep}=IFCSHAPEREPRESENTATION\\([^(]*\\((#\\d+)\\)\\);$`, 'm'))[1];
+  const many = rep && text.replace(new RegExp(`^(${rep}=IFCSHAPEREPRESENTATION\\([^(]*\\()#\\d+\\)\\);$`, 'm'), `$1${Array(MOST_ITEMS + 1).fill(item).join(',')}));`);
+  const a = await refusedWith(new TextEncoder().encode(many), 'Many items');
+  ok(/IfcFooting '.*' \(#\d+\).*more than 100,000 items/.test(a.message) && a.same,
+    `a footing whose shape lists its extrusion ${MOST_ITEMS + 1} times is refused, the footing and the limit named, and the project is as it was (${a.message || 'not refused'})`);
+  // and the same when the file is opened (an IFC project file is read before the project it holds is opened)
+  const { readProjectFile } = await import('../plugins/io-ifc-import/ifcImport.js');
+  let openRefused = '';
+  try { await readProjectFile(new TextEncoder().encode(many), IFC); } catch (e) { openRefused = e.message; }
+  ok(/IfcFooting '.*' \(#\d+\).*more than 100,000 items/.test(openRefused), `and opening that file is refused before any project is opened (${openRefused || 'not refused'})`);
+  const next = Math.max(...[...text.matchAll(/^#(\d+)=/gm)].map((m) => +m[1])) + 1;
+  const [pt, ax, op, inner, map, mapped] = [0, 1, 2, 3, 4, 5].map((k) => `#${next + k}`);
+  const mappedText = rep && text.replace(new RegExp(`^(${rep}=IFCSHAPEREPRESENTATION\\([^(]*\\()#\\d+\\)\\);$`, 'm'), `$1${Array(400).fill(mapped).join(',')}));`)
+    .replace(/^ENDSEC;\nEND-ISO/m, [`${pt}=IFCCARTESIANPOINT((0.,0.,0.));`, `${ax}=IFCAXIS2PLACEMENT3D(${pt},$,$);`,
+      `${op}=IFCCARTESIANTRANSFORMATIONOPERATOR3D($,$,${pt},$,$);`, `${inner}=IFCSHAPEREPRESENTATION(${text.match(/IFCSHAPEREPRESENTATION\((#\d+),'Body'/)[1]},'Body','SweptSolid',(${Array(300).fill(item).join(',')}));`,
+      `${map}=IFCREPRESENTATIONMAP(${ax},${inner});`, `${mapped}=IFCMAPPEDITEM(${map},${op});`, 'ENDSEC;\nEND-ISO'].join('\n'));
+  const b = await refusedWith(new TextEncoder().encode(mappedText), 'Mapped items');
+  ok(/IfcFooting '.*' \(#\d+\).*more than 100,000 items/.test(b.message) && b.same,
+    `a footing whose shape places a shape of 300 items 400 times is refused the same way (${b.message || 'not refused'})`);
+
+  // mapped items followed however deep web-ifc follows them: six levels of shapes, each placing the next 7 times,
+  // place the footing's extrusion 7^6 = 117,649 times
+  const deep = [];
+  let below = item, id = next + 6;
+  for (let level = 0; level < 6; level++) {
+    const [shape, rmap, mi] = [`#${id++}`, `#${id++}`, `#${id++}`];
+    deep.push(`${shape}=IFCSHAPEREPRESENTATION(${text.match(/IFCSHAPEREPRESENTATION\((#\d+),'Body'/)[1]},'Body','MappedRepresentation',(${Array(7).fill(below).join(',')}));`,
+      `${rmap}=IFCREPRESENTATIONMAP(${ax},${shape});`, `${mi}=IFCMAPPEDITEM(${rmap},${op});`);
+    below = mi;
+  }
+  const deepText = rep && text.replace(new RegExp(`^(${rep}=IFCSHAPEREPRESENTATION\\([^(]*\\()#\\d+\\)\\);$`, 'm'), `$1${below}));`)
+    .replace(/^ENDSEC;\nEND-ISO/m, [`${pt}=IFCCARTESIANPOINT((0.,0.,0.));`, `${ax}=IFCAXIS2PLACEMENT3D(${pt},$,$);`, `${op}=IFCCARTESIANTRANSFORMATIONOPERATOR3D($,$,${pt},$,$);`, ...deep, 'ENDSEC;\nEND-ISO'].join('\n'));
+  const t1 = performance.now();
+  const d = await refusedWith(new TextEncoder().encode(deepText), 'Deep mapped items');
+  ok(/IfcFooting '.*' \(#\d+\).*more than 100,000 items/.test(d.message) && d.same,
+    `a footing whose shape places its extrusion 117,649 times through six levels of mapped shapes is refused in ${Math.round(performance.now() - t1)} ms (${d.message || 'not refused'})`);
+
+  // the limits reached with small files (lowered for it): the sample's elements, and every import path leaves the project as it was
+  const sampleBytes = new TextEncoder().encode(text);
+  const lowered = async (limits, name) => { const was = { ...LIMITS }; Object.assign(LIMITS, limits); try { return await refusedWith(sampleBytes, name); } finally { Object.assign(LIMITS, was); } };
+  const tri = await lowered({ triangles: 20 }, 'Few triangles');
+  ok(/the geometry of Ifc\w+ '.*' \(#\d+\) has more than 20 triangles, the most an element may have/.test(tri.message) && tri.same,
+    `with an element allowed 20 triangles, the sample is refused when its geometry is built, the element named, and the project is as it was (${tri.message || 'not refused'})`);
+  const fileTri = await lowered({ modelTriangles: 200 }, 'Few triangles in all');
+  ok(/with Ifc\w+ '.*' \(#\d+\), the file's geometry has more than 200 triangles/.test(fileTri.message) && fileTri.same,
+    `with a file allowed 200 triangles, the same (${fileTri.message || 'not refused'})`);
+  const fileItems = await lowered({ modelItems: 50 }, 'Few items in all');
+  ok(/with Ifc\w+ '.*' \(#\d+\), the file's shapes list more than 50 items/.test(fileItems.message) && fileItems.same,
+    `with a file allowed 50 items, the same (${fileItems.message || 'not refused'})`);
+  const fine = await lowered({}, 'Limits as they are');
+  ok(!fine.message, `with the limits as they are, the sample imports (${fine.message || 'imported'})`);
+
+  // an element whose geometry is built twice (by a reader, then as an object) counts once toward the file's triangles
+  const fake = () => ({ L: () => ({ type: 0, Name: 'Big' }), cls: () => 'IfcBuildingElementProxy', S: (x) => x ?? '' });
+  const throws = (fn) => { try { fn(); return ''; } catch (e) { return e.message; } };
+  const twiceBuilt = throws(() => { const imp = fake(); for (let k = 0; k < 4; k++) countTriangles(imp, 7, MOST_TRIANGLES); });
+  const four = throws(() => { const imp = fake(); for (let k = 0; k < 4; k++) countTriangles(imp, 8 + k, MOST_TRIANGLES); });
+  ok(!twiceBuilt && /IfcBuildingElementProxy 'Big' \(#11\).*more than 30,000,000 triangles/.test(four),
+    `an element built four times counts once toward the file's ${MOST_MODEL_TRIANGLES} triangles, four elements of ${MOST_TRIANGLES} each do not fit (${four})`);
+}
+
 // ---------------------------------------------------------------- 5. external IFC files (read only)
 for (const file of EXTERNAL) {
   const name = file.split('/').pop();

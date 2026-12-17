@@ -107,6 +107,22 @@ const DXF = ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4', '0', 'E
   '0', 'ATTRIB', '8', 'attrib', '10', '3000', '20', '3200', '40', '100', '1', 'D1', '2', 'TAG', '50', '30', '0', 'SEQEND', '8', 'tag',
   '0', 'ENDSEC', '0', 'EOF', ''].join('\n');
 
+// The IFC file again with each trimmed circle trimmed by its angles (the parameter, in radians) as well as by
+// its points, and the angles the trims to go by: the exporter writes points, and other programs write either.
+function parameterTrims(ifc) {
+  const line = new Map(ifc.split('\n').map((l) => /^(#\d+)=(.*);$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2]]));
+  const xy = (ref) => (/\(\(([^)]*)\)\)/.exec(line.get(ref) || '')?.[1] || '').split(',').map(Number);
+  const real = (x) => { const s = String(Math.abs(x) < 1e-12 ? 0 : x).toUpperCase(); return s.includes('.') ? s : s.replace(/^(-?\d+)/, '$1.'); };
+  return ifc.replace(/IFCTRIMMEDCURVE\((#\d+),\((#\d+)\),\((#\d+)\),(\.[TF]\.),\.CARTESIAN\.\)/g, (all, c, p1, p2, sense) => {
+    const circle = /^IFCCIRCLE\((#\d+),[^)]+\)$/.exec(line.get(c) || '');
+    const place = circle && /^IFCAXIS2PLACEMENT2D\((#\d+),(\$|#\d+)\)$/.exec(line.get(circle[1]) || '');
+    if (!place) return all;
+    const o = xy(place[1]), d = place[2] === '$' ? [1, 0] : xy(place[2]);
+    const angle = (ref) => { const q = xy(ref), a = Math.atan2(q[1] - o[1], q[0] - o[0]) - Math.atan2(d[1], d[0]); return a < 0 ? a + 2 * Math.PI : a; };
+    return `IFCTRIMMEDCURVE(${c},(${p1},IFCPARAMETERVALUE(${real(angle(p1))})),(${p2},IFCPARAMETERVALUE(${real(angle(p2))})),${sense},.PARAMETER.)`;
+  });
+}
+
 // ------------------------------------------------------------------ what the app does with what it read
 // each storey's plans and each section drawn, each element's geometry worked out, and the project saved and
 // read back as a project
@@ -161,7 +177,7 @@ const TARGETS = {
   },
   ifc: {
     ext: 'ifc',
-    seeds: (_base, _small, ifc) => [ifc],
+    seeds: (_base, _small, ifc) => [ifc, parameterTrims(ifc)],
     mutate: mutateIfc,
     async run(text) {
       const doc = newProject(identity, { name: 'In', levels: [] });

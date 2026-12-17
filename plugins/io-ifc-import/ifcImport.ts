@@ -37,6 +37,7 @@ import { LEVEL_PLANS } from './ifcRecords.js';
 import { indexRelations, readUnits } from './ifcIndex.js';
 import { colorMaterial, coreLayers, materialLook } from './ifcLooks.js';
 import { profile } from './ifcProfiles.js';
+import { checkShapes, countTriangles, metBefore, placedBefore } from './ifcShapes.js';
 
 // A growing Float64Array (mesh positions without a number boxed for each or an array resized).
 class F64 {
@@ -171,7 +172,7 @@ export async function readProjectFile(bytes: Uint8Array | ArrayBuffer, opts: { a
   try {
     tameTrims(api, W, model);
     const imp = new Importer(api, W, model, null, opts);
-    indexRelations(imp);
+    indexRelations(imp); checkShapes(imp); // (before its geometry is worked out below)
     const projectId = imp.ids(W.IFCPROJECT)[0];
     const head = (imp.psetsOf.get(projectId) || []).find((p) => p.name === psetName('Project'));
     if (!head || head.props.Format !== PROJECT_FORMAT) return null;
@@ -484,9 +485,9 @@ class Importer {
 
   // Items of the Body representation with the frame they live in (mapped items expanded).
   bodyItems(prod: IfcEntity, F: Frame) {
-    const out: { item: IfcEntity; frame: Frame }[] = [];
+    const out: { item: IfcEntity; frame: Frame }[] = [], seen = new Set<string>(); // (an item listed twice at one place: once)
     const visit = (item: IfcEntity | null, frame: Frame, depth: number) => {
-      if (!item || depth > 4) return;
+      if (!item || depth > 4 || metBefore(seen, item.expressID ?? null, frame)) return;
       if (this.is(item, this.W.IFCMAPPEDITEM)) {
         const src = this.LR(item.MappingSource);
         const origin = this.axis(src?.MappingOrigin);
@@ -751,16 +752,17 @@ class Importer {
     if (!fm) { try { fm = this.api.GetFlatMesh(this.m, id); } catch { return null; } }
     const out = new F64(1024);
     let color: MeshColor | null = null, best = 0;
-    const n = fm.geometries.size();
-    for (let i = 0; i < n; i++) {
+    const n = fm.geometries.size(), seen = new Set<string>(); // (a geometry placed twice at one place is built once)
+    for (let i = 0, tris = 0; i < n; i++) {
       const pg = fm.geometries.get(i);
       let geo: ReturnType<WebIfcApi['GetGeometry']>;
+      if (placedBefore(seen, pg)) continue;
       try { geo = this.api.GetGeometry(this.m, pg.geometryExpressID); } catch { continue; }
       const vd = this.api.GetVertexArray(geo.GetVertexData(), geo.GetVertexDataSize());
       const ix = this.api.GetIndexArray(geo.GetIndexData(), geo.GetIndexDataSize());
       const T = pg.flatTransformation;
       // web-ifc returns metres in a Y-up frame: (x, y, z)_web = (X, Z, -Y)_ifc.
-      const end = ix.length - (ix.length % 3);
+      const end = ix.length - (ix.length % 3); tris += end / 3; countTriangles(this, id, tris);
       for (let k = 0; k < end; k++) {
         const j = ix[k] * 6, x = vd[j], y = vd[j + 1], z = vd[j + 2];
         const X = T[0] * x + T[4] * y + T[8] * z + T[12], Y = T[1] * x + T[5] * y + T[9] * z + T[13], Z = T[2] * x + T[6] * y + T[10] * z + T[14];
@@ -824,7 +826,7 @@ class Importer {
   run(): ImportResult {
     const W = this.W;
     this.tick('relations', 0, 1, true);
-    readUnits(this);
+    readUnits(this); checkShapes(this); // (a file whose shapes list more than can be built is refused here)
     indexRelations(this);
     this.buildLevels();
     const native = this.opts.mode !== 'reference';

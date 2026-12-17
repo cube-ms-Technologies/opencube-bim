@@ -4,6 +4,11 @@
 // What's new of this plugin: its notes in the app's entries, [entry, place in it, text]
 // (src/ui/whatsnew.js has the entries; a build shows a note where its plugin is loaded).
 export default [
+  ['2026-12-17-ifc-shapes-repeating-an-item', 0, 'Import IFC builds an item that a shape lists more than once, at the same place, only once,'
+    + ' and says so: a file whose terrain listed one surface 20,000 times stopped the page for half a minute, and now opens'
+    + ' in about a second. A file whose shapes list more than 100,000 items in one shape or 5,000,000 in all, or whose'
+    + ' geometry has more than 10,000,000 triangles in one element or 30,000,000 in all, is refused with the element named,'
+    + ' and the project is left as it was.'],
   ['2026-12-09-files-that-stopped-the-app', 1, 'An IFC file whose arc is trimmed at an angle far beyond a turn only once the file\'s'
     + ' angle unit is applied (a unit of 1e300 radians, say), or that writes a point inside an arc\'s trims, no longer stops'
     + ' the import: the arc is read within one turn, and a point written there is left out.'],
