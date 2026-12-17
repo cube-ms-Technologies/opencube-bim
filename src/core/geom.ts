@@ -397,13 +397,29 @@ export function tidyRings<P extends PointLike>(rings: readonly (readonly P[])[],
     const a = fwd.join(';'), b = back.join(';');
     return a < b ? a : b;
   };
-  const seen = new Set<string>(), out: P[][] = [];
+  // (the same ring has the same points, in any order: their count and the sums of a hash of each point's
+  // key tell rings apart at once, and only rings alike in those are compared as text)
+  const sig = (r: readonly P[]) => {
+    let a = 0, b = 0;
+    for (const p of r) {
+      const x = Math.round(p[0] / tol), y = Math.round(p[1] / tol);
+      const hx = (x | 0) ^ ((x / 4294967296) | 0), hy = (y | 0) ^ ((y / 4294967296) | 0);
+      a += Math.imul(hx ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(hy, 0xc2b2ae35);
+      b += Math.imul(hy ^ 0x7f4a7c15, 0x27d4eb2f) ^ Math.imul(hx, 0x165667b1);
+    }
+    return `${r.length};${a};${b}`;
+  };
+  const alike = new Map<string, { r: P[]; c?: string }[]>(), out: P[][] = [];
   for (const ring of rings) {
     const r = tidyRing(ring, tol);
     if (r.length < 3) continue;
-    const c = canon(r);
-    if (seen.has(c)) continue;
-    seen.add(c);
+    const k = sig(r), kin = alike.get(k);
+    if (kin) {
+      const c = canon(r);
+      for (const x of kin) if (x.c === undefined) x.c = canon(x.r);
+      if (kin.some((x) => x.c === c)) continue;
+      kin.push({ r, c });
+    } else alike.set(k, [{ r }]);
     out.push(r);
   }
   return out;
@@ -423,11 +439,19 @@ function edgeGrid(rings: readonly (readonly PointLike[])[], pad = 0) {
   }
   if (!Number.isFinite(maxX - minX) || !Number.isFinite(maxY - minY)) return null;
   // (the middles of the edges, sorted, read at a hundredth from each end)
-  const mx = Float64Array.from(segs, (e) => (e[0] + e[2]) / 2).sort(), my = Float64Array.from(segs, (e) => (e[1] + e[3]) / 2).sort();
+  const mx = new Float64Array(n), my = new Float64Array(n);
+  for (let s = 0; s < n; s++) { const e = segs[s]; mx[s] = (e[0] + e[2]) / 2; my[s] = (e[1] + e[3]) / 2; }
+  mx.sort(); my.sort();
   const cut = Math.floor(n / 100), x0 = mx[cut], y0 = my[cut], x1 = mx[n - 1 - cut], y1 = my[n - 1 - cut];
   const side = Math.max(1, Math.ceil(Math.sqrt(n))), w = (x1 - x0) / side || 1, h = (y1 - y0) / side || 1;
   const col = (x: number) => Math.max(0, Math.min(side - 1, Math.floor((x - x0) / w)));
   const row = (y: number) => Math.max(0, Math.min(side - 1, Math.floor((y - y0) / h)));
+  // (about how many places the edges take, each its columns and its rows, counted before any is placed)
+  let places = 0;
+  for (const [ax, ay, bx, by] of segs) {
+    places += col(Math.max(ax, bx) + pad) - col(Math.min(ax, bx) - pad) + row(Math.max(ay, by) + pad) - row(Math.min(ay, by) - pad) + 2;
+  }
+  if (places > MOST_CELL_ENTRIES) return { segs, cells: new Map<number, number[]>(), side, col, row, pairs: Infinity };
   const cells = new Map<number, number[]>();
   let placed = 0;
   const put = (k: number, s: number) => { placed++; const l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]); };
@@ -453,7 +477,7 @@ function edgeGrid(rings: readonly (readonly PointLike[])[], pad = 0) {
 }
 
 /** The most places in the grid the edges of crossings and simpleRing may be put in, all told. */
-const MOST_CELL_ENTRIES = 4000000;
+const MOST_CELL_ENTRIES = 1000000;
 /** The most pairs of edges that crossings and simpleRing try against one another; past it, an outline is not worked out. */
 export const MOST_EDGE_PAIRS = 2000000;
 
