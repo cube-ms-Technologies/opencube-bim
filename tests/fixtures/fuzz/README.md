@@ -8,3 +8,7 @@ limits, and each must open or be refused with a reason:
 ```bash
 node tools/fuzz.mjs --replay tests/fixtures/fuzz
 ```
+
+A file here comes from the fuzzer's own sample data (the files `tools/fuzz.mjs` makes and changes) or from
+code in this repository, never from a file someone else made. The forbidden-names check reads these files
+too, the gzipped ones unzipped.

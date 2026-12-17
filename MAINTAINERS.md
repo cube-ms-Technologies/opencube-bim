@@ -23,3 +23,11 @@ maintainers cannot agree, CDBE Technologies Private Limited decides.
 
 Contributors whose pull requests and reviews have helped the project over time may be asked to join
 the team. Write to open@cube.ms if you would like to.
+
+## The forbidden-names list
+
+The forbidden-names check (`.github/workflows/names.yml`, `tools/names-check.mjs`) reads its list from
+the secret `FORBIDDEN_NAMES`, which a maintainer keeps. GitHub gives pull requests that Dependabot opens
+the Dependabot secrets instead of the Actions ones, so the list is kept in both places: under Settings,
+Secrets and variables, add `FORBIDDEN_NAMES` to Actions and to Dependabot, with the same text, and change
+both together. Without it a Dependabot pull request fails the check, and the check says so.
