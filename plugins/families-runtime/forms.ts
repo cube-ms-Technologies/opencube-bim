@@ -57,7 +57,8 @@ function checkLoops(loops: readonly (readonly Vec2[])[]) {
 }
 // (and the faces, triangles, a form makes, counted before any is made: its sides round its loops, `steps`
 // of them for each edge of a loop, and its `caps` ends, about a triangle for each point of the loops. A
-// form of this many is made, wound and checked in about half a second.)
+// form of this many is made, wound and checked in about half a second. Winding them (orientSoup) is
+// bounded by this count, not by the clock, so that a form is not refused on a slower machine.)
 export const MOST_SIDES = 100000;
 const sides = (groups: NestedLoop[], steps: number, caps: number) => {
   const points = groups.reduce((s, g) => s + g.outer.length + g.holes.reduce((t, h) => t + h.length, 0), 0);
@@ -104,10 +105,9 @@ function capTris(outer: Vec2[], holes: Vec2[][], map: (p: Vec2) => Vec3, pos: So
 const quad = (pos: Soup, a: Vec3, b: Vec3, c: Vec3, d: Vec3) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); };
 
 // Drop triangles with two corners on the same spot (revolve profiles touching the axis).
-function clean(pos: Soup, check: () => void): Soup {
+function clean(pos: Soup): Soup {
   const out: Soup = [];
   for (let i = 0; i + 8 < pos.length; i += 9) {
-    if (i % 36864 === 0) check();
     const a = [pos[i], pos[i + 1], pos[i + 2]], b = [pos[i + 3], pos[i + 4], pos[i + 5]], c = [pos[i + 6], pos[i + 7], pos[i + 8]];
     const n = cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
     if (Math.hypot(n[0], n[1], n[2]) < 1e-6) continue;
@@ -134,7 +134,7 @@ export function extrusionMesh(loops: Vec2[][], from: number, to: number, F = LEV
       }
     }
   }
-  return orientSoup(clean(pos, check), check);
+  return orientSoup(clean(pos));
 }
 
 // ---------------------------------------------------------------- blend
@@ -191,7 +191,7 @@ export function blendMesh(base: Vec2[], top: Vec2[], from: number, to: number, F
     const a = m.base[i], b = m.base[(i + 1) % n], c = m.top[(i + 1) % n], d = m.top[i];
     quad(pos, wpPoint(F, a[0], a[1], from), wpPoint(F, b[0], b[1], from), wpPoint(F, c[0], c[1], to), wpPoint(F, d[0], d[1], to));
   }
-  return orientSoup(clean(pos, check), check);
+  return orientSoup(clean(pos));
 }
 
 // ---------------------------------------------------------------- revolve
@@ -238,7 +238,7 @@ export function revolveMesh(loops: Vec2[][], axis: Vec2[] | null | undefined, a0
     }
     if (!full) for (const deg of [a0, a1]) capTris(g.outer, g.holes, (p) => at(p, deg), pos, check);
   }
-  return orientSoup(clean(pos, check), check);
+  return orientSoup(clean(pos));
 }
 
 // ---------------------------------------------------------------- sweep
@@ -292,7 +292,7 @@ export function sweepMesh(path: Vec2[] | null | undefined, closed: boolean, prof
     }
     if (!closed) for (const st of [stations[0], stations[stations.length - 1]]) capTris(g.outer, g.holes, (q) => at(st, q), pos, check);
   }
-  return orientSoup(clean(pos, check), check);
+  return orientSoup(clean(pos));
 }
 
 // Outline of a mesh seen along an axis, as its points' convex hull (the Object Editor's panes).

@@ -585,7 +585,6 @@ for (const [i, kind] of BUDGET.entries()) {
     const C = await load('src/core/clip.js');
     const G = await load('src/core/geom.js');
     const F = await load('plugins/families-runtime/forms.js');
-    const { orientSoup } = await load('src/geometry/csg.js');
     const circle = (n, r = 5000) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 2 * Math.PI) * r, Math.sin((i / n) * 2 * Math.PI) * r]);
     const rect = [[0, 0], [6000, 0], [6000, 4000], [0, 4000]], hole = [[1000, 1000], [1500, 1000], [1500, 1500], [1000, 1500]];
     const drifting = Array.from({ length: 10000 }, (_, i) => { const p = rect[i % 4], k = Math.floor(i / 4); return [p[0] + k * 0.02, p[1] + k * 0.02]; });
@@ -618,8 +617,6 @@ for (const [i, kind] of BUDGET.entries()) {
       revolveOk: time(() => F.revolveMesh([circle(500, 500).map(([x, y]) => [x + 2000, y])], [[0, 0], [0, 1000]], 0, 360).length / 9),
       sweepOk: time(() => F.sweepMesh(circle(1000), true, F.profileLoops({ kind: 'circle', d: 100 })).length / 9),
     };
-    let stopped = null;
-    try { orientSoup(F.extrusionMesh([rect], 0, 400), () => { throw new Error('stopped'); }); } catch (e) { stopped = e.message; }
     return {
       ms: Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.ms])),
       large: ['drifting', 'holes', 'chords'].map((k) => r[k].v.faults?.join()),
@@ -628,7 +625,6 @@ for (const [i, kind] of BUDGET.entries()) {
       refused: ['revolve', 'sweep', 'crossing', 'blend'].map((k) => r[k].v.error),
       circle: [r.circle.v.shapes?.[0]?.outer.length, r.circle.v.faults?.length],
       ordinary: [r.revolveOk.v, r.sweepOk.v],
-      stopped,
       // (two edges crossing on a line of the grid, a crossing its point rounds into a cell one of them is not in)
       exact: G.crossings([[[0.1, 0.3], [0.1, 0.2], [0.2, 0.1], [0.2, 0.2], [0, 0]]]),
     };
@@ -645,8 +641,8 @@ for (const [i, kind] of BUDGET.entries()) {
     `a revolve of a 9,000-point loop and a sweep of 64 points along 7,000 are refused before any face is made, and say why (${JSON.stringify(w?.refused.slice(0, 2))})`);
   ok(!worked.error && w.refused.slice(2).every((e) => /cross one another more than the 1,000 times/.test(e || '')),
     `an extrusion or a blend of a loop of 3,000 points that crosses itself thousands of times is refused before it is triangulated (${JSON.stringify(w?.refused.slice(2))})`);
-  ok(!worked.error && JSON.stringify(w.circle) === '[10000,0]' && w.ordinary[0] === 48000 && w.ordinary[1] > 0 && w.stopped === 'stopped',
-    `an ordinary outline of 10,000 points, a revolve of 500 points and a sweep along 1,000 are made as before, and winding a form stops when its budget says (${JSON.stringify(w?.circle)}; ${JSON.stringify(w?.ordinary)}; ${w?.stopped})`);
+  ok(!worked.error && JSON.stringify(w.circle) === '[10000,0]' && w.ordinary[0] === 48000 && w.ordinary[1] === 48000,
+    `an ordinary outline of 10,000 points, a revolve of 500 points and a sweep along 1,000 are made as before (${JSON.stringify(w?.circle)}; ${JSON.stringify(w?.ordinary)})`);
 }
 
 // A ring with one point that is not one among its points is still a ring as a project is read: one of more
