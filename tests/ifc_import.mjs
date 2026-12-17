@@ -392,5 +392,36 @@ for (const file of EXTERNAL) {
   }
 }
 
+// ---------------------------------------------------------------- 6. a model placed in map coordinates
+// A model whose site is at E 500 km, N 5,000 km keeps its own coordinates as it is imported, and every
+// element keeps them, grid ends included, when the project is saved and opened again: as the project's
+// text and as the IFC project file Save writes.
+{
+  const { packProject, readProject } = await import('../src/io/projectFile.js');
+  const { readProjectFile } = await import('../plugins/io-ifc-import/ifcImport.js');
+  const { Doc } = await import('../src/model/doc.js');
+  const src = buildSampleProject(who);
+  let text = exportIFC(src, new Regen(src), {});
+  // the site's placement, made its own (the building's and storeys' share theirs with it), at E 500 km, N 5,000 km
+  const sitePlace = /=IFCSITE\('[^']*',#\d+,'[^']*',\$,\$,(#\d+),/.exec(text)?.[1];
+  const local = new RegExp(`^${sitePlace}=IFCLOCALPLACEMENT\\([^,]*,(#\\d+)\\);`, 'm').exec(text);
+  text = text.replace(local[0], local[0].replace(`,${local[1]})`, ',#999998)'))
+    .replace(/\nENDSEC;(?=\s*END-ISO-10303-21;)/, '\n#999998=IFCAXIS2PLACEMENT3D(#999999,$,$);\n#999999=IFCCARTESIANPOINT((500000000.,5000000000.,0.));\nENDSEC;');
+  const { doc } = await importInto(new TextEncoder().encode(text), 'Map coordinates');
+  const grid = doc.byCat('grid')[0];
+  ok(grid && grid.a[0] === 500000000 && grid.a[1] > 4999990000, `a model placed at N 5,000 km is imported there (a grid from ${JSON.stringify(grid?.a)} to ${JSON.stringify(grid?.b)})`);
+  const els = [...doc.elements()];
+  const moved = (d2) => els.filter((e) => JSON.stringify(d2.el(e.id)) !== JSON.stringify(e));
+  const asText = await packProject(doc.toJSON(), { text: true });
+  const fromText = new Doc(await readProject(new Blob([asText])), who);
+  const m1 = moved(fromText);
+  ok(typeof asText === 'string' && !m1.length && JSON.stringify(fromText.el(grid.id).b) === JSON.stringify(grid.b),
+    `saved as the project's text and opened again, none of its ${els.length} elements has moved (${m1.length} did${m1.length ? `: a grid ends at ${JSON.stringify(fromText.el(grid.id)?.b)}` : ''})`);
+  const asIfc = exportIFC(doc, new Regen(doc), { project: { json: doc.toJSON(), extras: {} }, ports: true });
+  const back = await readProjectFile(new TextEncoder().encode(asIfc), IFC);
+  const m2 = back ? moved(new Doc(back.json, who)) : els;
+  ok(!m2.length, `saved as the IFC project file and opened again, none has moved (${m2.length} did)`);
+}
+
 console.log(fails ? `${fails} FAILURES` : 'ALL PASS');
 process.exit(fails ? 1 : 0);

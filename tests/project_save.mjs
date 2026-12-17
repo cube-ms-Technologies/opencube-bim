@@ -136,6 +136,32 @@ const fakeIDB = () => {
   delete globalThis.indexedDB;
 }
 
+// ---------------------------------------------------------------- map coordinates
+// A terrain imported from a survey without moving it keeps its points where they were surveyed (E 500 km,
+// N 5,000 km) when the project is saved as text and opened again, and when its autosave is opened
+{
+  const { IMPORT_POINTS } = await import('../plugins/civil-terrain/actions.js');
+  const { packProject, readProject } = await import('../src/io/projectFile.js');
+  const { buildProject } = await import('../src/io/openProject.js');
+  const { Doc } = await import('../src/model/doc.js');
+  const who = { clientId: 'save05', user: 'Asha' };
+  const doc = newProject(who, { name: 'Survey' });
+  app.ui.attachDoc(doc);
+  const text = ['1 500100 5000100 10.0', '2 500140 5000100 10.5', '3 500100 5000130 11.2', '4 500140 5000130 12.0', '5 500120 5000115 11.0'].join('\n');
+  const { id } = IMPORT_POINTS.run({ text, recenter: false }, { doc });
+  const pts = JSON.stringify(doc.el(id).points);
+  ok(doc.el(id).points[0][1] === 5000100000, `the survey is imported where it was surveyed (${JSON.stringify(doc.el(id).points[0])})`);
+  const reopened = new Doc(await readProject(new Blob([await packProject(doc.toJSON(), { text: true })])), who);
+  ok(JSON.stringify(reopened.el(id)?.points) === pts, `saved as the project's text and opened again, its points are where they were (${JSON.stringify(reopened.el(id)?.points?.[0])})`);
+  const kv = files.store.kv;
+  files.store.kv = memoryKV();
+  await files.autosaveNow();
+  const auto = await files.store.load(`autosave:${doc.session}`);
+  const { doc: restored, regen } = await buildProject({ read: () => autosaveJSON(auto), identity: who });
+  ok(JSON.stringify(restored.el(id)?.points) === pts && !!regen?.get(id), `and opened from its autosave, they are too, and it is worked out (${JSON.stringify(restored.el(id)?.points?.[0])})`);
+  files.store.kv = kv;
+}
+
 // ---------------------------------------------------------------- recent
 files.store.kv = kv0; // (the browser's own, where Recent projects are kept)
 {

@@ -33,7 +33,7 @@
 //              crossing itself thousands of times is not worked out and Model Checks says why, a sketch's
 //              loop repeated makes the solid it makes once; an ordinary 10,000-point outline is kept as it was
 //   names      a record's name that is not text is text as a project opens, and a section named so draws;
-//              an element's coordinates and lengths past 1,000 km are brought to it, other records kept
+//              an element's coordinates and lengths are kept however far out, as are other records'
 //   groups     groups a file makes each other's members (or a group its own) are walked once each:
 //              their members are listed, and a plan with them draws
 //   styles     a colour or alignment from the project that goes into CSS is a colour or an alignment
@@ -572,12 +572,12 @@ for (const [i, kind] of BUDGET.entries()) {
 
 // ------------------------------------------------------------------ names and far numbers
 // A record's name that is not text (a section view's, say) is text as a project is opened, and every
-// section is drawn with it; an element's coordinates and lengths beyond 1,000 km are brought to it, and
-// the numbers of other records are kept as they were
+// section is drawn with it; an element's coordinates and lengths are kept as the file gives them, however
+// far out (a model placed in map coordinates is millions of millimetres from the origin), as are the
+// numbers of other records
 {
   const { newProject } = await import('../src/model/template.js');
   const { Doc } = await import('../src/model/doc.js');
-  const { MOST_COORD } = await import('../src/model/projectJson.js');
   const { Regen } = await import('../src/geometry/regen.js');
   const { buildPlan } = await import('../src/views/display.js');
   const src = newProject({ clientId: 'unt020', user: 'Test' }, { name: 'Names' });
@@ -600,8 +600,8 @@ for (const [i, kind] of BUDGET.entries()) {
   let drew = null;
   try { const regen = new Regen(doc); drew = buildPlan(doc, regen, doc.view(v2.id)).items.filter((it) => it.viewMarker).length; } catch (e) { drew = e.message; }
   ok(typeof drew === 'number' && drew > 0, `and the plan draws the section's marker with it (${drew})`);
-  ok(w.b[0] === MOST_COORD && w.b[1] === -MOST_COORD && w.height === MOST_COORD && w.a[0] === 0 && doc.type(wall.typeId).cost === 5e9,
-    `an element's coordinates and lengths past ${MOST_COORD} mm are brought to it as the project opens, and a type's numbers are kept (${JSON.stringify([w.b, w.height, doc.type(wall.typeId).cost])})`);
+  ok(w.b[0] === 1e15 && w.b[1] === -1e15 && w.height === 1e12 && w.a[0] === 0 && doc.type(wall.typeId).cost === 5e9,
+    `an element's coordinates and lengths are kept as the project opens, however far out, and a type's numbers too (${JSON.stringify([w.b, w.height, doc.type(wall.typeId).cost])})`);
 }
 
 // ------------------------------------------------------------------ groups

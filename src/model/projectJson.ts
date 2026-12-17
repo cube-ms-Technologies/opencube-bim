@@ -108,11 +108,11 @@ export function migrateSettings(meta: Map<string, Rec>): boolean {
 }
 
 // A number no file can keep (JSON reads 1e400 as Infinity) is taken out of a record as a project is
-// opened: it is null, as saving would make it. Given `far`, a number further from zero than that is
-// brought to it (an element's coordinates and lengths: MOST_COORD). A record with none is kept as it is;
-// one with some is a copy (what is handed to load may be frozen).
-export function finiteRecord(v: unknown, far = Infinity): unknown {
-  const fix = (x: number) => (!Number.isFinite(x) ? null : x > far ? far : x < -far ? -far : x);
+// opened: it is null, as saving would make it. Every other number is kept as the file gives it, however
+// far from the origin: a model placed in map coordinates is millions of millimetres out. A record with
+// none is kept as it is; one with some is a copy (what is handed to load may be frozen).
+export function finiteRecord(v: unknown): unknown {
+  const fix = (x: number) => (!Number.isFinite(x) ? null : x);
   if (typeof v === 'number') return fix(v);
   if (!v || typeof v !== 'object' || ArrayBuffer.isView(v)) return v;
   const from = v as { [key: string]: unknown }; // (an array's items too, by their index)
@@ -122,7 +122,7 @@ export function finiteRecord(v: unknown, far = Infinity): unknown {
   for (let i = 0; i < n; i++) {
     const k = keys ? keys[i] : i, x = from[k];
     if (typeof x === 'number' ? fix(x) === x : !x || typeof x !== 'object') continue;
-    const y = finiteRecord(x, far);
+    const y = finiteRecord(x);
     if (y === x) continue;
     out ||= Array.isArray(v) ? ([...v] as unknown as { [key: string]: unknown }) : { ...from };
     out[k] = y;
@@ -139,14 +139,8 @@ export function textName(rec: unknown): unknown {
   const name = typeof rec.name === 'number' || typeof rec.name === 'boolean' ? String(rec.name) : '';
   return { ...rec, name };
 }
-/** A record of collection `k` as a file gave it, as the document keeps it: finiteRecord (an element's numbers within MOST_COORD), then textName. */
-export const readRecord = (k: Coll, rec: unknown) => textName(finiteRecord(rec, k === 'elements' ? MOST_COORD : Infinity));
-/**
- * How far from the origin, in millimetres, an element's coordinates and lengths may be when a project is
- * opened: 1,000 km. A number further out in an element's record is brought to it, so that what is
- * worked out from it stays within what the geometry can count in.
- */
-export const MOST_COORD = 1e9;
+/** A record as a file gave it, as the document keeps it: finiteRecord, then textName. */
+export const readRecord = (rec: unknown) => textName(finiteRecord(rec));
 
 // About how many bytes a value takes (8 a number, 2 a character, a little for each object): what the
 // undo history is capped by. Objects met twice are counted once.

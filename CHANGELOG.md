@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-17: Models placed in map coordinates stay where they are
+
+- A project opens with every element where it was saved, however far from the origin: a model imported from IFC with its site at a northing of 5,000 km, or a survey imported without moving it, keeps its coordinates when it is saved and opened again, or opened from its autosave. Before, coordinates further than 1,000 km out were brought to 1,000 km as the project opened, which moved such elements and could turn a grid into a line of no length.
+
 ### 2026-12-16: Notes that say what this app does
 
 - The notes in New 2D View, New Legend, Opening View, Colour Fills, a schedule's Table Style and Settings > Selection say what the app does with a view: it shows, prints and exports it. Before, some spoke of placing views on drawings the app does not make. Export PDF with no view open asks you to open a view.

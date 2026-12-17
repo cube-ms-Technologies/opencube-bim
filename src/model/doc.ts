@@ -174,7 +174,7 @@ export class Doc {
     for (const k of COLLS) {
       this.c[k].clear();
       const src = json[k] || {};
-      for (const id of Object.keys(src)) if (!(k === 'meta' && id === PLUGINS_RECORD)) (this.c[k] as RecMap).set(id, readRecord(k, src[id]) as Rec);
+      for (const id of Object.keys(src)) if (!(k === 'meta' && id === PLUGINS_RECORD)) (this.c[k] as RecMap).set(id, readRecord(src[id]) as Rec);
     }
     migrateNames(this.c);
     migrateSettings(this.c.meta);

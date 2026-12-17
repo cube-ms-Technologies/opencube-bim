@@ -38,6 +38,18 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-17-map-coordinates-kept',
+    date: '2026-12-17',
+    title: 'Models placed in map coordinates stay where they are',
+    count: 1,
+    notes: [
+      [0, 'A project opens with every element where it was saved, however far from the origin: a model imported from IFC'
+        + ' with its site at a northing of 5,000 km, or a survey imported without moving it, keeps its coordinates when'
+        + ' it is saved and opened again, or opened from its autosave. Before, coordinates further than 1,000 km out were'
+        + ' brought to 1,000 km as the project opened, which moved such elements and could turn a grid into a line of no length.'],
+    ],
+  },
+  {
     id: '2026-12-16-notes-say-what-it-does',
     date: '2026-12-16',
     title: 'Notes that say what this app does',
