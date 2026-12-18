@@ -273,17 +273,22 @@ function sketched(pos: number[], mat: string): BuiltSolid {
   return { part: { mat, pos }, plan: { t: 'poly', pts: hullXY(pos, 0, 1) }, front: { t: 'poly', pts: hullXY(pos, 0, 2) }, side: { t: 'poly', pts: hullXY(pos, 1, 2) } };
 }
 
-// Void solids cut every solid they reach; they leave no geometry of their own.
+/** The most faces an object's void forms and the forms they cut may have, counted cut by cut, in all. */
+export const MOST_CUT_FACES = 5000;
+
+// Void solids cut every solid they reach; they leave no geometry of their own. Past MOST_CUT_FACES, a form is left
+// uncut, and says why.
 function applyVoids(solids: SolidResult[], family: FamilyDraft): SolidResult[] {
   const voids = solids.filter((s) => s.part && family.solids[s.index]?.void);
   if (!voids.length) return solids;
   const cutters = voids.flatMap((s) => (s.part ? [s.part.pos] : []));
+  const budget = { faces: MOST_CUT_FACES, most: MOST_CUT_FACES };
   return solids.map((s) => {
     if (!s.part) return s;
     // a void keeps its outlines (the Object Editor draws and picks it), not a part of its own
     if (family.solids[s.index]?.void) return { index: s.index, void: true, voidPart: s.part, plan: s.plan, front: s.front, side: s.side };
     try {
-      const pos = subtractMeshes(s.part.pos, cutters);
+      const pos = subtractMeshes(s.part.pos, cutters, budget);
       return { ...s, part: { mat: s.part.mat, pos }, cut: true };
     } catch (err) { return { ...s, cutError: (err as Error).message }; }
   });

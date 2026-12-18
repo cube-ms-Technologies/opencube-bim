@@ -7,6 +7,8 @@
 //   - an older object's extrusion given as `profile`, not `loops`, of 10,000 points at random is refused at
 //     once, as the same loop under `loops` is; an ordinary one is made as before
 //   - an object's forms are made up to 200,000 faces in all: the forms after that are not made, and say why
+//   - a void form cuts forms of up to 5,000 faces in all (the void's and the forms', cut by cut): past that, a form
+//     is left uncut, and says why, at once; an ordinary void cuts as before
 // Run:  node tests/crafted_profiles.mjs
 import './harness.mjs';
 
@@ -62,6 +64,20 @@ const random = (n, w, h) => Array.from({ length: n }, () => [Math.round(rnd() * 
   const ms = Date.now() - t0;
   const made = ev.solids.filter((s) => s.part).length, refused = ev.solids.filter((s) => /as many as the 200,000 an object may have/.test(s.error || '')).length;
   ok(made === 7 && refused === 1, `an object of 8 forms of about 32,000 faces each makes 7, to past 200,000 faces, and refuses the last, saying why (${made} made, ${refused} refused; ${ms} ms)`);
+}
+
+// ---------------------------------------------------------------- the faces of an object's cuts
+{
+  // (a form and a void, each three rings of 1,000 points one in another: about 12,000 faces each, cut in 20 s)
+  const rings = (n) => [5000, 4000, 3000].map((r) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 2 * Math.PI) * r, Math.sin((i / n) * 2 * Math.PI) * r]));
+  const pair = (n) => [{ kind: 'extrusion', loops: rings(n), from: '0', to: '400' }, { kind: 'extrusion', loops: rings(n), from: '100', to: '500', void: true }];
+  const t0 = Date.now();
+  const big = evaluateFamily({ params: [], solids: pair(1000) });
+  const ms = Date.now() - t0;
+  const small = evaluateFamily({ params: [], solids: pair(48) });
+  ok(/more than the 5,000 faces an object's cuts may have in all, so it is not cut/.test(big.solids[0].cutError || '') && big.solids[0].part && ms < 2000,
+    `a void form of about 12,000 faces is not cut from a form of as many, and says why, at once (${big.solids[0].cutError}; ${ms} ms)`);
+  ok(small.solids[0].cut === true && !small.solids[0].cutError, 'a void form of about 600 faces cuts as before');
 }
 
 console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');

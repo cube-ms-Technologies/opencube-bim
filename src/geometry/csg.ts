@@ -214,12 +214,20 @@ export function orientSoup(pos: Soup): Soup {
   return out;
 }
 
-// a minus each void (all closed meshes); voids that miss a are skipped.
-export function subtractMeshes(a: Soup, voids: readonly (Soup | null | undefined)[]): Soup {
+// a minus each void (all closed meshes); voids that miss a are skipped. With `budget`, the triangles of the two
+// meshes of each cut are taken from budget.faces first, and a cut it has too few for is not made: an Error, that
+// says so. (The work of a cut grows faster than its triangles: a cut of 24,000 took seconds.)
+export function subtractMeshes(a: Soup, voids: readonly (Soup | null | undefined)[], budget?: { faces: number; most: number }): Soup {
   let cur = orientSoup(a);
   for (const v of voids) {
     if (!cur.length) break;
     if (!v?.length || !overlaps(bboxOf(cur), bboxOf(v))) continue;
+    if (budget) {
+      budget.faces -= (cur.length + v.length) / 9;
+      if (budget.faces < 0) {
+        throw new Error(`its cuts would take more than the ${budget.most.toLocaleString('en')} faces an object's cuts may have in all, so it is not cut`);
+      }
+    }
     const A = new Node(toPolys(cur)), B = new Node(toPolys(orientSoup(v)));
     A.invert(); A.clipTo(B); B.clipTo(A); B.invert(); B.clipTo(A); B.invert();
     A.build(B.all());

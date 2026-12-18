@@ -35,6 +35,7 @@ Below are the changes users have seen on the way to it, newest first.
 - An element whose outline and holes, or an object whose sketch loops, have more than 25,000 points in all is not drawn, and Model Checks says why; the project opens and the element is kept as it is. Before, 1,000 holes of 10,000 points each were worked out, and could fill the page's memory each time the element was drawn.
 - A wall whose edited profile crosses itself more than 1,000 times is not drawn, and Model Checks says why. Before, such a profile could keep the page busy for most of a minute each time the wall was drawn.
 - An older custom object's extrusion is held to the same limits as any sketch, and an object's forms are made up to 200,000 faces in all; the forms past that are not made, and say why. Before, such an object could freeze the app for minutes as it was opened.
+- An object's void forms cut the forms they reach up to 5,000 faces in all; past that, a form is left uncut, and the Object Editor says why. Before, a void and a form of 12,000 faces each kept the page busy for 20 seconds each time.
 
 ### 2026-12-18: An IFC project file that cannot be read whole is not opened
 
