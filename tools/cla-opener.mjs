@@ -12,11 +12,23 @@
 //     id), or is on the cla job's allowlist in cla.yml;
 //   - the pull request has no more than 100 commits (GitHub lists at most that many at once);
 //   - every commit that names the Company's account (its login, or the address cla.yml gives for it) as its
-//     author or committer is one GitHub shows as Verified: one that is not is taken as unsigned, whoever it
-//     claims to be.
+//     author or committer is one GitHub shows as Verified, and both made and committed by that account as
+//     GitHub knows it: one that is not is taken as unsigned, whoever it claims to be;
+//   - every commit CLA Assistant would take as an account on the allowlist (it goes by the commit's GitHub
+//     accounts, and where it has none by the name written on it, which anyone can write) is that account's:
+//     made by it as GitHub knows it, committed by it and Verified. A commit GitHub itself committed (web-flow, as
+//     on the website or by an app) is that account's only in a pull request the account itself opened. A commit
+//     the Company's account committed and another GitHub account made is that account's, who must sign.
 // It reads the event GitHub gives the workflow (GITHUB_EVENT_PATH), the pull request's commits with
-// GITHUB_TOKEN, and the signatures file with SIGNATURES_TOKEN (the token the cla job writes with; this job
-// only reads). Exit code 1, with each reason, when it does not pass.
+// GITHUB_TOKEN, and the signatures file with SIGNATURES_TOKEN (the token the cla job writes with). Exit code
+// 1, with each reason, when it does not pass.
+//
+// node tools/cla-opener.mjs --record (job record, on a comment): CLA Assistant records the signing sentence
+// only from the authors of a pull request's commits, so the person who opened it without writing a commit, or
+// a co-author named in a Co-authored-by: line, could post it and never be recorded. This records anyone who
+// posts the sentence on a pull request and made no commit of it (those CLA Assistant records itself, and two
+// writers of one signature would race), as CLA Assistant records a signature, in the same file. A comment
+// "recheck" then runs both checks again.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +54,29 @@ export function claSettings(text = readFileSync(path.join(ROOT, '.github', 'work
 export const namesCompany = (c, company) => (!!company.login && [c.author?.login, c.committer?.login].includes(company.login))
   || (!!company.email && [c.commit?.author?.email, c.commit?.committer?.email].some((e) => String(e || '').toLowerCase() === company.email));
 
+/**
+ * The account CLA Assistant takes a commit as, as it does (contributor-assistant/github-action, graphql.ts): the
+ * GitHub account of its author, else of its committer, else the author's written name, else the committer's.
+ */
+export const claIdentity = (c) => c.author?.login || c.committer?.login || c.commit?.author?.name || c.commit?.committer?.name || '';
+
+/**
+ * Whether a commit that claims the allowlisted account `who` is that account's: made and committed by it as
+ * GitHub knows it, and Verified. One GitHub itself committed (web-flow: made on the website, or by an app) is
+ * taken as the account's only in a pull request that account opened, which no commit can claim.
+ */
+export const isAccounts = (c, who, opener = '') => c.author?.login === who
+  && (c.committer?.login === who || (c.committer?.login === 'web-flow' && opener === who))
+  && !!c.commit?.verification?.verified;
+
+/**
+ * Whether a commit names the Company's account only as the account that committed someone else's work: made by
+ * another GitHub account (whom CLA Assistant asks to sign), committed by the Company's and Verified as its.
+ */
+export const committedByCompany = (c, company) => !!c.author?.login && c.author.login !== company.login
+  && String(c.commit?.author?.email || '').toLowerCase() !== company.email
+  && c.committer?.login === company.login && !!c.commit?.verification?.verified;
+
 /** Why a pull request does not pass: [] when it does. */
 export function problems({ opener, commitCount, commits, signed, allowlist, company }) {
   const out = [];
@@ -49,20 +84,74 @@ export function problems({ opener, commitCount, commits, signed, allowlist, comp
   const hasSigned = signed.some((s) => (s.id != null ? Number(s.id) === Number(opener.id) : String(s.name).toLowerCase() === String(opener.login).toLowerCase()));
   if (!allowed && !hasSigned) out.push(`@${opener.login}, who opened this pull request, has not signed the contributor licence agreement: post the sentence CLA Assistant gives as a comment, then comment "recheck".`);
   if (commitCount > MOST_COMMITS) out.push(`This pull request has ${commitCount} commits, more than the ${MOST_COMMITS} the agreement check reads: squash them, or split the pull request.`);
-  const unverified = commits.filter((c) => namesCompany(c, company) && !c.commit?.verification?.verified).map((c) => String(c.sha).slice(0, 12));
+  const short = (c) => String(c.sha).slice(0, 12);
+  const unverified = commits.filter((c) => namesCompany(c, company) && !isAccounts(c, company.login, opener.login) && !committedByCompany(c, company)).map(short);
   const one = unverified.length === 1;
-  if (unverified.length) out.push(`Commit${one ? '' : 's'} ${unverified.join(', ')} name${one ? 's' : ''} the Company's account (${company.login}) but GitHub does not show ${one ? 'it' : 'them'} as Verified, so ${one ? 'it is' : 'they are'} taken as unsigned. The Company's commits are signed; anyone else's are made under their own name.`);
+  if (unverified.length) out.push(`Commit${one ? '' : 's'} ${unverified.join(', ')} name${one ? 's' : ''} the Company's account (${company.login}) but GitHub does not show ${one ? 'it' : 'them'} as Verified and made and committed by that account, so ${one ? 'it is' : 'they are'} taken as unsigned. The Company's commits are signed; anyone else's are made under their own name.`);
+  const lower = allowlist.map((a) => a.toLowerCase());
+  const posing = commits.filter((c) => !namesCompany(c, company) && lower.includes(claIdentity(c).toLowerCase()) && !isAccounts(c, allowlist[lower.indexOf(claIdentity(c).toLowerCase())], opener.login));
+  for (const c of posing) out.push(`Commit ${short(c)} would be taken as ${claIdentity(c)}, which need not sign, but GitHub does not show it as Verified and made by that account, so it is taken as unsigned: make it under your own name.`);
   return out;
 }
 
-async function api(url, token) {
-  const r = await fetch(url, { headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'node', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
-  if (!r.ok) throw new Error(`${r.status} from ${url.replace(/\?.*$/, '')}`);
+async function api(url, token, init = {}) {
+  const r = await fetch(url, { ...init, headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'node', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(init.body ? { 'content-type': 'application/json' } : {}) } });
+  if (!r.ok) throw Object.assign(new Error(`${r.status} from ${url.replace(/\?.*$/, '')}`), { status: r.status });
   return r.json();
+}
+
+/** The signing sentence cla.yml gives CLA Assistant (custom-pr-sign-comment). */
+export function signSentence(text = readFileSync(path.join(ROOT, '.github', 'workflows', 'cla.yml'), 'utf8')) {
+  return (/^\s+custom-pr-sign-comment:\s*(.+?)\s*$/m.exec(text) || [])[1] || '';
+}
+
+/**
+ * The signature to add for a comment, as CLA Assistant writes one, or null: the comment must be the sentence
+ * (CLA Assistant's own test: trimmed, in any case), on a pull request, from a person not yet recorded.
+ */
+export function signatureFor(event, sentence, signed) {
+  const c = event.comment, who = c?.user;
+  if (!event.issue?.pull_request || !c || !who || !sentence) return null;
+  if (String(c.body || '').trim().toLowerCase() !== sentence.toLowerCase()) return null;
+  if (who.type === 'Bot' || String(who.login).endsWith('[bot]')) return null;
+  if (signed.some((x) => Number(x.id) === Number(who.id))) return null;
+  return { name: who.login, id: who.id, comment_id: c.id, created_at: c.created_at, repoId: event.repository?.id, pullRequestNo: event.issue.number };
+}
+
+/** Whether the commenter made or committed one of the pull request's commits (CLA Assistant records those). */
+async function wroteCommits(event, base, who) {
+  const commits = await api(`${base}/repos/${event.repository?.full_name}/pulls/${event.issue.number}/commits?per_page=${MOST_COMMITS}`, process.env.GITHUB_TOKEN);
+  return commits.some((c) => [c.author, c.committer].some((a) => a && (Number(a.id) === Number(who.id) || a.login === who.name)));
+}
+
+async function record(event, s, base) {
+  const url = `${base}/repos/${s.owner}/${s.repo}/contents/${s.signatures}`, ref = encodeURIComponent(s.branch || 'main');
+  // (CLA Assistant may write the same file at the same moment: a write over a changed file is refused, and read again)
+  for (let tries = 0; ; tries++) {
+    const file = await api(`${url}?ref=${ref}`, process.env.SIGNATURES_TOKEN);
+    const content = JSON.parse(Buffer.from(String(file.content || ''), 'base64').toString('utf8'));
+    content.signedContributors ||= [];
+    const add = signatureFor(event, signSentence(), content.signedContributors);
+    if (!add) return console.log('Nothing to record: not the signing sentence, or already recorded.');
+    if (tries === 0 && await wroteCommits(event, base, add)) return console.log(`@${add.name} made or committed a commit of this pull request: CLA Assistant records the signature.`);
+    content.signedContributors.push(add);
+    try {
+      await api(url, process.env.SIGNATURES_TOKEN, { method: 'PUT', body: JSON.stringify({ message: `@${add.name} has signed the CLA in ${event.repository?.full_name}#${add.pullRequestNo}`, content: Buffer.from(JSON.stringify(content, null, 2)).toString('base64'), sha: file.sha, branch: s.branch || 'main' }) });
+      return console.log(`Recorded the signature of @${add.name}. Comment "recheck" to run the checks again.`);
+    } catch (e) {
+      if (!(e.status === 409 || e.status === 422) || tries >= 4) throw e;
+      await new Promise((r) => setTimeout(r, 500 * (tries + 1)));
+    }
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
+    if (process.argv.includes('--record')) {
+      const event = JSON.parse(readFileSync(String(process.env.GITHUB_EVENT_PATH), 'utf8'));
+      await record(event, claSettings(), process.env.GITHUB_API_URL || 'https://api.github.com');
+      process.exit(0);
+    }
     const event = JSON.parse(readFileSync(String(process.env.GITHUB_EVENT_PATH), 'utf8'));
     const pr = event.pull_request;
     if (!pr) throw new Error('the event is not a pull request\'s');

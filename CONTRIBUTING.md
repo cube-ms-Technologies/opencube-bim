@@ -286,7 +286,8 @@ maintainer may reword a commit message or a comment when merging.
 - Everyone who wrote part of a pull request signs, not only the person who opened it. The bot asks the
   authors of its commits; a co-author named only in a `Co-authored-by:` line is not asked, so each one
   posts the same sentence as a comment on the pull request themselves, from their own GitHub account,
-  before it is merged. Whoever opens a pull request must have signed too, whoever its commits name.
+  before it is merged. Whoever opens a pull request must have signed too, whoever its commits name. Each
+  of these signatures is recorded like the bot's; comment `recheck` afterwards to run the checks again.
 
 ## Versions and releases
 

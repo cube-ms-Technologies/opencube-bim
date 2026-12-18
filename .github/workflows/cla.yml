@@ -5,7 +5,8 @@
 # version of the agreement), so the Company holds its own record of them.
 #
 # It runs once the repository variable CLA_IN_FORCE is 'true' and the secret CLA_SIGNATURES_TOKEN is a
-# token that can write to the signatures repository; "cla" is then a required status check on main.
+# token that can write to the signatures repository; "cla" and "opener" are then both required status checks
+# on main (they are reported separately: a pull request with only "cla" green has not passed).
 # A new version of the agreement takes a new path-to-signatures (and a new sentence naming that
 # version), so everyone signs it again.
 #
@@ -17,7 +18,16 @@
 #
 # The opener job (tools/cla-opener.mjs) goes by who GitHub says opened the pull request, which no commit can
 # change: it passes only when the opener has signed or is on the allowlist, the pull request has no more
-# than 100 commits, and every commit naming the Company's account is one GitHub shows as Verified.
+# than 100 commits, and every commit naming the Company's account, or taken by CLA Assistant as an account
+# on the allowlist, is one GitHub shows as Verified and made by that account.
+#
+# The record job records the signing sentence from anyone who posts it on a pull request, in the same file
+# and form: CLA Assistant records it only from the authors of commits, so an opener who wrote none, or a
+# co-author, would otherwise not be recorded.
+#
+# A comment "recheck" runs the cla job again: once every commit's author has signed, CLA Assistant runs the
+# pull request's last failed run of this workflow again (contributor-assistant/github-action,
+# pullRerunRunner.ts), and the opener job with it, so an opener recorded by the record job then passes.
 #
 # CLA_SIGNATURES_TOKEN is a fine-grained personal access token of a machine account, not of a person, with
 # an expiry date, and access to one repository only, cube-ms-Technologies/opencube-cla-signatures, with
@@ -82,3 +92,26 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SIGNATURES_TOKEN: ${{ secrets.CLA_SIGNATURES_TOKEN }}
         run: node tools/cla-opener.mjs
+
+  record:
+    if: >-
+      vars.CLA_IN_FORCE == 'true' && github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      contains(github.event.comment.body, 'and I hereby sign it')
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # (the default branch's code, as issue_comment checks out: never a pull request's)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Record a signature CLA Assistant does not
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SIGNATURES_TOKEN: ${{ secrets.CLA_SIGNATURES_TOKEN }}
+        run: node tools/cla-opener.mjs --record

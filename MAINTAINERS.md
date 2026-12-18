@@ -25,10 +25,16 @@ The CLA workflow (`.github/workflows/cla.yml`) checks that the commits' authors 
 a pull request have signed, but some things only a person can see. Before merging a pull request, a
 maintainer checks that:
 
+- both the "cla" and the "opener" checks have passed (they are separate checks; branch protection on
+  main must require both);
 - every co-author named in a `Co-authored-by:` line has posted the signing sentence on the pull request
-  from their own account (the bot does not ask them);
+  from their own account (the bot does not ask them, but records it);
 - the names on the commits fit who opened the pull request: commits that carry a signer's name or
   address, but come from someone else, are not covered by that signer's agreement;
+- the Company's own commits are made, committed and signed with the Company's account: a commit with the
+  Company's name that someone else rebased or signed fails the "opener" check, and one made on the website
+  (as "Update branch" or a committed suggestion, when signed in as the Company) passes only in a pull request
+  the Company's account opened: do that from your own account;
 - where a contributor works for a company, the company has signed the entity agreement if their job
   covers what they contributed (`docs/cla/entity.md`; the signed copies are with open@cube.ms).
 
