@@ -5,7 +5,7 @@
 // family's LOCAL frame (millimetres). Solids marked `void` cut the family's other solids.
 import { prism, sweep } from '../../src/plugin/geometry.js';
 import { evaluate, truthy, ExprError } from './expr.js';
-import { extrusionMesh, blendMesh, revolveMesh, sweepMesh, hullXY, profileLoops, LEVEL_WP } from './forms.js';
+import { extrusionMesh, blendMesh, revolveMesh, sweepMesh, hullXY, profileLoops, checkProfile, MOST_OBJECT_SIDES, LEVEL_WP } from './forms.js';
 import { subtractMeshes } from '../../src/geometry/csg.js';
 import type { Frame } from '../../src/core/vec3.js';
 import type { PartData, Vec2 } from '../../src/plugin/geometry.js';
@@ -199,6 +199,7 @@ export function buildSolid(solid: FamilySolid, values: Values, names: readonly s
       if (solid.loops) return sketched(extrusionMesh(loops2(solid.loops, N), N(solid.from ?? 0), N(solid.to ?? 0), solid.wp || LEVEL_WP), mat);
       const prof = (solid.profile || []).map(([a, b]): Vec2 => [N(a), N(b)]);
       if (prof.length < 3 || Math.abs(area(prof)) < 1e-3) throw new ExprError('The profile needs at least 3 points enclosing an area');
+      checkProfile(prof); // (a file's, as a sketch's loops are: held to their counts before it is triangulated)
       const f = N(solid.from ?? 0), t = N(solid.to ?? 0);
       if (Math.abs(t - f) < 1e-6) throw new ExprError('Extrusion start and end are equal');
       const lo = Math.min(f, t), hi = Math.max(f, t);
@@ -324,10 +325,18 @@ export function arcToPolyline(it: Extract<PlanItem, { t: 'arc' }>): PlanItem {
 export function evaluateFamily(family: FamilyDraft, input: Values = {}): FamilyEvaluation {
   const { values, errors } = resolveValues(family, input);
   const names = paramNames(family);
+  // (the faces made so far: once the object's forms have MOST_OBJECT_SIDES, the rest are not made)
+  let faces = 0;
+  const say = (x: number) => x.toLocaleString('en');
   const solids = applyVoids((family.solids || []).map((s, index): SolidResult => {
     try {
       if (!bool(s.visible, values, names)) return { index, hidden: true };
-      return { index, ...buildSolid(s, values, names) };
+      if (faces >= MOST_OBJECT_SIDES) {
+        return { index, error: `The object's forms before this one have ${say(faces)} faces, as many as the ${say(MOST_OBJECT_SIDES)} an object may have` };
+      }
+      const built = buildSolid(s, values, names);
+      faces += (built.part?.pos.length ?? 0) / 9;
+      return { index, ...built };
     } catch (err) { return { index, error: (err as Error).message }; }
   }), family);
   const symbolic = (family.symbolic || []).map((it, index): SymbolResult => {

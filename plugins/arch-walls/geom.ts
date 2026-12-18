@@ -347,6 +347,23 @@ export function wallEnd(regen: Regen, w: ElementRec, B0: WallB, which: 'a' | 'b'
   return def;
 }
 
+/**
+ * An edited profile is a file's, as an outline is: held to an outline's counts, and its crossings with the
+ * openings to MOST_CROSSINGS, before Clipper, which cannot be stopped once started, is given it. Throws why not.
+ */
+function checkProfile(outer: Vec2[], holes: Vec2[][], opRects: Vec2[][]) {
+  const n = (x: number) => x.toLocaleString('en');
+  const all = outer.length + holes.reduce((t, hh) => t + hh.length, 0);
+  const many = outer.length > G.MOST_RING_POINTS || holes.length > G.MOST_RINGS || holes.some((hh) => hh.length > G.MOST_RING_POINTS);
+  if (many || all > G.MOST_OUTLINE_POINTS) {
+    throw new Error(`its edited profile has more points or holes than can be worked out (${n(G.MOST_RING_POINTS)} points,`
+      + ` ${n(G.MOST_RINGS)} holes, ${n(G.MOST_OUTLINE_POINTS)} points in all), so it is not drawn`);
+  }
+  if (G.crossings([outer, ...holes, ...opRects], G.MOST_CROSSINGS) > G.MOST_CROSSINGS) {
+    throw new Error(`its edited profile and openings cross one another more than the ${n(G.MOST_CROSSINGS)} times they may, so it is not drawn`);
+  }
+}
+
 export function wallGeo(regen: Regen, w: ElementRec): WallG | null {
   const B = wallBase(regen, w);
   if (B.L < 1) return null;
@@ -425,6 +442,7 @@ export function wallGeo(regen: Regen, w: ElementRec): WallG | null {
     outer = [...bottom, ...[...top].reverse()];
   } else outer = [[0, B.z0], [B.L, B.z0], [B.L, B.z1], [0, B.z1]];
   const opRects = openings.map((o) => o.poly || [[o.u0, o.z0], [o.u1, o.z0], [o.u1, o.z1], [o.u0, o.z1]]);
+  if (wp?.outer && wp.outer.length >= 3) checkProfile(outer, holes, opRects);
   const shape2d: Shape[] = opRects.length || holes.length ? C.difference([{ outer, holes }], opRects) : [{ outer: G.ccw(outer), holes: [] }];
   const zs = outer.map((p) => p[1]);
   const center: Vec2[] = B.arc

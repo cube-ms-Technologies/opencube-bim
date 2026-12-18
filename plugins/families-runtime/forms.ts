@@ -74,6 +74,20 @@ const sides = (groups: NestedLoop[], steps: number, caps: number) => {
 };
 // (crossings past MOST_CROSSINGS, or past MOST_EDGE_PAIRS pairs of edges to try, src/core/geom.js)
 const crossed = `The sketch's loops cross one another more than the ${MOST_CROSSINGS.toLocaleString('en')} times they may, or are too bunched to work out`;
+/**
+ * An older object's extrusion profile (its `profile`, not `loops`), held to a sketch's counts before it is made:
+ * one loop of at most MOST_RING_POINTS points, crossing itself at most MOST_CROSSINGS times, with an
+ * extrusion's faces at most MOST_SIDES. Throws, saying why, where it is not.
+ */
+export function checkProfile(prof: Vec2[]) {
+  checkLoops([prof]);
+  sides([{ outer: prof, holes: [] }], 2, 2);
+  if (crossings([tidyRing(prof)], MOST_CROSSINGS) > MOST_CROSSINGS) throw new Error(crossed);
+}
+
+/** The most faces the forms of one object may have in all: past it, its other forms are not made. */
+export const MOST_OBJECT_SIDES = 200000;
+
 // Closed loops -> outer loops with the loops directly inside them as holes (even nesting levels
 // are solids again). Each loop is taken as tidyRing leaves it (no repeated points, none where it turns
 // back, once round), and a loop that repeats another is left out.
