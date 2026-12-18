@@ -4,6 +4,9 @@
 // What's new of this plugin: its notes in the app's entries, [entry, place in it, text]
 // (src/ui/whatsnew.js has the entries; a build shows a note where its plugin is loaded).
 export default [
+  ['2026-12-18-ifc-project-file-refused-whole', 0, 'An IFC project file holding an element another program added whose geometry is more than'
+    + ' can be built is not opened, and the project you have open stays as it was. Before, the file opened without that'
+    + ' element, and saving it then wrote the file back without it.'],
   ['2026-12-17-ifc-shapes-repeating-an-item', 0, 'Import IFC builds an item that a shape lists more than once, at the same place, only once,'
     + ' and says so: a file whose terrain listed one surface 20,000 times stopped the page for half a minute, and now opens'
     + ' in about a second. A file whose shapes list more than 100,000 items in one shape or 5,000,000 in all, or whose'

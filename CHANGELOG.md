@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-18: An IFC project file that cannot be read whole is not opened
+
+- An IFC project file holding an element another program added whose geometry is more than can be built is not opened, and the project you have open stays as it was. Before, the file opened without that element, and saving it then wrote the file back without it.
+
 ### 2026-12-17: IFC files that list one shape many times open quickly
 
 - Import IFC builds an item that a shape lists more than once, at the same place, only once, and says so: a file whose terrain listed one surface 20,000 times stopped the page for half a minute, and now opens in about a second. A file whose shapes list more than 100,000 items in one shape or 5,000,000 in all, or whose geometry has more than 10,000,000 triangles in one element or 30,000,000 in all, is refused with the element named, and the project is left as it was.

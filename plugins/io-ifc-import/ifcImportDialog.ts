@@ -249,13 +249,18 @@ export async function openIFCFile(given?: File | null, handle: FileSystemFileHan
     // (a project file is one by its own mark, openCUBE_Project: its data is this app's project, whatever
     // format id the version that wrote it put in the data)
     project.json.format = FORMAT;
-    const doc = await app.files.loadProject(project, file.name, file === given ? handle : null);
-    if (doc && project.foreign.size) {
-      const res = await importIFC(bytes, doc, { only: project.foreign });
+    // what another program added is read before the project is shown: a file whose additions cannot be read
+    // (more than can be built, say) is not opened, and the open project stays as it was, rather than opened
+    // without them, to be saved back to the file without them
+    let n = 0;
+    const foreign = project.foreign;
+    const prepare = foreign.size ? async (doc: Doc) => {
+      const res = await importIFC(bytes as Uint8Array, doc, { only: foreign });
       doc.undoStack = []; doc.redoStack = [];
-      const n = Object.entries(res.created).filter(([k]) => !k.startsWith('type:') && k !== 'level').reduce((t, [, v]) => t + v, 0);
-      if (n) shell().toast(`${n} element${n === 1 ? '' : 's'} another program added to the file ${n === 1 ? 'was' : 'were'} read from ${n === 1 ? 'its' : 'their'} geometry.`);
-    }
+      n = Object.entries(res.created).filter(([k]) => !k.startsWith('type:') && k !== 'level').reduce((t, [, v]) => t + v, 0);
+    } : undefined;
+    const doc = await app.files.loadProject(project, file.name, file === given ? handle : null, { prepare });
+    if (doc && n) shell().toast(`${n} element${n === 1 ? '' : 's'} another program added to the file ${n === 1 ? 'was' : 'were'} read from ${n === 1 ? 'its' : 'their'} geometry.`);
   } finally { clearOpening(); releaseWebIFC(); }
 }
 

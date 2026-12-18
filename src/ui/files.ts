@@ -55,6 +55,8 @@ export interface OpenOptions {
   mark?: Record<string, unknown>;
   fresh?: boolean;
   quiet?: boolean;
+  /** Adds to the project after its extras are read, before it is shown: when it throws, the project is not opened. */
+  prepare?: ((doc: Doc) => Promise<void>) | null;
 }
 /** A kind of file the save picker offers: what it is called, and its type with its extensions. */
 interface PickerType { description: string; accept: Record<string, string[]> }
@@ -117,7 +119,10 @@ export interface FileManager {
   openFile(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
   openProjectJSON(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
   loadText(text: string, name: string, handle?: FileSystemFileHandle | null): Promise<Doc | null> | undefined;
-  loadProject(project: { json: unknown; extras?: Record<string, unknown> }, name: string, handle?: FileSystemFileHandle | null): Promise<Doc | null>;
+  loadProject(
+    project: { json: unknown; extras?: Record<string, unknown> }, name: string, handle?: FileSystemFileHandle | null,
+    opts?: { prepare?: (doc: Doc) => Promise<void> },
+  ): Promise<Doc | null>;
   openStaged(opts: OpenOptions): Promise<Doc | null>;
   openSteps(opts: OpenOptions): Promise<Doc>;
   readExtras(doc: ApiDoc, extras: Record<string, unknown> | null | undefined): Promise<void>;
@@ -379,9 +384,11 @@ export const files: FileManager = {
   /**
    * Open a project from what a file gave: its JSON, and what plugins keep in a project file besides
    * (files.projectExtra). A file in another format than the one Save writes is saved as a new file.
+   * opts.prepare(doc), where given, adds to the project before it is shown: when it throws, the project is not
+   * opened, and the one that was open stays.
    */
-  loadProject({ json, extras = {} }, name, handle = null) {
-    return this.openStaged({ name, handle, extras, read: () => json });
+  loadProject({ json, extras = {} }, name, handle = null, opts = {}) {
+    return this.openStaged({ name, handle, extras, prepare: opts.prepare, read: () => json });
   },
 
   // ---------------------------------------------------------------- opening, in steps when the project is large
@@ -419,10 +426,12 @@ export const files: FileManager = {
    * what it needs: a large project opens in steps (a memory check, a progress panel with Cancel, its geometry
    * worked out a slice at a time, a marker while it opens), a smaller one at once, as always. The open
    * project stays until the new one is shown. Throws OpenStopped or an Error; resolves the document attached.
-   * opts: { name, read, sized, extras, handle, noViews, mark (what the marker says of it), fresh }
+   * opts: { name, read, sized, extras, handle, noViews, mark (what the marker says of it), fresh, prepare (adds
+   * to the project after its extras are read, before it is shown) }
    */
-  async openSteps({ name, read, sized = null, extras = null, handle = null, noViews = false, mark = {}, fresh = true }) {
-    const prepare = extras && Object.keys(extras).length ? (doc: ApiDoc) => this.readExtras(doc, extras) : null;
+  async openSteps({ name, read, sized = null, extras = null, handle = null, noViews = false, mark = {}, fresh = true, prepare: more = null }) {
+    const withExtras = extras && Object.keys(extras).length ? (doc: ApiDoc) => this.readExtras(doc, extras) : null;
+    const prepare = withExtras && more ? async (doc: Doc) => { await withExtras(doc as unknown as ApiDoc); await more(doc); } : withExtras || more;
     if (!(staged as IsStaged)(sized)) {
       const { doc } = await buildProject({ read: () => read(null, () => {}), identity: app.identity, prepare, geometry: false } as Parameters<typeof buildProject>[0]);
       this.attachOpened(doc, { name, handle, fresh, noViews });
