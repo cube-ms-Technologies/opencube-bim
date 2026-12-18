@@ -329,7 +329,7 @@ const enclosed = guarded('outlineShapes', (subject: PointLike[][], clip: PointLi
  * more than once is taken once round, and a hole that repeats another is dropped (G.tidyRing). An
  * outline of more points, holes or crossings than G.MOST_RING_POINTS, G.MOST_RINGS, G.MOST_OUTLINE_POINTS (all its
  * rings' points) and G.MOST_CROSSINGS gives no shapes, and the fault 'large', and so does one whose edges take more work to try against one
- * another than G.crossings does, or more than G.OUTLINE_BUDGET_MS before Clipper is reached. Clipper then reads it as what the outline goes round less
+ * another than G.crossings does. Clipper then reads it as what the outline goes round less
  * what any hole goes round. Where that is the area of the outline less the area of each hole (no ring
  * crosses another or itself, every hole is inside the outline, no two holes overlap; rings may touch),
  * the outline and holes are kept point for point, the outline CCW and the holes CW, as they always
@@ -337,7 +337,7 @@ const enclosed = guarded('outlineShapes', (subject: PointLike[][], clip: PointLi
  * cuts into its edge, overlapping holes cut as one, and an outline that crosses itself gives the
  * pieces it goes round (a bow tie gives two triangles). faults says what was found: 'cross' (the
  * outline crosses itself), 'hole' (a hole crosses itself or the outline, or is outside it), 'overlap'
- * (holes overlap), 'empty' (no area is left); they are looked for while G.OUTLINE_BUDGET_MS lasts.
+ * (holes overlap), 'empty' (no area is left).
  * The way round a ring runs is not a fault.
  */
 export function outlineShapes<P extends PointLike>(outer: P[] | null | undefined, holes: P[][] | null | undefined = []): { shapes: Shape<P | Vec2>[]; faults: OutlineFault[] } {
@@ -345,18 +345,16 @@ export function outlineShapes<P extends PointLike>(outer: P[] | null | undefined
   const long = (r: readonly unknown[] | null | undefined) => (r?.length ?? 0) > G.MOST_RING_POINTS;
   const all = (outer?.length ?? 0) + (holes || []).reduce((t, h) => t + (h?.length ?? 0), 0);
   if (long(outer) || (holes?.length ?? 0) > G.MOST_RINGS || (holes || []).some(long) || all > G.MOST_OUTLINE_POINTS) return { shapes: [], faults: ['large'] };
-  // (the budget counts from here: the crossings are counted in it, and once it is spent before Clipper
-  // starts, which cannot be stopped once started, the outline is too large to work out)
-  const spent = G.deadline(G.OUTLINE_BUDGET_MS);
+  // (Clipper cannot be stopped once started: what it is given is held to the counts above, and to
+  // G.MOST_CROSSINGS, so that its work is bounded on any machine)
   const o = cleanRing(outer);
   const hs = G.tidyRings((holes || []).map(cleanRing), SAME);
-  if (o.length >= 3 && G.crossings([o, ...hs], G.MOST_CROSSINGS, spent) > G.MOST_CROSSINGS) return { shapes: [], faults: ['large'] };
+  if (o.length >= 3 && G.crossings([o, ...hs], G.MOST_CROSSINGS) > G.MOST_CROSSINGS) return { shapes: [], faults: ['large'] };
   // (an outline with no holes that touches itself nowhere is what Clipper would give back, point for point,
   // and Clipper's way of finding that out grows with the square of its points: kept as it is)
   if (!hs.length && o.length >= 3 && ringArea(o) > 0.01 + 0.008 * G.polyPerimeter(o) && G.simpleRing(o, SAME)) {
     return { shapes: [{ outer: G.ccw(o), holes: [] }], faults: [] };
   }
-  if (spent()) return { shapes: [], faults: ['large'] };
   const shapes = o.length >= 3 ? enclosed([o], hs).map((s) => ({ outer: G.ccw(s.outer), holes: s.holes.map(G.cw) })) : [];
   if (!shapes.length) return { shapes, faults: ['empty'] };
   // (Clipper rounds points to 0.01 mm, which can move an area by up to about 0.007 mm² for each mm of edge)
@@ -370,11 +368,13 @@ export function outlineShapes<P extends PointLike>(outer: P[] | null | undefined
     // (where they met, the rings Clipper gives keep points on a straight edge: dropped, as a ring drawn so has none)
     return { shapes: shapes.map((sh) => ({ outer: straight(sh.outer), holes: sh.holes.map(straight) })), faults: [] };
   }
-  // (what is wrong, for Model Checks: worked out while the budget lasts, as the shapes are already made)
+  // (what is wrong, for Model Checks: each hole on its own once, and what of all the holes lies outside the
+  // outline at once, so that the work is that of the outline's points and not of its holes times its points)
   const faults: OutlineFault[] = [];
-  if (!spent() && !near(areaOf(enclosed([o])), ringArea(o))) faults.push('cross');
-  if (hs.some((h) => !spent() && (!near(areaOf(enclosed([h])), ringArea(h)) || areaOf(enclosed([h], [o])) > tol))) faults.push('hole');
-  if (hs.length > 1 && !spent() && !near(areaOf(enclosed(hs.map(G.ccw))), hs.reduce((s, h) => s + areaOf(enclosed([h])), 0))) faults.push('overlap');
+  if (!near(areaOf(enclosed([o])), ringArea(o))) faults.push('cross');
+  const own = hs.map((h) => areaOf(enclosed([h])));
+  if (hs.some((h, i) => !near(own[i], ringArea(h))) || areaOf(enclosed(hs.map(G.ccw), [o])) > tol) faults.push('hole');
+  if (hs.length > 1 && !near(areaOf(enclosed(hs.map(G.ccw))), own.reduce((s, a) => s + a, 0))) faults.push('overlap');
   return { shapes, faults };
 }
 

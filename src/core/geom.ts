@@ -323,7 +323,8 @@ export function hullRoute<P extends PointLike>(hull: readonly P[] | null | undef
 // the clipper and the triangulators are handed is held to these: a ring of more points, an outline of
 // more rings, or rings that cross each other more often than this are not worked out, and a project
 // or an object file that holds one is refused as it is read (ringsProblem). Their cost grows faster
-// than their size, so a few such rings would keep the page from answering for minutes.
+// than their size, so a few such rings would keep the page from answering for minutes. The work is bounded
+// by these counts alone, not by the clock: the same outline is worked out, or refused, on any machine.
 /** The most points one ring may have. */
 export const MOST_RING_POINTS = 10000;
 /** The most rings one outline (with its holes) or one sketch may have. */
@@ -332,15 +333,6 @@ export const MOST_RINGS = 1000;
 export const MOST_OUTLINE_POINTS = 25000;
 /** The most crossings of their edges the rings of one outline may have, for the clipper to work them out. */
 export const MOST_CROSSINGS = 1000;
-/** How long the work on one outline or one sketched form may take, in milliseconds, past what the caps hold. */
-export const OUTLINE_BUDGET_MS = 1000;
-
-/** A clock for a budget of `ms` milliseconds: true once it is spent. */
-export function deadline(ms: number): () => boolean {
-  const now = () => globalThis.performance?.now?.() ?? Date.now();
-  const until = now() + ms;
-  return () => now() > until;
-}
 
 // (whether the path a -> m -> b turns back on itself at m, along the same line)
 function turnsBack(a: PointLike, m: PointLike, b: PointLike, tol: number) {
@@ -558,20 +550,17 @@ export const MOST_EDGE_PAIRS = 2000000;
  * How many times the edges of these closed rings cross one another, counted up to `most` (past it, the
  * count stops at most + 1). Edges that meet at a corner they share do not count. Each edge is put in the
  * cells of a grid it passes through, and only the edges that share a cell are tried against one another;
- * a pair of edges that cross is counted once, whichever cells they share. Where more than MOST_EDGE_PAIRS pairs share cells, or
- * `spent` says the time for it is up, the count is most + 1 too: too many to work out.
+ * a pair of edges that cross is counted once, whichever cells they share. Where more than MOST_EDGE_PAIRS pairs share cells,
+ * the count is most + 1 too: too many to work out.
  */
-export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_CROSSINGS, spent: () => boolean = () => false): number {
+export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_CROSSINGS): number {
   if (rings.reduce((n, r) => n + r.length, 0) < 4) return 0;
   const grid = edgeGrid(rings);
   if (!grid || grid.pairs > MOST_EDGE_PAIRS) return most + 1; // (not numbers, too far apart to grid, or too much work)
   const { segs, lists } = grid, n = segs.length, crossed = new Set<number>();
-  let tried = 0;
   for (const list of lists) {
     for (let i = 0; i < list.length; i++) {
       const [ax, ay, bx, by] = segs[list[i]];
-      tried += list.length - i;
-      if (tried > 65536) { tried = 0; if (spent()) return most + 1; }
       for (let j = i + 1; j < list.length; j++) {
         const [cx, cy, dx, dy] = segs[list[j]];
         if ((ax === cx && ay === cy) || (ax === dx && ay === dy) || (bx === cx && by === cy) || (bx === dx && by === dy)) continue;

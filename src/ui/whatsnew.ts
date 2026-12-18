@@ -38,6 +38,18 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-18-same-on-any-computer',
+    date: '2026-12-18',
+    title: 'Objects and outlines are made alike on any computer',
+    count: 1,
+    notes: [
+      [0, 'Whether a custom object\'s form, or a slab\'s outline with many holes, is made no longer depends on how fast or busy'
+        + ' the computer is: since 16 December one that took more than a second could be refused on a slower computer and made on'
+        + ' a faster one. What is refused now depends only on its points, holes and crossings, and Model Checks always says what is'
+        + ' wrong with an outline.'],
+    ],
+  },
+  {
     id: '2026-12-18-bunched-outlines',
     date: '2026-12-18',
     title: 'Outlines with finely rounded corners are drawn again',

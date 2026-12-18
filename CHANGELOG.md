@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-18: Objects and outlines are made alike on any computer
+
+- Whether a custom object's form, or a slab's outline with many holes, is made no longer depends on how fast or busy the computer is: since 16 December one that took more than a second could be refused on a slower computer and made on a faster one. What is refused now depends only on its points, holes and crossings, and Model Checks always says what is wrong with an outline.
+
 ### 2026-12-18: Outlines with finely rounded corners are drawn again
 
 - A slab, floor, roof or sketch whose points are bunched, such as a large slab with corners rounded in thousands of points, is drawn again. Since 17 December such an outline could be found too much work to make out, and was not drawn.
