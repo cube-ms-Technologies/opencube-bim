@@ -181,12 +181,15 @@ const round = (v: number) => Math.round(v * 1e6) / 1e6;
  * A typed point: x,y, #x,y (both from the origin), @dx,dy (from the last point), @length<angle
  * and length<angle (degrees, counterclockwise from east), or @ alone (the last point). Lengths
  * are read as Length fields are (units, feet and inches, =sums). Returns { p }, { error } or
- * null when the text is not a point at all.
+ * null when the text is not a point at all. A comma between two numbers is a point's (12000,4500 is
+ * x 12000, y 4500), but where the text is a number with one or two digits after a decimal comma and a
+ * unit after it, and nothing else (2,5 m), it is that length, as a Length field reads it, not a point.
  */
 export function parsePoint(text: unknown, last: readonly number[] | null | undefined): TypedPoint | null {
   let s = String(text ?? '').trim();
   if (!s) return null;
-  if (s.startsWith('#')) s = s.slice(1).trim();
+  const hash = s.startsWith('#');
+  if (hash) s = s.slice(1).trim();
   const rel = s.startsWith('@');
   if (rel) s = s.slice(1).trim();
   const noLast = { error: 'There is no last point yet: click one, or type x,y first.' };
@@ -199,6 +202,9 @@ export function parsePoint(text: unknown, last: readonly number[] | null | undef
     const r = (deg * Math.PI) / 180;
     d = [L * Math.cos(r), L * Math.sin(r)];
   } else if (s.includes(',')) {
+    // (2,5 m: a length with a decimal comma, as a Length field reads it; the caller reads it so. Not after #,
+    // which is a point's, nor with three digits or more after the comma: 1,500 m and 12000,4500 mm stay points)
+    if (!rel && !hash && /^[-+]?\d+,\d{1,2}\s*[a-z]+$/i.test(s) && Number.isFinite(parseLen(s))) return null;
     const parts = s.split(',');
     const xy = parts.slice(0, 2).map((t) => parseLen(t));
     if (parts.length > 3 || !xy.every(Number.isFinite)) return { error: `"${text}" is not a point: type x,y, as 12000,4500.` };

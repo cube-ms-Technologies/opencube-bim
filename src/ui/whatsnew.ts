@@ -38,6 +38,18 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-18-command-line-decimal-comma',
+    date: '2026-12-18',
+    title: 'The command line reads 2,5 m as a length',
+    count: 1,
+    notes: [
+      [0, 'On the command line, a number with a decimal comma and a unit, such as 2,5 m, is the length 2.5 m, as in any length'
+        + ' field. Before, it was read as the point x 2 mm, y 5 m. A comma between two numbers with no unit after them, such as'
+        + ' 12000,4500 or 2,5, is still a point, x and y, and so is one with three digits or more after the comma, such as'
+        + ' 1,500 m, or with # before it.'],
+    ],
+  },
+  {
     id: '2026-12-18-same-on-any-computer',
     date: '2026-12-18',
     title: 'Objects and outlines are made alike on any computer',
