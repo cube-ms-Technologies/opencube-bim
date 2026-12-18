@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-18: Outlines with finely rounded corners are drawn again
+
+- A slab, floor, roof or sketch whose points are bunched, such as a large slab with corners rounded in thousands of points, is drawn again. Since 17 December such an outline could be found too much work to make out, and was not drawn.
+
 ### 2026-12-18: More crafted projects are refused before they can freeze the app
 
 - A terrain boundary with spikes that cross it more than 1,000 times is not drawn, and Model Checks says why. Before, such a boundary could keep the page busy for a minute or two.

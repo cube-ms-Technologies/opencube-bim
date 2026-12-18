@@ -428,7 +428,10 @@ export function tidyRings<P extends PointLike>(rings: readonly (readonly P[])[],
 // The edges of closed rings in a grid of about as many cells as edges: each edge in the cells it passes
 // through, `pad` around it too. The grid spans where the middles of all but the outermost hundredth of
 // the edges lie on each side, so that a few far points do not leave the rest in one cell; an edge beyond
-// it is put in the cells at the grid's edge. Null for edges whose extent is not a finite number.
+// it is put in the cells at the grid's edge. A cell that many edges pass through (where the points of a
+// ring are bunched: a finely rounded corner, say) is split in four, and those again, down to a part of
+// few edges or a sixteenth split: `lists` are the edges of each cell or part that is not split further.
+// Null for edges whose extent is not a finite number.
 function edgeGrid(rings: readonly (readonly PointLike[])[], pad = 0) {
   const segs: [number, number, number, number][] = [];
   for (const r of rings) for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; segs.push([p[0], p[1], q[0], q[1]]); }
@@ -451,14 +454,15 @@ function edgeGrid(rings: readonly (readonly PointLike[])[], pad = 0) {
   for (const [ax, ay, bx, by] of segs) {
     places += col(Math.max(ax, bx) + pad) - col(Math.min(ax, bx) - pad) + row(Math.max(ay, by) + pad) - row(Math.min(ay, by) - pad) + 2;
   }
-  if (places > MOST_CELL_ENTRIES) return { segs, cells: new Map<number, number[]>(), side, col, row, pairs: Infinity };
+  const none: number[][] = [];
+  if (places > MOST_CELL_ENTRIES) return { segs, lists: none, pairs: Infinity };
   const cells = new Map<number, number[]>();
   let placed = 0;
   const put = (k: number, s: number) => { placed++; const l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]); };
   for (let s = 0; s < n; s++) {
     // (edges that each run across much of the grid fill it in time that grows faster than their number:
     // past MOST_CELL_ENTRIES, the grid is not made further and counts as too much work)
-    if (placed > MOST_CELL_ENTRIES) return { segs, cells, side, col, row, pairs: Infinity };
+    if (placed > MOST_CELL_ENTRIES) return { segs, lists: none, pairs: Infinity };
     const [ax, ay, bx, by] = segs[s];
     const lo = Math.min(ax, bx), hi = Math.max(ax, bx);
     // (column by column, the rows the edge passes through in that column; the first and last columns
@@ -470,11 +474,78 @@ function edgeGrid(rings: readonly (readonly PointLike[])[], pad = 0) {
       for (let r = row(Math.min(ya, yb) - pad), r1 = row(Math.max(ya, yb) + pad); r <= r1; r++) put(r * side + c, s);
     }
   }
-  // (how many pairs of edges share a cell: the work of trying them against one another)
+  // (a crowded cell split in four: an edge is put in each part it passes through or comes within `pad` of, so two
+  // edges that cross, or come within `pad` of each other, are both in the part that holds where they do. A part is
+  // kept whole once it holds few edges, or where each of its parts would hold all of them)
+  const lox = new Float64Array(n), hix = new Float64Array(n), loy = new Float64Array(n), hiy = new Float64Array(n);
+  for (let s = 0; s < n; s++) {
+    const [ax, ay, bx, by] = segs[s];
+    lox[s] = Math.min(ax, bx) - pad; hix[s] = Math.max(ax, bx) + pad; loy[s] = Math.min(ay, by) - pad; hiy[s] = Math.max(ay, by) + pad;
+  }
+  const meets = (s: number, ax: number, ay: number, bx: number, by: number) => {
+    if (lox[s] > bx || hix[s] < ax || loy[s] > by || hiy[s] < ay) return false;
+    return edgeMeetsBox(segs[s], ax - pad, ay - pad, bx + pad, by + pad);
+  };
+  let lists: number[][] = [];
+  let more = 0;
+  const split = (list: number[], ax: number, ay: number, bx: number, by: number, depth: number) => {
+    if (list.length <= FEW_IN_A_CELL || depth >= DEEPEST_SPLIT || more > MOST_SPLIT_ENTRIES) { lists.push(list); return; }
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const parts: number[][] = [[], [], [], []];
+    for (const s of list) {
+      if (meets(s, ax, ay, mx, my)) parts[0].push(s);
+      if (meets(s, mx, ay, bx, my)) parts[1].push(s);
+      if (meets(s, ax, my, mx, by)) parts[2].push(s);
+      if (meets(s, mx, my, bx, by)) parts[3].push(s);
+    }
+    if (parts.every((q) => q.length === list.length)) { lists.push(list); return; }
+    more += parts[0].length + parts[1].length + parts[2].length + parts[3].length - list.length;
+    split(parts[0], ax, ay, mx, my, depth + 1); split(parts[1], mx, ay, bx, my, depth + 1);
+    split(parts[2], ax, my, mx, by, depth + 1); split(parts[3], mx, my, bx, by, depth + 1);
+  };
+  for (const [k, list] of cells) {
+    if (list.length <= FEW_IN_A_CELL) { lists.push(list); continue; }
+    // (the part of the cell its edges take: the grid's outer cells run on past its sides)
+    const r = Math.floor(k / side), c = k - r * side;
+    let ax = Infinity, ay = Infinity, bx = -Infinity, by = -Infinity;
+    for (const s of list) { ax = Math.min(ax, lox[s]); bx = Math.max(bx, hix[s]); ay = Math.min(ay, loy[s]); by = Math.max(by, hiy[s]); }
+    if (c) ax = Math.max(ax, x0 + c * w);
+    if (c < side - 1) bx = Math.min(bx, x0 + (c + 1) * w);
+    if (r) ay = Math.max(ay, y0 + r * h);
+    if (r < side - 1) by = Math.min(by, y0 + (r + 1) * h);
+    split(list, ax, ay, bx, by, 0);
+  }
+  // (splitting that would place more than MOST_SPLIT_ENTRIES more is given up: the cells are tried whole)
+  if (more > MOST_SPLIT_ENTRIES) lists = [...cells.values()];
+  // (how many pairs of edges share a cell or part of one: the work of trying them against one another)
   let pairs = 0;
-  for (const l of cells.values()) pairs += (l.length * (l.length - 1)) / 2;
-  return { segs, cells, side, col, row, pairs };
+  for (const l of lists) pairs += (l.length * (l.length - 1)) / 2;
+  return { segs, lists, pairs };
 }
+
+/**
+ * Whether the edge [ax, ay, bx, by] passes through the box from (x0, y0) to (x1, y1), its sides included: the
+ * edge is clipped to the box's sides one pair at a time, and meets it where some part of it is left.
+ */
+function edgeMeetsBox(e: readonly number[], x0: number, y0: number, x1: number, y1: number) {
+  const span = [0, 1];
+  return clipSpan(span, e[2] - e[0], x0 - e[0], x1 - e[0]) && clipSpan(span, e[3] - e[1], y0 - e[1], y1 - e[1]);
+}
+
+/** Narrows span, the part [t0, t1] of an edge kept, to where d * t lies from lo to hi: false when none is left. */
+function clipSpan(span: number[], d: number, lo: number, hi: number) {
+  if (d === 0) return lo <= 0 && hi >= 0;
+  const a = lo / d, b = hi / d;
+  span[0] = Math.max(span[0], Math.min(a, b)); span[1] = Math.min(span[1], Math.max(a, b));
+  return span[0] <= span[1];
+}
+
+/** A cell of the grid of edges with no more edges than this is not split. */
+const FEW_IN_A_CELL = 32;
+/** The most places splitting crowded cells may add to the grid of edges; past it, the cells are tried whole. */
+const MOST_SPLIT_ENTRIES = 200000;
+/** How many times a cell of the grid of edges may be split in four, and its parts again. */
+const DEEPEST_SPLIT = 16;
 
 /** The most places in the grid the edges of crossings and simpleRing may be put in, all told. */
 const MOST_CELL_ENTRIES = 1000000;
@@ -492,9 +563,9 @@ export function crossings(rings: readonly (readonly PointLike[])[], most = MOST_
   if (rings.reduce((n, r) => n + r.length, 0) < 4) return 0;
   const grid = edgeGrid(rings);
   if (!grid || grid.pairs > MOST_EDGE_PAIRS) return most + 1; // (not numbers, too far apart to grid, or too much work)
-  const { segs, cells } = grid, n = segs.length, crossed = new Set<number>();
+  const { segs, lists } = grid, n = segs.length, crossed = new Set<number>();
   let tried = 0;
-  for (const list of cells.values()) {
+  for (const list of lists) {
     for (let i = 0; i < list.length; i++) {
       const [ax, ay, bx, by] = segs[list[i]];
       tried += list.length - i;
@@ -524,7 +595,7 @@ export function simpleRing(ring: readonly PointLike[], gap = 0.01): boolean {
   const grid = edgeGrid([ring], gap);
   if (!grid || grid.pairs > MOST_EDGE_PAIRS) return false;
   const near = (p: PointLike, a: PointLike, b: PointLike) => distToSeg(p, a, b) <= gap;
-  for (const list of grid.cells.values()) {
+  for (const list of grid.lists) {
     for (let i = 0; i < list.length; i++) {
       const s = list[i], a = ring[s], b = ring[(s + 1) % n];
       for (let j = i + 1; j < list.length; j++) {

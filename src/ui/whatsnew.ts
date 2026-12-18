@@ -38,6 +38,16 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-18-bunched-outlines',
+    date: '2026-12-18',
+    title: 'Outlines with finely rounded corners are drawn again',
+    count: 1,
+    notes: [
+      [0, 'A slab, floor, roof or sketch whose points are bunched, such as a large slab with corners rounded in thousands of'
+        + ' points, is drawn again. Since 17 December such an outline could be found too much work to make out, and was not drawn.'],
+    ],
+  },
+  {
     id: '2026-12-18-crafted-files',
     date: '2026-12-18',
     title: 'More crafted projects are refused before they can freeze the app',

@@ -604,8 +604,17 @@ for (const [i, kind] of BUDGET.entries()) {
       const th = k * 0.01 + (Math.PI * i * 4999) / 5000 + i * 1e-4;
       return [10000 * Math.cos(th), 10000 * Math.sin(th)];
     }));
+    // (a slab 300 m by 150 m with corners rounded to 50 mm, 2,500 points to each: its points bunched in four
+    // cells of the grid, 2,000,000 pairs of edges between them, until a crowded cell is split)
+    const rounded = [[299950, 149950, 0], [50, 149950, Math.PI / 2], [50, 50, Math.PI], [299950, 50, 1.5 * Math.PI]]
+      .flatMap(([cx, cy, a0]) => Array.from({ length: 2500 }, (_, i) => { const a = a0 + (Math.PI / 2) * (i / 2499); return [cx + 50 * Math.cos(a), cy + 50 * Math.sin(a)]; }));
+    // (a gear of 1,000 teeth, 10 m across, its roots halfway in: long slanted edges a split cell must not take as
+    // in every part)
+    const gear = Array.from({ length: 2000 }, (_, i) => { const a = (i * Math.PI) / 1000, R = i % 2 ? 10000 : 5000; return [R * Math.cos(a), R * Math.sin(a)]; });
     const time = (fn) => { const t = Date.now(); let v; try { v = fn(); } catch (e) { v = { error: e.message }; } return { v, ms: Date.now() - t }; };
     const r = {
+      rounded: time(() => C.outlineShapes(rounded, [])),
+      gear: time(() => C.outlineShapes(gear, [])),
       drifting: time(() => C.outlineShapes(drifting, [])),
       bunched: time(() => C.outlineShapes(bunched, [])),
       spike: time(() => C.outlineShapes(spike, [])),
@@ -625,6 +634,8 @@ for (const [i, kind] of BUDGET.entries()) {
       ms: Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.ms])),
       large: ['drifting', 'holes', 'chords'].map((k) => r[k].v.faults?.join()),
       bunched: [r.bunched.v.shapes?.length, r.bunched.v.shapes?.[0]?.outer.length, r.bunched.v.faults?.length, G.simpleRing(bunched)],
+      rounded: [r.rounded.v.shapes?.length, r.rounded.v.shapes?.[0]?.outer.length, r.rounded.v.faults?.length, G.simpleRing(rounded), G.crossings([rounded])],
+      gear: [r.gear.v.shapes?.length, r.gear.v.shapes?.[0]?.outer.length, r.gear.v.faults?.length, G.simpleRing(gear)],
       spike: [r.spike.v.shapes?.length, r.spike.v.shapes?.[0]?.outer.length, r.spike.v.faults?.length],
       refused: ['revolve', 'sweep', 'crossing', 'blend'].map((k) => r[k].v.error),
       circle: [r.circle.v.shapes?.[0]?.outer.length, r.circle.v.faults?.length],
@@ -641,6 +652,9 @@ for (const [i, kind] of BUDGET.entries()) {
   ok(!worked.error && w.exact === 1, `a crossing on a line of the grid is counted once (${w?.exact})`);
   ok(!worked.error && JSON.stringify(w.bunched) === '[1,10000,0,true]' && JSON.stringify(w.spike) === '[1,10000,0]',
     `an outline bunched in a corner with one far corner, and a circle with one far spike, are kept point for point (${JSON.stringify(w?.bunched)}; ${JSON.stringify(w?.spike)})`);
+  ok(!worked.error && JSON.stringify(w.rounded) === '[1,10000,0,true,0]',
+    `a slab of 300 m with corners rounded to 50 mm in 2,500 points each is kept point for point, not found too large (${JSON.stringify(w?.rounded)})`);
+  ok(!worked.error && JSON.stringify(w.gear) === '[1,2000,0,true]', `and so is a gear of 1,000 teeth (${JSON.stringify(w?.gear)})`);
   ok(!worked.error && /864,000 faces, more than the 100,000/.test(w.refused[0]) && /896,000 faces, more than the 100,000/.test(w.refused[1]),
     `a revolve of a 9,000-point loop and a sweep of 64 points along 7,000 are refused before any face is made, and say why (${JSON.stringify(w?.refused.slice(0, 2))})`);
   ok(!worked.error && w.refused.slice(2).every((e) => /cross one another more than the 1,000 times/.test(e || '')),
