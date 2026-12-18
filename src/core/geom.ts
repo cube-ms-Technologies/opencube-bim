@@ -328,6 +328,8 @@ export function hullRoute<P extends PointLike>(hull: readonly P[] | null | undef
 export const MOST_RING_POINTS = 10000;
 /** The most rings one outline (with its holes) or one sketch may have. */
 export const MOST_RINGS = 1000;
+/** The most points the rings of one outline (with its holes) or of one sketch may have, all told. */
+export const MOST_OUTLINE_POINTS = 25000;
 /** The most crossings of their edges the rings of one outline may have, for the clipper to work them out. */
 export const MOST_CROSSINGS = 1000;
 /** How long the work on one outline or one sketched form may take, in milliseconds, past what the caps hold. */
@@ -616,8 +618,9 @@ const isPoint3 = (p: unknown) => Array.isArray(p) && p.length >= 2 && p.length <
 const isPointList = (v: unknown): v is unknown[] => Array.isArray(v) && v.length > 0 && v.some(isPoint3);
 /**
  * What makes a value from a file (a record, an object definition) one whose rings cannot be worked out:
- * a ring of more than MOST_RING_POINTS points, or a list of more than MOST_RINGS rings, under a field
- * that holds rings, at any depth; null when there is none. `what` names the value in the sentence.
+ * a ring of more than MOST_RING_POINTS points, or a list of more than MOST_RINGS rings, under a field that
+ * holds rings, at any depth; null when there is none. `what` names the value in the sentence. (A list of more than
+ * MOST_OUTLINE_POINTS points in all is not refused here, but where it is worked out: the element is kept, and not drawn.)
  */
 export function ringsProblem(value: unknown, what: string): string | null {
   const n = (x: number) => x.toLocaleString('en');

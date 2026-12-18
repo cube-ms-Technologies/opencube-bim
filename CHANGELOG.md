@@ -24,6 +24,7 @@ Below are the changes users have seen on the way to it, newest first.
 ### 2026-12-18: More crafted projects are refused before they can freeze the app
 
 - A terrain boundary with spikes that cross it more than 1,000 times is not drawn, and Model Checks says why. Before, such a boundary could keep the page busy for a minute or two.
+- An element whose outline and holes, or an object whose sketch loops, have more than 25,000 points in all is not drawn, and Model Checks says why; the project opens and the element is kept as it is. Before, 1,000 holes of 10,000 points each were worked out, and could fill the page's memory each time the element was drawn.
 
 ### 2026-12-18: An IFC project file that cannot be read whole is not opened
 

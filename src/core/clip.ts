@@ -327,8 +327,8 @@ const enclosed = guarded('outlineShapes', (subject: PointLike[][], clip: PointLi
  * An outline with holes as shapes to triangulate: { shapes, faults }. Points that are not numbers,
  * that repeat the one before or where a ring turns back on itself are dropped, a ring that goes round
  * more than once is taken once round, and a hole that repeats another is dropped (G.tidyRing). An
- * outline of more points, holes or crossings than G.MOST_RING_POINTS, G.MOST_RINGS and G.MOST_CROSSINGS
- * gives no shapes, and the fault 'large', and so does one whose edges take more work to try against one
+ * outline of more points, holes or crossings than G.MOST_RING_POINTS, G.MOST_RINGS, G.MOST_OUTLINE_POINTS (all its
+ * rings' points) and G.MOST_CROSSINGS gives no shapes, and the fault 'large', and so does one whose edges take more work to try against one
  * another than G.crossings does, or more than G.OUTLINE_BUDGET_MS before Clipper is reached. Clipper then reads it as what the outline goes round less
  * what any hole goes round. Where that is the area of the outline less the area of each hole (no ring
  * crosses another or itself, every hole is inside the outline, no two holes overlap; rings may touch),
@@ -343,7 +343,8 @@ const enclosed = guarded('outlineShapes', (subject: PointLike[][], clip: PointLi
 export function outlineShapes<P extends PointLike>(outer: P[] | null | undefined, holes: P[][] | null | undefined = []): { shapes: Shape<P | Vec2>[]; faults: OutlineFault[] } {
   // (too many points, rings or crossings for Clipper to work out in time: none, and 'large' says why)
   const long = (r: readonly unknown[] | null | undefined) => (r?.length ?? 0) > G.MOST_RING_POINTS;
-  if (long(outer) || (holes?.length ?? 0) > G.MOST_RINGS || (holes || []).some(long)) return { shapes: [], faults: ['large'] };
+  const all = (outer?.length ?? 0) + (holes || []).reduce((t, h) => t + (h?.length ?? 0), 0);
+  if (long(outer) || (holes?.length ?? 0) > G.MOST_RINGS || (holes || []).some(long) || all > G.MOST_OUTLINE_POINTS) return { shapes: [], faults: ['large'] };
   // (the budget counts from here: the crossings are counted in it, and once it is spent before Clipper
   // starts, which cannot be stopped once started, the outline is too large to work out)
   const spent = G.deadline(G.OUTLINE_BUDGET_MS);
@@ -387,7 +388,7 @@ export function outlineWarnings<P extends PointLike>(one: string, outer: P[] | n
     overlap: `${one}: holes in it overlap; they are cut as one.`,
     empty: `${one}: its outline encloses no area, so it is not drawn.`,
     large: `${one}: its outline has more points, holes or crossings than can be worked out (${n(G.MOST_RING_POINTS)} points,`
-      + ` ${n(G.MOST_RINGS)} holes, ${n(G.MOST_CROSSINGS)} crossings), so it is not drawn.`,
+      + ` ${n(G.MOST_RINGS)} holes, ${n(G.MOST_OUTLINE_POINTS)} points in all, ${n(G.MOST_CROSSINGS)} crossings), so it is not drawn.`,
   };
   return faults.includes('large') ? [said.large] : faults.includes('empty') ? [said.empty] : faults.map((f) => said[f]);
 }

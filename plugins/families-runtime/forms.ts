@@ -8,7 +8,9 @@
 // can cut them (csg.js).
 import { triangulate } from '../../src/geometry/solids.js';
 import { orientSoup } from '../../src/geometry/csg.js';
-import { MOST_CROSSINGS, MOST_RING_POINTS, MOST_RINGS, OUTLINE_BUDGET_MS, crossings, deadline, tidyRing, tidyRings } from '../../src/core/geom.js';
+import {
+  MOST_CROSSINGS, MOST_OUTLINE_POINTS, MOST_RING_POINTS, MOST_RINGS, OUTLINE_BUDGET_MS, crossings, deadline, tidyRing, tidyRings,
+} from '../../src/core/geom.js';
 import type { Frame, Vec3Like } from '../../src/core/vec3.js';
 import type { Soup, Vec2, Vec3 } from '../../src/plugin/geometry.js';
 
@@ -48,11 +50,17 @@ function inside(p: Vec2, poly: Vec2[]) {
 }
 
 // A sketch a file gives is held to what can be worked out at once (src/core/geom.js): at most
-// MOST_RINGS loops of at most MOST_RING_POINTS points each, and OUTLINE_BUDGET_MS of work.
+// MOST_RINGS loops of at most MOST_RING_POINTS points each and MOST_OUTLINE_POINTS in all, and
+// OUTLINE_BUDGET_MS of work.
 function checkLoops(loops: readonly (readonly Vec2[])[]) {
   if (loops.length > MOST_RINGS) throw new Error(`The sketch has ${loops.length} loops, more than the ${MOST_RINGS} it may have`);
   for (const l of loops) {
     if (l.length > MOST_RING_POINTS) throw new Error(`A loop of the sketch has ${l.length} points, more than the ${MOST_RING_POINTS} it may have`);
+  }
+  const all = loops.reduce((t, l) => t + l.length, 0);
+  if (all > MOST_OUTLINE_POINTS) {
+    const say = (n: number) => n.toLocaleString('en');
+    throw new Error(`The sketch's loops have ${say(all)} points in all, more than the ${say(MOST_OUTLINE_POINTS)} they may have`);
   }
 }
 // (and the faces, triangles, a form makes, counted before any is made: its sides round its loops, `steps`

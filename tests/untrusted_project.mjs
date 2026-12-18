@@ -523,6 +523,22 @@ for (const [i, kind] of BUDGET.entries()) {
   try { parseFamilyFile(JSON.stringify({ params: [], solids: [{ kind: 'extrusion', loops: [repeat(rect, 80000)], from: '0', to: '400' }], cat: 'furniture' })); } catch (e) { familyFile = e.message; }
   ok(/100,000 points, more than the 10,000/.test(tooMany) && /object definition 'o1' has an outline of 80,000 points/.test(loopTooMany) && /1,001 outlines in one, more than the 1,000/.test(holesTooMany) && fine === null && Date.now() - t0 < 2000,
     `a project whose outline or sketch has more than 10,000 points, or more than 1,000 rings, is refused as it is read, and one of 10,000 is not (${tooMany}; ${loopTooMany}; ${holesTooMany}; ${Date.now() - t0} ms)`);
+  // (1,000 holes of 10,000 points each: within both of those, 10,000,000 points in one outline)
+  {
+    const C = await import('../src/core/clip.js');
+    const F = await import('../plugins/families-runtime/forms.js');
+    const big = Array.from({ length: 30 }, (_, k) => repeat(rect.map(([x, y]) => [x + k * 7000, y]), 1000));
+    const holesHuge = projectProblem({ format: 'opencube-bim', elements: { f1: { id: 'f1', cat: 'floor', boundary: rect, holes: big } } });
+    const loopsHuge = projectProblem(project(rect, big));
+    const holesFine = projectProblem({ format: 'opencube-bim', elements: { f1: { id: 'f1', cat: 'floor', boundary: rect, holes: big.slice(0, 25) } } });
+    const t1 = Date.now();
+    const shaped = C.outlineShapes(repeat(rect, 10000), big.slice(0, 16)).faults.join();
+    let sketch = null;
+    try { F.extrusionMesh(big, 0, 400); } catch (e) { sketch = e.message; }
+    ok(holesHuge === null && loopsHuge === null && holesFine === null
+      && shaped === 'large' && /30,000 points in all, more than the 25,000/.test(sketch || '') && Date.now() - t1 < 2000,
+      `an outline's holes, or a sketch's loops, of more than 25,000 points in all are not worked out, and say why, but the project still opens (${holesHuge}; ${loopsHuge}; ${shaped}; ${sketch}; ${Date.now() - t1} ms)`);
+  }
   ok(/80,000 points/.test(familyFile || '') && /cannot be loaded/.test(familyFile || ''), `and so is an object file (${familyFile})`);
 
   const worked = await bounded(async (_, load) => {
@@ -599,8 +615,8 @@ for (const [i, kind] of BUDGET.entries()) {
     let s = 7;
     const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     const crossing = Array.from({ length: 3000 }, () => [Math.round(rnd() * 10000), Math.round(rnd() * 10000)]);
-    // (20 rings of 10,000 points, each edge a long chord across a circle: every edge in hundreds of cells)
-    const chords = Array.from({ length: 20 }, (_, k) => Array.from({ length: 10000 }, (_, i) => {
+    // (2 rings of 10,000 points, each edge a long chord across a circle: every edge in hundreds of cells)
+    const chords = Array.from({ length: 2 }, (_, k) => Array.from({ length: 10000 }, (_, i) => {
       const th = k * 0.01 + (Math.PI * i * 4999) / 5000 + i * 1e-4;
       return [10000 * Math.cos(th), 10000 * Math.sin(th)];
     }));
@@ -648,7 +664,7 @@ for (const [i, kind] of BUDGET.entries()) {
   const slowest = w ? Math.max(...Object.values(w.ms)) : Infinity;
   ok(!worked.error && slowest < 2000, `outlines and forms that took tens of seconds are worked out or refused in under 2 s (${said(worked)}; ${JSON.stringify(w?.ms)} ms)`);
   ok(!worked.error && w.large.every((f) => f === 'large'),
-    `an outline going round 2,500 times, 0.02 mm further each time, 1,000 holes each 0.02 mm from the last, and 20 rings of 10,000 long chords, are too large to work out, and Model Checks says so (${JSON.stringify(w?.large)})`);
+    `an outline traced 2,500 times, 0.02 mm further each time, 1,000 holes each 0.02 mm from the last, and 2 rings of 10,000 long chords, are too large to work out, and Model Checks says so (${JSON.stringify(w?.large)})`);
   ok(!worked.error && w.exact === 1, `a crossing on a line of the grid is counted once (${w?.exact})`);
   ok(!worked.error && JSON.stringify(w.bunched) === '[1,10000,0,true]' && JSON.stringify(w.spike) === '[1,10000,0]',
     `an outline bunched in a corner with one far corner, and a circle with one far spike, are kept point for point (${JSON.stringify(w?.bunched)}; ${JSON.stringify(w?.spike)})`);
