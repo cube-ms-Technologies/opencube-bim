@@ -301,6 +301,8 @@ const otherType = base.typesOf('wall').find((t) => t.id !== 'wt-gen200').id;
 // A project saved by an edition with more features may hold their settings, as records of their own
 // ('rebar.settings', 'steel.settings') or as fields of its one old settings record: it opens, and they are kept
 // as they were. This edition names no records for them: a setting of that name it is given is one of the rest.
+// A plugin of such an edition names its record (registerSettingsRecord): the record is then read and written as
+// that key of doc.settings, not split from a copy with the rest.
 {
   const saved = JSON.parse(JSON.stringify(base.toJSON()));
   saved.meta['rebar.settings'] = { id: 'rebar.settings', cover: 40 };
@@ -321,6 +323,17 @@ const otherType = base.typesOf('wall').find((t) => t.id !== 'wt-gen200').id;
   n.run('Other', () => n.patch('meta', 'settings', { rebar: { cover: 50 }, steel: { standard: 'code B' } }));
   ok(!Object.values(SETTINGS_RECORDS).some((id) => /rebar|steel/.test(id)) && !n.meta('rebar.settings') && !n.meta('steel.settings') && n.meta(SETTINGS_REST).rebar?.cover === 50 && n.settings.steel.standard === 'code B',
     'and it writes no record of its own for them: given such settings, it keeps them with the rest');
+  const { registerSettingsRecord } = await import('../src/plugin/model.js');
+  registerSettingsRecord('steel', 'steel.settings');
+  let refused = 0;
+  for (const [k, id] of [['steel', 'other.settings'], ['frame', 'steel.settings'], ['units', 'x.settings'], ['__proto__', 'p.settings'], ['frame', 'project.settings'], ['frame', 'frame']]) {
+    try { registerSettingsRecord(k, id); } catch { refused++; }
+  }
+  const p = new Doc(JSON.parse(JSON.stringify(saved)), { clientId: 'more04' });
+  const read = p.settings.steel?.standard;
+  p.run('Standard', () => p.patch('meta', 'settings', { steel: { standard: 'code C' } }));
+  ok(read === 'code A' && p.meta('steel.settings')?.standard === 'code C' && p.settings.steel.standard === 'code C' && p.meta(SETTINGS_REST).steel === undefined && refused === 6,
+    `a record a plugin names (registerSettingsRecord) is read and written as its key of the settings, with no copy with the rest; a key or record named already, or not a settings record, is refused (${read}; ${JSON.stringify(p.meta('steel.settings'))}; ${refused} of 6 refused)`);
 }
 
 // ---------------------------------------------------------------- ids

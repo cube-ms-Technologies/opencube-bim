@@ -151,6 +151,7 @@ Written by `node tools/plugin-api.mjs --write`; tests/plugin_module.mjs checks i
 - `raiseElements` (`src/model/ops.js`): Raise or lower model elements by dz through each class's own offsets, turning a vertical move in an elevation into Base/Top Offset, Sill Height and so on.
 - `raiseEnds` (`src/model/ops.js`): Through the heights of its two ends, offA and offB (a beam, a duct).
 - `raiseField` (`src/model/ops.js`): Through one field of its own, which is def where it has none.
+- `registerSettingsRecord` (`src/model/projectJson.js`): Names the record a key of the project's settings is kept in, as SETTINGS_RECORDS names those of this edition.
 - `removeItem` (`src/model/records.js`): Take an item out (inside a transaction).
 - `ro` (`src/model/params.js`)
 - `rotateElements` (`src/model/ops.js`)

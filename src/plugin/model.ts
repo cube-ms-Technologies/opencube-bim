@@ -12,6 +12,7 @@ export { fillColour } from '../model/colourFill.js';
 export { entryIn } from '../core/lists.js';
 export { hasEnds, hasPoint } from '../model/fields.js';
 export { Doc, isProjectJSON, acceptFormat } from '../model/doc.js';
+export { registerSettingsRecord } from '../model/projectJson.js';
 export { hostOf, hostsOf } from '../model/hosts.js';
 export { familyAliases, withNewFamily } from '../model/migrate.js';
 export { subRef } from '../model/nested.js';
