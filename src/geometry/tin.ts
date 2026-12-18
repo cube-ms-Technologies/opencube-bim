@@ -274,7 +274,10 @@ function toShapes(b: TinBoundary): BoxedShape[] {
   if (corners > MOST_BOUNDARY_CORNERS) {
     throw new Error(`its boundary has ${n(corners)} points, more than the ${n(MOST_BOUNDARY_CORNERS)} it may have`);
   }
-  if (crossings(tidied, MOST_OUTLINE_CROSSINGS) > MOST_OUTLINE_CROSSINGS) {
+  // (counted on the rings Clipper is given: a ring kept as it was given may cross itself where its tidied one
+  // does not, in spikes tidying took out)
+  const used = tidy.flat().map((x) => x.use).filter((r) => r.length >= 3);
+  if (crossings(used, MOST_OUTLINE_CROSSINGS) > MOST_OUTLINE_CROSSINGS) {
     throw new Error(`its boundary crosses itself more than the ${n(MOST_OUTLINE_CROSSINGS)} times it may`);
   }
   const joined = clean.map((s, i) => {

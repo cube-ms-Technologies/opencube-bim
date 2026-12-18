@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-18: More crafted projects are refused before they can freeze the app
+
+- A terrain boundary with spikes that cross it more than 1,000 times is not drawn, and Model Checks says why. Before, such a boundary could keep the page busy for a minute or two.
+
 ### 2026-12-18: An IFC project file that cannot be read whole is not opened
 
 - An IFC project file holding an element another program added whose geometry is more than can be built is not opened, and the project you have open stays as it was. Before, the file opened without that element, and saving it then wrote the file back without it.

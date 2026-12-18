@@ -4,6 +4,8 @@
 // What's new of this plugin: its notes in the app's entries, [entry, place in it, text]
 // (src/ui/whatsnew.js has the entries; a build shows a note where its plugin is loaded).
 export default [
+  ['2026-12-18-crafted-files', 0, 'A terrain boundary with spikes that cross it more than 1,000 times is not drawn, and Model Checks'
+    + ' says why. Before, such a boundary could keep the page busy for a minute or two.'],
   ['2026-12-17-terrain-boundaries', 1, 'A terrain whose boundary runs far from its survey points opens in a second or two.'
     + ' Before, a few survey points in a boundary hundreds of metres round could keep the page busy for half a minute and fill its memory, or stop it'
     + ' with an error. The points put along a boundary between its corners are spaced further apart where there would be more'

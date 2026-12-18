@@ -38,6 +38,13 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-18-crafted-files',
+    date: '2026-12-18',
+    title: 'More crafted projects are refused before they can freeze the app',
+    count: 1,
+    notes: [],
+  },
+  {
     id: '2026-12-18-ifc-project-file-refused-whole',
     date: '2026-12-18',
     title: 'An IFC project file that cannot be read whole is not opened',

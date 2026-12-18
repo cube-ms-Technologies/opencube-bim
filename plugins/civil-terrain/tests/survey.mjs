@@ -113,6 +113,23 @@ ok(second[0] - topo.points[0][0] === 100000 && second[1] === topo.points[0][1] &
   regen.get(id);
   ok(/its boundary crosses itself more than the 1,000 times it may/.test(regen.failures.get(id) || ''),
     `a terrain whose boundary crosses itself 1,000 times and more is not made, and says why (${regen.failures.get(id)})`);
+  // (a circle of 5,001 points with 600 spikes to points inside it, each back to a hair's breadth from where it
+  // left: tidying takes the spikes out, but the boundary is worked out as it was given, spikes and all, so its
+  // crossings are counted as given; before, it was taken, and kept the page busy for a minute)
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const spiky = [];
+  for (let i = 0; i < 5001; i++) {
+    const p = [Math.round(50000 + 50000 * Math.cos((i / 5001) * 2 * Math.PI)), Math.round(50000 + 50000 * Math.sin((i / 5001) * 2 * Math.PI))];
+    spiky.push(p);
+    if (i < 600) { const a = rnd() * 2 * Math.PI, r = rnd() * 50000; spiky.push([Math.round(50000 + r * Math.cos(a)), Math.round(50000 + r * Math.sin(a))], [p[0] + 0.009, p[1]]); }
+  }
+  big.run('Terrain', () => { id = big.addEl({ cat: 'topo', typeId: 'topo-earth', levelId: big.levels()[0].id, points: corners, boundary: spiky }).id; });
+  const t1 = Date.now();
+  const r2 = new Regen(big);
+  r2.get(id);
+  ok(/its boundary crosses itself more than the 1,000 times it may/.test(r2.failures.get(id) || '') && Date.now() - t1 < 5000,
+    `a boundary whose spikes cross it 1,000 times and more is not made either, though tidying would take them out (${r2.failures.get(id)}, ${Date.now() - t1} ms)`);
   actions.setContext(() => ({ doc }));
 }
 
