@@ -93,8 +93,8 @@ export const COMMIT = ((typeof document !== 'undefined' && document.querySelecto
  *  source is on GitHub or GitLab, else the edition's source address as it is. */
 export function sourceOf(url: string, commit = COMMIT): string {
   if (!url || !commit) return url;
-  const m = /^(https:\/\/(?:github\.com|gitlab\.com)\/[\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(url);
-  return m ? `${m[1]}/${m[0].includes('gitlab.com') ? '-/tree' : 'tree'}/${commit}` : url;
+  const m = /^(https:\/\/(github\.com|gitlab\.com)\/[\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(url);
+  return m ? `${m[1]}/${m[2] === 'gitlab.com' ? '-/tree' : 'tree'}/${commit}` : url;
 }
 
 let seq = 0; // (gradient ids, unique per use)
