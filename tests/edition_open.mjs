@@ -223,7 +223,7 @@ app.doc = doc; app.regen = regen;
   const none = projectLine();
   const noFormat = projectFormat();
   setProjectFile('ifc');
-  const words = (h) => h.replace(/<[^>]+>/g, '');
+  const words = (h) => h.split(/<[^>]+>/).join(''); // (the words of the line, for the message)
   ok(projectFormat() === fmt && /saved as IFC project files \(<code>\.ifc<\/code>\)/.test(said) && (said.match(/<code>/g) || []).length === 1
     && noFormat === null && !/<code>|saved as/.test(none),
     `and About says so: "${words(said)}" (with no format named: "${words(none)}")`);

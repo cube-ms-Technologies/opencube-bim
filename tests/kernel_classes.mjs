@@ -53,7 +53,7 @@ const walk = (d) => {
       }
       for (const m of line.matchAll(/(?<!typeof\s[\w.?]*)\bcat\s*[!=]==?\s*'([A-Za-z]\w*)'/g)) add(m[1], at);
       for (const m of line.matchAll(/'([A-Za-z]\w*)'\s*[!=]==?\s*[\w.?]*\bcat\b/g)) add(m[1], at);
-      for (const m of line.matchAll(/\[((?:\s*'[A-Za-z]\w*'\s*,?)+)\]\.includes\(\s*[\w.?]*\bcat\b/g)) for (const q of m[1].matchAll(/'([A-Za-z]\w*)'/g)) add(q[1], at);
+      for (const m of line.matchAll(/\[([^\]]*)\]\.includes\(\s*[\w.?]*\bcat\b/g)) if (/^\s*'[A-Za-z]\w*'(?:(?:\s*,\s*|\s+)'[A-Za-z]\w*')*\s*(?:,\s*)?$/.test(m[1])) for (const q of m[1].matchAll(/'([A-Za-z]\w*)'/g)) add(q[1], at);
       for (const m of line.matchAll(/\bbyCat\(\s*'([A-Za-z]\w*)'/g)) add(m[1], at);
     });
   }

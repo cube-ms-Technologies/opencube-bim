@@ -129,13 +129,13 @@ export function readable(file, src) {
 // ---------------------------------------------------------------- the paths a text names
 const top = fs.readdirSync(ROOT, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== '.git' && e.name !== 'node_modules').map((e) => e.name);
 const COMMON = ['.githooks', '.husky', '.circleci', '.vscode', 'scripts', 'examples', 'packages', 'bin', 'lib', 'test'];
-const ROOTS = [...new Set([...top, ...COMMON])].map((n) => n.replace(/[.]/g, '\\.'));
+const ROOTS = [...new Set([...top, ...COMMON])].map((n) => n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'));
 const PATH_RE = new RegExp(`(?<![\\w./\\\\-])(?:${ROOTS.join('|')})(?:/[\\w.*<>@{}-]*)*`, 'g');
 const DOC_RE = /(?<![\w./-])[A-Z][A-Z0-9_-]*\.md\b/g;
 const LINK_RE = /\]\(([^)\s]+)\)/g;
 
 // a path a command runs (`node tests/<name>.mjs`, with or without options): run from the top
-const RUN_RE = /\bnode\s+(?:--?[\w-]+(?:=\S+)?\s+)*$/;
+const RUN_RE = /\bnode\s+(?:-{1,2}\w[\w-]*(?:=\S+)?\s+)*$/;
 
 /** The paths a text names: [{ ref, kind, at }] (kind: 'path', 'run', 'doc' or 'link'; at: the offset in the text). */
 export function namedPaths(text, { md = false } = {}) {
