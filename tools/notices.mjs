@@ -212,7 +212,7 @@ export async function checkLicenceTexts(list = components(), root = ROOT, get = 
 
 /** Where npm's advisory database answers for a list of packages and versions, and where a package's latest release is. */
 export const ADVISORIES = 'https://registry.npmjs.org/-/npm/v1/security/advisories/bulk';
-export const latestOf = (name) => `https://registry.npmjs.org/${name.replace('/', '%2f')}/latest`;
+export const latestOf = (name) => `https://registry.npmjs.org/${name.replaceAll('/', '%2f')}/latest`;
 
 /**
  * Ask npm's advisory database about each package the components were taken from, at the version this tree carries:
@@ -259,7 +259,7 @@ export function sbomText(list) {
   const url = (c) => /https?:\/\/\S+?(?=[),]?(?:\s|$))/.exec(c.source)?.[0];
   const type = (c) => (c.files.every((f) => /\.(woff2|ttf|pfb|otf)$|fonts\/|Foxit\*|Liberation\*/.test(f)) ? 'file' : c.files.every((f) => /cmaps\/|iccs\//.test(f)) ? 'data' : 'library');
   const licence = (spdx) => (/ (AND|OR|WITH) /.test(spdx) ? [{ expression: spdx }] : [{ license: spdx.startsWith('LicenseRef-') ? { name: spdx } : { id: spdx } }]);
-  const purl = (pkg) => { const at = pkg.lastIndexOf('@'); return `pkg:npm/${pkg.slice(0, at).replace('@', '%40')}@${pkg.slice(at + 1)}`; };
+  const purl = (pkg) => { const at = pkg.lastIndexOf('@'); return `pkg:npm/${pkg.slice(0, at).replaceAll('@', '%40')}@${pkg.slice(at + 1)}`; };
   const bom = {
     bomFormat: 'CycloneDX',
     specVersion: '1.5',
