@@ -1322,39 +1322,29 @@
     },
     {
       "id": "pdfjs-liberation",
-      "name": "Liberation Sans 1.07.4 (with PDF.js)",
-      "version": "1.07.4, as shipped with PDF.js 6.5.438",
+      "name": "Liberation Sans 2.1.5 (for PDF.js)",
+      "version": "2.1.5",
       "files": [
-        "vendor/pdfjs/standard_fonts/Liberation*",
-        "vendor/sources/fonts-liberation_1.07.4.orig.tar.gz"
+        "vendor/pdfjs/standard_fonts/Liberation*"
       ],
-      "source": "https://github.com/mozilla/pdf.js/tree/v6.5.438/external/standard_fonts (the unmodified Liberation 1.07.4 release). Its source, as the GPL-2.0 asks, is in this tree: vendor/sources/fonts-liberation_1.07.4.orig.tar.gz (the fonts' FontForge sources, src/LiberationSans-*.sfd, and the scripts that build them), byte for byte as Ubuntu publishes it at http://archive.ubuntu.com/ubuntu/pool/main/f/fonts-liberation/ (SHA-256 ad98b7498dc2992f7f0868f79b65ce4a720a3acdb63ab3f1f1cb6881117a5406)",
-      "npm": {
-        "package": "pdfjs-dist@6.5.438",
-        "tarball": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
-        "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==",
-        "files": {
-          "vendor/pdfjs/standard_fonts/Liberation*": "standard_fonts/Liberation",
-          "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION": "standard_fonts/LICENSE_LIBERATION"
-        }
-      },
-      "licence": "GPL-2.0-only with the Liberation font exceptions (Red Hat's Liberation Fonts licence for Liberation 1.x, as the fonts' name tables say; Liberation 2.0 and later are OFL-1.1, these files are not)",
-      "spdx": "LicenseRef-Liberation-1.x",
-      "copyright": "Copyright (c) 2007 Red Hat, Inc. All rights reserved. LIBERATION is a trademark of Red Hat, Inc. (the fonts' own notice; designed by Steve Matteson, Ascender Corporation)",
+      "source": "https://github.com/liberationfonts/liberation-fonts/tree/2.1.5 (the release's TrueType files, LiberationSans-*.ttf, as Ubuntu builds them from the unmodified release sources: fonts-liberation_2.1.5-3build1_all.deb at http://archive.ubuntu.com/ubuntu/pool/main/f/fonts-liberation/)",
+      "licence": "OFL-1.1, with Reserved Font Name Liberation",
+      "spdx": "OFL-1.1",
+      "copyright": "Digitized data copyright (c) 2010 Google Corporation, with Reserved Font Arimo, Tinos and Cousine. Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation. (Liberation is a trademark of Red Hat, Inc.; designed by Steve Matteson, Ascender Corporation)",
       "licenceFile": "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION",
-      "changes": "None. (LICENSE_LIBERATION is the text PDF.js ships from 6.3.289 on: Red Hat's licence and the GPL-2.0, for these 1.07.4 files; 4.10.38 shipped the OFL-1.1 text with them by mistake.)",
+      "licenceUpstream": "https://raw.githubusercontent.com/liberationfonts/liberation-fonts/2.1.5/LICENSE",
+      "changes": "None. They take the place of the Liberation Sans 1.07.4 files PDF.js 6.5.438 ships, which are under the GPL-2.0 with font exceptions; the file names PDF.js asks for are the same.",
       "usedFor": "Drawing PDF text set in Helvetica or Arial when the file does not carry the font.",
       "versionIn": {
         "file": "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION",
-        "text": "GNU General Public License v.2 with the exceptions"
+        "text": "SIL Open Font License"
       },
       "sha256": {
-        "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION": "d2c4d5b3e115a519cb58eb691aa64538397e2611f9ebe801392cf9667997e7dc",
-        "vendor/pdfjs/standard_fonts/LiberationSans-Bold.ttf": "361c61b82d575c5c35fd9157fda8b0194bcfcd0d88ea8521a4fb5dd53d33dddc",
-        "vendor/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf": "a224075ac17495ad0a3af3bc0a419ac0704a8b3fd1095456201fb9b095fc281d",
-        "vendor/pdfjs/standard_fonts/LiberationSans-Italic.ttf": "832b4406dbef23628800d3aaad21048534ac84d7e3ad955be83b8172ed8ef512",
-        "vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf": "f8ace1f892b2bd9dc1792ba7f097fa7588f84fed48321480e04de5390828221f",
-        "vendor/sources/fonts-liberation_1.07.4.orig.tar.gz": "ad98b7498dc2992f7f0868f79b65ce4a720a3acdb63ab3f1f1cb6881117a5406"
+        "vendor/pdfjs/standard_fonts/LICENSE_LIBERATION": "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b",
+        "vendor/pdfjs/standard_fonts/LiberationSans-Bold.ttf": "b72c65e551d653b54217ffad0d1454ce0657e4e8d4a28bcc79e0acd2598f4bf3",
+        "vendor/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf": "64263238517af60213cdb469165fc7e9acd0c09c35f4155f924a379f97125a57",
+        "vendor/pdfjs/standard_fonts/LiberationSans-Italic.ttf": "4ccb79043bd3a6d131b5a53901abb21261b1417f6052b38a9fa9716a4e5a3d81",
+        "vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf": "075e71be4c58beda172ecb574a799308f04c3d054c6a5b7434954d3b0f1b28d8"
       }
     },
     {

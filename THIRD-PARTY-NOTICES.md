@@ -36,7 +36,7 @@ components as a CycloneDX software bill of materials.
 | core-js, Denis Pushkarev's JavaScript standard library polyfills (bundled in PDF.js's legacy build) | 3.51.0, in PDF.js 6.5.438 | MIT | `vendor/pdfjs/pdf.min.mjs`, `vendor/pdfjs/pdf.worker.min.mjs` |
 | Adobe character maps (with PDF.js) | as shipped with PDF.js 6.5.438 | BSD-3-Clause | `vendor/pdfjs/cmaps/` |
 | Foxit standard fonts from PDFium (with PDF.js) | as shipped with PDF.js 6.5.438 | BSD-3-Clause | `vendor/pdfjs/standard_fonts/Foxit*` |
-| Liberation Sans 1.07.4 (with PDF.js) | 1.07.4, as shipped with PDF.js 6.5.438 | GPL-2.0-only with the Liberation font exceptions (Red Hat's Liberation Fonts licence for Liberation 1.x, as the fonts' name tables say; Liberation 2.0 and later are OFL-1.1, these files are not) | `vendor/pdfjs/standard_fonts/Liberation*`, `vendor/sources/fonts-liberation_1.07.4.orig.tar.gz` |
+| Liberation Sans 2.1.5 (for PDF.js) | 2.1.5 | OFL-1.1, with Reserved Font Name Liberation | `vendor/pdfjs/standard_fonts/Liberation*` |
 | PDF.js's type declarations (from pdfjs-dist) | 6.5.438 | Apache-2.0 | `types/vendor/pdfjs-dist/`, `vendor/pdfjs/pdf.min.d.mts` |
 | OpenJPEG, the JPEG 2000 codec (compiled to WebAssembly, and to JavaScript where that cannot run, for PDF.js) | commit 8314119 (after 2.5.4), with pdf.js.openjpeg's patch for reading from memory | BSD-2-Clause | `vendor/pdfjs/wasm/openjpeg.wasm`, `vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js` |
 | PDF.js's OpenJPEG decoder (pdf.js.openjpeg: what hands OpenJPEG a picture and takes its pixels) | as shipped with PDF.js 6.5.438 (commit d5f16ba of pdf.js.openjpeg) | BSD-2-Clause | `vendor/pdfjs/wasm/openjpeg.wasm`, `vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js`, `vendor/pdfjs/pdf.worker.min.mjs` |
@@ -296,15 +296,14 @@ components as a CycloneDX software bill of materials.
 - Used for: Drawing PDF text set in the standard PDF fonts.
 - Changes made to it: None.
 
-## Liberation Sans 1.07.4 (with PDF.js)
+## Liberation Sans 2.1.5 (for PDF.js)
 
-- Version: 1.07.4, as shipped with PDF.js 6.5.438
-- Source: https://github.com/mozilla/pdf.js/tree/v6.5.438/external/standard_fonts (the unmodified Liberation 1.07.4 release). Its source, as the GPL-2.0 asks, is in this tree: vendor/sources/fonts-liberation_1.07.4.orig.tar.gz (the fonts' FontForge sources, src/LiberationSans-*.sfd, and the scripts that build them), byte for byte as Ubuntu publishes it at http://archive.ubuntu.com/ubuntu/pool/main/f/fonts-liberation/ (SHA-256 ad98b7498dc2992f7f0868f79b65ce4a720a3acdb63ab3f1f1cb6881117a5406)
-- Licence: GPL-2.0-only with the Liberation font exceptions (Red Hat's Liberation Fonts licence for Liberation 1.x, as the fonts' name tables say; Liberation 2.0 and later are OFL-1.1, these files are not), full text in `vendor/pdfjs/standard_fonts/LICENSE_LIBERATION` (SPDX: LicenseRef-Liberation-1.x)
-- Package: pdfjs-dist@6.5.438 on npm (https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz)
-- Copyright: Copyright (c) 2007 Red Hat, Inc. All rights reserved. LIBERATION is a trademark of Red Hat, Inc. (the fonts' own notice; designed by Steve Matteson, Ascender Corporation)
+- Version: 2.1.5
+- Source: https://github.com/liberationfonts/liberation-fonts/tree/2.1.5 (the release's TrueType files, LiberationSans-*.ttf, as Ubuntu builds them from the unmodified release sources: fonts-liberation_2.1.5-3build1_all.deb at http://archive.ubuntu.com/ubuntu/pool/main/f/fonts-liberation/)
+- Licence: OFL-1.1, with Reserved Font Name Liberation, full text in `vendor/pdfjs/standard_fonts/LICENSE_LIBERATION` (SPDX: OFL-1.1)
+- Copyright: Digitized data copyright (c) 2010 Google Corporation, with Reserved Font Arimo, Tinos and Cousine. Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation. (Liberation is a trademark of Red Hat, Inc.; designed by Steve Matteson, Ascender Corporation)
 - Used for: Drawing PDF text set in Helvetica or Arial when the file does not carry the font.
-- Changes made to it: None. (LICENSE_LIBERATION is the text PDF.js ships from 6.3.289 on: Red Hat's licence and the GPL-2.0, for these 1.07.4 files; 4.10.38 shipped the OFL-1.1 text with them by mistake.)
+- Changes made to it: None. They take the place of the Liberation Sans 1.07.4 files PDF.js 6.5.438 ships, which are under the GPL-2.0 with font exceptions; the file names PDF.js asks for are the same.
 
 ## PDF.js's type declarations (from pdfjs-dist)
 

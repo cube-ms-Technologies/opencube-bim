@@ -113,10 +113,10 @@ ok(read(SBOM) === sbomText(components()), `${SBOM}, the software bill of materia
     if (!Object.keys(upstreamOf(c).from).length) why.push('none of its files is said to be the package\'s');
     return why.map((w) => `${c.id}: ${w}`);
   });
-  // a source the manifest names by its SHA-256 (the Liberation fonts' sources, which the GPL-2.0 asks to go with them) is one this tree carries
+  // a source the manifest names by its SHA-256 (one a licence asks to go with what it builds) is one this tree carries
   const named = list.flatMap((c) => [...c.source.matchAll(/SHA-256 ([0-9a-f]{64})/g)].map((m) => [c, m[1]]));
   const notHere = named.filter(([c, h]) => !Object.values(c.sha256 || {}).includes(h)).map(([c, h]) => `${c.id} (${h.slice(0, 12)})`);
-  ok(named.length >= 1 && !notHere.length, `the sources the manifest names by their SHA-256 are in this tree, as published (${named.length})${notHere.length ? `; not: ${notHere.join(', ')}` : ''}`);
+  ok(!notHere.length, `the sources the manifest names by their SHA-256 are in this tree, as published (${named.length})${notHere.length ? `; not: ${notHere.join(', ')}` : ''}`);
   ok(fromNpm.length >= 9 && !badNpm.length, `the ${fromNpm.length} components taken from npm say from which package, its tarball and integrity, and which of its files each is${badNpm.length ? `: ${badNpm.join('; ')}` : ''}`);
 }
 
