@@ -44,9 +44,10 @@ function summary(rel, name, depth = 0) {
   let text;
   try { text = read(rel); } catch { return ''; }
   const lines = text.split('\n');
-  const at = lines.findIndex((l) => new RegExp(`^export\\s+(?:async\\s+)?(?:const|let|function\\*?|class|interface|type)\\s+${name.replace('$', '\\$')}\\b`).test(l));
+  const escaped = name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'); // (a name may hold $, as regular expressions read it)
+  const at = lines.findIndex((l) => new RegExp(`^export\\s+(?:async\\s+)?(?:const|let|function\\*?|class|interface|type)\\s+${escaped}\\b`).test(l));
   if (at < 0) {
-    const re = text.match(new RegExp(`export\\s*(?:type\\s+)?\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*'([^']+)'`)); // (a type's too)
+    const re = text.match(new RegExp(`export\\s*(?:type\\s+)?\\{[^}]*\\b${escaped}\\b[^}]*\\}\\s*from\\s*'([^']+)'`)); // (a type's too)
     return re && depth < 3 ? summary(path.posix.normalize(path.posix.join(path.posix.dirname(rel), re[1])), name, depth + 1) : '';
   }
   const above = [];
