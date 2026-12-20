@@ -82,9 +82,21 @@ export async function pickFileToOpen({ types, accept }: { types: { description?:
   return file ? { file, handle: null } : null;
 }
 
-/** Download a file; resolves its name. */
+// The types a download keeps: those of the files the app and its plugins write, none of which a browser runs.
+// Any other (text/html, image/svg+xml, an XML type, none at all) is downloaded as plain bytes, so a link to
+// the file can never open as a page of this site, whatever a caller or a plugin passes.
+const KEPT_TYPES = /^\s*(?:application\/(?:octet-stream|json|pdf|zip|x-step)|text\/(?:plain|csv))\s*(?:;|$)/i;
+/** The type a download is given: `type` where it is one of KEPT_TYPES, else application/octet-stream. */
+export const downloadType = (type: string) => (KEPT_TYPES.test(type) ? type : 'application/octet-stream');
+/** What a download holds: the data, typed by downloadType (a Blob whose own type is not kept is retyped). */
+export function downloadBlob(data: BlobPart | Uint8Array, type = 'application/octet-stream'): Blob {
+  if (!(data instanceof Blob)) return new Blob([data as BlobPart], { type: downloadType(type) });
+  return downloadType(data.type) === data.type ? data : data.slice(0, data.size, 'application/octet-stream');
+}
+
+/** Download a file; resolves its name. A type that is not one of KEPT_TYPES is given as application/octet-stream. */
 export async function saveFile(name: string, data: BlobPart | Uint8Array, type = 'application/octet-stream') {
-  const blob = data instanceof Blob ? data : new Blob([data as BlobPart], { type });
+  const blob = downloadBlob(data, type);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
