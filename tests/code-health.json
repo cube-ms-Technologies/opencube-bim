@@ -18,7 +18,7 @@
     "plugins/civil-terrain": 33,
     "plugins/datums": 31,
     "plugins/example-kiosks": 7,
-    "plugins/families-runtime": 71,
+    "plugins/families-runtime": 70,
     "plugins/io-dxf-link": 11,
     "plugins/io-ifc-export": 20,
     "plugins/io-ifc-import": 61,

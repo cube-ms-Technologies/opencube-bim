@@ -85,7 +85,14 @@ export type PlanItem = { w?: string; dash?: string } & (
 /** A form's outline seen from above (plan), from the front or from the side. */
 export type Outline = Extract<PlanItem, { t: 'poly' } | { t: 'circle' }>;
 /** A form built: its mesh and its outlines. */
-export interface BuiltSolid { part: PartData; plan: Outline; front: Outline; side: Outline }
+export interface BuiltSolid {
+  part: PartData;
+  plan: Outline;
+  front: Outline;
+  side: Outline;
+  /** Its triangles are known to face out of it already (orientSoup). */
+  outward?: boolean;
+}
 /** A form of an object as worked out: built (and cut by voids), a void, left out (hidden), or the error that stopped it. */
 export interface SolidResult extends Partial<BuiltSolid> {
   index: number;
@@ -270,7 +277,7 @@ const loops2 = (loops: FormulaPoint[][] | undefined, N: (e: unknown) => number) 
 
 function sketched(pos: number[], mat: string): BuiltSolid {
   if (!pos.length) throw new ExprError('The form has no volume');
-  return { part: { mat, pos }, plan: { t: 'poly', pts: hullXY(pos, 0, 1) }, front: { t: 'poly', pts: hullXY(pos, 0, 2) }, side: { t: 'poly', pts: hullXY(pos, 1, 2) } };
+  return { outward: true, part: { mat, pos }, plan: { t: 'poly', pts: hullXY(pos, 0, 1) }, front: { t: 'poly', pts: hullXY(pos, 0, 2) }, side: { t: 'poly', pts: hullXY(pos, 1, 2) } };
 }
 
 /** The most faces an object's void forms and the forms they cut may have, counted cut by cut, in all. */

@@ -23,11 +23,14 @@ import { categories } from '../../src/kernel/api.js';
 import { evaluateFamily, resolveValues } from './build.js';
 import { loadFamilyInto, mirrorFields } from './eval.js';
 import { orientSoup, meshVolume } from '../../src/geometry/csg.js';
+import { seenFromAbove } from './planOutline.js';
+import { checkLarge } from './largeObjects.js';
 import { slice, turnedOverPos } from '../../src/geometry/solids.js';
 import type { Doc, ElementRecord, Regen, TypeRecord, ViewRecord } from '../../src/plugin-api/declared.js';
 import type { Doc as ModelDoc, FieldDef, Param, ParamCtx, UndoStep } from '../../src/plugin/model.js';
 import type { BBox, PointLike } from '../../src/core/geom.js';
 import type { Shape } from '../../src/core/clip.js';
+import { noticing, partFailed } from '../../src/plugin/geometry.js';
 import type { PartData, Vec3 } from '../../src/plugin/geometry.js';
 import type { Family, FamilyDraft, FamilyParam, FamilySolid, Values } from './build.js';
 
@@ -72,7 +75,12 @@ type Push = (item: { id: string; cat: string; t: string; [field: string]: unknow
 type SnapPoint = (p: PointLike, kind: string, id: string) => void;
 type SnapSegment = (a: PointLike, b: PointLike, id: string) => void;
 /** What a plan pass is given (src/views/display.js), as far as this one reads it. */
-interface PlanCtx { doc: Doc; view: ViewRecord; R: PlanRange; detail: string; rcp: boolean; push: Push; pt: SnapPoint; seg: SnapSegment; halftone(el: ElementRecord): boolean }
+interface PlanCtx {
+  doc: Doc; view: ViewRecord; R: PlanRange; detail: string; rcp: boolean;
+  /** Where what could not be drawn of an element is said (Model Checks). */
+  regen: { failed(id: string, why: string, what: string): void };
+  push: Push; pt: SnapPoint; seg: SnapSegment; halftone(el: ElementRecord): boolean;
+}
 
 // ---------------------------------------------------------------- what an IFC pass is given
 /** An entity of the IFC file being written. */
@@ -309,6 +317,11 @@ const hash = (v: unknown) => {
 };
 
 // ---------------------------------------------------------------- geometry (regen)
+// The definitions of the custom objects before one, in the project's order.
+function* objectsBefore(doc: Doc, el: ElementRecord) {
+  for (const e of doc.elements()) { if (e.id === el.id) return; if (e.cat === 'inplace') yield famOf(doc, e); }
+}
+
 // World-space parts of the finished forms, the void forms (shown while editing), per-form parts
 // for picking, the extents and the volume.
 export function inPlaceGeo(regen: Regen, el: ElementRecord): InPlaceGeo | null {
@@ -316,6 +329,7 @@ export function inPlaceGeo(regen: Regen, el: ElementRecord): InPlaceGeo | null {
   const t = doc.type(el.typeId);
   const fam = famOf(doc, el);
   if (!fam) return null;
+  checkLarge(fam, objectsBefore(doc, el));
   const F = frameOf(doc, el);
   const ev = evaluateFamily(fam, { ...(t?.values || {}), ...(el.values || {}) });
   const parts: InPlaceGeo['parts'] = [], voids: InPlaceGeo['voids'] = [], forms: InPlaceGeo['forms'] = [], errors: InPlaceGeo['errors'] = [];
@@ -336,7 +350,7 @@ export function inPlaceGeo(regen: Regen, el: ElementRecord): InPlaceGeo | null {
     parts.push({ mat: s.part.mat, pos, index: s.index });
     forms.push({ index: s.index, pos });
     grow(pos);
-    volume += meshVolume(s.cut ? pos : orientSoup(pos));
+    volume += meshVolume(s.cut || s.outward ? pos : orientSoup(pos));
   }
   const empty = !Number.isFinite(minX);
   if (empty) { minX = F.p[0] - 1; maxX = F.p[0] + 1; minY = F.p[1] - 1; maxY = F.p[1] + 1; minZ = F.z; maxZ = F.z; }
@@ -352,33 +366,6 @@ export function inPlaceGeo(regen: Regen, el: ElementRecord): InPlaceGeo | null {
 const BLACK = '#000000';
 const PAT = '#4a4a4a';
 const RCP_CATS = new Set(['ceiling', 'lightFixture', 'airTerminal', 'sprinkler']);
-
-// Below the cut: the outline of what is seen from above (up-facing triangles, clipped to the cut).
-function projection(parts: { pos: number[] }[], top: number, bottom: number): Shape[] {
-  const polys: number[][][] = [];
-  for (const part of parts) {
-    const P = part.pos;
-    for (let i = 0; i + 8 < P.length; i += 9) {
-      const a = [P[i], P[i + 1], P[i + 2]], b = [P[i + 3], P[i + 4], P[i + 5]], c = [P[i + 6], P[i + 7], P[i + 8]];
-      const nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-      if (nz <= 1e-6) continue;
-      if (Math.max(a[2], b[2], c[2]) < bottom) continue;
-      let poly = [a, b, c];
-      if (Math.max(a[2], b[2], c[2]) > top) {
-        const out: number[][] = [];
-        for (let k = 0; k < poly.length; k++) {
-          const p = poly[k], q = poly[(k + 1) % poly.length];
-          const pin = p[2] <= top, qin = q[2] <= top;
-          if (pin) out.push(p);
-          if (pin !== qin) { const t = (top - p[2]) / (q[2] - p[2]); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, top]); }
-        }
-        poly = out;
-      }
-      if (poly.length >= 3) polys.push(G.ccw(poly.map((p) => [p[0], p[1]])));
-    }
-  }
-  return polys.length ? C.union(polys) : [];
-}
 
 // Plan items for a custom object: cut where the view's cut plane crosses it (filled with its
 // materials' cut patterns, cut lines), projection lines for what lies below.
@@ -401,10 +388,11 @@ export function planInPlace(el: ElementRecord, g: InPlaceGeo | null | undefined,
         if (shapes.length) cuts.push({ mat: part.mat, shapes });
       }
     }
+    // Below the cut: the outline of what is seen from above (looking up, in a ceiling plan).
     let proj: Shape[] = [];
     try {
-      proj = opts.rcp ? projection(g.parts.map((p) => ({ pos: flipZ(p.pos) })), -R.cut, -R.top - 1) : projection(g.parts, R.cut, R.depth - 1);
-    } catch { proj = []; }
+      proj = opts.rcp ? seenFromAbove(g.parts.map((p) => flipZ(p.pos)), -R.cut, -R.top - 1) : seenFromAbove(g.parts.map((p) => p.pos), R.cut, R.depth - 1);
+    } catch (err) { partFailed('what is seen of it below the cut is not drawn', err); }
     g.planCache = { key, cuts, proj, cutAll: cuts.length ? C.union(cuts.flatMap((c) => c.shapes)) : [] };
   }
   const { cuts, proj, cutAll } = g.planCache;
@@ -437,8 +425,10 @@ const fparam = (key: string) => (e: ElementRecord, c: ParamCtx) => famOf(c.doc, 
 export const planInPlaceObjects = {
   elements: [{
     cats: ['inplace'],
-    draw({ doc, view, R, detail, rcp, push, pt, seg, halftone }: PlanCtx, el: ElementRecord, g: InPlaceGeo) {
-      planInPlace(el, g, R, push, pt, seg, { rcp, doc, detail, halftone: halftone(el) || !!view.vg?.[catOf(el) ?? '']?.halftone });
+    draw({ doc, regen, view, R, detail, rcp, push, pt, seg, halftone }: PlanCtx, el: ElementRecord, g: InPlaceGeo) {
+      const told: string[] = []; // (what was left out of it, said as a failure of the object's)
+      noticing(told, () => planInPlace(el, g, R, push, pt, seg, { rcp, doc, detail, halftone: halftone(el) || !!view.vg?.[catOf(el) ?? '']?.halftone }));
+      if (told.length) regen.failed(el.id, `in plan: ${[...new Set(told)].join('; ')}`, 'plan drawing failed');
     },
   }],
 };

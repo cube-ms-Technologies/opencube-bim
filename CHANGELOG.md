@@ -17,6 +17,11 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-21: Detailed custom objects open and draw at once
+
+- A custom object with many thousands of faces is made, and drawn in plan, in about a second. Before, one near the limit stopped the page for half a minute each time a plan of it was drawn. Plans of ordinary objects are the same as before. An object whose outlines cross more than 50,000 times is drawn in plan only where it is cut, and Model Checks says why.
+- Custom objects of more than 20,000 faces each may have 300,000 faces together in one project. Those past that are not drawn, and Model Checks lists each with the reason. Objects of fewer faces are always drawn, however many there are.
+
 ### 2026-12-18: The command line reads 2,5 m as a length
 
 - On the command line, a number with a decimal comma and a unit, such as 2,5 m, is the length 2.5 m, as in any length field. Before, it was read as the point x 2 mm, y 5 m. A comma between two numbers with no unit after them, such as 12000,4500 or 2,5, is still a point, x and y, and so is one with three digits or more after the comma, such as 1,500 m, or with # before it.

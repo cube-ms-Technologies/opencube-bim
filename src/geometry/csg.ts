@@ -9,6 +9,7 @@
 //   orientSoup(pos)            consistent outward winding for a closed mesh (any input winding)
 //   subtractMeshes(a, voids)   a minus every void mesh, as a new triangle list
 //   meshVolume(pos)            enclosed volume (mm³) of an outward-wound closed mesh
+import { mixed, numbered, tableSize } from './points.js';
 import type { Soup, Vec3 } from './solids.js';
 
 const EPS = 1e-4; // mm: points this close to a plane lie on it
@@ -150,27 +151,23 @@ const overlaps = (a: Bounds, b: Bounds): boolean => [0, 1, 2].every((k) => a.min
 // it in opposite directions; each connected piece is then turned so its volume is positive.
 export function orientSoup(pos: Soup): Soup {
   const nT = Math.floor(pos.length / 9);
-  const key = (i: number) => `${Math.round(pos[i] * 1000)},${Math.round(pos[i + 1] * 1000)},${Math.round(pos[i + 2] * 1000)}`;
-  const ids = new Map<string, number>();
-  const tv = new Int32Array(nT * 3);
-  for (let t = 0; t < nT; t += 1) {
-    for (let k = 0; k < 3; k++) {
-      const s = key(t * 9 + k * 3);
-      let id = ids.get(s);
-      if (id === undefined) { id = ids.size; ids.set(s, id); }
-      tv[t * 3 + k] = id;
+  const tv = numbered(pos, nT * 3, 1000); // (each corner's point: corners at one place to 0.001 mm are one point)
+  // The corners that start an edge between the same two points, in the order met: the first in a slot of a hash
+  // table (open addressing), the others after it.
+  const size = tableSize(nT * 3), slots = new Int32Array(size).fill(-1), last = new Int32Array(size), after = new Int32Array(nT * 3).fill(-1);
+  const end = (c: number) => tv[c % 3 === 2 ? c - 2 : c + 1];
+  const slotOf = (a: number, b: number) => {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    for (let h = mixed(lo, hi, 0) & (size - 1); ; h = (h + 1) & (size - 1)) {
+      const c = slots[h];
+      if (c < 0 || (tv[c] === lo && end(c) === hi) || (tv[c] === hi && end(c) === lo)) return h;
     }
-  }
-  const edges = new Map<string, [number, number, number][]>();
-  for (let t = 0; t < nT; t++) {
-    for (let k = 0; k < 3; k += 1) {
-      const a = tv[t * 3 + k], b = tv[t * 3 + ((k + 1) % 3)];
-      if (a === b) continue;
-      const ek = a < b ? `${a},${b}` : `${b},${a}`;
-      let l = edges.get(ek);
-      if (!l) { l = []; edges.set(ek, l); }
-      l.push([t, a, b]);
-    }
+  };
+  for (let c = 0; c < nT * 3; c++) {
+    if (tv[c] === end(c)) continue;
+    const h = slotOf(tv[c], end(c));
+    if (slots[h] < 0) slots[h] = c; else after[last[h]] = c;
+    last[h] = c;
   }
   const flip = new Int8Array(nT);
   const comp = new Int32Array(nT).fill(-1);
@@ -185,10 +182,11 @@ export function orientSoup(pos: Soup): Soup {
         let a: number = tv[t * 3 + k], b: number = tv[t * 3 + ((k + 1) % 3)];
         if (a === b) continue;
         if (flip[t]) { const x = a; a = b; b = x; }
-        for (const [u, c, d] of edges.get(a < b ? `${a},${b}` : `${b},${a}`) ?? []) {
+        for (let c = slots[slotOf(a, b)]; c >= 0; c = after[c]) {
+          const u = Math.floor(c / 3);
           if (u === t || comp[u] >= 0) continue;
           // the neighbour must run this edge b -> a; running it a -> b means it is turned over
-          flip[u] = c === a && d === b ? 1 : 0;
+          flip[u] = tv[c] === a ? 1 : 0;
           comp[u] = comp[s];
           members.push(u);
           queue.push(u);

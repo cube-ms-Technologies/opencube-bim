@@ -123,10 +123,10 @@ const quad = (pos: Soup, a: Vec3, b: Vec3, c: Vec3, d: Vec3) => { pos.push(...a,
 function clean(pos: Soup): Soup {
   const out: Soup = [];
   for (let i = 0; i + 8 < pos.length; i += 9) {
-    const a = [pos[i], pos[i + 1], pos[i + 2]], b = [pos[i + 3], pos[i + 4], pos[i + 5]], c = [pos[i + 6], pos[i + 7], pos[i + 8]];
-    const n = cross3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
-    if (Math.hypot(n[0], n[1], n[2]) < 1e-6) continue;
-    out.push(...a, ...b, ...c);
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+    const ux = pos[i + 3] - x, uy = pos[i + 4] - y, uz = pos[i + 5] - z, vx = pos[i + 6] - x, vy = pos[i + 7] - y, vz = pos[i + 8] - z;
+    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-6) continue;
+    for (let k = i; k < i + 9; k++) out.push(pos[k]);
   }
   return out;
 }
@@ -306,8 +306,13 @@ export function sweepMesh(path: Vec2[] | null | undefined, closed: boolean, prof
 // Outline of a mesh seen along an axis, as its points' convex hull (the Object Editor's panes).
 // a, b: the coordinates kept (0 = x, 1 = y, 2 = z).
 export function hullXY(pos: Soup, a = 0, b = 1): Vec2[] {
-  const pts: Vec2[] = [];
-  for (let i = 0; i < pos.length; i += 3) pts.push([pos[i + a], pos[i + b]]);
+  // (of the points on one line across, only the two ends can be on the hull)
+  const ends = new Map<number, [number, number]>();
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i + a], y = pos[i + b], e = ends.get(x);
+    if (!e) ends.set(x, [y, y]); else if (y < e[0]) e[0] = y; else if (y > e[1]) e[1] = y;
+  }
+  const pts = [...ends].flatMap(([x, [lo, hi]]): Vec2[] => (lo === hi ? [[x, lo]] : [[x, lo], [x, hi]]));
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (pts.length < 3) return pts;
   const crossO = (o: Vec2, a: Vec2, b: Vec2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);

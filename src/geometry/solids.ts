@@ -8,7 +8,7 @@ import * as G from '../core/geom.js';
 import { solids as solidsOf, solidsOverrides, categories } from '../kernel/api.js';
 import type { Cat, ElementRecord, Part as ApiPart, SolidsOptions } from '../plugin-api/declared.js';
 import type { Geo } from './regen.js';
-import { entryIn } from '../core/lists.js';
+import { numbered } from './points.js';
 
 // Points, vectors and triangles are plain arrays of numbers, in millimetres.
 /** A point or a vector in plan: [x, y] (a point in space serves where only its x and y are read). */
@@ -238,31 +238,27 @@ export function slice(pos: ArrayLike<number>, p0: Vec3, nrm: Vec3): Vec3[][] {
     }
     if (pts.length === 2) segs.push(pts);
   }
-  // chain segments into loops
-  const key = (p: Vec3) => `${Math.round(p[0] * 20)},${Math.round(p[1] * 20)},${Math.round(p[2] * 20)}`;
-  const adj = new Map<string, [number, number][]>();
-  segs.forEach((s, i) => {
-    for (const e of [0, 1]) {
-      const k = key(s[e]);
-      entryIn(adj, k, () => []).push([i, e]);
-    }
-  });
+  // chain segments into loops: the ends at each place (to 0.05 mm), in order (end e of segment i is 2 i + e)
+  const ends = numbered(segs.flat(2), segs.length * 2, 20);
+  const head = new Int32Array(ends.length).fill(-1), after = new Int32Array(ends.length).fill(-1);
+  for (let c = ends.length - 1; c >= 0; c--) { after[c] = head[ends[c]]; head[ends[c]] = c; }
   const used = new Uint8Array(segs.length);
   const loops: Vec3[][] = [];
   for (let i = 0; i < segs.length; i++) {
     if (used[i]) continue;
     used[i] = 1;
     const loop = [segs[i][0], segs[i][1]];
-    let cur = segs[i][1];
+    let cur = ends[i * 2 + 1];
     for (let guard = 0; guard < segs.length; guard += 1) {
-      const cands = adj.get(key(cur)) || [];
-      const nx = cands.find(([j]) => !used[j]);
-      if (!nx) break;
-      const [j, e] = nx;
-      used[j] = 1;
-      cur = segs[j][1 - e];
-      if (key(cur) === key(loop[0])) break;
-      loop.push(cur);
+      // (the first segment from here not used yet: those before it, used, are not looked at again)
+      let c = head[cur];
+      while (c >= 0 && used[c >> 1]) c = after[c];
+      head[cur] = c;
+      if (c < 0) break;
+      used[c >> 1] = 1;
+      cur = ends[c ^ 1];
+      if (cur === ends[i * 2]) break;
+      loop.push(segs[c >> 1][1 - (c & 1)]);
     }
     if (loop.length >= 3) loops.push(loop);
   }

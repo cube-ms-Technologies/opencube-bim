@@ -35,6 +35,8 @@
 //              an outline going round again a little off each time, one bunched with a far corner or spike,
 //              holes almost one on another, and revolves, sweeps and extrusions of too many faces or crossings
 //              are worked out or refused in under 2 s; a ring with one point that is not one is still a ring
+//   objects    a custom object of three extrusions of about 100,000 faces each is made and drawn in plan, and ten of
+//              them are not all made and say why; each in under 15 s
 //   terrains   a terrain's boundary is laid out with at most 5,000 points however far it is from its survey
 //              (2,500 points 10 mm apart in a boundary 300 m or 1 km round); a boundary that crosses itself
 //              thousands of times, or goes round thousands of times a little off, is refused with a reason;
@@ -186,6 +188,20 @@ import(${JSON.stringify(HARNESS)}).then(() => (${fn})(workerData, (p) => import(
   });
 }
 const said = (r) => (r.error ? r.error.split('\n')[0] : `${r.s} s`);
+// A crafted project kept in tests/fixtures/fuzz/project, opened as the app opens one, in a worker of its own: its
+// elements worked out and its floor plans drawn, timed there { ms, failures: what each element says of itself }
+const openedCrafted = (name) => bounded(async (name, load, root) => {
+  const { readFileSync } = await import('node:fs');
+  const { gunzipSync } = await import('node:zlib');
+  const { buildProject } = await load('src/io/openProject.js');
+  const { buildPlan } = await load('src/views/display.js');
+  const text = gunzipSync(readFileSync(new URL(`tests/fixtures/fuzz/project/${name}.json.gz`, root))).toString('utf8');
+  const t0 = Date.now();
+  const { doc, regen } = await buildProject({ read: async () => JSON.parse(text), identity: { clientId: 'crf001', user: 'Test' }, geometry: true });
+  for (const v of doc.c.views.values()) if (v.kind === 'plan') buildPlan(doc, regen, v);
+  const drawn = [...doc.c.elements.values()].filter((e) => e.cat !== 'level' && regen.get(e.id)).length;
+  return { ms: Date.now() - t0, failures: [...regen.failures.values()], drawn };
+}, name, 60000);
 
 // an IFC file with a curved wall, its trims rewritten as angles of 1e300
 const { newProject } = await import('../src/model/template.js');
@@ -689,6 +705,18 @@ for (const [i, kind] of BUDGET.entries()) {
   const oddHoles = projectProblem({ format: 'opencube-bim', elements: { f1: { id: 'f1', cat: 'floor', boundary: rect, holes: [...Array.from({ length: 1001 }, () => rect), 'x'] } } });
   ok(/100,001 points, more than the 10,000/.test(odd || '') && /1,002 outlines in one, more than the 1,000/.test(oddHoles || ''),
     `an outline with one point that is not a point, or a list of holes with one that is not a ring, is refused as it is read (${odd}; ${oddHoles})`);
+}
+
+// ------------------------------------------------------------------ custom objects
+// (over a million triangles worked out and drawn in each floor plan, a second or two here and several times that on a
+// CI runner: 15 s tells them from the half minute, and the minutes, they took one triangle at a time)
+{
+  const one = await openedCrafted('object-of-three-extrusions-of-100000-faces');
+  ok(!one.error && one.value.ms < 15000 && one.value.drawn === 1 && !one.value.failures.length,
+    `a custom object of three extrusions of about 100,000 faces each is made and drawn in plan in under 15 s (${said(one)}; ${one.value?.ms} ms; ${one.value?.failures.join(' | ') || 'nothing left out'})`);
+  const ten = await openedCrafted('objects-ten-of-300000-faces-each');
+  ok(!ten.error && ten.value.ms < 15000 && ten.value.drawn === 1 && ten.value.failures.length === 9 && ten.value.failures.every((f) => /more than the 300,000 they may have in all/.test(f)),
+    `of ten such objects the first is made and the others say why they are not, in under 15 s (${said(ten)}; ${ten.value?.ms} ms; ${ten.value?.failures[0] || 'nothing left out'})`);
 }
 
 // ------------------------------------------------------------------ terrains
