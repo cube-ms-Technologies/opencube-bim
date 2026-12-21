@@ -38,6 +38,20 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-21-explorer-and-dialogs-by-keyboard',
+    date: '2026-12-21',
+    title: 'The Project Explorer and the lists in dialogs work better by keyboard and screen reader',
+    count: 3,
+    notes: [
+      [0, 'In the Project Explorer, a screen reader hears whether a group is open or folded each time it is folded, by a click,'
+        + ' Enter or Space, and no longer reads out the arrow before each name.'],
+      [1, 'In Line Styles, the filters of Graphic Settings, a type\'s layers and the Keynote List, moving to a field with Tab picks'
+        + ' its row, as a click on the row does.'],
+      [2, 'The View Scale and Visual Style lists, your initials at the top right, and the last column of Graphic Settings and'
+        + ' Browser Storage have names a screen reader reads.'],
+    ],
+  },
+  {
     id: '2026-12-18-command-line-decimal-comma',
     date: '2026-12-18',
     title: 'The command line reads 2,5 m as a length',

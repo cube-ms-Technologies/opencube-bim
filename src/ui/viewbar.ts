@@ -46,6 +46,7 @@ export class ViewBar {
     if (v.kind === 'plan' || v.kind === 'section') {
       const s = document.createElement('select');
       s.title = 'View Scale';
+      s.setAttribute('aria-label', 'View Scale');
       for (const x of SCALES) { const o = document.createElement('option'); o.value = x as unknown as string; o.textContent = `1 : ${x}`; s.append(o); }
       s.value = (v.scale || 100) as unknown as string;
       s.onchange = () => this.set({ scale: Number(s.value) }, 'View Scale');
@@ -65,6 +66,7 @@ export class ViewBar {
     if (v.kind === '3d' || v.kind === 'section') {
       const s = document.createElement('select');
       s.title = 'Visual Style';
+      s.setAttribute('aria-label', 'Visual Style');
       for (const [k, lab] of [['wireframe', 'Wireframe'], ['hidden', 'Hidden Line'], ['shaded', 'Shaded'], ['consistent', 'Flat Colours']]) { const o = document.createElement('option'); o.value = k; o.textContent = lab; s.append(o); }
       s.value = v.style || (v.kind === '3d' ? 'shaded' : 'hidden');
       s.onchange = () => this.set({ style: s.value }, 'Visual Style');

@@ -173,10 +173,13 @@ export function prompt(title: string, label: string, value = ''): Promise<string
 // ---------------------------------------------------------------- shared input for parameters
 export function paramInput(p: InputParam, value: unknown, onChange: (v: unknown) => void, opts: ParamInputOpts = {}): HTMLElement {
   const ro = p.readonly || p.kind === 'ro';
-  // (a button is named by what it does and to what, "Edit Profile": its text, "Edit...", says the first alone)
+  // (a button is named by what it does and to what, "Edit Profile": its text, "Edit...", says the first alone;
+  // a label that starts with the same word, "Set Working Plane", says both)
   if (p.kind === 'button') {
     const text = p.button || 'Edit...';
-    const name = p.label ? `${text.replace(/(\.\.\.|…)$/, '')} ${p.label}` : null;
+    const verb = text.replace(/(\.\.\.|…)$/, '');
+    const both = `${p.label} `.toLowerCase().startsWith(`${verb} `.toLowerCase());
+    const name = p.label ? (both ? p.label : `${verb} ${p.label}`) : null;
     return h('button', { type: 'button', class: 'btn btn-param', 'aria-label': name, onclick: () => opts.onAction?.(p.action, p) }, text);
   }
   const own = paramInputs.get(p.kind); // a kind of property a plugin brings the input for (params.input: a profile's picker)
@@ -444,7 +447,7 @@ export function editStructure(_typeId: string, t: TypeRec, onDone: (layers: Buil
   const cols = hasVar ? 5 : 4;
   const draw = () => {
     host.innerHTML = '';
-    const tbl = h('table', { class: 'grid' }, h('tr', {}, h('th', {}, ''), h('th', {}, 'Function'), h('th', {}, 'Material'), h('th', { style: 'width:90px' }, 'Thickness'), h('th', { style: 'width:44px' }, 'Core'), hasVar ? h('th', { style: 'width:60px', title: 'Where the top of the slab is shaped (Edit Shape), this layer takes up the change and the underside stays flat.' }, 'Variable') : null));
+    const tbl = h('table', { class: 'grid' }, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Function'), h('th', {}, 'Material'), h('th', { style: 'width:90px' }, 'Thickness'), h('th', { style: 'width:44px' }, 'Core'), hasVar ? h('th', { style: 'width:60px', title: 'Where the top of the slab is shaped (Edit Shape), this layer takes up the change and the underside stays flat.' }, 'Variable') : null));
     tbl.append(h('tr', { class: 'core-bound' }, h('td', {}, ''), h('td', { colspan: cols }, isWall ? 'EXTERIOR SIDE' : 'TOP')));
     layers.forEach((l, i) => {
       const fn = h('select', { onchange: () => { l.fn = fn.value; } });
@@ -461,7 +464,9 @@ export function editStructure(_typeId: string, t: TypeRec, onDone: (layers: Buil
         vary = h('input', { type: 'checkbox', onchange: () => { for (const o of layers) delete o.variable; if (vary?.checked) l.variable = true; draw(); } });
         vary.checked = !!l.variable;
       }
-      const tr = h('tr', { class: i === selRow ? 'sel' : '', onclick: () => { selRow = i; for (const r of tbl.querySelectorAll('tr')) r.classList.remove('sel'); tr.classList.add('sel'); } }, h('td', {}, String(i + 1)), h('td', {}, fn), h('td', {}, mat), h('td', {}, th), h('td', { style: 'text-align:center' }, core), vary ? h('td', { style: 'text-align:center' }, vary) : null);
+      // (a click picks the row, and so does the focus coming to one of its fields)
+      const pick = () => { selRow = i; for (const r of tbl.querySelectorAll('tr')) r.classList.remove('sel'); tr.classList.add('sel'); };
+      const tr = h('tr', { class: i === selRow ? 'sel' : '', onclick: pick, onfocusin: pick }, h('td', {}, String(i + 1)), h('td', {}, fn), h('td', {}, mat), h('td', {}, th), h('td', { style: 'text-align:center' }, core), vary ? h('td', { style: 'text-align:center' }, vary) : null);
       tbl.append(tr);
     });
     tbl.append(h('tr', { class: 'core-bound' }, h('td', {}, ''), h('td', { colspan: cols }, isWall ? 'INTERIOR SIDE' : 'BOTTOM')));

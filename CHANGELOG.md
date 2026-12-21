@@ -17,6 +17,12 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-21: The Project Explorer and the lists in dialogs work better by keyboard and screen reader
+
+- In the Project Explorer, a screen reader hears whether a group is open or folded each time it is folded, by a click, Enter or Space, and no longer reads out the arrow before each name.
+- In Line Styles, the filters of Graphic Settings, a type's layers and the Keynote List, moving to a field with Tab picks its row, as a click on the row does.
+- The View Scale and Visual Style lists, your initials at the top right, and the last column of Graphic Settings and Browser Storage have names a screen reader reads.
+
 ### 2026-12-18: The command line reads 2,5 m as a length
 
 - On the command line, a number with a decimal comma and a unit, such as 2,5 m, is the length 2.5 m, as in any length field. Before, it was read as the point x 2 mm, y 5 m. A comma between two numbers with no unit after them, such as 12000,4500 or 2,5, is still a point, x and y, and so is one with three digits or more after the comma, such as 1,500 m, or with # before it.

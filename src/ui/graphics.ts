@@ -164,7 +164,7 @@ function headRows(first: [label: string, width?: number][]) {
   return [
     h('tr', {}, ...first.map(([t, w]) => h('th', { rowspan: 2, style: w ? `width:${w}px` : '' }, t)),
       h('th', { colspan: 3, class: 'gx-c' }, 'Projection/Surface'), h('th', { colspan: 2, class: 'gx-c' }, 'Cut'),
-      h('th', { rowspan: 2, style: 'width:70px' }, 'Halftone'), h('th', { rowspan: 2, style: 'width:40px' }, '')),
+      h('th', { rowspan: 2, style: 'width:70px' }, 'Halftone'), h('th', { rowspan: 2, style: 'width:48px' }, 'Reset')),
     h('tr', {}, h('th', {}, 'Lines'), h('th', {}, 'Patterns'), h('th', {}, 'Transparency'), h('th', {}, 'Lines'), h('th', {}, 'Patterns')),
   ];
 }
@@ -241,20 +241,30 @@ export function visibilityGraphics(viewId: string, opts: GraphicsOpts = {}) {
       ht.checked = !!f.halftone;
       const reset = h('button', { class: 'gx-reset', title: 'Reset the overrides of this filter', onclick: () => { vf[i] = resetOv(vf[i]); draw(); } }, '↺');
       reset.disabled = !cleanOverride(f);
-      tbl.append(h('tr', { class: i === selFilter ? 'sel' : '', onclick: (e: MouseEvent) => { if ((e.target as HTMLElement).tagName === 'TD') { selFilter = i; draw(); } } },
+      tbl.append(h('tr', { class: i === selFilter ? 'sel' : '', 'data-filter': f.id, onclick: (e: MouseEvent) => { if ((e.target as HTMLElement).tagName === 'TD') mark(i); }, onfocusin: () => mark(i) },
         h('td', {}, name(f.id)), h('td', { style: 'text-align:center' }, en), h('td', { style: 'text-align:center' }, vis),
         ...ovCells(f, update, MODEL_COLS, name(f.id)), h('td', { style: 'text-align:center' }, ht), h('td', { style: 'text-align:center' }, reset)));
     });
     if (!vf.length) tbl.append(h('tr', {}, h('td', { colspan: 11, class: 'vg-none' }, defs.length ? 'No filters in this view yet: add one below.' : 'The project has no filters yet: Edit/New... makes one.')));
     const avail = defs.filter((d) => !vf.some((f) => f.id === d.id));
     const pick = selectField(avail.map((d) => [d.id, d.name]), avail[0]?.id || '', () => {});
+    pick.setAttribute('aria-label', 'Filter to add');
     pick.disabled = !avail.length;
     const btn = (label: string, fn: () => unknown, dis?: boolean) => { const b = h('button', { class: 'btn', onclick: fn }, label); b.disabled = !!dis; return b; };
+    const up = btn('Up', () => { if (selFilter > 0) { [vf[selFilter - 1], vf[selFilter]] = [vf[selFilter], vf[selFilter - 1]]; selFilter--; draw(); } });
+    const down = btn('Down', () => { if (selFilter < vf.length - 1) { [vf[selFilter + 1], vf[selFilter]] = [vf[selFilter], vf[selFilter + 1]]; selFilter++; draw(); } });
+    // a click on a row, or the focus coming to one of its fields, picks it: the row is marked where it is, and
+    // nothing is drawn again, so the focus stays
+    const mark = (i: number) => {
+      selFilter = i;
+      tbl.querySelectorAll('tr[data-filter]').forEach((r, k) => { r.classList.toggle('sel', k === i); });
+      up.disabled = i <= 0; down.disabled = i >= vf.length - 1;
+    };
+    mark(selFilter);
     const bar = h('div', { class: 'gx-bar' },
       pick, btn('Add', () => { if (pick.value) { vf.push({ id: pick.value, enabled: true, visible: true }); selFilter = vf.length - 1; draw(); } }, !avail.length),
       btn('Remove', () => { vf.splice(selFilter, 1); selFilter = Math.max(0, selFilter - 1); draw(); }, !vf.length),
-      btn('Up', () => { if (selFilter > 0) { [vf[selFilter - 1], vf[selFilter]] = [vf[selFilter], vf[selFilter - 1]]; selFilter--; draw(); } }, selFilter <= 0),
-      btn('Down', () => { if (selFilter < vf.length - 1) { [vf[selFilter + 1], vf[selFilter]] = [vf[selFilter], vf[selFilter + 1]]; selFilter++; draw(); } }, selFilter >= vf.length - 1),
+      up, down,
       btn('Edit/New...', () => filtersDialog({ selectId: vf[selFilter]?.id }).then(() => { const ids = new Set(projectFilters(app.doc).map((d) => d.id)); vf = vf.filter((f) => ids.has(f.id)); draw(); })),
     );
     host.append(h('div', { class: 'gx-scroll' }, tbl), bar);
@@ -582,35 +592,45 @@ export function lineStylesDialog() {
     for (const s of all()) {
       const col = h('input', { type: 'color', value: s.color || '#000000' });
       col.onchange = () => setField(s, 'color', col.value);
-      tbl.append(h('tr', { class: s.id === cur ? 'sel' : '', 'data-style': s.id, onclick: (e: MouseEvent) => { if ((e.target as HTMLElement).tagName === 'TD') { cur = s.id; draw(); } } },
+      tbl.append(h('tr', { class: s.id === cur ? 'sel' : '', 'data-style': s.id, onclick: (e: MouseEvent) => { if ((e.target as HTMLElement).tagName === 'TD') mark(s.id); }, onfocusin: () => mark(s.id) },
         h('td', { style: 'padding-left:22px' }, s.builtin ? `<${s.name}>` : s.name),
         h('td', {}, selectField(penOptions(false), String(s.pen || 1), (x) => setField(s, 'pen', Number(x)))),
         h('td', {}, col),
         h('td', {}, selectField(linePatOptions(false), s.pattern || SOLID, (x) => setField(s, 'pattern', x))),
         h('td', { html: lineSampleHTML(s, 96, 14, 2.5) })));
     }
-    const sel = all().find((s) => s.id === cur);
+    const picked = () => all().find((s) => s.id === cur);
     const btn = (label: string, fn: () => unknown, dis?: boolean, cls = 'btn') => { const b = h('button', { class: cls, onclick: fn }, label); b.disabled = !!dis; return b; };
+    const rename = btn('Rename', async () => {
+      const sel = picked();
+      if (!sel) return;
+      const n = await prompt('Rename Line Style', 'Name:', sel.name);
+      if (!n || n === sel.name) return;
+      if (used().has(n)) { app.ui?.toast?.(`A line style called "${n}" exists.`, 'err'); return; }
+      const own = styles.find((x) => x.id === sel.id);
+      if (own) own.name = n;
+      draw();
+    });
+    const del = btn('Delete', () => { const sel = picked(); if (sel) deleteStyle(sel); }, false, 'btn danger');
+    // a click on a row, or the focus coming to one of its fields, picks it, as in Graphic Settings' filters
+    const mark = (id: string | null) => {
+      cur = id;
+      for (const r of tbl.querySelectorAll<HTMLElement>('tr[data-style]')) r.classList.toggle('sel', r.dataset.style === id);
+      const sel = picked();
+      rename.disabled = del.disabled = !sel || !!sel.builtin;
+    };
+    mark(cur);
     host.append(h('div', { class: 'gx-scroll' }, tbl), h('div', { class: 'gx-bar' },
       h('span', { class: 'gx-muted' }, 'Line styles:'),
       btn('New', async () => {
-        const base = sel || builtins()[0];
+        const base = picked() || builtins()[0];
         const name = await prompt('New Line Style', 'Name:', uniqueName('Line Style 1', used()));
         if (!name) return;
         if (used().has(name)) { app.ui?.toast?.(`A line style called "${name}" exists.`, 'err'); return; }
         const s = { id: app.doc.newId('ls'), name, pen: base.pen || 1, color: base.color || '#000000', pattern: base.pattern || SOLID };
         styles.push(s); cur = s.id; draw();
       }),
-      btn('Rename', async () => {
-        if (!sel) return;
-        const n = await prompt('Rename Line Style', 'Name:', sel.name);
-        if (!n || n === sel.name) return;
-        if (used().has(n)) { app.ui?.toast?.(`A line style called "${n}" exists.`, 'err'); return; }
-        const own = styles.find((x) => x.id === sel.id);
-        if (own) own.name = n;
-        draw();
-      }, !sel || sel.builtin),
-      btn('Delete', () => { if (sel) deleteStyle(sel); }, !sel || sel.builtin, 'btn danger')),
+      rename, del),
     h('div', { class: 'note' }, 'Weights are pen numbers 1 to 16, printed at the widths shown; patterns come from Dash Patterns. Built-in styles (in angle brackets) can be changed but not renamed or deleted.'));
   };
   const deleteStyle = (s: LineStyle) => {

@@ -35,6 +35,11 @@ export function explorerCommands(v: ViewRec): { label: string; command: string; 
     .filter((e) => app.commands.get(e.command)).map((e) => ({ label: e.label, command: e.command, arg: e.arg ? e.arg(v) : v.id }));
 }
 
+/** Says to assistive technology whether an item that holds others is open: each fold, by a key or the pointer, ends here. */
+function sayFold(li: HTMLElement) {
+  if (li.querySelector(':scope > ul')) part(li, ':scope > .node').setAttribute('aria-expanded', String(!li.classList.contains('closed')));
+}
+
 export class Browser {
   declare active: string | null;
   declare closed: Set<string>;
@@ -171,7 +176,12 @@ export class Browser {
   /** Makes a view item with children fold: `isOpen()` says how it starts, `set(open)` remembers a change. */
   foldable(li: HTMLLIElement, isOpen: () => boolean, set: (open: boolean) => void) {
     const tw = part<HTMLElement>(li, ':scope > .node > .tw');
-    const show = (open: boolean) => { li.classList.toggle('closed', !open); tw.textContent = open ? '▼' : '▶'; tw.title = open ? 'Hide its views' : 'Show its views'; };
+    tw.setAttribute('aria-hidden', 'true'); // (the item says itself whether it is open: sayFold)
+    const show = (open: boolean) => {
+      li.classList.toggle('closed', !open);
+      tw.textContent = open ? '▼' : '▶'; tw.title = open ? 'Hide its views' : 'Show its views';
+      sayFold(li);
+    };
     show(isOpen());
     tw.onclick = (e) => { e.stopPropagation(); const open = li.classList.contains('closed'); set(open); show(open); };
     tw.ondblclick = (e) => e.stopPropagation();
@@ -193,7 +203,7 @@ export class Browser {
     for (const n of nodes) {
       n.setAttribute('role', 'treeitem');
       n.tabIndex = -1;
-      if (groupOf(n)) n.setAttribute('aria-expanded', String(!n.parentElement?.classList.contains('closed')));
+      if (n.parentElement) sayFold(n.parentElement);
     }
     const first = nodes.find((n) => n.classList.contains('active')) || nodes[0];
     if (first) first.tabIndex = 0;
@@ -206,7 +216,7 @@ export class Browser {
       const li = n.parentElement;
       if (!li) return;
       const group = groupOf(n), open = group && !li.classList.contains('closed');
-      const toggle = () => { n.click(); n.setAttribute('aria-expanded', String(!li.classList.contains('closed'))); };
+      const toggle = () => n.click();
       let done = true;
       if (e.key === 'ArrowDown') to(shown[i + 1]);
       else if (e.key === 'ArrowUp') to(shown[i - 1]);
@@ -236,11 +246,12 @@ export class Browser {
     if (this.closed.has(key) && !this.query) li.classList.add('closed');
     const node = document.createElement('div');
     node.className = 'node';
-    node.innerHTML = `<span class="tw">${li.classList.contains('closed') ? '▶' : '▼'}</span>${icon(ic, 14)}<span>${esc(label)}</span>`;
+    node.innerHTML = `<span class="tw" aria-hidden="true">${li.classList.contains('closed') ? '▶' : '▼'}</span>${icon(ic, 14)}<span>${esc(label)}</span>`;
     node.onclick = () => {
       li.classList.toggle('closed');
       if (li.classList.contains('closed')) this.closed.add(key); else this.closed.delete(key);
       part(node, '.tw').textContent = li.classList.contains('closed') ? '▶' : '▼';
+      sayFold(li);
     };
     const ul = document.createElement('ul');
     li.append(node, ul);

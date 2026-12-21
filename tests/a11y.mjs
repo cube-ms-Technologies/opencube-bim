@@ -10,13 +10,18 @@
 // screen reader reads) and against WCAG 2.2 level AA:
 //   names       every control (button, link, field, tab, menu item, tree item, option...) and every
 //               dialog, menu, tab list, tree, list box and image has a name (WCAG 4.1.2, 1.1.1); every
-//               element given the role of a tree item is one, named, in Chromium's tree (1.3.1)
+//               element given the role of a tree item is one, named, in Chromium's tree (1.3.1); a tree item
+//               that holds others says whether it is open as it is drawn, and its name leaves out its arrow;
+//               a name holds the words its control shows (2.5.3) and does not say its first word twice; a
+//               field is not named by its tip alone, a table's column has a heading, and what is shown is in
+//               a landmark (axe-core's rules label-title-only, empty-table-header and region)
 //   references  aria-labelledby, aria-describedby, aria-controls and a label's for name elements that
 //               are there, and once (4.1.2)
 //   keyboard    every control can be reached with Tab, or is one of a group (tabs, a tree, a toolbar)
 //               that Tab reaches, or is an item of a menu, which takes the focus as it opens and moves it
 //               with the arrows; nothing hidden from assistive technology takes the focus; what has a
-//               click handler, or the pointer's hand, can take the focus as well; and the lists of the
+//               click handler, or the pointer's hand, can take the focus as well (a row picked by a click that
+//               holds fields: it is picked as the focus comes to one of them); and the lists of the
 //               dialogs that pick from one (Materials, Filters, Dash Patterns, Colour Fills, View
 //               Standards, Profiles) move with the arrows and pick with Enter (2.1.1)
 //   forms       Chromium's own checks of form fields (its DevTools Issues: a label for nothing, a field
@@ -51,6 +56,9 @@ try { axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); 
 // why]. Each is a decision, not a fault to come back to; one that no longer matches anything is said, to be
 // taken out.
 const AXE_ALLOWED = [];
+// rules of axe that are advice beside WCAG, checked too: a field named by its tip alone, a table's column with no
+// heading, and what is shown outside every landmark
+const AXE_ALSO = ['label-title-only', 'empty-table-header', 'region'];
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
@@ -74,7 +82,22 @@ function inPage() {
   const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible';
   const where = (e) => { const p = []; for (let x = e; x && x !== document.body && p.length < 4; x = x.parentElement) p.push(x.tagName.toLowerCase() + (x.id ? `#${x.id}` : '') + (typeof x.className === 'string' && x.className.trim() ? `.${x.className.trim().split(/\s+/)[0]}` : '')); return p.reverse().join('>'); };
   const say = (e) => `${where(e)} "${(e.getAttribute('aria-label') || e.textContent || e.getAttribute('title') || '').trim().slice(0, 30)}"`;
-  const out = { refs: [], keyboard: [], clickOnly: [], hiddenFocus: [], contrast: [], page: {}, measured: 0 };
+  const out = { folds: [], names: [], refs: [], keyboard: [], clickOnly: [], hiddenFocus: [], contrast: [], page: {}, measured: 0 };
+  // a tree item that holds others: open or folded as it is drawn
+  for (const e of document.querySelectorAll('[role=treeitem]')) {
+    const ul = e.parentElement?.querySelector(':scope > ul');
+    if (!ul || !shown(e)) continue;
+    const open = String(getComputedStyle(ul).display !== 'none');
+    if (e.getAttribute('aria-expanded') !== open) out.folds.push(`${say(e)} aria-expanded="${e.getAttribute('aria-expanded')}", drawn ${open === 'true' ? 'open' : 'folded'}`);
+  }
+  // a name given to a control that shows words: it holds them (what a user says to press it by voice)
+  const words = (t) => (t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  for (const e of document.querySelectorAll('button[aria-label], a[aria-label], [role=button][aria-label]')) {
+    if (!shown(e) || e.closest('[aria-hidden=true]')) continue;
+    const says = words(e.textContent), name = words(e.getAttribute('aria-label'));
+    if (says && !` ${name} `.includes(` ${says} `)) out.names.push(`${say(e)} shows "${e.textContent.trim()}"`);
+    if (/^(\S+) \1( |$)/.test(name)) out.names.push(`${say(e)} says its first word twice`);
+  }
   // references
   for (const e of document.querySelectorAll('[aria-labelledby], [aria-describedby], [aria-controls], label[for]')) {
     if (!shown(e) && e.tagName !== 'LABEL') continue;
@@ -102,13 +125,17 @@ function inPage() {
   }
   // what is clicked on (a click handler, or the pointer's hand over it) can take the focus too: it is a
   // control, in one, or an item of a group Tab reaches (the handlers seen as the page adds them: clickable())
-  const clicky = window.__clickable || new WeakSet();
+  const clicky = window.__clickable || new WeakSet(), picks = window.__picksOnFocus || new WeakSet();
   for (const e of document.body.querySelectorAll('*')) {
     if (!clicky.has(e) && typeof e.onclick !== 'function' && getComputedStyle(e).cursor !== 'pointer') continue;
     if (!shown(e) || off(e) || e.closest('[aria-hidden=true], canvas, svg') || e.tagName === 'CANVAS' || e.tagName === 'LABEL') continue;
     const box = e.getBoundingClientRect();
     if (box.width < 1 || box.height < 1) continue; // (nothing there to click: an empty holder of buttons it handles the clicks of)
-    if (e.tabIndex >= 0 || e.closest(CONTROL)?.tabIndex >= 0 || e.querySelector(CONTROL)) continue;
+    if (e.tabIndex >= 0 || e.closest(CONTROL)?.tabIndex >= 0) continue;
+    // (what holds a control goes with it; a row of a table is picked as well as holding its fields, so the focus
+    // coming to one of them must pick it: a focus handler on the row, or on each field of it)
+    const held = [...e.querySelectorAll(CONTROL)].filter((c) => shown(c) && !off(c));
+    if (held.length && (e.tagName !== 'TR' || picks.has(e) || held.every((c) => picks.has(c) || c.tagName === 'BUTTON'))) continue;
     const item = e.closest(CONTROL), g = item?.parentElement?.closest(GROUP);
     if (item && g && [...g.querySelectorAll(CONTROL)].some((c) => shown(c) && !off(c) && reached(c))) continue;
     if (item && g?.matches('[role=menu], [role=menubar]')) continue; // (focused by the menu)
@@ -186,12 +213,17 @@ async function check(page, cdp, issues, state) {
   }
   const r = await page.evaluate(inPage);
   totals.measured += r.measured;
+  const MAX = process.argv.includes('--all') ? Infinity : 6; // (--all lists every one)
+  const list = (a) => (a.length ? `: ${[...new Set(a)].slice(0, MAX).join('; ')}${a.length > MAX ? `; and ${a.length - MAX} more` : ''}` : '');
   // a tree's items reach assistive technology as tree items, each named (not as unnamed generic elements:
   // an item's role holds only where its parents' roles let it, a tree's group or the tree itself)
   const axItems = live.filter((n) => n.role.value === 'treeitem' && (n.name?.value || '').trim()).length;
+  if (r.treeItems) {
+    const arrows = live.filter((n) => n.role.value === 'treeitem' && /[▼▶]/.test(n.name?.value || '')).map((n) => n.name.value);
+    ok(!r.folds.length && !arrows.length, `${state}: its tree items say whether they are open, and their names leave out the arrow${list([...r.folds, ...arrows])}`);
+  }
+  ok(!r.names.length, `${state}: a control's name holds the words it shows, and says none twice${list(r.names)}`);
   if (r.treeItems) ok(axItems === r.treeItems, `${state}: each of its ${r.treeItems} tree items is a named tree item to assistive technology (${axItems} are)`);
-  const MAX = process.argv.includes('--all') ? Infinity : 6; // (--all lists every one)
-  const list = (a) => (a.length ? `: ${[...new Set(a)].slice(0, MAX).join('; ')}${a.length > MAX ? `; and ${a.length - MAX} more` : ''}` : '');
   ok(!nameless.length, `${state}: each of its ${live.length} controls, dialogs, menus, lists and images has a name${list(nameless)}`);
   ok(!r.refs.length && !forms.length, `${state}: what labels and describes them is there, once, and Chromium finds nothing wrong with its form fields${list([...r.refs, ...forms])}`);
   ok(!r.keyboard.length && !r.hiddenFocus.length, `${state}: every control is reached from the keyboard, and nothing hidden takes the focus${list([...r.keyboard, ...r.hiddenFocus.map((x) => `hidden but focusable: ${x}`)])}`);
@@ -199,10 +231,10 @@ async function check(page, cdp, issues, state) {
   ok(!r.contrast.length, `${state}: its text stands out from what is behind it (WCAG AA, ${r.measured} pieces of text)${list(r.contrast)}`);
   if (axeSource) {
     if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(axeSource);
-    const found = await page.evaluate(async () => {
-      const res = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
+    const found = await page.evaluate(async (AXE_ALSO) => {
+      const res = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, rules: Object.fromEntries(AXE_ALSO.map((id) => [id, { enabled: true }])), resultTypes: ['violations'] });
       return res.violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, target: n.target.join(' '), html: n.html.replace(/\s+/g, ' ').slice(0, 90), why: n.failureSummary?.split('\n')[1]?.trim() || v.help })));
-    });
+    }, AXE_ALSO);
     const kept = found.filter((f) => { const a = AXE_ALLOWED.find(([rule, re]) => rule === f.rule && re.test(f.target)); if (a) axeAllowedSeen.add(a); return !a; });
     ok(!kept.length, `${state}: axe finds nothing against WCAG 2.2 A and AA${list(kept.map((f) => `${f.rule}: ${f.target} ${f.html} (${f.why})`))}`);
   }
@@ -214,10 +246,12 @@ try {
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, colorScheme: scheme });
     // (the elements the page gives a click handler, to find those the keyboard cannot reach)
     await context.addInitScript(() => {
-      const seen = new WeakSet(), add = EventTarget.prototype.addEventListener;
+      const seen = new WeakSet(), picks = new WeakSet(), add = EventTarget.prototype.addEventListener;
       window.__clickable = seen;
+      window.__picksOnFocus = picks;
       EventTarget.prototype.addEventListener = function (type, ...rest) {
         if ((type === 'click' || type === 'dblclick') && this instanceof Element) seen.add(this);
+        if ((type === 'focusin' || type === 'focus') && this instanceof Element) picks.add(this);
         return add.call(this, type, ...rest);
       };
     });
@@ -238,6 +272,23 @@ try {
     const first = await check(page, cdp, issues, T('the window as it opens'));
     if (scheme === 'light') {
       ok(first.page.lang && first.page.title && first.page.main === 1, `the page says its language (${first.page.lang}) and its title ("${first.page.title}"), and has one main region (${first.page.main})`);
+    }
+    // the same with the user's name set, whose initials show at the top right
+    await page.evaluate(() => { const chip = document.getElementById('user-chip'); chip.click(); });
+    await page.fill('#wl-name', 'Ada Lovelace');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('user-chip').textContent === 'AL');
+    await check(page, cdp, issues, T('the window with a user name set'));
+    // a group of the Project Explorer, folded and opened with a click, Enter and Space
+    if (scheme === 'light') {
+      const group = page.locator('.tree > .tree-sec > .node').first();
+      const state = () => group.evaluate((n) => ({ says: n.getAttribute('aria-expanded'), open: String(getComputedStyle(n.parentElement.querySelector(':scope > ul')).display !== 'none') }));
+      const seen = [await state()];
+      await group.click(); seen.push(await state());
+      await group.focus();
+      for (const key of ['Enter', 'Space', 'ArrowLeft', 'ArrowRight']) { await page.keyboard.press(key); seen.push(await state()); }
+      ok(seen.every((x) => x.says === x.open) && seen.map((x) => x.open).join() === 'true,false,true,false,false,true',
+        `a group of the Project Explorer says whether it is open after a click, Enter, Space, Left and Right (says ${seen.map((x) => x.says)}, is ${seen.map((x) => x.open)})`);
     }
     // each ribbon tab
     const tabs = await page.locator('.rtab-list [role=tab]').allTextContents();
@@ -268,12 +319,15 @@ try {
           setItems(doc, 'filter', [{ id: 'f-a', name: 'Walls Over 3 m', cats: ['wall'], rules: [] }, { id: 'f-b', name: 'Doors', cats: ['door'], rules: [] }]);
           saveFills(doc, [makeFill(doc, app.regen, 'roomName', { id: 'cf-a', name: 'Rooms A' }), makeFill(doc, app.regen, 'roomName', { id: 'cf-b', name: 'Rooms B' })].filter(Boolean));
           newStandard(doc, plan, 'Plans A'); newStandard(doc, plan, 'Plans B');
+          doc.patch('views', app.ui.activeView.view.id, { vgFilters: [{ id: 'f-a', enabled: true, visible: true }, { id: 'f-b', enabled: true, visible: true }] });
         });
+        await (await import('/src/kernel/actions.js')).actions.run('annotate.setKeynotes', { keys: [{ key: '03', text: 'Concrete', parent: '' }, { key: '04', text: 'Masonry', parent: '' }], renames: {} });
       });
     }
     const LISTS = ['materials', 'viewFilters', 'linePatterns', 'colourFills', 'viewStandards', 'profiles'];
     for (const [cmd, what] of [['about', 'About'], ['shortcuts', 'Keyboard Shortcuts'], ['projectInfo', 'Project Details'], ['vg', 'Graphic Settings'], ['lineStyles', 'Line Styles'], ['materials', 'Materials'],
-      ['viewFilters', 'Filters'], ['linePatterns', 'Dash Patterns'], ['colourFills', 'Colour Fills'], ['viewStandards', 'View Standards'], ['profiles', 'Profiles'], ['snapsSettings', 'Snaps']]) {
+      ['viewFilters', 'Filters'], ['linePatterns', 'Dash Patterns'], ['colourFills', 'Colour Fills'], ['viewStandards', 'View Standards'], ['profiles', 'Profiles'], ['snapsSettings', 'Snaps'],
+      ['keynoteList', 'Keynote List'], ['browserStorage', 'Browser Storage']]) {
       await page.evaluate((c) => { window.opencubeApp.commands.run(c); }, cmd); // (not waiting for a dialog that answers when it closes)
       await page.waitForTimeout(300);
       await check(page, cdp, issues, T(`${what}`));
@@ -295,6 +349,35 @@ try {
       }
       await closeAll();
       await page.keyboard.press('Escape');
+    }
+    // the dialogs whose rows are picked by the focus as well as by a click: Tab into a row's field picks its row
+    if (scheme === 'light') {
+      const PICKED = [
+        ['Graphic Settings\' filters', (app) => { app.dialogs.visibilityGraphics(app.ui.activeView.view.id, { tab: 'filters' }); }],
+        ['Line Styles', (app) => { app.commands.run('lineStyles'); }],
+        ['Edit Build-up', (app) => { app.dialogs.editStructure('', app.doc.typesOf('wall').find((t) => t.layers?.length > 1), () => {}); }],
+        ['Keynote List', (app) => { app.commands.run('keynoteList'); }],
+      ];
+      for (const [what, open] of PICKED) {
+        await page.evaluate(`(${open})(window.opencubeApp)`);
+        await page.waitForSelector('.dialog table.grid');
+        // (past the moment after it opens when a dialog gives its first field the focus: a timer of the page's own)
+        await page.evaluate(() => new Promise((r) => { setTimeout(r, 100); }));
+        await check(page, cdp, issues, T(`${what}, with rows`));
+        // the first field of the last two rows with fields, each focused in turn
+        const seen = await page.evaluate(() => {
+          const rows = [...document.querySelectorAll('.dialog table.grid tr')].filter((r) => r.querySelector('td input, td select')).slice(-2);
+          const look = () => rows.map((r) => `${r.className}|${r.style.background}`);
+          return rows.map((r, i) => { const f = r.querySelector('td input, td select'); f.focus(); const l = look(); return { i, looks: l, kept: document.activeElement === f }; });
+        });
+        ok(seen.length === 2 && seen.every((x) => x.kept) && seen[0].looks[0] === seen[1].looks[1] && seen[0].looks[1] === seen[1].looks[0] && seen[0].looks[0] !== seen[0].looks[1],
+          `${what}: the focus coming to a row's field picks the row, and stays on the field (${JSON.stringify(seen.map((x) => x.looks))})`);
+        if (what === 'Graphic Settings\' filters') {
+          const off = await page.evaluate(() => { const [a, b] = document.querySelectorAll('.dialog tr[data-filter]'); const state = (r) => { r.querySelector('input').focus(); return ['Up', 'Down'].map((l) => [...document.querySelectorAll('.dialog .gx-bar .btn')].find((x) => x.textContent === l).disabled); }; return [state(a), state(b)]; });
+          ok(JSON.stringify(off) === '[[true,false],[false,true]]', `and its Up and Down go by the row picked (turned off: ${JSON.stringify(off)})`);
+        }
+        await closeAll();
+      }
     }
     // the Object Editor, maximised over the project
     await page.click('#file-btn');

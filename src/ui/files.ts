@@ -755,7 +755,7 @@ export const files: FileManager = {
         ? `${APP_NAME} keeps ${MB(est.usage || 0)} in this browser, of the ${MB(est.quota)} it may use. ${persisted ? 'The browser has agreed to keep it.' : 'The browser may clear it when the disk runs low: save your projects to files.'}`
         : `This browser does not say how much room ${APP_NAME} may use.`));
       const mine = app.doc ? `autosave:${app.doc.session}` : null;
-      const tbl = h('table', { class: 'grid store-table' }, h('tr', {}, ...['Autosaved project', 'Last change', 'Elements', ''].map((t) => h('th', {}, t))));
+      const tbl = h('table', { class: 'grid store-table' }, h('tr', {}, ...['Autosaved project', 'Last change', 'Elements', 'Remove'].map((t) => h('th', {}, t))));
       for (const a of list) {
         tbl.append(h('tr', {},
           h('td', {}, `${a.title || 'Project'}${a.key === mine ? ' (open here)' : a.unsaved ? ' (unsaved work)' : ''}`),

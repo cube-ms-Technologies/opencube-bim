@@ -77,7 +77,7 @@ function showUser() {
   const n = app.identity.user;
   paintAvatar(chip, n);
   chip.title = n ? `${n}: your name on your changes and new projects. Click to change it.` : 'Add your name';
-  chip.setAttribute('aria-label', n ? `Profile: ${n}` : 'Add your name');
+  chip.setAttribute('aria-label', n ? `${chip.textContent}: profile of ${n}` : 'Add your name'); // (it starts with the initials it shows)
 }
 
 /** Take a name: the profile picture, the open project's changes, saved layouts and preferences. */

@@ -67,14 +67,16 @@ export function keynoteListDialog() {
       };
       const text = stop(h('input', { type: 'text', value: r.text, placeholder: 'Text', style: 'width:100%' }));
       text.oninput = () => { r.text = text.value; };
-      const par = h('select', { style: 'width:100%' });
+      const par = h('select', { style: 'width:100%', 'aria-label': `${r.key || 'New keynote'}: grouped under` });
       par.append(h('option', { value: '' }, '(none)'));
       for (const k of keys) if (k !== r.key) par.append(h('option', { value: k }, k));
       par.value = r.parent || '';
       par.onchange = () => { r.parent = par.value; draw(); };
       const n = (uses as Map<string | null, number>).get(r.orig) || 0;
-      // clicking a row marks it (for New Under Selected and Delete) without rebuilding the inputs
-      const tr = h('tr', { style: r.rid === selRid ? 'background:var(--accent-bg, var(--hover))' : '', onclick: (ev: MouseEvent) => { selRid = r.rid; for (const x of B.children) (x as HTMLElement).style.background = ''; (ev.currentTarget as HTMLElement).style.background = 'var(--accent-bg, var(--hover))'; } },
+      // a click on a row, or the focus coming to one of its fields, marks it (for New Under Selected and Delete)
+      // without rebuilding the inputs
+      const pick = () => { selRid = r.rid; for (const x of B.children) (x as HTMLElement).style.background = ''; tr.style.background = 'var(--accent-bg, var(--hover))'; };
+      const tr = h('tr', { style: r.rid === selRid ? 'background:var(--accent-bg, var(--hover))' : '', onclick: pick, onfocusin: pick },
         h('td', { style: `padding-left:${4 + depth * 16}px` }, key),
         h('td', {}, text),
         h('td', {}, par),
