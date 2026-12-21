@@ -34,7 +34,7 @@ const { buildProject, OpenStopped } = await load('src/io/openProject.js');
 const { zip, readProject, ZIP_JSON } = await load('src/io/projectFile.js');
 const { unpack } = await load('src/io/save.js');
 const { exportIFC } = await load('plugins/io-ifc-export/ifc.js');
-const { importIFC } = await load('plugins/io-ifc-import/ifcImport.js');
+const { importIFC, releaseWebIFC } = await load('plugins/io-ifc-import/ifcImport.js');
 const { parseDXF } = await load('src/io/dxf.js');
 const { shapeFromDXF } = await load('plugins/profiles/profiles.js');
 const { ensureMassing } = await load('plugins/massing-modelling/catalog.js');
@@ -181,7 +181,8 @@ const TARGETS = {
     mutate: mutateIfc,
     async run(text) {
       const doc = newProject(identity, { name: 'In', levels: [] });
-      await importIFC(new TextEncoder().encode(text), doc);
+      // (web-ifc's memory given back after each file, as the app does after each import: one file's is not the next one's)
+      try { await importIFC(new TextEncoder().encode(text), doc); } finally { releaseWebIFC(); }
       return { after: () => afterOpen(doc) };
     },
   },

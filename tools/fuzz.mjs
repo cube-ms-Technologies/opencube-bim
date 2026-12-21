@@ -50,7 +50,7 @@ const rssMB = (pid) => { try { return +/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/p
  * stopped: { i, why } | null, next } where `stopped` is the case that ran out of time or memory or took the
  * process down (the cases after it are left for another process).
  */
-function runJob(job, { strict = false, limitS }) {
+export function runJob(job, { strict = false, limitS }) {
   return new Promise((resolve) => {
     const p = child(strict);
     const ends = [];

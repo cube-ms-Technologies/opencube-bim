@@ -8,6 +8,8 @@
 //                   opens and then cannot be drawn, worked out or saved
 //                   (strict: a TypeError or ReferenceError fails it, as in CI)
 //   the workflow    every fuzzing run of .github/workflows/fuzz.yml is strict
+//   one process     39 IFC cases in a row, one of them refused only once web-ifc has taken a gigabyte, end in one
+//                   process: web-ifc's memory is given back after each, as the app gives it back after an import
 //   the good files  the projects the cases are made from hold an object definition, a terrain and a
 //                   curtain wall, and the IFC file a trimmed curve
 //   the cases       a case is made from its seed and number alone, the same each time
@@ -18,7 +20,8 @@
 //     DXF                   entities at no finite place are left out and said; a profile of more than
 //                           5,000 entities is refused, not drawn in memory that grows with its square
 //     IFC                   what web-ifc throws (a stack that runs out, a value that is not an Error) is an
-//                           Error with a reason a user reads
+//                           Error with a reason a user reads; a text longer than the file, which web-ifc
+//                           reads past a damaged entity's end, refuses the file
 //     plans                 an element whose drawing throws, or draws at no place, is left out and listed as
 //                           failed, and the rest of the plan is drawn
 //     views                 a view's hidden list that is not a list hides nothing
@@ -42,6 +45,16 @@ const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails
   ok(['project', 'ifc', 'dxf'].every((k) => kinds.has(k)), `the corpus has projects, IFC files and DXF drawings (${[...kinds].join(', ')})`);
   const failed = await replay({ replay: [dir], strict: true });
   ok(failed === 0, `every crafted file in the corpus opens or is refused with a reason, a TypeError or ReferenceError none (${failed} failed)`);
+}
+
+// ------------------------------------------------------------------ one process
+{
+  const { runJob, LIMIT_S } = await import('../tools/fuzz.mjs');
+  const os = await import('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fuzz-cases-'));
+  const { ends, stopped } = await runJob({ target: 'ifc', seed: 3011602452, from: 1350, to: 1389, dir }, { strict: true, limitS: LIMIT_S.ifc });
+  ok(!stopped && ends.length === 39 && ends.every((e) => !e.finding), `39 IFC cases in a row are read in one process, which gives back what each took (${ends.length} read; ${stopped ? `case ${stopped.i} ${stopped.why}` : 'none stopped it'})`);
+  fs.rmSync(dir, { recursive: true, force: true });
 }
 
 // ------------------------------------------------------------------ the workflow and the good files
@@ -141,6 +154,37 @@ const { aApp, APP_NAME } = await import('../src/ui/brand.js');
   ok(deep instanceof Error && /more deeply than web-ifc can follow/.test(deep.message), `IFC: a stack that runs out is said as such (${deep.message})`);
   ok(odd instanceof Error && /could not work out/.test(odd.message), `IFC: a value thrown that is not an Error becomes one with a reason (${odd.message})`);
   ok(/could not be read as IFC \(bad header\)/.test(cpp.message) && readFailure(own) === own, 'IFC: a file web-ifc cannot open says why, and the importer\'s own errors pass as they are');
+}
+{
+  // (the same small file twice, the second time with a web-ifc that gives a storey's name as it gives a damaged one)
+  const { importIFC, loadWebIFC } = await import('../plugins/io-ifc-import/ifcImport.js');
+  const file = new TextEncoder().encode(`ISO-10303-21;
+HEADER;FILE_DESCRIPTION((''),'2;1');FILE_NAME('','',(''),(''),'','','');FILE_SCHEMA(('IFC4'));ENDSEC;
+DATA;
+#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);
+#2=IFCUNITASSIGNMENT((#1));
+#3=IFCPROJECT('0000000000000000000001',$,'P',$,$,$,$,$,#2);
+#4=IFCBUILDINGSTOREY('0000000000000000000002',$,'Attic',$,$,$,$,$,.ELEMENT.,9000.);
+ENDSEC;
+END-ISO-10303-21;
+`);
+  const { api, W } = await loadWebIFC();
+  const read = async (length) => {
+    const damaged = new Proxy(api, { get(t, k) {
+      const f = t[k];
+      if (typeof f !== 'function') return f;
+      return (...args) => {
+        const line = f.apply(t, args);
+        if (k === 'GetLine' && length && line?.type === W.IFCBUILDINGSTOREY) line.Name = { type: 1, value: 'x'.repeat(length) };
+        return line;
+      };
+    } });
+    const doc = newProject({ clientId: 'fuzzc2', user: 'Tester' });
+    try { await importIFC(file, doc, { api: damaged, W }); return doc.levels().map((l) => l.name); } catch (e) { return e; }
+  };
+  const good = await read(0), long = await read(file.length), past = await read(file.length + 1);
+  ok(Array.isArray(good) && good.includes('Attic') && Array.isArray(long), `IFC: a text no longer than the file is read (${Array.isArray(good) ? good.join(', ') : good.message})`);
+  ok(past instanceof Error && /a text in it is damaged/.test(past.message), `IFC: a text longer than the whole file refuses the file (${past.message ?? 'it was read'})`);
 }
 {
   const doc = newProject({ clientId: 'fuzzc1', user: 'Tester' });

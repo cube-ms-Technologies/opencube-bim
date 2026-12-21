@@ -61,3 +61,15 @@ export function readFailure(e: unknown, opening = false): Error {
   if (e instanceof Error && (opening || e instanceof WebAssembly.RuntimeError)) return new Error(`The file could not be read as IFC (${e.message}).`);
   return e instanceof Error ? e : new Error('The file could not be read as IFC: web-ifc stopped on a part of it that it could not work out.');
 }
+
+/** How many bytes a file has. */
+export const sizeOf = (file: Uint8Array | Blob) => (file instanceof Uint8Array ? file.byteLength : file.size);
+/**
+ * A value web-ifc read, as it is. On a damaged entity web-ifc can take a text's length from the wrong place and
+ * give all its memory from there on as the text (140 MB for a system's name): a text longer than the whole file
+ * (size, in bytes) is not in the file, and the file is refused rather than imported with it.
+ */
+export function textOf<T>(value: T, size: number | undefined): T {
+  if (typeof value !== 'string' || size === undefined || value.length <= size) return value;
+  throw new Error('The file could not be read as IFC: a text in it is damaged, so that web-ifc reads on past its end.');
+}

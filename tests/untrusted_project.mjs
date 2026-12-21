@@ -34,7 +34,8 @@
 //              loop repeated makes the solid it makes once; an ordinary 10,000-point outline is kept as it was;
 //              an outline going round again a little off each time, one bunched with a far corner or spike,
 //              holes almost one on another, and revolves, sweeps and extrusions of too many faces or crossings
-//              are worked out or refused in under 2 s; a ring with one point that is not one is still a ring
+//              are worked out or refused in under 2 s; a ring with one point that is not one is still a ring;
+//              and two crafted projects kept for it, a circle with a far spike and 1,000 holes one in another, open so
 //   terrains   a terrain's boundary is laid out with at most 5,000 points however far it is from its survey
 //              (2,500 points 10 mm apart in a boundary 300 m or 1 km round); a boundary that crosses itself
 //              thousands of times, or goes round thousands of times a little off, is refused with a reason;
@@ -186,6 +187,20 @@ import(${JSON.stringify(HARNESS)}).then(() => (${fn})(workerData, (p) => import(
   });
 }
 const said = (r) => (r.error ? r.error.split('\n')[0] : `${r.s} s`);
+// A crafted project kept in tests/fixtures/fuzz/project, opened as the app opens one, in a worker of its own: its
+// elements worked out and its floor plans drawn, timed there { ms, failures: what each element says of itself }
+const openedCrafted = (name) => bounded(async (name, load, root) => {
+  const { readFileSync } = await import('node:fs');
+  const { gunzipSync } = await import('node:zlib');
+  const { buildProject } = await load('src/io/openProject.js');
+  const { buildPlan } = await load('src/views/display.js');
+  const text = gunzipSync(readFileSync(new URL(`tests/fixtures/fuzz/project/${name}.json.gz`, root))).toString('utf8');
+  const t0 = Date.now();
+  const { doc, regen } = await buildProject({ read: async () => JSON.parse(text), identity: { clientId: 'crf001', user: 'Test' }, geometry: true });
+  for (const v of doc.c.views.values()) if (v.kind === 'plan') buildPlan(doc, regen, v);
+  const drawn = [...doc.c.elements.values()].filter((e) => e.cat !== 'level' && regen.get(e.id)).length;
+  return { ms: Date.now() - t0, failures: [...regen.failures.values()], drawn };
+}, name, 60000);
 
 // an IFC file with a curved wall, its trims rewritten as angles of 1e300
 const { newProject } = await import('../src/model/template.js');
@@ -689,6 +704,12 @@ for (const [i, kind] of BUDGET.entries()) {
   const oddHoles = projectProblem({ format: 'opencube-bim', elements: { f1: { id: 'f1', cat: 'floor', boundary: rect, holes: [...Array.from({ length: 1001 }, () => rect), 'x'] } } });
   ok(/100,001 points, more than the 10,000/.test(odd || '') && /1,002 outlines in one, more than the 1,000/.test(oddHoles || ''),
     `an outline with one point that is not a point, or a list of holes with one that is not a ring, is refused as it is read (${odd}; ${oddHoles})`);
+}
+
+// two crafted projects kept in the corpus, each far slower than this before such outlines were held to the work they ask for
+for (const [name, what] of [['floor-outline-circle-of-10000-points-with-one-far-spike', 'a floor whose outline is a circle of 10,000 points with one far spike'], ['floor-holes-1000-each-0.02-mm-from-the-last', 'a floor with 1,000 holes, each 0.02 mm inside the last']]) {
+  const r = await openedCrafted(name);
+  ok(!r.error && r.value.ms < 2000 && r.value.drawn > 0, `${what}, opens, its plans drawn, in under 2 s (${said(r)}; ${r.value?.ms} ms)`);
 }
 
 // ------------------------------------------------------------------ terrains

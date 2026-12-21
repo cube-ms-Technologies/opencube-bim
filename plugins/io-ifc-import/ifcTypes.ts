@@ -55,6 +55,8 @@ export interface ImportOptions {
   only?: Set<Id> | null;
   /** How near a storey's elevation must be to a level's to be taken as that level (mm). */
   levelMatchTol?: number;
+  /** The file's size in bytes (importIFC gives it to the Importer). */
+  size?: number;
   /** web-ifc, given (under Node). */
   api?: WebIfcApi;
   W?: WebIfc;

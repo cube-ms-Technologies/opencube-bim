@@ -25,7 +25,7 @@ import { PSET_PREFIX, psetName } from '../../src/plugin/io.js';
 import type { Doc, LevelRec, MaterialRec, ProjectData, TypeRec } from '../../src/plugin/model.js';
 import type { Vec2, Vec3 } from '../../src/plugin/geometry.js';
 import type { Frame } from '../../src/plugin/io.js';
-import { loadWebIFC, readFailure, type WebIfc, type WebIfcApi } from './webIfc.js';
+import { loadWebIFC, readFailure, sizeOf, textOf, type WebIfc, type WebIfcApi } from './webIfc.js';
 export { loadWebIFC, releaseWebIFC, readFailure, type WebIfc, type WebIfcApi } from './webIfc.js';
 import type {
   Extrusion, FlatMesh, Id, IfcAttr, IfcEntity, ImportLayer, ImportOptions, ImportResult, MaterialLook, MeshColor,
@@ -124,7 +124,7 @@ export async function importIFC(bytes: Uint8Array | ArrayBuffer | Blob, doc: Doc
   if (model < 0) throw new Error('The file could not be read as IFC.');
   try {
     tameTrims(api, W, model);
-    const ctx = new Importer(api, W, model, doc, opts);
+    const ctx = new Importer(api, W, model, doc, { ...opts, size: sizeOf(bytes) });
     let result!: ImportResult;
     doc.run('Import IFC', () => { result = ctx.run(); });
     result.ms = Date.now() - t0;
@@ -171,7 +171,7 @@ export async function readProjectFile(bytes: Uint8Array | ArrayBuffer, opts: { a
   if (model < 0) throw new Error('The file could not be read as IFC.');
   try {
     tameTrims(api, W, model);
-    const imp = new Importer(api, W, model, null, opts);
+    const imp = new Importer(api, W, model, null, { ...opts, size: sizeOf(bytes) });
     indexRelations(imp); checkShapes(imp); // (before its geometry is worked out below)
     const projectId = imp.ids(W.IFCPROJECT)[0];
     const head = (imp.psetsOf.get(projectId) || []).find((p) => p.name === psetName('Project'));
@@ -330,7 +330,7 @@ class Importer {
     if (x == null) return null;
     if (typeof x !== 'object') return x;
     if ('_representationValue' in x) return x._representationValue;
-    if ('value' in x) return typeof x.value === 'object' ? this.V(x.value) : x.value;
+    if ('value' in x) return typeof x.value === 'object' ? this.V(x.value) : textOf(x.value, this.opts.size);
     return null;
   }
   N(x: unknown) { const v = this.V(x); if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
