@@ -4,9 +4,10 @@
 // What's new. Every change committed to the app that its users see adds an entry at the top of
 // WHATS_NEW (CONTRIBUTING.md asks for one). A plugin's notes live in plugins/<id>/whatsnew.js
 // ([entry, place, text], through whatsNew.notes in src/kernel/api.js), so a build shows only what
-// its plugins bring; an entry missing some notes shows the rest under a plain title, and one missing
-// all is left out (entries()). The newest undismissed entry shows as a toast; Dismiss hides it until
-// a newer one arrives. File > What's new lists every entry.
+// its plugins bring; an entry missing some notes shows the rest under the title it gives for them
+// (partly), or a plain one where it gives none, and one missing all is left out (entries()). The newest
+// undismissed entry shows as a toast; Dismiss hides it until a newer one arrives. File > What's new
+// lists every entry.
 // A title or a note may be a function, for what names the edition (its name, its themes), and a core
 // note may have a third part, when it shows: a note about something an edition leaves out (Walk's
 // people) is left out with it. An edition also leaves out by name the notes, the core's or a plugin's,
@@ -24,8 +25,17 @@ import { entryIn } from '../core/lists.js';
 type Text = string | (() => string);
 /** A note of the core's own: its place in its entry, its text, and when it shows (where it does not always). */
 type CoreNote = [at: number, text: Text, when?: () => boolean];
-/** An entry of the core's own: its id, date and title, how many notes it has in all (the plugins' among them), and its own notes. */
-export interface CoreEntry { id: string; date: string; title: Text; count: number; notes: CoreNote[] }
+/**
+ * The title of an entry shown with only some of its notes, where its own may name features that are not
+ * there: `of`, the places of the notes it speaks of (it is used only where all of them show), and its
+ * text (the entry's own title if left out).
+ */
+interface PartTitle { of: number[]; title?: Text }
+/**
+ * An entry of the core's own: its id, date and title, how many notes it has in all (the plugins' among
+ * them), its title where only some show, and its own notes.
+ */
+export interface CoreEntry { id: string; date: string; title: Text; count: number; partly?: PartTitle; notes: CoreNote[] }
 /** An entry as this build shows it: its notes that are there, in their places, and whether all of them are (whole). */
 export interface ShownEntry { id: string; date: string; title: string; items: string[]; whole: boolean }
 
@@ -37,6 +47,16 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
+  {
+    id: '2026-12-21-update-titles',
+    date: '2026-12-21',
+    title: "Every update in What's new says what it is about",
+    count: 1,
+    notes: [
+      [0, "In What's new and the changelog, updates that were called only Changes in this update now each have a title"
+        + ' that says what changed.'],
+    ],
+  },
   {
     id: '2026-12-18-command-line-decimal-comma',
     date: '2026-12-18',
@@ -436,6 +456,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-20',
     title: 'Large IFC files and federated models: import in the background, save safely, navigate smoothly',
     count: 9,
+    partly: { of: [0, 2, 4], title: 'Large IFC files import step by step, and large projects save faster and move smoothly' },
     notes: [
       [2, () => `Saving large projects is much faster and the files much smaller. Save asks where to save before it writes, and changes you make while it saves stay marked unsaved. If something goes wrong, ${APP_NAME} says what and offers Save As or Download instead of losing your work.`],
       [3, 'The autosave of a large project writes only what changed since the last one. File > Browser Storage shows what this browser keeps (autosaves, recent projects, copies of linked models) and frees what you no longer need.'],
@@ -449,6 +470,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-20',
     title: 'From your feedback: 3D measure snaps, locks in every view, movable layout grids',
     count: 9,
+    partly: { of: [0, 1, 5], title: 'From your feedback: measuring snaps in 3D, slab edges picked in 3D, and beam layout spacing' },
     notes: [
       [0, 'Measure (MS) in 3D views snaps to corners, edge midpoints, and points on the edges and faces you can see, with a marker and the snap\'s name at the cursor.'],
       [6, 'Line Styles and Dash Patterns are large buttons on Settings > Lines (and on Drafting > Lines & Hatch), and search finds them as line patterns or line types.'],
@@ -469,6 +491,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-17',
     title: 'Safer files, and fixes from a review of the code',
     count: 53,
+    partly: { of: [0, 8] },
     notes: [
       [0, 'Opening a file that cannot be made a project now says why, and the project you had open stays open.'],
       [1, 'Starting or opening another project while this one has unsaved changes keeps this one, as it is, at the top of Recent projects on the start page.'],
@@ -508,6 +531,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-16',
     title: 'Keynotes follow their elements, and projects open with every element they hold',
     count: 6,
+    partly: { of: [0, 3] },
     notes: [
       [3, 'A project that uses tools this build does not have now opens with everything in it. Those elements are drawn as they were saved and can be selected, hidden, moved, rotated, mirrored, copied and deleted, and Properties shows their values, read-only, with the tools they need. Opened again where those tools are, everything done to them is applied, and nothing is lost.'],
       [4, 'When the app cannot start, the page now says why.'],
@@ -518,6 +542,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-15',
     title: () => `More of ${APP_NAME} now loads as plugins`,
     count: 2,
+    partly: { of: [1], title: "Command search lists plugins' commands after the built-in ones" },
     notes: [
       [1, 'The commands of a plugin are listed after the built-in ones in command search.'],
     ],
@@ -527,6 +552,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-14',
     title: 'Facade grids, new roofs, phases, spaces and more modelling tools',
     count: 14,
+    partly: { of: [0, 3, 4, 5, 6], title: 'Facade grids, two new roofs, edge profiles, working planes and beam layouts' },
     notes: [
       [5, 'Set Working Plane (WP) on Architecture > Working Plane: each view keeps its own working plane, a storey and an offset, a reference line, or a face you pick. 3D Lines, 3D Text and objects go on it, and the view shows it as a grid in 3D or a line in plans and sections.'],
       [13, 'Measure in a 3D view now also shows the X, Y and Z parts of a finished measurement, beside its length.'],
@@ -537,6 +563,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-14',
     title: 'View Standards, keynotes, better leaders and more',
     count: 14,
+    partly: { of: [0, 2, 10, 11, 12], title: 'View Standards, Clip Zones, keynotes, better leaders and Undo History' },
     notes: [
       [0, 'View Standards (VS) keep a view\'s settings under a name: Graphic Settings, filters, scale, Level of Detail, visual style, Plan Cut Range, Colour Fill and more. Make one from any plan, section or 3D view, apply it once, or let views follow it so later changes reach them all. Views > Standards, or right-click a view in the Project Explorer.'],
       [1, () => `Temporary Settings (TV) let you try changes on a view, alone or starting from a View Standard, then put it back exactly as it was. A violet frame shows while they are on${sheets() ? ', and sheets keep showing the view as it really is' : ''}.`],
@@ -550,6 +577,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-13',
     title: 'Selection switches, shaped slabs, 2D symbols and locked dimensions',
     count: 7,
+    partly: { of: [0, 4, 6], title: 'Selection switches, shaped slabs and 2D symbols' },
     notes: [
       [0, 'Four switches at the bottom right of the status bar say what you can select: pinned elements, linked models, the background storey and imported PDFs. One that is off is crossed through, and a click or a window then passes over those elements. The same switches are in Settings > Selection.'],
       [1, 'Filter Selection (SF): with more than one layer selected, it lists each layer and how many of it, so you can untick the ones you do not want. It is on the Selected tab, the right-click menu and in Properties.'],
@@ -627,6 +655,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-08',
     title: 'A minimap and teleporting',
     count: 4,
+    partly: { of: [1, 2] },
     notes: [
       [1, 'A minimap in the corner while you walk shows the plan of the storey you are on, north up, with where you stand and look. The wheel zooms it, a click takes you there, and M (Map on the walk bar, or Settings > Walk) turns it off and on.'],
       [2, 'Teleport: T takes you to the spot in the middle of the view. In a plan view, Walk (WK) or Walk from Here on the right-click menu starts you at the spot you click, facing the way you drag, or takes you there if you are already walking.'],
@@ -638,6 +667,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-07',
     title: 'Walk: two-point perspective and a natural pace',
     count: 3,
+    partly: { of: [0, 1] },
     notes: [
       [0, 'Two-point perspective (P, or Two-point on the walk bar) keeps the camera level, so walls, columns and fins stay vertical. Looking up or down shifts the picture instead, as an architectural shift lens does, up to 52 degrees. Your choice is kept in this browser.'],
       [1, 'Walking pace is now 1.4 m/s, a natural stroll; running is still 4.2 m/s.'],
@@ -648,6 +678,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-07',
     title: 'Walk through your model, and a tidier ribbon',
     count: 7,
+    partly: { of: [0, 3] },
     notes: [
       [0, 'Walk (WK, Views > Navigate, or the walking figure on a 3D view\'s bar) lets you walk through the model as in a game, in first person or third person. W A S D walk, the arrows turn, the mouse looks round once you click the view, Shift runs, Space jumps, V switches between first and third person (the wheel brings the camera closer), and Esc or Exit Walk stops and puts the camera back. You start on the floor in the middle of the view, or on the ground in front of the building. You walk up and down stairs and ramps, walls, glazing, railings and furniture stop you (you slide along them), and doors let you through.'],
       [2, 'Setting Out is now called Grids: storeys, grids, reference lines, 3D lines and 3D text.'],
@@ -659,6 +690,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-07',
     title: 'More detail on drawings, and walls that lean steeply',
     count: 5,
+    partly: { of: [4], title: 'Walls that lean steeply stay mitred at their corners' },
     notes: [],
   },
   {
@@ -666,6 +698,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-07',
     title: 'Choose the view a project opens on',
     count: 4,
+    partly: { of: [0] },
     notes: [
       [0, () => `A project can now open on a view you choose, its Opening View: ${sheets() ? 'a cover sheet, a 3D view' : 'a 3D view, a plan'} or any other view. It is saved in the file, so everyone you send the file to sees that view first.`],
       [1, () => `Tick Opening View in ${sheets() ? 'a sheet\'s or view\'s' : 'a view\'s'} Properties, right-click it in the Project Explorer and choose Set as Opening View, or pick one in File & Settings > Settings > Opening View (also in the File menu). The Project Explorer marks it Opens first.`],
@@ -677,6 +710,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-07',
     title: 'Choose a mode, see its tabs',
     count: 4,
+    partly: { of: [3], title: 'Each mode opens on the tab you last used' },
     notes: [
       [1, () => `Views and Edit are there in every mode, and so is the Selected tab when something is selected. Site Plan is now on Views; ${sheets() ? 'sheets are' : 'drafting, schedules and printing are'} under Documentation.`],
       [3, 'Each mode opens on the tab you last used in it, and the app remembers your mode. Search also finds tools by mode: type "analyze" to list the analysis tools, or "Build Mode" to switch.'],
@@ -694,6 +728,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-07',
     title: 'The Services tab is now MEP',
     count: 2,
+    partly: { of: [0] },
     notes: [],
   },
   {
@@ -701,6 +736,7 @@ export const WHATS_NEW: CoreEntry[] = [
     date: '2026-11-06',
     title: 'Issue drawings as PDF and DXF, and label slopes and coordinates',
     count: 8,
+    partly: { of: [7], title: 'Label slopes and coordinates on drawings' },
     notes: [],
   },
   {
@@ -805,7 +841,6 @@ const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefine
 function seenId(): string | null { try { return JSON.parse(localStorage.getItem(KEY) || '{}').seen || null; } catch { return null; } }
 function markSeen(id: string) { try { localStorage.setItem(KEY, JSON.stringify({ seen: id })); } catch { /* private mode */ } }
 
-// the title of an entry shown with only some of its notes (its own names features that are not there; its date shows beside it)
 /** A release: its version and the day it was tagged (vX.Y.Z on main). */
 export interface Release { version: string; date: string }
 // The releases made, newest first (CONTRIBUTING.md, Versions and releases). The entries dated up to a release's
@@ -831,6 +866,7 @@ export const RELEASE_SUMMARIES: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
+// the title of an entry shown with only some of its notes, and not those a title is given for (its date shows beside it)
 const PLAIN_TITLE = 'Changes in this update';
 // the notes the edition leaves out, as "<entry id>:<place>"
 let leftOut = new Set<string>();
@@ -840,12 +876,13 @@ export function setLeftOut(list: unknown): void {
 }
 const isLeftOut = (id: string, at: number) => leftOut.has(`${id}:${at}`);
 // every entry, the core's and the plugins', newest first (the core's first on the same day)
-const heads = () => [...WHATS_NEW, ...whatsNewEntries.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+const heads = (): Omit<CoreEntry, 'notes'>[] => [...WHATS_NEW, ...whatsNewEntries.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
 /**
  * The entries as this build shows them, newest first: { id, date, title, items }, each with the
- * notes that are there in their places. An entry with only some of its notes takes a plain title
- * (its own names features that are not there); one with none is left out. A note the edition leaves
+ * notes that are there in their places. An entry with only some of its notes takes the title it gives
+ * for them (partly), if every note that speaks of is there, or else a plain one (its own names features
+ * that are not there); one with none is left out. A note the edition leaves
  * out is not shown and not counted: an entry without it is whole.
  */
 export function entries(): ShownEntry[] {
@@ -855,12 +892,14 @@ export function entries(): ShownEntry[] {
   for (const n of whatsNewNotes.all()) add(n.entry, n.at, n.text);
   const out: ShownEntry[] = [];
   for (const h of heads()) {
-    const items = (notesOf.get(h.id) || []).sort((a, b) => a[0] - b[0]).map(([, t]) => t);
+    const own = (notesOf.get(h.id) || []).sort((a, b) => a[0] - b[0]), items = own.map(([, t]) => t);
     if (!items.length) continue;
     let count = h.count;
     for (let at = 0; at < h.count; at++) if (isLeftOut(h.id, at)) count--;
     const whole = items.length === count;
-    out.push({ id: h.id, date: h.date, title: whole ? text(h.title) : PLAIN_TITLE, items, whole });
+    const fits = whole || h.partly?.of.every((at) => own.some(([a]) => a === at));
+    const title = fits ? text((!whole && h.partly?.title) || h.title) : PLAIN_TITLE;
+    out.push({ id: h.id, date: h.date, title, items, whole });
   }
   return out;
 }

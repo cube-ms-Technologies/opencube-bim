@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-21: Every update in What's new says what it is about
+
+- In What's new and the changelog, updates that were called only Changes in this update now each have a title that says what changed.
+
 ### 2026-12-18: The command line reads 2,5 m as a length
 
 - On the command line, a number with a decimal comma and a unit, such as 2,5 m, is the length 2.5 m, as in any length field. Before, it was read as the point x 2 mm, y 5 m. A comma between two numbers with no unit after them, such as 12000,4500 or 2,5, is still a point, x and y, and so is one with three digits or more after the comma, such as 1,500 m, or with # before it.
@@ -246,7 +250,7 @@ Below are the changes users have seen on the way to it, newest first.
 - If the tab stops while a project is opening, the next start does not open that project again by itself, so the tab cannot get stuck stopping at every start. It offers to open it with no views open instead.
 - The first 3D view of a large project is made a part at a time with a note saying how far it has got, instead of freezing the page, and it uses about a quarter less memory.
 
-### 2026-11-20: Changes in this update
+### 2026-11-20: Large IFC files import step by step, and large projects save faster and move smoothly
 
 - Import IFC shows each step in a progress panel with a busy cursor and Cancel. An import as a reference (and Link Model of an IFC file) reads the file in the background, so the page keeps responding.
 - Choose several IFC files at once (one per discipline): they import one after another into the same project, each one undoable, with a summary per file and the reason if one fails. .ifczip files open too.
@@ -256,7 +260,7 @@ Below are the changes users have seen on the way to it, newest first.
 - While you move a very large model, the view draws a lighter picture (no edges, the smallest items left out, slightly softer) and the full picture returns the moment you stop.
 - Quick properties under the pointer appear at once in large models, and large projects use about half the memory they did.
 
-### 2026-11-20: Changes in this update
+### 2026-11-20: From your feedback: measuring snaps in 3D, slab edges picked in 3D, and beam layout spacing
 
 - Measure (MS) in 3D views snaps to corners, edge midpoints, and points on the edges and faces you can see, with a marker and the snap's name at the cursor.
 - Edge Profile picks slab edges in 3D views: point at a slab's edge and it lights up, even under a wall or beam, then click to add it. Edge Profiles and recesses can be selected and edited in 3D too.
@@ -269,7 +273,7 @@ Below are the changes users have seen on the way to it, newest first.
 - On a large project an edit works out again only what it reaches: changing a wall's height takes a few milliseconds instead of a fifth of a second, and renaming a room one.
 - Renaming or changing a view or a schedule, no longer makes every plan draw itself again.
 
-### 2026-11-17: Changes in this update
+### 2026-11-17: Safer files, and fixes from a review of the code
 
 - Opening a file that cannot be made a project now says why, and the project you had open stays open.
 - Starting or opening another project while this one has unsaved changes keeps this one, as it is, at the top of Recent projects on the start page.
@@ -318,17 +322,17 @@ Below are the changes users have seen on the way to it, newest first.
 - The walk view's map, Tag All and the annotations in a plan draw again only what an edit changes, several times faster on a large project.
 - A slab, ceiling or roof whose holes share an edge, such as a plaza round buildings side by side, is a closed solid: the holes are cut as one.
 
-### 2026-11-16: Changes in this update
+### 2026-11-16: Keynotes follow their elements, and projects open with every element they hold
 
 - A keynote placed on an element now moves, rotates and mirrors with that element in a plan, its arrow staying on it, and copying both keeps them together.
 - A project that uses tools this build does not have now opens with everything in it. Those elements are drawn as they were saved and can be selected, hidden, moved, rotated, mirrored, copied and deleted, and Properties shows their values, read-only, with the tools they need. Opened again where those tools are, everything done to them is applied, and nothing is lost.
 - When the app cannot start, the page now says why.
 
-### 2026-11-15: Changes in this update
+### 2026-11-15: Command search lists plugins' commands after the built-in ones
 
 - The commands of a plugin are listed after the built-in ones in command search.
 
-### 2026-11-14: Changes in this update
+### 2026-11-14: Facade grids, two new roofs, edge profiles, working planes and beam layouts
 
 - Glazed facades have a real grid now. In Type Settings each direction has its own layout (Every Spacing, Number of Lines, Equal Up to Spacing or None) and where it is measured from. Profile bars can take any profile from Profiles or stay a rectangle, with bars round the border, and panels can be glass, solid or empty. Select a facade and use Edit Facade Grid (FG) to add, drag or delete grid lines, give a line its own profile bar or none, and set each panel.
 - Segments On/Off (AS) on the Selected: Glazed Facades tab: click a piece of a grid line between two crossings to take it out with its profile bar, and the panels either side become one. Click the dashed piece to put it back.
@@ -340,7 +344,7 @@ Below are the changes users have seen on the way to it, newest first.
 - Edit Object on a built-in door, window or piece of furniture now opens an editable copy in the Object Editor, the same shape driven by its sizes. Change its forms and properties, then Add to Project, and the elements you had selected switch to it.
 - Measure in a 3D view now also shows the X, Y and Z parts of a finished measurement, beside its length.
 
-### 2026-11-14: Changes in this update
+### 2026-11-14: View Standards, Clip Zones, keynotes, better leaders and Undo History
 
 - View Standards (VS) keep a view's settings under a name: Graphic Settings, filters, scale, Level of Detail, visual style, Plan Cut Range, Colour Fill and more. Make one from any plan, section or 3D view, apply it once, or let views follow it so later changes reach them all. Views > Standards, or right-click a view in the Project Explorer.
 - Temporary Settings (TV) let you try changes on a view, alone or starting from a View Standard, then put it back exactly as it was. A violet frame shows while they are on.
@@ -352,7 +356,7 @@ Below are the changes users have seen on the way to it, newest first.
 - Undo History: the small arrows beside Undo and Redo list the last ten steps. Click one to undo or redo every step down to it at once.
 - Riser Numbers (RN) on Drafting > Tags number a stair's risers in a plan or section. They follow every change to the stair, and you set the first number, counting from the top, the size and where they sit on the tread.
 
-### 2026-11-13: Changes in this update
+### 2026-11-13: Selection switches, shaped slabs and 2D symbols
 
 - Four switches at the bottom right of the status bar say what you can select: pinned elements, linked models, the background storey and imported PDFs. One that is off is crossed through, and a click or a window then passes over those elements. The same switches are in Settings > Selection.
 - Filter Selection (SF): with more than one layer selected, it lists each layer and how many of it, so you can untick the ones you do not want. It is on the Selected tab, the right-click menu and in Properties.
@@ -398,18 +402,18 @@ Below are the changes users have seen on the way to it, newest first.
 - Minimal UI (MU, Views > Workspace, Settings > Display, or the button at the right end of the tab row) puts the ribbon on one slim row: a button naming the mode and tab, which lists every mode and tab, then the tools as small icons (their names in the tips), a thin line between panels. Selecting something or running a tool brings its tools up the same way, with a chip to go back, and the tool's options sit in a thin strip under the row while it runs. The views get about 95 px more height. The button at the right end, or Full ribbon in the list, brings the ribbon back; your choice is kept in this browser.
 - The Walk minimap is now a round radar, as in a game: the storey you are on in dark blue, its walls light, glazing blue and stairs yellow, over the site and its trees (green dots). It turns with you so that ahead is always up, N rides round its rim, and you are the glowing arrow in the middle. The wheel zooms it and a click takes you there.
 
-### 2026-11-08: Changes in this update
+### 2026-11-08: A minimap and teleporting
 
 - A minimap in the corner while you walk shows the plan of the storey you are on, north up, with where you stand and look. The wheel zooms it, a click takes you there, and M (Map on the walk bar, or Settings > Walk) turns it off and on.
 - Teleport: T takes you to the spot in the middle of the view. In a plan view, Walk (WK) or Walk from Here on the right-click menu starts you at the spot you click, facing the way you drag, or takes you there if you are already walking.
 - Working in another view now pauses the walk instead of ending it; click the 3D view to carry on.
 
-### 2026-11-07: Changes in this update
+### 2026-11-07: Walk: two-point perspective and a natural pace
 
 - Two-point perspective (P, or Two-point on the walk bar) keeps the camera level, so walls, columns and fins stay vertical. Looking up or down shifts the picture instead, as an architectural shift lens does, up to 52 degrees. Your choice is kept in this browser.
 - Walking pace is now 1.4 m/s, a natural stroll; running is still 4.2 m/s.
 
-### 2026-11-07: Changes in this update
+### 2026-11-07: Walk through your model, and a tidier ribbon
 
 - Walk (WK, Views > Navigate, or the walking figure on a 3D view's bar) lets you walk through the model as in a game, in first person or third person. W A S D walk, the arrows turn, the mouse looks round once you click the view, Shift runs, Space jumps, V switches between first and third person (the wheel brings the camera closer), and Esc or Exit Walk stops and puts the camera back. You start on the floor in the middle of the view, or on the ground in front of the building. You walk up and down stairs and ramps, walls, glazing, railings and furniture stop you (you slide along them), and doors let you through.
 - Setting Out is now called Grids: storeys, grids, reference lines, 3D lines and 3D text.
@@ -417,17 +421,17 @@ Below are the changes users have seen on the way to it, newest first.
 - Place Object and Custom Object are two buttons side by side in the Objects panel (Architecture and Structure), instead of one button with a drop-down.
 - Decorative Column is now called Pillar (the Pillars layer, Pillar - Rectangular and Pillar - Round). Projects saved before open with the new names.
 
-### 2026-11-07: Changes in this update
+### 2026-11-07: Walls that lean steeply stay mitred at their corners
 
 - Walls that lean in steeply (a tapering tower, a battered wall) now stay mitred at their corners all the way up, instead of running past the corner near the top.
 
-### 2026-11-07: Changes in this update
+### 2026-11-07: Choose the view a project opens on
 
 - A project can now open on a view you choose, its Opening View: a 3D view, a plan or any other view. It is saved in the file, so everyone you send the file to sees that view first.
 - Tick Opening View in a view's Properties, right-click it in the Project Explorer and choose Set as Opening View, or pick one in File & Settings > Settings > Opening View (also in the File menu). The Project Explorer marks it Opens first.
 - Without one, a project opens on its first floor plan, as before. When this browser brings back the project you were working on, your own open views come back instead.
 
-### 2026-11-07: Changes in this update
+### 2026-11-07: Each mode opens on the tab you last used
 
 - Views and Edit are there in every mode, and so is the Selected tab when something is selected. Site Plan is now on Views; drafting, schedules and printing are under Documentation.
 - Each mode opens on the tab you last used in it, and the app remembers your mode. Search also finds tools by mode: type "analyze" to list the analysis tools, or "Build Mode" to switch.
@@ -440,11 +444,11 @@ Below are the changes users have seen on the way to it, newest first.
 - Graphics: Transparency, White Is See-Through and Greyscale in Properties; per view, the Imported PDFs layer in Graphic Settings (visibility, halftone, transparency) and Graphic Override for one PDF. It stays sharp as you zoom in, and is drawn light on dark on the dark canvas.
 - The PDF is kept in the project file, once however many of its pages you import, and goes when its last page is deleted. Issued and exported PDFs show it; DXF leaves it out.
 
-### 2026-11-07: Changes in this update
+### 2026-11-07: The Services tab is now MEP
 
 - The Services tab is now called MEP. It has the same tools as before: ducts, pipes, cable trays, conduits, fixtures, equipment and the Systems Explorer.
 
-### 2026-11-06: Changes in this update
+### 2026-11-06: Label slopes and coordinates on drawings
 
 - Slope Indicator (SP) and Coordinate Label (CD) in Document > Dimensions: the fall of a roof, ramp, slab or the ground as 1 : x, a percentage or an angle, and a point's northing and easting from the survey point.
 

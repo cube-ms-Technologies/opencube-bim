@@ -99,25 +99,31 @@ const listed = EDITION.plugins;
     `no tab with nothing on it but Select is shown (here ${empty.join(', ') || 'none'}), and each mode says what it is for from the tabs it shows (${hints.join('; ')})`);
 }
 
-// What's new: the core's notes and those of its plugins; an entry missing some takes a plain title, one with none is left out
+// What's new: the core's notes and those of its plugins; an entry missing some takes the title it gives for the rest, one with none is left out
 {
   const { entries, WHATS_NEW } = await import('../src/ui/whatsnew.js');
   const { whatsNewNotes } = await import('../src/kernel/api.js');
   const shown = entries();
-  ok(shown.length > 10 && shown.length <= WHATS_NEW.length && whatsNewNotes.all().every((n) => listed.includes(n.plugin)) && shown.filter((e) => !e.whole).every((e) => e.title === 'Changes in this update') && shown.some((e) => e.whole),
-    `What's new shows ${shown.length} of the ${WHATS_NEW.length} entries, with the notes of its own plugins; ${shown.filter((e) => !e.whole).length} that lack some take a plain title`);
+  ok(shown.length > 10 && shown.length <= WHATS_NEW.length && whatsNewNotes.all().every((n) => listed.includes(n.plugin)) && shown.some((e) => !e.whole) && shown.some((e) => e.whole),
+    `What's new shows ${shown.length} of the ${WHATS_NEW.length} entries, with the notes of its own plugins; ${shown.filter((e) => !e.whole).length} lack some`);
+  // each has a title that says what it is about, whole or not, and no two entries the same one
+  const plain = shown.filter((e) => /^Changes in this update$/.test(e.title) || !e.title), twice = shown.filter((e, i) => shown.findIndex((x) => x.title === e.title) !== i);
+  ok(!plain.length && !twice.length, `every entry shown has a title of its own, those that lack some notes too${plain.length || twice.length ? `: not ${[...plain, ...twice].map((e) => e.id).join(', ')}` : ''}`);
+  // (a title for some of an entry's notes speaks of places the entry has)
+  const astray = WHATS_NEW.filter((e) => e.partly && !(e.partly.of.length && e.partly.of.every((at) => Number.isInteger(at) && at >= 0 && at < e.count)));
+  ok(!astray.length && WHATS_NEW.some((e) => e.partly), `and each title given for some of an entry's notes names places the entry has${astray.length ? `: not ${astray.map((e) => e.id).join(', ')}` : ''}`);
   const { APP_NAME } = await import('../src/ui/brand.js');
   // every entry and note in the source, shown here or not, names no product of the maker's but this one ("CUBE" and a name)
   const said = (t) => (typeof t === 'function' ? t() : t);
-  const all = [...WHATS_NEW.flatMap((e) => [said(e.title), ...e.notes.map((n) => said(n[1]))]), ...whatsNewNotes.all().map((n) => n.text)];
+  const all = [...WHATS_NEW.flatMap((e) => [said(e.title), said(e.partly?.title) || '', ...e.notes.map((n) => said(n[1]))]), ...whatsNewNotes.all().map((n) => n.text)];
   const named = all.filter((t) => /(?<!open)CUBE [A-Z]/.test(t));
   ok(!named.length && shown.some((e) => e.items.some((t) => t.includes(APP_NAME))), `and names the edition (${APP_NAME}); no entry of the ${WHATS_NEW.length}, shown or not, names another product${named.length ? `: ${named.slice(0, 2).map((t) => t.slice(0, 80)).join(' | ')}` : ''}`);
   // and no note here, shown or not, names a feature only other editions have (reinforcement, clash detection, the
   // analyses, roads and kerbs, design options, a Steel tab): a note on one is the note of the plugin that brings it, in
   // that edition's repository, so the open edition says nothing of what it does not have. (An entry's title is in this
-  // repository too, and where a note is not there the entry takes a plain title: no title, shown or not, names one either.)
+  // repository too, and so is the one it takes where a note is not there: no title, shown or not, names one either.)
   const notes = [...WHATS_NEW.flatMap((e) => e.notes.map((n) => said(n[1]))), ...whatsNewNotes.all().map((n) => n.text)];
-  const theirs = [...notes, ...WHATS_NEW.map((e) => said(e.title)), ...shown.map((e) => e.title)].filter((t) => OTHERS.test(t));
+  const theirs = [...notes, ...WHATS_NEW.flatMap((e) => [said(e.title), said(e.partly?.title) || '']), ...shown.map((e) => e.title)].filter((t) => OTHERS.test(t));
   ok(!theirs.length && notes.length > 100, `no note of What's new here (${notes.length}), shown or not, nor a title, names a feature only other editions have${theirs.length ? `: ${theirs.map((t) => `${t.match(OTHERS)[0]} in "${t.slice(0, 60)}..."`).join('; ')}` : ''}`);
 }
 

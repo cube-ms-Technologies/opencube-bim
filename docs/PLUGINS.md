@@ -1136,8 +1136,9 @@ api.whatsNew.entry({ id: '2026-12-01-kiosks', date: '2026-12-01', title: 'Kiosks
 ```
 
 What's new shows the notes of the plugins that are loaded. The app's entries say how many notes
-each has in all; an entry with only some of them shows those under a plain title, since its own
-names features that are not there, and one with none is left out. An edition leaves out by name the
+each has in all; an entry with only some of them shows those under the title it gives for them
+(`partly`, with the places of the notes that title speaks of), or a plain one where those are not all
+there, since its own names features that are not there, and one with none is left out. An edition leaves out by name the
 notes that are not true of it, and they do not count against their entry (Editions). A change a user
 can see comes with a note: in `src/ui/whatsnew.js` for the core, in the plugin's `whatsnew.js` for a
 plugin.

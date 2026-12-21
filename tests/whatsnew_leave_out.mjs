@@ -7,6 +7,8 @@
 //   left out     a note the edition names is not shown, and does not count against its entry: the entry
 //                shows whole, under its own title, with its other notes (a plugin's note as a core one);
 //                an entry whose notes are all left out is not shown
+//   in part      an entry that lacks some notes takes the title it gives for the rest (partly), and a plain
+//                one when a note that title speaks of is left out too
 //   as today     the open edition leaves out only the notes its manifest names (what is true only of other
 //                editions); what is not "<entry id>:<place>" of a note there is ignored
 //   the manifest an edition whose manifest says so, loaded as the app loads one, shows the entry so; its
@@ -56,6 +58,14 @@ const today = JSON.stringify(entries());
   const after = shown(note.entry);
   ok(after && !after.items.includes(note.text) && after.items.length === before.items.length - 1 && after.whole === before.whole && after.title === before.title,
     `a plugin's note is left out the same way (${note.plugin}'s, place ${note.at} of ${note.entry}): its entry keeps its title and wholeness, with one note fewer`);
+
+  // an entry shown in part, with a title for the notes that are there: that title goes when a note it speaks of does
+  const some = WHATS_NEW.find((e) => e.partly?.title && e.partly.of.length > 1 && shown(e.id, JSON.parse(today))?.whole === false);
+  setLeftOut([...OWN, `${some?.id}:${some?.partly.of[0]}`]);
+  const less = shown(some?.id);
+  setLeftOut(OWN);
+  ok(some && shown(some.id).title === some.partly.title && less && !less.whole && less.title === 'Changes in this update',
+    `an entry that lacks some notes takes the title it gives for the rest ("${some?.partly.title}"), and a plain one when a note that title speaks of is left out`);
 
   setLeftOut([0, 1, 2].map((at) => `${ID}:${at}`));
   ok(!shown(ID), 'an entry whose notes are all left out is not shown');
