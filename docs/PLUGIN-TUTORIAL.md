@@ -480,6 +480,9 @@ kiosk goes. Select one to see its Properties; Type Settings has its Canopy.
 
 ## 8. Testing it
 
+First take `"example-kiosks"` out of the `plugins` list of `editions/open.json` again, if you added it in
+step 7: the tests check that no edition loads the example, and its own test and others fail while one does.
+
 `plugins/example-kiosks/tests/kiosks.mjs` starts the plugin as an edition would, uses each thing it
 brings (the class and its properties, both actions, the geometry, the plan drawing, the schedule, the
 IFC file and the tool) and checks that unloading it leaves every point as it was. Run it on its own,
