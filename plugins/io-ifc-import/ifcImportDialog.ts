@@ -250,18 +250,48 @@ export async function openIFCFile(given?: File | null, handle: FileSystemFileHan
     // format id the version that wrote it put in the data)
     project.json.format = FORMAT;
     // what another program added is read before the project is shown: a file whose additions cannot be read
-    // (more than can be built, say) is not opened, and the open project stays as it was, rather than opened
-    // without them, to be saved back to the file without them
+    // (more than can be built, say) is opened without them, to be saved back to the file without them, only
+    // when the user says so; otherwise it is not opened, and the open project stays as it was
     let n = 0;
-    const foreign = project.foreign;
+    const { foreign, added, refused } = project;
     const prepare = foreign.size ? async (doc: Doc) => {
-      const res = await importIFC(bytes as Uint8Array, doc, { only: foreign });
+      let res: ImportResult;
+      try {
+        if (refused) throw refused;
+        res = await importIFC(bytes as Uint8Array, doc, { only: foreign }); // (one that fails leaves the project as it was)
+      } catch (e) {
+        if (await openWithout(file.name, added, e as Error)) return;
+        throw e;
+      }
       doc.undoStack = []; doc.redoStack = [];
       n = Object.entries(res.created).filter(([k]) => !k.startsWith('type:') && k !== 'level').reduce((t, [, v]) => t + v, 0);
     } : undefined;
     const doc = await app.files.loadProject(project, file.name, file === given ? handle : null, { prepare });
     if (doc && n) shell().toast(`${n} element${n === 1 ? '' : 's'} another program added to the file ${n === 1 ? 'was' : 'were'} read from ${n === 1 ? 'its' : 'their'} geometry.`);
   } finally { clearOpening(); releaseWebIFC(); }
+}
+
+/** Asks whether to open a project file without the n elements another program added, which cannot be read: why. */
+function openWithout(name: string, n: number, why: Error) {
+  const h = app.dialogs.h;
+  const one = n === 1, them = one ? 'it' : 'them';
+  const which = one ? 'the element' : n ? `the ${n.toLocaleString()} elements` : 'what';
+  return new Promise<boolean>((resolve) => {
+    const dialog = app.dialogs.modal({
+      title: `${name} cannot be opened whole`, width: 'min(700px, 95vw)',
+      build: (b: HTMLElement) => b.append(
+        h('p', {}, `Another program added ${one ? 'an element' : n ? `${n.toLocaleString()} elements` : 'something'} to this file, and the geometry cannot be read. ${failureText(why.message)}`),
+        h('p', {}, `The project can be opened without ${them}. Save then writes the file without ${them}: keep a copy of the file if you need ${them}.`)),
+      buttons: [
+        { label: `Open without ${which} another program added (Save will not keep ${them})`, run: () => resolve(true) },
+        { label: 'Cancel', primary: true, run: () => resolve(false) },
+      ],
+      onClose: () => resolve(false),
+    });
+    // (its label is long: on a narrow window it takes more than one line)
+    const long = dialog.dlg.querySelector<HTMLElement>('.dialog-foot .btn');
+    if (long) { long.style.whiteSpace = 'normal'; long.style.height = 'auto'; }
+  });
 }
 
 /**

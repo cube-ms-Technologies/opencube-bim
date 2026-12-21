@@ -37,6 +37,8 @@ import { LEVEL_PLANS } from './ifcRecords.js';
 import { indexRelations, readUnits } from './ifcIndex.js';
 import { colorMaterial, coreLayers, materialLook } from './ifcLooks.js';
 import { profile } from './ifcProfiles.js';
+import { additionsOf } from './projectAdditions.js';
+import type { Additions } from './projectAdditions.js';
 import { checkShapes, countTriangles, metBefore, placedBefore } from './ifcShapes.js';
 
 // A growing Float64Array (mesh positions without a number boxed for each or an array resized).
@@ -158,11 +160,11 @@ function joinText(props: { [prop: string]: unknown }, name: string) {
 }
 
 /**
- * The project an IFC project file carries: { json, extras, foreign } (foreign: the products that
- * file did not write, which another tool added: they are read from their geometry), or null for an
- * IFC file that is not one.
+ * The project an IFC project file carries: { json, extras, foreign, added, refused } (foreign: the products
+ * that file did not write, which another tool added: they are read from their geometry, unless refused says
+ * why it cannot be), or null for an IFC file that is not one.
  */
-export async function readProjectFile(bytes: Uint8Array | ArrayBuffer, opts: { api?: WebIfcApi; W?: WebIfc } = {}): Promise<{ json: ProjectData; extras: { [id: string]: unknown }; foreign: Set<Id> } | null> {
+export async function readProjectFile(bytes: Uint8Array | ArrayBuffer, opts: { api?: WebIfcApi; W?: WebIfc } = {}): Promise<{ json: ProjectData; extras: { [id: string]: unknown } } & Additions | null> {
   bytes = checkIFCText(bytes);
   const { api, W } = await loadWebIFC(opts);
   try { api.SetLogLevel?.(W.LogLevel?.LOG_LEVEL_OFF ?? 6); } catch { /* older builds */ }
@@ -172,17 +174,19 @@ export async function readProjectFile(bytes: Uint8Array | ArrayBuffer, opts: { a
   try {
     tameTrims(api, W, model);
     const imp = new Importer(api, W, model, null, opts);
-    indexRelations(imp); checkShapes(imp); // (before its geometry is worked out below)
+    indexRelations(imp);
+    let refused: Error | null = null; // (its shapes ask for more than can be built: none is, below)
+    try { checkShapes(imp); } catch (e) { refused = e as Error; }
     const projectId = imp.ids(W.IFCPROJECT)[0];
     const head = (imp.psetsOf.get(projectId) || []).find((p) => p.name === psetName('Project'));
-    if (!head || head.props.Format !== PROJECT_FORMAT) return null;
+    if (!head || head.props.Format !== PROJECT_FORMAT) { if (refused) throw refused; return null; }
     if (Number(head.props.Version) > PROJECT_VERSION) throw new Error('This IFC project file was written by a newer version of the app.');
     const json = JSON.parse(joinText(head.props, 'Data'));
     json.elements ||= {};
     // each element's record, from its entity's sets. An entity is the project's own when it carries a set
     // of the app's (docs/IFC-PROJECT-FILE.md, rules 4 and 5); a second entity claiming an element id
     // already taken is a copy another program made, and is read as something added (rule 6)
-    const ours = new Set();
+    const ours = new Set<Id>();
     const taken = new Set();
     for (const [id, list] of imp.psetsOf) {
       const mark = list.find((p) => p.name === psetName('Element'));
@@ -216,19 +220,10 @@ export async function readProjectFile(bytes: Uint8Array | ArrayBuffer, opts: { a
     // what plugins keep in the file besides the records
     const extras: { [id: string]: unknown } = {};
     for (const p of imp.psetsOf.get(projectId) || []) if (p.name === psetName('ProjectExtra')) extras[p.props.Id as string] = JSON.parse(joinText(p.props, 'Data'));
-    // the products this file did not write: neither they nor what they are part of carry a set of the app's
-    const isOurs = (id: Id) => { for (let x = id, n = 0; x != null && n < 50; x = imp.parentOf.get(x), n++) if (ours.has(x)) return true; return false; };
-    const foreign = new Set<Id>();
-    // (the geometry of the whole model is worked out only where some product with a shape is not the app's:
-    // a file the app wrote and nobody changed has none, and opens without it. Openings and grids are seen
-    // to below, and web-ifc streams no meshes of openings or spaces, nor of a product with no shape)
-    const SEEN_BELOW = new Set([W.IFCOPENINGELEMENT, W.IFCOPENINGSTANDARDCASE, W.IFCGRID, W.IFCSPACE].filter((t) => t != null));
-    const notOurs = [...api.GetLineIDsWithType(model, W.IFCPRODUCT, true)].filter((id) => !isOurs(id) && !SEEN_BELOW.has(api.GetLineType(model, id)) && imp.L(id)?.Representation);
-    if (notOurs.length) api.StreamAllMeshes(model, (mesh) => { if (!isOurs(mesh.expressID)) foreign.add(mesh.expressID); });
-    for (const id of imp.ids(W.IFCGRID)) if (!isOurs(id)) foreign.add(id);
-    // an opening is another program's where neither it nor what fills it is the app's (with nothing in it: where its host is not)
-    for (const [host, ops] of imp.voids) for (const o of ops) { const f = imp.fills.get(o); if (!isOurs(o) && !(f != null ? isOurs(f) : isOurs(host))) foreign.add(o); }
-    return { json, extras, foreign };
+    // the products this file did not write (a file that cannot be built, and that nothing was added to, is refused)
+    const additions = additionsOf(imp, ours, refused);
+    if (additions.refused && !additions.foreign.size) throw additions.refused;
+    return { json, extras, ...additions, refused: additions.refused && readFailure(additions.refused) };
   } catch (e) { throw readFailure(e); } finally {
     try { api.CloseModel(model); } catch { /* already closed */ }
   }

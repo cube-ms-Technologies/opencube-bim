@@ -24,7 +24,9 @@ Every property set the app writes is named with one prefix, `openCUBE_` (`PSET_P
 4. A product that neither carries a set of the app's nor is part of one that does (by
    `IfcRelAggregates`) was added by another program. It is read from its IFC class and geometry,
    as an import reads it, into the project the records made. So are an `IfcGrid` and an
-   `IfcOpeningElement` that are not the app's.
+   `IfcOpeningElement` that are not the app's. Where that geometry cannot be read (it is more than
+   the app can build, say), the app says so and offers to open the project without what was added;
+   saving it then writes the file without it.
 5. A record wins over its entity: what another program changed in the geometry of an entity that
    carries a record is not read. (To have it read, take the app's sets out of the entity, every
    `openCUBE_` one: the entity is then read as something added, by rule 4.)

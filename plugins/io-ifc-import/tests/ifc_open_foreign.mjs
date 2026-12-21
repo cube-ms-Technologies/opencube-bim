@@ -3,9 +3,10 @@
 
 // An IFC project file holding something another program added, opened with Open (openIFCFile): what that
 // program added is read before the project is shown, so a file whose additions cannot be read (here: more
-// triangles than an import builds, with the limits lowered for the test) is not opened at all. The open project
-// stays as it was, and is not swapped for the file's project without those elements, which Save would then
-// write back to the file without them. With the limits as they are, the same file opens with the element read
+// triangles than an import builds, with the limits lowered for the test, or a shape that lists more items than
+// one may) is not opened unless the user chooses to open it without them. On Cancel the open project stays as it
+// was, and is not swapped for the file's project without those elements, which Save would then write back to the
+// file without them; the dialog says so of the other choice, which opens the project without them. With the limits as they are, the same file opens with the element read
 // from its geometry. The app is served from the repository (serve.py) and opened in headless Chromium.
 // Run:  node plugins/io-ifc-import/tests/ifc_open_foreign.mjs
 // It needs Playwright with Chromium, and Python 3; without them it says so and is skipped.
@@ -58,21 +59,55 @@ try {
     }).join('\n');
     const count = (doc) => doc.byCat('railing').length + doc.byCat('generic').length;
     const walls = count(app.doc);
-    // refused: more triangles than may be built
+    // a file that cannot be read whole: opened, answering the dialog that asks with the button that starts so
+    const openAnd = async (press, content) => {
+      document.querySelectorAll('.toast').forEach((t) => { t.remove(); });
+      const prev = app.doc, edits = prev.undoStack.length;
+      const answered = (async () => {
+        for (let i = 0; i < 400; i++) {
+          const dlg = [...document.querySelectorAll('.dialog')].find((d) => /cannot be opened whole/.test(d.textContent));
+          if (dlg) {
+            const buttons = [...dlg.querySelectorAll('.dialog-foot button')];
+            const asked = { text: dlg.querySelector('.dialog-body').textContent, buttons: buttons.map((b) => b.textContent), primary: dlg.querySelector('.dialog-foot .primary').textContent };
+            buttons.find((b) => b.textContent.startsWith(press)).click();
+            return asked;
+          }
+          await new Promise((r) => setTimeout(r, 25));
+        }
+        return null;
+      })();
+      let threw = null;
+      try { await openIFCFile(new File([content], 'edited.ifc')); } catch (e) { threw = e.message; }
+      return { asked: await answered, threw, same: app.doc === prev, edits: prev.undoStack.length === edits, count: count(app.doc), said: toasts() };
+    };
+    // more triangles than may be built (found as the geometry is read)
     const was = { ...LIMITS };
     LIMITS.triangles = 1; LIMITS.modelTriangles = 1;
-    const prev = app.doc, edits = prev.undoStack.length, seen = toasts().length;
-    let threw = null;
-    try { await openIFCFile(new File([edited], 'edited.ifc')); } catch (e) { threw = e.message; }
-    const refused = { same: app.doc === prev, edits: prev.undoStack.length === edits, threw, said: toasts().slice(seen) };
+    const prev = app.doc;
+    const refused = await openAnd('Cancel', edited);
+    const without = await openAnd('Open without', edited);
     Object.assign(LIMITS, was);
+    // more items than a shape may list (found before any geometry is), in the railing's shape alone
+    const line = (ref) => edited.split('\n').find((l) => l.startsWith(`${ref}=`)) || '';
+    const reps = [...line(wallRef).matchAll(/#\d+/g)].map((m) => m[0]).map(line).find((l) => /=IFCPRODUCTDEFINITIONSHAPE\(/.test(l));
+    const rep = reps.match(/\((#\d+(?:,#\d+)*)\)\);/)[1].split(',')[0];
+    const listed = line(rep).match(/\((#\d+(?:,#\d+)*)\)\);/)[1];
+    const many = edited.replace(line(rep), line(rep).replace(`(${listed}));`, `(${Array(LIMITS.items + 1).fill(listed.split(',')[0]).join(',')}));`));
+    const items = await openAnd('Cancel', many);
+    const itemsWithout = await openAnd('Open without', many);
     // opened, with the limits as they are
     await openIFCFile(new File([edited], 'edited.ifc'));
     const opened = { other: app.doc !== prev, walls: count(app.doc), said: toasts() };
-    return { walls, refused, opened };
+    return { walls, refused, without, items, itemsWithout, opened };
   });
-  ok(r.refused.same && r.refused.edits && !r.refused.threw, `a file whose added railing cannot be read is not opened: the project open stays as it was${r.refused.threw ? ` (threw: ${r.refused.threw})` : ''}`);
-  ok(r.refused.said.some((t) => /edited\.ifc could not be opened/.test(t) && /triangles/.test(t)), `and the user is told why (${r.refused.said.join(' | ')})`);
+  const OPEN = 'Open without the element another program added (Save will not keep it)';
+  for (const [what, no, yes, why] of [['of too many triangles', r.refused, r.without, /triangles/], ['whose shape lists too many items', r.items, r.itemsWithout, /more than 100,000 items/]]) {
+    ok(no.asked && /Another program added an element/.test(no.asked.text) && why.test(no.asked.text) && /Save then writes the file without it/.test(no.asked.text),
+      `a file with a railing another program added, ${what}: the user is told who added it, and why it cannot be read (${no.asked?.text ?? `not asked; ${no.said.join(' | ')}`})`);
+    ok(no.asked?.buttons.join('|') === `${OPEN}|Cancel` && no.asked.primary === 'Cancel', `and is offered the project without it, beside Cancel, which Enter presses (${no.asked?.buttons.join(' | ')})`);
+    ok(no.asked && no.same && no.edits && !no.threw && no.said.some((t) => /edited\.ifc could not be opened/.test(t) && why.test(t)), `on Cancel it is not opened, and the project open stays as it was${no.threw ? ` (threw: ${no.threw})` : ''} (${no.said.join(' | ')})`);
+    ok(yes.asked && !yes.same && !yes.threw && yes.count === r.walls - 1 && yes.said.some((t) => /Opened edited\.ifc/.test(t)), `and otherwise it opens without it (${yes.count} of ${r.walls} railings and imported shapes; ${yes.said.join(' | ')})`);
+  }
   ok(r.opened.other && r.opened.walls === r.walls, `with the limits as they are, it opens, the railing read from its geometry (${r.opened.walls} of ${r.walls} railings and imported shapes)`);
   ok(r.opened.said.some((t) => /1 element another program added to the file was read from its geometry/.test(t)), 'and says so');
 } finally {

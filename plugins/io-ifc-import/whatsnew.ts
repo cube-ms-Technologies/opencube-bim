@@ -4,6 +4,9 @@
 // What's new of this plugin: its notes in the app's entries, [entry, place in it, text]
 // (src/ui/whatsnew.js has the entries; a build shows a note where its plugin is loaded).
 export default [
+  ['2026-12-21-ifc-project-file-without-additions', 0, 'When an IFC project file holds elements another program added whose geometry'
+    + ' cannot be read, the app says so and offers to open the project without them, which Save then writes to the file, or to'
+    + ' cancel. Before, such a file could not be opened at all.'],
   ['2026-12-18-ifc-project-file-refused-whole', 0, 'An IFC project file holding an element another program added whose geometry is more than'
     + ' can be built is not opened, and the project you have open stays as it was. Before, the file opened without that'
     + ' element, and saving it then wrote the file back without it.'],

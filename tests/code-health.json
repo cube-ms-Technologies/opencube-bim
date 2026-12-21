@@ -21,7 +21,7 @@
     "plugins/families-runtime": 71,
     "plugins/io-dxf-link": 11,
     "plugins/io-ifc-export": 20,
-    "plugins/io-ifc-import": 61,
+    "plugins/io-ifc-import": 60,
     "plugins/io-pdf-import": 36,
     "plugins/massing-modelling": 71,
     "plugins/mep-core": 62,
