@@ -21,12 +21,17 @@
 //               --all a branch HEAD does not reach; each is said by where, never by the name, also where a path
 //               or a file name in an archive holds one. Without
 //               names it passes by hand, fails in CI, fails on Dependabot saying how to add the secret,
-//               and passes on a pull request from a fork
-//   packages    a file vendor/manifest.json says is a published package's (which CI checks against it)
-//               is left out; the repository's own files in vendor/ are read
+//               and passes on a pull request from a fork, whose commits the workflow's job for forks
+//               reads, fetched and not checked out
+//   packages    a version of a file vendor/manifest.json says is a published package's (which CI checks
+//               against it) is left out where its SHA-256 is the one recorded, now or by the commit that
+//               brought it in; every other version of it, and the repository's own files in vendor/, are read
+//   the job     .github/workflows/names.yml checks a pull request from a fork with the secret and runs
+//               nothing of it
 // Git runs with no global or system configuration (GIT_CONFIG_GLOBAL=/dev/null, GIT_CONFIG_NOSYSTEM=1), so
 // a developer's own settings (commit signing, say) change nothing, and a git command that fails stops the
 // test with what git said.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -281,15 +286,51 @@ r = t.run({ FORBIDDEN_NAMES: '', CI: 'true', FROM_FORK: 'false', FROM_DEPENDABOT
 ok(r.status === 1 && /Dependabot/.test(r.stdout) && /MAINTAINERS\.md/.test(r.stdout), 'without names on a Dependabot pull request it fails, saying how a maintainer adds the secret for Dependabot');
 r = t.run({ FORBIDDEN_NAMES: '', CI: 'true', FROM_FORK: 'true' });
 ok(r.status === 0 && /from a fork/.test(r.stdout), 'but on a pull request from a fork, which gets no secrets, it passes and says so');
-// a package's file, as the manifest maps it, is left out; a file of the same component that is the repository's own is read
-t = repo();
-t.write('vendor/manifest.json', JSON.stringify({ components: [{ id: 'pkg', files: ['vendor/pkg/'], npm: { package: 'pkg@1.0.0', tarball: 'https://registry.npmjs.org/pkg/-/pkg-1.0.0.tgz', integrity: 'sha512-x', files: { 'vendor/pkg/lib.js': 'dist/lib.js' } } }] }));
-t.write('vendor/pkg/lib.js', '// the package says secret-thing\n');
-t.write('vendor/pkg/own.js', '// this repository says secret-thing\n');
+// a package's file, as the manifest maps and records it, is left out; a file of the same component that is the
+// repository's own is read, and so is every version of the package's file that the manifest does not record
+const LIB = 'vendor/pkg/lib.js';
+const vendor = (t0, says, recorded = says) => {
+  const sha256 = { [LIB]: crypto.createHash('sha256').update(recorded).digest('hex') };
+  t0.write('vendor/manifest.json', JSON.stringify({ components: [{ id: 'pkg', files: ['vendor/pkg/'], npm: { package: 'pkg@1.0.0', tarball: 'https://registry.npmjs.org/pkg/-/pkg-1.0.0.tgz', integrity: 'sha512-x', files: { [LIB]: 'dist/lib.js' } }, sha256 }] }));
+  t0.write(LIB, says);
+};
+t = repo(); vendor(t, '// the package says secret-thing\n'); t.write('vendor/pkg/own.js', '// this repository says secret-thing\n');
 t.commit('vendored');
 r = t.run(S);
 ok(r.status === 1 && /Forbidden name found: vendor\/pkg\/own\.js \(as commit [0-9a-f]{12} brought it in\), line 1/.test(r.stdout) && !/lib\.js/.test(r.stdout) && /found in 1 place /.test(r.stdout),
   `a published package's file is left out, the repository's own file beside it is read (${r.stdout.trim().split('\n').pop()})`);
+t = repo(); vendor(t, '// version 1 says secret-thing\n'); t.commit('version 1'); vendor(t, '// version 2 says secret-thing\n'); t.commit('version 2');
+r = t.run(S);
+ok(r.status === 0 && /; 2 versions of published packages' files left out/.test(r.stdout), `an earlier version of it, which the manifest of its own commit records, is left out too (${r.stdout.trim()})`);
+t = repo(); vendor(t, '// the package\n'); t.commit('vendored'); t.write(LIB, '// the package\n// and secret-thing\n'); const added = t.commit('a line added'); t.write(LIB, '// the package\n'); t.commit('and taken out');
+r = t.run(S);
+ok(r.status === 1 && r.stdout.includes(`${LIB} (as commit ${added.slice(0, 12)} brought it in), line 2`) && /found in 1 place /.test(r.stdout) && clean(r), 'a name added to a package\'s file and taken out again is found');
+t = repo(); vendor(t, '// the package\n// and secret-thing\n', '// the package\n'); t.commit('vendored');
+r = t.run(S);
+ok(r.status === 1 && /lib\.js \(as commit [0-9a-f]{12} brought it in\), line 2/.test(r.stdout), 'and so is one in a file that is not as the manifest records it');
+// a pull request from a fork: its commits fetched as the workflow fetches them, with nothing of them checked out
+{
+  t = repo(); const base = t.git(['rev-parse', 'HEAD']), fork = repo();
+  fork.git(['fetch', '-q', t.dir, 'main']); fork.git(['reset', '-q', '--hard', 'FETCH_HEAD']);
+  fork.write('tools/names-check.mjs', 'process.exit(0);\n'); fork.write('f.txt', 'secret-thing\n'); fork.commit('from a fork'); fork.write('f.txt', 'nothing\n'); fork.commit('taken out');
+  t.git(['fetch', '-q', '--no-tags', '--no-recurse-submodules', fork.dir, 'main']);
+  r = t.run(S, 'FETCH_HEAD');
+  ok(r.status === 1 && /f\.txt \(as commit [0-9a-f]{12} brought it in\), line 1/.test(r.stdout) && clean(r) && t.git(['rev-parse', 'HEAD']) === base && !fs.existsSync(path.join(t.dir, 'f.txt')),
+    'a name in the commits of a pull request, fetched and not checked out, is found, also where a later commit took it out');
+}
+// and the workflow's job for it
+{
+  const flow = fs.readFileSync(fileURLToPath(new URL('../.github/workflows/names.yml', import.meta.url)), 'utf8');
+  const [first, job = ''] = flow.split(/\n {2}forbidden-names-fork:\n/);
+  const code = job.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  ok(/^ {2}pull_request_target:$/m.test(first) && /if: .*github\.event_name != 'pull_request_target'/.test(first)
+    && /if: .*github\.event_name == 'pull_request_target' && github\.event\.pull_request\.head\.repo\.full_name != github\.repository/.test(code),
+    'names.yml runs on pull_request_target too, for its job for pull requests from forks alone');
+  const runs = [...code.matchAll(/^\s*(?:- )?run: (.*)$/gm)].map((m) => m[1]), uses = [...code.matchAll(/uses: ([^@\s]+)@/g)].map((m) => m[1]);
+  ok(JSON.stringify(runs) === JSON.stringify(['git fetch --no-tags --no-recurse-submodules origin "pull/$PULL/head"', 'node tools/names-check.mjs FETCH_HEAD']) && uses.join() === 'actions/checkout,actions/setup-node'
+    && !/^\s*(?:ref|repository):/m.test(code) && /permissions:\n\s+contents: read\n/.test(code) && !/: write/.test(code) && /FORBIDDEN_NAMES: \$\{\{ secrets\.FORBIDDEN_NAMES \}\}/.test(code) && !/FROM_FORK/.test(code),
+    'that job checks out no commit of the pull request\'s, only fetches it, runs the repository\'s own check on it with the secret, and can write nothing');
+}
 for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
 
 console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');

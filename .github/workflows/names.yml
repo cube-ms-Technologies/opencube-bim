@@ -2,13 +2,15 @@
 # FORBIDDEN_NAMES (one regular expression per line), so they are not published. Every run reads the whole
 # history the ref reaches, from the first commit: every version of every file a commit brought in, every
 # path, every commit's message, author and committer, and the names of the branches and tags; it reports
-# only where a match is. It runs on every push to any branch or tag, on every pull request, each week on
-# every branch and tag, and by hand.
+# only where a match is, with the name masked. It runs on every push to any branch or tag, on every pull
+# request, each week on every branch and tag, and by hand.
 #
 # Without the secret the check fails. A pull request from Dependabot gets the Dependabot secrets instead of
 # the repository's: FORBIDDEN_NAMES must be there too (MAINTAINERS.md), and without it the check fails and
-# says so. A pull request from a fork gets no secrets at all: that one says so and passes, and the push
-# after it is merged is checked.
+# says so. A pull request from a fork gets no secrets at all in its own run: there the first job says so and
+# passes, and the second, forbidden-names-fork, checks it. That one runs on pull_request_target, so it has the
+# secret, and it runs nothing of the pull request's: it checks out this repository's own branch, fetches the
+# pull request's commits as git objects without checking them out, and the check only reads them.
 name: Forbidden names
 
 on:
@@ -16,6 +18,7 @@ on:
     branches: ['**']
     tags: ['**']
   pull_request:
+  pull_request_target:
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
@@ -26,7 +29,7 @@ permissions:
 jobs:
   forbidden-names:
     # (a push that deletes a branch or tag has nothing to check out)
-    if: ${{ !github.event.deleted }}
+    if: ${{ !github.event.deleted && github.event_name != 'pull_request_target' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -47,3 +50,30 @@ jobs:
           ALL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         run: |
           if [ "$ALL" = true ]; then node tools/names-check.mjs --all; else node tools/names-check.mjs HEAD; fi
+
+  # A pull request from a fork, whose commits are public the moment it is opened. Never check out, install or
+  # run anything of the pull request's here: this job has the secret.
+  forbidden-names-fork:
+    if: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # (with no ref: on pull_request_target that is this repository's own branch, not the pull request's)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Fetch the pull request's commits, as data
+        env:
+          PULL: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags --no-recurse-submodules origin "pull/$PULL/head"
+      - name: Check the whole history of the pull request for forbidden names
+        env:
+          FORBIDDEN_NAMES: ${{ secrets.FORBIDDEN_NAMES }}
+          REF_NAMES: ${{ github.head_ref }}
+        run: node tools/names-check.mjs FETCH_HEAD

@@ -34,20 +34,22 @@
 // Without FORBIDDEN_NAMES there is nothing to check. In CI (CI set) that is an error, exit code 1, so a
 // missing secret cannot pass for a clean repository; on a pull request from Dependabot (FROM_DEPENDABOT=true,
 // set by the workflow), whose runs get Dependabot's secrets and not the repository's, it says how a maintainer
-// adds FORBIDDEN_NAMES there, and still fails. A pull request from a fork, which GitHub gives no secrets
-// (FROM_FORK=true, set by the workflow), passes and says so: the push after it is merged is checked. Run by
-// hand, it says so and exits 0.
+// adds FORBIDDEN_NAMES there, and still fails. The run on a pull request from a fork, which GitHub gives no
+// secrets (FROM_FORK=true, set by the workflow), passes and says so: the workflow's own job for forks, which
+// has them, reads its commits. Run by hand, it says so and exits 0.
 //
-// Left out: the files vendor/manifest.json says are files of a package published on npm, at the paths it
-// gives them, in every version the history has. tools/notices.mjs --upstream checks them in CI, byte for
-// byte, against that package, as it did each version when it was current. They are others' words (three.js's
-// comments, say), which this repository cannot change without failing that check. Every other file is read,
-// the vendored files that are this repository's own among them.
+// Left out: a version of a file that vendor/manifest.json says is a file of a package published on npm, where
+// its SHA-256 is the one the manifest records for that path, in HEAD or in the commit that brought the version
+// in. tools/notices.mjs --upstream checks those files in CI, byte for byte, against that package. They are
+// others' words (three.js's comments, say), which this repository cannot change without failing that check.
+// Every other version of such a file is read, so a name added to one and taken out again is found, and so is
+// every other file, the vendored files that are this repository's own among them.
+import crypto from 'node:crypto';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { components, upstreamOf } from './notices.mjs';
+import { MANIFEST, VENDORED, covers } from './notices.mjs';
 
 const git = (args, input) => {
   const r = spawnSync('git', args, { input, maxBuffer: 1 << 30, ...(input === undefined ? { encoding: 'utf8' } : {}) });
@@ -65,11 +67,24 @@ export function namesFrom(text) {
   });
 }
 
-/** The files of published packages that the repository at `root` carries, as its vendor/manifest.json maps them (none without one). */
-export function packagesFiles(root = process.cwd()) {
-  let list;
-  try { list = components(root); } catch { return new Set(); }
-  return new Set(list.filter((c) => c.npm).flatMap((c) => Object.keys(upstreamOf(c, root).from)));
+/** The files of published packages, as the vendor/manifest.json of commit `at` records them: Map(path => SHA-256), empty without one. */
+export function packagesFiles(at) {
+  const r = spawnSync('git', ['cat-file', 'blob', `${at}:${MANIFEST}`], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  try {
+    return new Map(JSON.parse(r.stdout).components.filter((c) => c.npm)
+      .flatMap((c) => Object.entries(c.sha256 || {}).filter(([f]) => Object.keys(c.npm.files || {}).some((p) => covers(p, f)))));
+  } catch { return new Map(); }
+}
+
+/** Whether a version of a file is a published package's, as the manifest of HEAD or of the commit that brought it in records it. */
+function packaged() {
+  const lists = new Map();
+  const recorded = (at, file) => { if (!lists.has(at)) lists.set(at, packagesFiles(at)); return lists.get(at).get(file); };
+  return (f, body) => {
+    if (!f.mode.startsWith('100') || !VENDORED.some((d) => f.path.startsWith(`${d}/`))) return false;
+    const sha = crypto.createHash('sha256').update(body).digest('hex');
+    return recorded('HEAD', f.path) === sha || recorded(f.commit, f.path) === sha;
+  };
 }
 
 /** `s` as the report may say it: each name masked, and a control character (a line break in a path, say) as a "?". */
@@ -306,12 +321,13 @@ export function refNames() {
 }
 
 /** Check the history `refs` reach for `names`: [{ where, line, unread }] as matches() gives them, never what matched, and what was read. */
-export function check(names, refs, { leaveOut = new Set(), extraRefNames = [] } = {}) {
+export function check(names, refs, { extraRefNames = [] } = {}) {
   const { commits, files } = history(refs);
   const tags = git(['for-each-ref', '--format=%(objectname) %(objecttype)', 'refs/tags']).split('\n').filter((l) => l.endsWith(' tag')).map((l) => l.split(' ')[0]);
-  const read = files.filter((f) => f.blob && !leaveOut.has(f.path));
-  const blobs = [...new Set(read.map((f) => f.blob))];
-  const objects = readObjects([...commits, ...tags, ...blobs]);
+  const held = files.filter((f) => f.blob);
+  const objects = readObjects([...commits, ...tags, ...new Set(held.map((f) => f.blob))]);
+  const isPackaged = packaged();
+  const read = held.filter((f) => !(objects.has(f.blob) && isPackaged(f, objects.get(f.blob).body)));
   const found = [];
   // each version is read once, and said where it was first brought in: the oldest commit, as git log lists newest first
   const first = new Map();
@@ -333,7 +349,7 @@ export function check(names, refs, { leaveOut = new Set(), extraRefNames = [] } 
   }
   const refsSeen = [...new Set([...refNames(), ...extraRefNames.filter(Boolean)])];
   found.push(...refsSeen.filter((r) => names.some((re) => re.test(r))).map((r) => ({ where: `branch or tag name ${mask(names, r)}`, line: 0 })));
-  return { found, commits: commits.length, versions: first.size, paths: paths.length, refs: refsSeen.length, leftOut: files.filter((f) => f.blob).length - read.length };
+  return { found, commits: commits.length, versions: first.size, paths: paths.length, refs: refsSeen.length, leftOut: held.length - read.length };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -342,7 +358,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const stop = (e) => { console.log(`::error::The check could not be made: ${mask(names, e.message)}`); process.exit(1); };
   try { names = namesFrom(process.env.FORBIDDEN_NAMES); } catch (e) { stop(e); }
   if (!names.length) {
-    if (process.env.FROM_FORK === 'true') { console.log('No FORBIDDEN_NAMES: a pull request from a fork gets no secrets. The push after it is merged is checked.'); process.exit(0); }
+    if (process.env.FROM_FORK === 'true') { console.log('No FORBIDDEN_NAMES: a pull request from a fork gets no secrets. The job forbidden-names-fork, which has them, reads its commits.'); process.exit(0); }
     if (process.env.FROM_DEPENDABOT === 'true') {
       console.log('::error::FORBIDDEN_NAMES is not set for Dependabot: its pull requests get the Dependabot secrets, not the repository\'s. A maintainer adds FORBIDDEN_NAMES under Settings, Secrets and variables, Dependabot (the same list as the Actions secret; MAINTAINERS.md says how), then re-runs this check.');
       process.exit(1);
@@ -353,7 +369,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const args = process.argv.slice(2);
   const refs = args.includes('--all') ? ['--all'] : args.filter((a) => !a.startsWith('--')).length ? args.filter((a) => !a.startsWith('--')) : ['HEAD'];
   let r;
-  try { r = check(names, refs, { leaveOut: packagesFiles(), extraRefNames: String(process.env.REF_NAMES || '').split(/\s+/) }); } catch (e) { stop(e); }
+  try { r = check(names, refs, { extraRefNames: String(process.env.REF_NAMES || '').split(/\s+/) }); } catch (e) { stop(e); }
   for (const m of r.found) console.log(m.unread ? `::error::Not read, so it may hold a forbidden name: ${m.where}` : `::error::Forbidden name found: ${m.where}${m.line ? `, line ${m.line}` : ''}`);
   const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const checked = `${s(names.length, 'name')} checked`;
