@@ -108,7 +108,7 @@ let note, line, hatch, brk, key, risers, secNote, dv, dvNote, symbols, keys;
   const onPaper = viewportInfo(dv.id), legendOnPaper = viewportInfo(symbols.id), placed = viewportPaperItems({ viewId: dv.id, x: 200, y: 150 });
   ok(onPaper.scale === 5 && !onPaper.legend && placed.length === onPaper.items.length && placed.length >= 2 && legendOnPaper.scale === 1 && legendOnPaper.legend === true && Math.abs(legendOnPaper.w - legendLayout(doc, doc.view(symbols.id)).w) < 1e-6,
     `on paper a 2D view is at its scale and a legend at its size (${Math.round(legendOnPaper.w)} x ${Math.round(legendOnPaper.h)} mm)`);
-  ok(new TextTool().name === 'text' && commands.get('text').creates === 'text' && (!commands.get('sheetIndex') || commands.stateOf('sheetIndex').hidden === false), 'the Text tool says the class it makes; Sheet Index is offered while legends are shown');
+  ok(new TextTool().name === 'text' && commands.get('text').creates === 'text', 'the Text tool says the class it makes');
 }
 // ------------------------------------------------ what is placed on an element: a keynote goes with it, riser numbers follow their stair
 const { moveElements, rotateElements, mirrorElements, deleteElements } = await import('../../../src/model/ops.js');
@@ -180,8 +180,8 @@ regen.reset();
   ok(!threw && !noise.length && mine(left.items) === 0 && left.items.length === restPlan && mine(leftSec) === 0 && leftSec.length === restSec,
     `plans and sections draw everything else as before, without them and without tags, and nothing throws or fails${threw || noise.length ? ` (${threw} ${noise[0] || ''})` : ''}`);
   touch();
-  ok(viewportInfo(dv.id) === null && viewportInfo(symbols.id) === null && viewportPaperItems({ viewId: dv.id, x: 200, y: 150 }).length === 0
-    && (!commands.get('sheetIndex') || commands.stateOf('sheetIndex').hidden === true), 'a 2D view or a legend placed on a sheet is left out, and Sheet Index is hidden');
+  ok(viewportInfo(dv.id) === null && viewportInfo(symbols.id) === null && viewportPaperItems({ viewId: dv.id, x: 200, y: 150 }).length === 0,
+    'a 2D view or a legend placed on paper is left out');
 }
 
 // ------------------------------------------------ and back

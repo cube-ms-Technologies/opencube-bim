@@ -50,10 +50,10 @@ export function applyAction(doc: Doc, a: MassAction) {
       break;
     }
     case 'roof': if (['flat', 'gable', 'hip', 'shed'].includes(a.text)) patch = { roof: a.text === 'flat' ? undefined : a.text }; break;
-    case 'delete': doc.run('AI: delete mass', () => doc.delEl(m.id)); return m.id;
+    case 'delete': doc.run('Delete Mass', () => doc.delEl(m.id)); return m.id;
     default: break;
   }
   if (!patch) return null;
-  doc.run(`AI: ${a.label || a.param}`, () => doc.setEl(m.id, patch));
+  doc.run(a.label || 'Massing Suggestion', () => doc.setEl(m.id, patch));
   return m.id;
 }

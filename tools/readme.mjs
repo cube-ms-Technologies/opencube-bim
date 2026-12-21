@@ -6,8 +6,7 @@
 // README.md, docs/ACTIONS.md and CHANGELOG.md are the open edition's, written from its manifest
 // (editions/open.json), the description of each of its plugins (plugin.json), and the actions it has and
 // the entries of What's new it shows, as the tests' harness loads them. --write writes all three; without
-// it, this checks that they are current and exits 1 if not. tests/repo_docs.mjs runs the same check. The
-// README and the changelog are written where the open edition's own files are kept (OWN_DIR, below).
+// it, this checks that they are current and exits 1 if not. tests/repo_docs.mjs runs the same check.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -17,16 +16,6 @@ const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const README = 'README.md';
 export const ACTIONS = 'docs/ACTIONS.md';
 export const CHANGELOG = 'CHANGELOG.md';
-// The open edition's own files: its README, its licence, the pages and forms of its public repository.
-// They are at the root of its tree and of its public repository; a repository that builds the open
-// edition beside others keeps them in OWN_DIR, as its root holds files of its own.
-export const OWN_DIR = 'editions/open';
-export const OWN_FILES = [README, CHANGELOG, 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github/ISSUE_TEMPLATE/bug_report.yml',
-  '.github/ISSUE_TEMPLATE/feature_request.yml', '.github/ISSUE_TEMPLATE/question.yml', '.github/ISSUE_TEMPLATE/config.yml',
-  '.github/pull_request_template.md', 'CODE_OF_CONDUCT.md', 'SUPPORT.md', 'MAINTAINERS.md', '.github/CODEOWNERS', 'TRADEMARKS.md',
-  'docs/cla/individual.md', 'docs/cla/entity.md'];
-/** Where the file at path `f` of the open tree is kept in the folder `dir`: in OWN_DIR if it is one of the edition's own and that folder is there. */
-export const ownPath = (f, dir = ROOT) => (OWN_FILES.includes(f) && fs.existsSync(path.join(dir, OWN_DIR)) ? `${OWN_DIR}/${f}` : f);
 // The public repository, for its badges and links; the pictures the open README shows (docs/images/, made
 // to look like the app: conceptual, not screenshots).
 export const PUBLIC_REPO = 'cube-ms-Technologies/opencube-bim';
@@ -262,21 +251,21 @@ export function openDocs(dir = ROOT) {
   };
 }
 
-/** The files of the three that are not what they would be written as (where they are kept in `dir`). */
+/** The files of the three that are not what they would be written as. */
 export function staleDocs(dir = ROOT) {
   const want = openDocs(dir);
-  return Object.keys(want).map((f) => [ownPath(f, dir), want[f]]).filter(([at, text]) => !fs.existsSync(path.join(dir, at)) || fs.readFileSync(path.join(dir, at), 'utf8') !== text).map(([at]) => at);
+  return Object.entries(want).filter(([at, text]) => !fs.existsSync(path.join(dir, at)) || fs.readFileSync(path.join(dir, at), 'utf8') !== text).map(([at]) => at);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     if (process.argv.includes('--write')) {
-      for (const [f, text] of Object.entries(openDocs())) { const at = path.join(ROOT, ownPath(f)); fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at, text); }
-      console.log(`${ownPath(README)}, ${ACTIONS} and ${ownPath(CHANGELOG)} written`);
+      for (const [f, text] of Object.entries(openDocs())) { fs.writeFileSync(path.join(ROOT, f), text); }
+      console.log(`${README}, ${ACTIONS} and ${CHANGELOG} written`);
     } else {
       const stale = staleDocs();
       if (stale.length) { console.error(`${stale.join(' and ')} ${stale.length > 1 ? 'are' : 'is'} not current: node tools/readme.mjs --write`); process.exit(1); }
-      console.log(`${ownPath(README)}, ${ACTIONS} and ${ownPath(CHANGELOG)} are current`);
+      console.log(`${README}, ${ACTIONS} and ${CHANGELOG} are current`);
     }
   } catch (e) {
     console.error(e.message);

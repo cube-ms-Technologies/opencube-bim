@@ -2,7 +2,7 @@
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
 // Three or more walls ending at one point with no two of them in line (a Y, or more walls at uneven
-// angles) close the point between them: node tests/geo16_wall_nodes.mjs
+// angles) close the point between them: node tests/wall_nodes.mjs
 // (Before, each wall stopped at the corners it shares with its neighbours and
 // left a gap in the middle; a T and an X were closed before, and tests/geometry_limits.mjs holds them.)
 //   plan       the walls' outlines are simple, do not overlap and together have no hole at the point;
@@ -75,7 +75,7 @@ function cutThrough(doc, regen, ids, p0, nrm, to2d) {
 }
 
 function build(walls, typeId = 'wt-gen200', extra = () => {}) {
-  const doc = newProject({ clientId: 'geo16a', user: 'Tester' });
+  const doc = newProject({ clientId: 'nodes1', user: 'Tester' });
   const [L1, L2] = doc.levels().map((l) => l.id);
   const ids = [];
   doc.run('walls', () => {
@@ -216,7 +216,7 @@ solidChecks('a Y with a curved wall (its strips are not checked for closing)', b
     const fsx = await import('node:fs');
     const out = new URL('out/', import.meta.url);
     fsx.mkdirSync(out, { recursive: true });
-    const file = new URL('geo16_wall_nodes.ifc', out);
+    const file = new URL('wall_nodes.ifc', out);
     fsx.writeFileSync(file, text);
     const r = spawnSync(PY, ['-I', new URL('validate_ifc.py', import.meta.url).pathname, file.pathname], { encoding: 'utf8', timeout: 600000 });
     valid = r.status === 0;

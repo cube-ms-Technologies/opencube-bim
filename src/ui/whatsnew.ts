@@ -445,7 +445,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-11-20-tester-feedback-measure-locks-sheets',
+    id: '2026-11-20-measure-snaps-locks-layout-grids',
     date: '2026-11-20',
     title: 'From your feedback: 3D measure snaps, locks in every view, movable layout grids',
     count: 9,
@@ -533,7 +533,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-11-14-standards-sheets-keynotes',
+    id: '2026-11-14-view-standards-keynotes',
     date: '2026-11-14',
     title: 'View Standards, keynotes, better leaders and more',
     count: 14,
@@ -655,7 +655,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-11-07-title-block-cover-sheet',
+    id: '2026-11-07-leaning-walls',
     date: '2026-11-07',
     title: 'More detail on drawings, and walls that lean steeply',
     count: 5,
@@ -697,7 +697,7 @@ export const WHATS_NEW: CoreEntry[] = [
     notes: [],
   },
   {
-    id: '2026-11-06-issue-sheets',
+    id: '2026-11-06-pdf-dxf-slope-labels',
     date: '2026-11-06',
     title: 'Issue drawings as PDF and DXF, and label slopes and coordinates',
     count: 8,
@@ -734,7 +734,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-11-06-tester-feedback',
+    id: '2026-11-06-ramps-profiles',
     date: '2026-11-06',
     title: 'Ramps, groups, line styles, graphic overrides, profiles and custom objects',
     count: 7,
@@ -753,7 +753,7 @@ export const WHATS_NEW: CoreEntry[] = [
     notes: [],
   },
   {
-    id: '2026-11-04-tester-feedback',
+    id: '2026-11-04-look-and-edit',
     date: '2026-11-04',
     title: 'Quicker to look around, check and edit',
     count: 9,
@@ -799,6 +799,18 @@ export const WHATS_NEW: CoreEntry[] = [
   },
 ];
 
+// The ids some entries had before. One may still be kept in a browser as the last entry dismissed, or be named by an
+// edition's manifest (setLeftOut) or by a plugin's note: it is read as the id the entry has now.
+export const FORMER_IDS: ReadonlyMap<string, string> = new Map([
+  ['2026-11-20-tester-feedback-measure-locks-sheets', '2026-11-20-measure-snaps-locks-layout-grids'],
+  ['2026-11-14-standards-sheets-keynotes', '2026-11-14-view-standards-keynotes'],
+  ['2026-11-07-title-block-cover-sheet', '2026-11-07-leaning-walls'],
+  ['2026-11-06-issue-sheets', '2026-11-06-pdf-dxf-slope-labels'],
+  ['2026-11-06-tester-feedback', '2026-11-06-ramps-profiles'],
+  ['2026-11-04-tester-feedback', '2026-11-04-look-and-edit'],
+]);
+const idNow = (id: string) => FORMER_IDS.get(id) ?? id;
+
 const KEY = storageKey('whatsnew');
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -836,7 +848,8 @@ const PLAIN_TITLE = 'Changes in this update';
 let leftOut = new Set<string>();
 /** The notes the edition leaves out of What's new: ["<entry id>:<place>"], from its manifest's kernel setting whatsNew.leaveOut (src/builtin.js). What is not such a text is ignored. */
 export function setLeftOut(list: unknown): void {
-  leftOut = new Set(Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string' && /^[^:]+:\d+$/.test(k)) : []);
+  const named = Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string' && /^[^:]+:\d+$/.test(k)) : [];
+  leftOut = new Set(named.map((k) => { const [id, at] = k.split(':'); return `${idNow(id)}:${at}`; }));
 }
 const isLeftOut = (id: string, at: number) => leftOut.has(`${id}:${at}`);
 // every entry, the core's and the plugins', newest first (the core's first on the same day)
@@ -852,7 +865,7 @@ export function entries(): ShownEntry[] {
   const notesOf = new Map<string, [at: number, text: string][]>();
   const add = (id: string, at: number, t: string) => { if (!isLeftOut(id, at)) entryIn(notesOf, id, () => []).push([at, t]); };
   for (const e of WHATS_NEW) for (const [at, t, when] of e.notes) if (!when || when()) add(e.id, at, text(t));
-  for (const n of whatsNewNotes.all()) add(n.entry, n.at, n.text);
+  for (const n of whatsNewNotes.all()) add(idNow(n.entry), n.at, n.text);
   const out: ShownEntry[] = [];
   for (const h of heads()) {
     const items = (notesOf.get(h.id) || []).sort((a, b) => a[0] - b[0]).map(([, t]) => t);
@@ -866,7 +879,8 @@ export function entries(): ShownEntry[] {
 }
 
 /** Entries newer than the one last dismissed (all of them if none was). */
-export function unseen(list = entries(), seen = seenId()) {
+export function unseen(list = entries(), last = seenId()) {
+  const seen = last === null ? null : idNow(last);
   const i = list.findIndex((e) => e.id === seen);
   if (i >= 0) return list.slice(0, i);
   // (dismissed where it was shown and is not here: what is newer than it)

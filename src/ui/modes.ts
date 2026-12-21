@@ -12,10 +12,12 @@ export const MODES = [
   { id: 'build', label: 'Build', icon: 'modebuild', tabs: ['architecture', 'structure', 'systems', 'site', 'setout'] },
   { id: 'concept', label: 'Conceptualize', icon: 'mass', tabs: ['massing'] },
   { id: 'analyze', label: 'Analyze', icon: 'sun', tabs: ['environment', 'checks'] },
-  { id: 'document', label: 'Documentation', icon: 'sheet', tabs: ['annotate', 'sheets'] },
+  { id: 'document', label: 'Documentation', icon: 'sheet', tabs: ['annotate', 'issue'] },
   { id: 'exchange', label: 'Import & Export', icon: 'linkmodel', tabs: ['insert', 'export'] },
   { id: 'project', label: 'File & Settings', icon: 'save', tabs: ['manage', 'settings'] },
 ];
 /** Tabs every mode has, after its own. */
 export const COMMON_TABS = ['view', 'modify'];
 export const DEFAULT_MODE = 'build';
+/** Tabs whose id was another before, by that id: the tab last used in a mode may be kept in a browser under it. */
+export const FORMER_TABS: ReadonlyMap<string, string> = new Map([['sheets', 'issue']]);

@@ -5,14 +5,14 @@
 // a plain result, independent of the interface. Commands, scripts, tests and automation all run
 // the same actions.
 //
-//   actions.register('steel.exportNC1', {
-//     title: 'Export DSTV NC1',
-//     description: 'One NC1 file per steel member.',        // optional
-//     input: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } } } },
-//     run: async (input, ctx) => ({ files: [...] }),         // ctx: { doc, regen, app, ... }
-//     example: (ctx) => ({ ids: [] }),                       // an input it runs with (tests run each action with it; may be async)
+//   actions.register('tags.tagAll', {
+//     title: 'Tag All',
+//     description: 'A tag on each element in a view.',       // optional
+//     input: { type: 'object', required: ['view'], properties: { view: { type: 'string' } } },
+//     run: async (input, ctx) => ({ ids: [...] }),           // ctx: { doc, regen, app, ... }
+//     example: (ctx) => ({ view: 'v1' }),                    // an input it runs with (tests run each action with it; may be async)
 //   });
-//   await actions.run('steel.exportNC1', { ids })           // -> the result
+//   await actions.run('tags.tagAll', { view })              // -> the result
 //   actions.list()                                          // -> [{ id, title, description, plugin, input }]
 //   actions.guards.register((id, input, ctx) => 'reason' | undefined)
 //   app.bus 'actionRefused' { id, input, reason }           // a guard refused an action that was run
@@ -92,7 +92,7 @@ export function checkSchema(schema: JsonSchema | boolean | null | undefined, val
 export const actions = {
   /** Register an action. Returns a function that takes it back out. */
   register(id: string, def: ActionDef & { plugin?: string }) {
-    if (typeof id !== 'string' || !/^[a-z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+$/.test(id)) throw new TypeError(`actions.register: '${id}' is not an action id (plugin.name, e.g. steel.exportNC1)`);
+    if (typeof id !== 'string' || !/^[a-z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+$/.test(id)) throw new TypeError(`actions.register: '${id}' is not an action id (plugin.name, e.g. io.exportIFC)`);
     if (A.has(id)) throw new Error(`actions: '${id}' is already registered`);
     if (!def || typeof def.run !== 'function') throw new TypeError(`actions.register('${id}'): run(input, ctx) is needed`);
     if (!def.title) throw new TypeError(`actions.register('${id}'): a title is needed`);

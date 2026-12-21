@@ -9,6 +9,8 @@
 //                an entry whose notes are all left out is not shown
 //   as today     the open edition leaves out only the notes its manifest names (what is true only of other
 //                editions); what is not "<entry id>:<place>" of a note there is ignored
+//   old ids      an entry whose id was another before is the same entry by either: as the last one dismissed
+//                (kept in the browser), in a manifest that leaves a note out, and in a plugin's note
 //   the manifest an edition whose manifest says so, loaded as the app loads one, shows the entry so; its
 //                manifest fits the edition's shape ($defs.edition), and a setting of another shape does not
 import fs from 'node:fs';
@@ -18,7 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 process.env.OPENCUBE_TEST_EDITION = 'open'; // (what it checks as today is the open edition's, in an overlay's tests too)
 const { ROOT, EDITION } = await import('./harness.mjs');
-const { entries, setLeftOut, WHATS_NEW } = await import('../src/ui/whatsnew.js');
+const { entries, setLeftOut, unseen, FORMER_IDS, WHATS_NEW } = await import('../src/ui/whatsnew.js');
 const { whatsNewNotes } = await import('../src/kernel/api.js');
 
 const root = fileURLToPath(ROOT);
@@ -74,6 +76,25 @@ const today = JSON.stringify(entries());
   setLeftOut(OWN);
   ok(odd === today && unset === none && notList === none && (OWN.length ? none !== today : none === today),
     'what is not "<entry id>:<place>" of a note there (a place past the entry\'s notes, an entry there is not, not a text, not a list) leaves What\'s new as it is');
+}
+
+// ---------------------------------------------------------------- the ids entries had before
+{
+  const ids = new Set(WHATS_NEW.map((e) => e.id));
+  const list = entries(), after = (seen) => unseen(list, seen).map((e) => e.id).join();
+  const pairs = [...FORMER_IDS];
+  ok(pairs.length === 6 && pairs.every(([old, now]) => !ids.has(old) && ids.has(now)) && pairs.every(([old, now]) => after(old) === after(now) && unseen(list, old).length < list.length),
+    `an entry dismissed under the id it had before is still dismissed, with those before it (${pairs.length} ids)`);
+  // (an entry that shows here with a note of a plugin's: left out, and added to, by its old id)
+  const [old, now] = pairs.find(([, id]) => whatsNewNotes.all().some((n) => n.entry === id));
+  const note = whatsNewNotes.all().find((n) => n.entry === now);
+  setLeftOut([...OWN, `${old}:${note.at}`]);
+  const without = !shown(now)?.items.includes(note.text);
+  setLeftOut(OWN);
+  const undo = whatsNewNotes.add({ plugin: 'probe', entry: old, at: 99, text: 'A note by the old id' });
+  const added = shown(now).items.at(-1) === 'A note by the old id' && !shown(old);
+  undo();
+  ok(without && added && JSON.stringify(entries()) === today, 'a note is left out, and a plugin adds one, by the id the entry had before as by the one it has');
 }
 
 // ---------------------------------------------------------------- from an edition's manifest, loaded as the app loads one

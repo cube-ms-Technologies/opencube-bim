@@ -2,7 +2,7 @@
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
 // A wall ending against another's face splits the rooms there, at any angle and in a building turned any
-// way: node tests/geo17_tee_rooms.mjs
+// way: node tests/tee_rooms.mjs
 // (Before, the rooms on both sides of such a wall came out as one region. Two
 // causes, both in finding the enclosed regions: where the face runs along a plan axis, the polygon
 // library returned the two rooms as one polygon touching itself along the wall's end; where it does not,
@@ -38,7 +38,7 @@ function leftOf(poly, a, d) {
 // partition from A to B (on two of the box's lines). The two rooms are the inside of the box to either
 // side of the partition's faces (50 mm either side of its line), worked out here; a room is placed in each.
 function rooms(W, H, A, B, turn) {
-  const doc = newProject({ clientId: 'geo17a', user: 'Tester' });
+  const doc = newProject({ clientId: 'tees01', user: 'Tester' });
   const [L1, L2] = doc.levels().map((l) => l.id);
   const box = [[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]];
   const inner = [[-W / 2 + 100, -H / 2 + 100], [W / 2 - 100, -H / 2 + 100], [W / 2 - 100, H / 2 - 100], [-W / 2 + 100, H / 2 - 100]];

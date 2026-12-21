@@ -78,7 +78,6 @@ export function projectProblem(json: unknown, maxDepth = 64): string | null {
 // patch('meta', 'settings', { ... }) is taken apart into the same records.
 export const SETTINGS_RECORDS = {
   units: 'project.units', defaults: 'project.defaults', nextMark: 'project.marks',
-  massing: 'massing.settings',
 };
 export const SETTINGS_REST = 'project.settings';
 // (a key of a project's settings is looked up as the map's own key only: a file can hold any key, `__proto__` too)
@@ -87,11 +86,11 @@ export const SETTINGS_IDS = new Set([...Object.values(SETTINGS_RECORDS), SETTING
 /** Is this 'meta' record one of the project's settings records? */
 export const isSettingsRecord = (id: string) => SETTINGS_IDS.has(id) || String(id).endsWith('.settings');
 /**
- * Names the record a key of the project's settings is kept in, as SETTINGS_RECORDS names those of this edition:
- * for a plugin of an edition with more features (its own settings, as 'rebar.settings'), so that doc.settings
+ * Names the record a key of the project's settings is kept in, as SETTINGS_RECORDS names the kernel's own:
+ * for a plugin with settings of its own (Massing Settings are 'massing.settings'), so that doc.settings
  * reads that record, and writing that key of the settings writes it, rather than a copy with the rest. Called
- * as the plugin loads, before a project is opened. The kernel itself names no record of a feature this edition
- * does not have. Throws for a key or a record already named, or a record that is not 'name.settings'.
+ * as the plugin loads, before a project is opened. The kernel itself names no plugin's record.
+ * Throws for a key or a record already named, or a record that is not 'name.settings'.
  */
 export function registerSettingsRecord(key: string, id: string) {
   if (Object.hasOwn(SETTINGS_RECORDS, key) || SETTINGS_IDS.has(id) || key === '__proto__' || !/^[a-z][\w-]*\.settings$/.test(id)) {

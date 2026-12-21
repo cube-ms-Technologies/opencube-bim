@@ -118,6 +118,9 @@ const listed = EDITION.plugins;
   // repository too, and where a note is not there the entry takes a plain title: no title, shown or not, names one either.)
   const notes = [...WHATS_NEW.flatMap((e) => e.notes.map((n) => said(n[1]))), ...whatsNewNotes.all().map((n) => n.text)];
   const theirs = [...notes, ...WHATS_NEW.map((e) => said(e.title)), ...shown.map((e) => e.title)].filter((t) => OTHERS.test(t));
+  // (nor do the entries' ids, or those of the ribbon's tabs, speak of them, or of who asked for a change)
+  const ids = [...WHATS_NEW.map((e) => e.id), ...TABS.map(([id]) => id)].filter((id) => OTHERS.test(id) || /tester|feedback/.test(id));
+  ok(!ids.length, `no id of an entry of What's new, or of a tab, names such a feature or who asked for a change${ids.length ? `: ${ids.join(', ')}` : ''}`);
   ok(!theirs.length && notes.length > 100, `no note of What's new here (${notes.length}), shown or not, nor a title, names a feature only other editions have${theirs.length ? `: ${theirs.map((t) => `${t.match(OTHERS)[0]} in "${t.slice(0, 60)}..."`).join('; ')}` : ''}`);
 }
 

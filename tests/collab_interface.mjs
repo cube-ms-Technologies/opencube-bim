@@ -154,8 +154,6 @@ try {
       const views = ci.openViews(doc, 'tile');
       for (const id of app.ui.win.panels.keys()) app.ui.win.show(id);
       for (const id of ['properties', 'browser']) app.ui.win.show(id); // (in front of what shares their docks)
-      // what plugins add that follows changes and is not a panel: the Area Metrics
-      if (app.commands.get('metricsPanel') && !document.getElementById('ms-dash')) await app.commands.run('metricsPanel');
       app.ui.setSelection([doc.byCat('wall')[0].id]);
       await ci.frames(2);
       const shown = (el) => !!el && el.isConnected && el.getClientRects().length > 0;
@@ -169,11 +167,10 @@ try {
         status: app.ui.right.textContent,
         // biome-ignore lint/performance/useDomNodeTextContent: what the panel shows, not its hidden text
         explorer: (document.getElementById('browser')?.innerText || '').length > 0,
-        metrics: shown(document.getElementById('ms-dash')),
       };
     }, name);
     ok(opened.views.length >= 3 && opened.drawn === opened.views.length && opened.panels.includes('properties') && opened.panels.includes('browser') && opened.props && opened.explorer && opened.tab && opened.status,
-      `${name}: the interface is open: ${opened.views.join(', ')}, side by side (${opened.drawn} in sight); ${opened.panels.length} panels in sight (${opened.panels.join(', ')})${opened.metrics ? ' and the Area Metrics' : ''}; a wall selected: in Properties, the ribbon's "${opened.tab}" tab and the status bar's "${opened.status}"`);
+      `${name}: the interface is open: ${opened.views.join(', ')}, side by side (${opened.drawn} in sight); ${opened.panels.length} panels in sight (${opened.panels.join(', ')}); a wall selected: in Properties, the ribbon's "${opened.tab}" tab and the status bar's "${opened.status}"`);
 
     // ---------------------------------------------------------------- edit
     const edit = await page.evaluate(async (name) => {

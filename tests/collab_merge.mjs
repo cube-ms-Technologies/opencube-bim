@@ -11,7 +11,8 @@
 // record is taken apart on opening; a record taken out and put back in one step keeps its place on
 // every copy, and so does one Undo brings back; an Undo or Redo the server refuses leaves its step to be
 // taken again.
-import './harness.mjs';
+import fs from 'node:fs';
+import { dependants } from './harness.mjs';
 
 const { Doc, FORMAT_VERSION, SETTINGS_REST, SETTINGS_RECORDS } = await import('../src/model/doc.js');
 const { newProject } = await import('../src/model/template.js');
@@ -334,6 +335,29 @@ const otherType = base.typesOf('wall').find((t) => t.id !== 'wt-gen200').id;
   p.run('Standard', () => p.patch('meta', 'settings', { steel: { standard: 'code C' } }));
   ok(read === 'code A' && p.meta('steel.settings')?.standard === 'code C' && p.settings.steel.standard === 'code C' && p.meta(SETTINGS_REST).steel === undefined && refused === 6,
     `a record a plugin names (registerSettingsRecord) is read and written as its key of the settings, with no copy with the rest; a key or record named already, or not a settings record, is refused (${read}; ${JSON.stringify(p.meta('steel.settings'))}; ${refused} of 6 refused)`);
+}
+
+// ---------------------------------------------------------------- whose settings records are
+// The kernel names its own (project.units and so on), and the massing plugin names Massing Settings' as it loads:
+// the record, with what other plugins keep in it, is read, changed and saved the same with the plugin unloaded.
+{
+  const kernel = fs.readFileSync(new URL('../src/model/projectJson.ts', import.meta.url), 'utf8').match(/export const SETTINGS_RECORDS = \{([^}]*)\}/)[1];
+  const named = [...kernel.matchAll(/'([^']+)'/g)].map(([, id]) => id);
+  ok(SETTINGS_RECORDS.massing === 'massing.settings' && named.length === 3 && named.every((id) => id.startsWith('project.')), `the kernel names its own settings records alone (${named.join(', ')}); a plugin names the massing settings'`);
+  const { plugins } = await import('../src/kernel/plugins.js');
+  const json = JSON.parse(JSON.stringify(base.toJSON()));
+  json.meta['massing.settings'] = { id: 'massing.settings', lat: 45, lon: 9, zoning: { far: 2 } };
+  const change = (north) => {
+    const d = new Doc(JSON.parse(JSON.stringify(json)), { clientId: 'mass01' });
+    d.run('North', () => d.patch('meta', 'settings', { massing: { ...d.settings.massing, north } }));
+    return canonical([d.settings.massing, d.toJSON().meta['massing.settings'], d.meta(SETTINGS_REST)?.massing ?? null]);
+  };
+  const on = change(12), back = [...dependants('massing-modelling'), 'massing-modelling'];
+  for (const id of back) await plugins.deactivate(id);
+  const off = change(12);
+  await plugins.activate(back.reverse());
+  ok(on === off && on === change(12) && on === canonical([{ lat: 45, lon: 9, zoning: { far: 2 }, north: 12 }, { id: 'massing.settings', lat: 45, lon: 9, zoning: { far: 2 }, north: 12 }, null]),
+    `a project's massing settings, with what other plugins keep there, are read, changed and saved as that record, with the plugin and while it is unloaded (${on})`);
 }
 
 // ---------------------------------------------------------------- ids

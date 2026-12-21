@@ -599,8 +599,8 @@ light: [...], trees: true }`, where `ground` places it among the core's ground l
 circles as trees. Walk walks through the elements of a class that says `walk: 'pass'` (what is
 inside its host, a site's limits) and stands on those of one that says `walk: 'floor'`.
 
-An element says its host in `hostId`: one id, or a list where it has several (a steel
-connection lists the member it is on and what supports it). Read it with `hostsOf(el)` from
+An element says its host in `hostId`: one id, or a list where it has several (a bracket
+fixed to a wall and a beam lists both). Read it with `hostsOf(el)` from
 `src/model/hosts.js`, which gives the list either way. The core does the
 same for every class from that alone: an element is deleted with its host; when a host is moved,
 rotated or mirrored, what it hosts gets the same transform; and the geometry of a hosted element
@@ -760,11 +760,12 @@ Five more points are for geometry that crosses classes. `regen.share` is for som
 once for many elements (a network of pipes): `regen.shared(name)` builds it when first asked and
 keeps it until a rule calls `regen.drop(name)`. `regen.modify` lets a plugin change the geometry
 of another plugin's class while it is worked out, in the terms that class sets (a beam takes
-`{ a, b }` with `setback`, `ext`, `abs` and `cope` for each end; steel connections use it).
-`regen.after` runs once an element's geometry is made, whatever its class, and adds to it (face
-finishes put an element's finishes there); it should leave alone the elements it has nothing for.
-`solids.override` answers for an element's parts in the cases it knows (a beam a connection has
-coped) and returns `null` for the rest. `regen.ground` says where the ground is: `regen.groundZ(x, y)`
+`{ a, b }` with `setback`, `ext`, `abs` and `cope` for each end; a plugin that joins
+beams would use it). `regen.after` runs once an element's geometry is made, whatever its class,
+and adds to it (face finishes put an element's finishes there); it should leave alone the
+elements it has nothing for.
+`solids.override` answers for an element's parts in the cases it knows (a beam whose end it has
+cut) and returns `null` for the rest. `regen.ground` says where the ground is: `regen.groundZ(x, y)`
 and `regen.existingZ(x, y)` ask every provider in turn, so anything can stand on the terrain
 without knowing which plugin made it.
 

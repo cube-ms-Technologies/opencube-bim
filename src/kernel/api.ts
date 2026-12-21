@@ -174,7 +174,7 @@ export const regen = keyed<RegenDef>('regen');
 //   worked out again (add to ids, or addCat(...classes) for every element of some classes)
 export const regenRules = listed<RegenRuleEntry>('regen.rules');
 // regen.modify(cat, fn(regen, el, raw) -> changes or null): what another class changes about this class's
-//   geometry while it is worked out (a steel connection sets the end of its beam back, say); the class
+//   geometry while it is worked out (a plugin of beam connections sets the end of a beam back, say); the class
 //   says what `raw` and the changes are (beams: beamGeo in plugins/struct-framing/geom.js)
 export const regenMods = grouped<Arg<Declared['regen']['modify'], 1>>('regen.mods');
 // regen.after(fn(regen, el, geo)): what is added to an element's geometry once it is made, whatever
@@ -198,7 +198,7 @@ export const regenPaths = keyed<Arg<Declared['regen']['path'], 1>>('regen.paths'
 //   repeated many times is kept once (drawn without edges)
 export const solids = keyed<SolidsEntry>('solids');
 // solids.override(cat, fn(el, geo, detail) -> parts or null): the parts of an element of another
-//   plugin's class in the cases this answers for (a beam a connection has coped)
+//   plugin's class in the cases this answers for (a beam whose end another plugin has cut)
 export const solidsOverrides = grouped<Arg<Declared['solids']['override'], 1>>('solids.overrides');
 // planDisplay.register(cat, fn(ctx, el, geo))                         plan graphics
 //   or (key, { order, draw(ctx), reads(ctx) }) or (key, { order, elements: [{ cats, draw(ctx, el, geo), reads }], after }):

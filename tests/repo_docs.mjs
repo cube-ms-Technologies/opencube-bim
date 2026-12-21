@@ -13,21 +13,18 @@
 // licence agreements, the maintainers and code owners, where questions go and the trademark policy are there; the workflow runs the tests with Node 22,
 // Python 3, Playwright's Chromium and ifcopenshell, and requires the IFC validation; .gitignore keeps out what runs write; start.command is executable;
 // every Markdown code block ends on a fence of its own line.
-// The open edition's own files are read where they are kept: at the root here, or in OWN_DIR where the
-// edition is kept beside others (tools/readme.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-const { openDocs, ownPath, README, ACTIONS, CHANGELOG, listWhatsNew, releaseProblems, changelogText } = await import('../tools/readme.mjs');
+const { openDocs, README, ACTIONS, CHANGELOG, listWhatsNew, releaseProblems, changelogText } = await import('../tools/readme.mjs');
 const { components, noticesText, sbomText, upstreamOf, tarballOf, checkAdvisories, checkLicenceTexts, ADVISORIES, latestOf, NOTICES, SBOM, MANIFEST, VENDORED, filesUnder, hashesOf } = await import('../tools/notices.mjs');
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
-// (a file of the open tree, where this folder keeps it)
-const read = (f) => (fs.existsSync(path.join(ROOT, ownPath(f))) ? fs.readFileSync(path.join(ROOT, ownPath(f)), 'utf8') : null);
+const read = (f) => (fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : null);
 
 const want = openDocs(ROOT);
 for (const f of [README, ACTIONS, CHANGELOG]) ok(read(f) === want[f], `${f} is current (node tools/readme.mjs --write writes it)`);
@@ -176,7 +173,7 @@ ok(read(SBOM) === sbomText(components()), `${SBOM}, the software bill of materia
     'NOTICE names the copyright holder and the licence, version 3 only, as the headers do');
 }
 
-const licence = fs.readFileSync(path.join(ROOT, ownPath('LICENSE')));
+const licence = fs.readFileSync(path.join(ROOT, 'LICENSE'));
 ok(crypto.createHash('sha256').update(licence).digest('hex') === '9a32109537554d51dd83792f3e9d6999376e0974d1d309cb1f922acad3946d1c' && licence.toString().split('\n').length === 663,
   'LICENSE is the GNU AGPL-3.0, the text as the FSF publishes it (662 lines)');
 

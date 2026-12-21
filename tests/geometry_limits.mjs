@@ -157,7 +157,7 @@ for (const slope of [15, 30, 60]) {
 // ------------------------------------------------------------------ walls meeting at one point
 // (three or four walls ending at one point: each outline is a simple polygon and no two overlap; where
 // two of them run straight through, as at a T or an X, together they close the point. Where none does
-// (a Y), each wall's end runs through the point instead, and tests/geo16_wall_nodes.mjs holds that they
+// (a Y), each wall's end runs through the point instead, and tests/wall_nodes.mjs holds that they
 // close it)
 {
   const nodes = {

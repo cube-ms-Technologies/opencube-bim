@@ -13,7 +13,7 @@ import { catLabel, catOf } from '../model/categories.js';
 import { esc, whenResized } from './widgets.js';
 import { topUnits, lockedMembers } from '../model/groups.js';
 import { groupEditContext } from './groups.js';
-import { MODES, COMMON_TABS, DEFAULT_MODE } from './modes.js';
+import { MODES, COMMON_TABS, DEFAULT_MODE, FORMER_TABS } from './modes.js';
 import { historyArrow, refreshHistoryArrows } from './undoHistory.js';
 import type { ContextualPanels, RibbonItem, RibbonPanel, RibbonTab } from '../plugin-api/commands.js';
 import type { Doc, ElementRecord, TypeRecord } from '../plugin-api/declared.js';
@@ -142,7 +142,7 @@ export const BUILTIN_TABS: [id: string, label: string, panels: RibbonTab['panels
     null, // (a place for a plugin's panel)
     ['Colour Fill', ['colourFillLegend', ['colourFills']]],
   ]],
-  ['sheets', 'Issue', [
+  ['issue', 'Issue', [
     ['Views', [null, [null, 'legend', 'draftingView']]],
     null, null, // (places for plugins' panels)
     ['Schedules', ['schedule', ['exportSchedule', 'scheduleTableStyle']]],
@@ -350,7 +350,7 @@ export class Ribbon {
     const P = app.prefs || {};
     const remembered = P.ribbonMode;
     this.mode = remembered && MODES.some((m) => m.id === remembered) ? remembered : DEFAULT_MODE;
-    this.lastTab = Object.fromEntries(Object.entries<string>(P.ribbonTabs || {}));
+    this.lastTab = Object.fromEntries(Object.entries<string>(P.ribbonTabs || {}).map(([m, t]) => [m, FORMER_TABS.get(t) ?? t]));
     this.active = this.tabFor(this.mode);
     this.context = null;
     this.contextActive = false;

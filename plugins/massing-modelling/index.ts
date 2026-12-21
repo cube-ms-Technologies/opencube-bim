@@ -5,6 +5,7 @@
 // of the massing plugins: sites and zoning, context, Explore Options, proposals, Building from Mass
 // and weather files each bring their part (plans, IFC, materials, tabs and rows of the settings).
 import { lazy } from '../../src/plugin.js';
+import { registerSettingsRecord } from '../../src/plugin/model.js';
 import { massGeo } from './geom.js';
 import { massParts } from './solids.js';
 import { massingDrawn } from './drawn.js';
@@ -21,6 +22,10 @@ import type { Plugin } from '../../src/plugin-api/index.js';
 import type { PlanContext } from '../../src/plugin/views.js';
 
 const ui = () => import('./ui.js');
+
+// The project's massing settings are a record of their own. (Named as the module loads, not in activate: a project's
+// record keeps its name while the plugin is unloaded, and is named once.)
+registerSettingsRecord('massing', 'massing.settings');
 
 export default {
   id: 'massing-modelling',
@@ -48,7 +53,8 @@ export default {
     api.ifc.export.register('massing', { order: 150, run: ifcMassing });
     api.onDeactivate(massingIfc.add('mass', { write: ifcMass }));
     for (const [kind, def] of Object.entries(MASSING_SKETCH_KINDS)) api.sketch.registerKind(kind, def);
-    api.ribbon.addContextual({ kind: 'mass', panels: [['Mode', ['editBoundary']], ['Massing', ['editStack', ['buildingFromMass', 'aiReview']]]] });
+    // (at their places, so that a plugin can add to the Massing panel: { at: 1, panels: [['Massing', [null, ['itsCommand']]]] })
+    api.ribbon.addContextual({ kind: 'mass', at: 0, panels: [['Mode', ['editBoundary']], ['Massing', ['editStack']]] });
     // where the project is, once its site is set (its latitude and longitude both), and its north, once that is (the
     // analyses and Sun & Shadows are plugins of their own), and where an IFC file says it is
     api.project.location((doc) => { const s = doc.settings?.massing; return siteSet(doc) ? massingSettings(doc) : s?.north ? { north: s.north } : null; });
