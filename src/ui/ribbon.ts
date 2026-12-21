@@ -112,13 +112,10 @@ export const BUILTIN_TABS: [id: string, label: string, panels: RibbonTab['panels
     ['Convert', [null, ['exportOBJ']]],
   ]],
   // Analyze
-  ['environment', 'Environment', [
-    ['Select', ['select']],
-    ['Colour Fill', [['colourFills', 'colourFillLegend']]],
-  ]],
   ['checks', 'Checks', [
     ['Select', ['select']],
     ['Model', ['warnings', ['selectById', 'measure']]],
+    ['Colour Fill', [['colourFills', 'colourFillLegend']]],
   ]],
   ['insert', 'Link & Import', [
     ['Links', [null, 'linkCAD']],
@@ -291,7 +288,7 @@ export const modeOf = (tabId: string): Mode | null => MODES.find((m) => modeTabs
 export const shownTabs = (m: Mode): string[] => modeTabs(m).filter(tabHasCommands);
 /** The modes that are shown: those with a tab that is. */
 export const shownModes = (): Mode[] => MODES.filter((m) => shownTabs(m).length);
-/** What a mode is for, said from the tabs it shows: "Environment and Checks". */
+/** What a mode is for, said from the tabs it shows: "Drafting and Issue". */
 export function modeHint(m: Mode): string {
   const labels = shownTabs(m).map((id) => tabOf(id)[1]);
   return labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}` : labels[0] || '';

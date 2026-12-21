@@ -11,7 +11,7 @@
 export const MODES = [
   { id: 'build', label: 'Build', icon: 'modebuild', tabs: ['architecture', 'structure', 'systems', 'site', 'setout'] },
   { id: 'concept', label: 'Conceptualize', icon: 'mass', tabs: ['massing'] },
-  { id: 'analyze', label: 'Analyze', icon: 'sun', tabs: ['environment', 'checks'] },
+  { id: 'analyze', label: 'Analyze', icon: 'sun', tabs: ['checks'] },
   { id: 'document', label: 'Documentation', icon: 'sheet', tabs: ['annotate', 'issue'] },
   { id: 'exchange', label: 'Import & Export', icon: 'linkmodel', tabs: ['insert', 'export'] },
   { id: 'project', label: 'File & Settings', icon: 'save', tabs: ['manage', 'settings'] },

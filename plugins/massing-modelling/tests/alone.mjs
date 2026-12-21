@@ -7,7 +7,7 @@
 import { dependants } from '../../../tests/harness.mjs';
 
 const { plugins } = await import('../../../src/kernel/plugins.js');
-const { categories, sketchKinds } = await import('../../../src/kernel/api.js');
+const { categories, params, sketchKinds } = await import('../../../src/kernel/api.js');
 const { commands } = await import('../../../src/kernel/commands.js');
 const { newProject } = await import('../../../src/model/template.js');
 const { Doc } = await import('../../../src/model/doc.js');
@@ -41,7 +41,7 @@ full.run('massing', () => {
   ensureMassing(full);
   const lv = full.levels()[0].id;
   ids.a = full.addEl({ cat: FOREIGN[0], role: 'limit', levelId: lv, name: 'Plot', boundary: [[0, 0], [120000, 0], [120000, 90000], [0, 90000]], ratio: 2.5, maxHeight: 45000 }).id;
-  ids.mass = full.addEl({ cat: 'mass', levelId: lv, name: 'Tower', gen: { type: 'tower', c: [60000, 45000], L: 24000, W: 24000 }, floors: 14, fn: 'residential' }).id;
+  ids.mass = full.addEl({ cat: 'mass', levelId: lv, name: 'Tower', gen: { type: 'tower', c: [60000, 45000], L: 24000, W: 24000 }, floors: 14, fn: 'residential', structure: 'timber', wwr: 0.3 }).id;
   ids.b = full.addEl({ cat: FOREIGN[1], kind: 'building', levelId: lv, boundary: [[-40000, 0], [-20000, 0], [-20000, 15000], [-40000, 15000]], height: 18000 }).id;
 });
 const saved = JSON.parse(JSON.stringify(full.toJSON()));
@@ -54,6 +54,10 @@ for (const id of OTHERS) await plugins.deactivate(id);
     && !commands.all().some((c) => OTHERS.includes(c.plugin)),
     'its commands are Mass, Line Building, Building, Floor Stack and Massing Settings, and those of the plugins that require it are gone');
   ok(tabs() === 'location,functions' && massingMaterials.all().flatMap((m) => m.materials).map((m) => m.id).join() === 'm-mass-roof', 'Massing Settings has the tabs of the location and the functions, and a project gets the material of a mass\'s roof, and no more');
+
+  const keys = params.get('mass').instance.map((p) => p.key);
+  ok(!keys.includes('structure') && !keys.includes('wwr') && ['levelId', 'typology', 'floorsTotal', 'roof', 'gfa', 'name'].every((k) => keys.includes(k)),
+    `a mass's Properties ask for nothing that no plugin here uses (${keys.length} properties)`);
 
   // a new project: a mass is made, changed, drawn and exported
   const doc = newProject({ clientId: 'mal002', user: 'Test' });
@@ -87,8 +91,8 @@ for (const id of OTHERS) await plugins.deactivate(id);
     && [ids.a, ids.b].every((id) => JSON.stringify(here.el(id)) === JSON.stringify(saved.elements[id])),
     `a project with elements of classes this edition does not have: its mass is there; they stay unchanged, are not drawn, and nothing fails${threw ? ` (${threw})` : ''}`);
   const again = JSON.parse(JSON.stringify(here.toJSON()));
-  ok([ids.a, ids.b].every((id) => JSON.stringify(again.elements[id]) === JSON.stringify(saved.elements[id])),
-    'saved again, they are as they were');
+  ok([ids.mass, ids.a, ids.b].every((id) => JSON.stringify(again.elements[id]) === JSON.stringify(saved.elements[id])),
+    'saved again, they are as they were, and so is the mass, with the structure and the share of windows it was given');
 }
 
 console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// Where the project is (Massing Settings, Location & Climate), through IFC: Export IFC writes it (the site's
+// Where the project is (Massing Settings, Location), through IFC: Export IFC writes it (the site's
 // latitude, longitude and elevation, and true north as the model's), and Import IFC reads it back into a
 // project that has none of its own.
 // node plugins/massing-modelling/tests/location.mjs

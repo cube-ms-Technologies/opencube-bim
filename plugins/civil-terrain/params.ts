@@ -3,7 +3,7 @@
 
 // Properties for civil elements and their types, and their schedule fields.
 import { rl } from './catalog.js';
-import { topoVolumes } from './terrain.js';
+import { terrainRegions, topoVolumes } from './terrain.js';
 import type { FieldDef, Param, ParamCtx, tLen, tMat } from '../../src/plugin/model.js';
 import type { ElementRecord, TypeRecord } from '../../src/plugin-api/declared.js';
 import type { TopoGeo } from './terrain.js';
@@ -24,14 +24,17 @@ export const geo = (e: ElementRecord, c: ParamCtx) => c.regen.get(e.id);
 const m3 = (v: number | null | undefined) => (v == null ? '' : `${(v / 1e9).toFixed(1)} m³`);
 const vol = (key: 'cut' | 'fill') => (e: ElementRecord, c: ParamCtx) => m3(topoVolumes(c.regen.get(e.id) as TopoGeo | null)?.[key]);
 
+// (what is worked out from the areas that grade a terrain, shown where a plugin brings some: terrainRegions.add)
+const graded = (p: Param): Param => ({ ...p, when: () => terrainRegions.all().length > 0 });
+
 export const CIVIL_INSTANCE: { topo: Param[] } = {
   topo: [
     level('Reference Storey'),
     ro('npts', 'Survey Points', G_CIV, (e) => e.points?.length ?? 0),
-    { key: 'grading', label: 'Grade to Pads and Roads', group: G_CIV, kind: 'bool', get: (e) => !e.noGrading, set: (v) => ({ noGrading: v ? undefined : true }) },
-    ro('gradedBy', 'Grading Areas', G_CIV, (e, c) => c.regen.get(e.id)?.regions?.length ?? 0),
-    ro('cut', 'Cut', G_CIV, vol('cut')), ro('fill', 'Fill', G_CIV, vol('fill')),
-    ro('net', 'Net (fill - cut)', G_CIV, (e, c) => { const v = topoVolumes(c.regen.get(e.id) as TopoGeo | null); return v ? m3(v.fill - v.cut) : ''; }),
+    graded({ key: 'grading', label: 'Apply Grading', group: G_CIV, kind: 'bool', get: (e) => !e.noGrading, set: (v) => ({ noGrading: v ? undefined : true }) }),
+    graded(ro('gradedBy', 'Grading Areas', G_CIV, (e, c) => c.regen.get(e.id)?.regions?.length ?? 0)),
+    graded(ro('cut', 'Cut', G_CIV, vol('cut'))), graded(ro('fill', 'Fill', G_CIV, vol('fill'))),
+    graded(ro('net', 'Net (fill - cut)', G_CIV, (e, c) => { const v = topoVolumes(c.regen.get(e.id) as TopoGeo | null); return v ? m3(v.fill - v.cut) : ''; })),
     ro('minRL', 'Lowest Point (RL)', G_CIV, (e, c) => { const g = c.regen.get(e.id); return g ? rl(g.tin.bbox.minZ) : ''; }),
     ro('maxRL', 'Highest Point (RL)', G_CIV, (e, c) => { const g = c.regen.get(e.id); return g ? rl(g.tin.bbox.maxZ) : ''; }),
     ...IDENT,

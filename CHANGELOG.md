@@ -17,6 +17,13 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-21: Properties and settings ask only for what the app uses
+
+- The Analyze mode has one tab, Checks, with Colour Fill on it beside Model Checks. The Environment tab, which had only Colour Fill, is gone. Colour Fill is on Drafting too, as before.
+- A mass's Properties no longer ask for its structure and window-to-wall ratio, which nothing in the app used. What a project has for them is kept in it.
+- Massing Settings' first tab is called Location, and says what the site's position is for: Export IFC writes it, with true north. It no longer asks for a UTC offset, which nothing used; one a project has is kept.
+- A terrain's Properties show grading, cut and fill only where a plugin that grades terrain is loaded. Before, they were always there, and cut and fill always read zero.
+
 ### 2026-12-18: The command line reads 2,5 m as a length
 
 - On the command line, a number with a decimal comma and a unit, such as 2,5 m, is the length 2.5 m, as in any length field. Before, it was read as the point x 2 mm, y 5 m. A comma between two numbers with no unit after them, such as 12000,4500 or 2,5, is still a point, x and y, and so is one with three digits or more after the comma, such as 1,500 m, or with # before it.

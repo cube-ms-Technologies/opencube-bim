@@ -4,7 +4,8 @@
 // The open edition on its own: it starts with the plugins its manifest lists and no others,
 // builds the sample project, works out its geometry and drawings, saves it as its project file
 // (IFC) and opens that again, and writes a plain IFC export and imports it; its ribbon shows no tab or
-// mode with nothing on it.  node tests/edition_open.mjs
+// mode with nothing on it and names no command it lacks, and nothing it shows (commands, properties,
+// settings, notes) names a feature only other editions have.  node tests/edition_open.mjs
 //
 // (The harness loads the edition OPENCUBE_TEST_EDITION names, as the app loads the one its address names.
 // The project file, every class coming back, is tests/ifc_project_roundtrip.mjs in full; a plain
@@ -88,6 +89,21 @@ const listed = EDITION.plugins;
   const here = named.filter((id) => commands.get(id));
   ok(commands.get('wall') && commands.get('about')?.label === `About ${brand.APP_NAME}` && here.length > 60 && here.length < named.length,
     `its commands are there: ${here.length} of the ${named.length} the ribbon names (the others are the ribbon's own buttons, not commands: ${named.filter((id) => !commands.get(id)).join(', ')})`);
+  // and no other: each is registered by the kernel or a plugin here, on a tab, on the tab of a selection and on the
+  // quick access bar (Glazed Facade is a button the ribbon makes itself: button() in src/ui/ribbon.js)
+  const { contextPanels, quickItems } = await import('../src/ui/ribbon.js');
+  const { ribbonContextual, settingsDialogs } = await import('../src/kernel/api.js');
+  const idsOf = (it) => (typeof it === 'string' ? [it] : Array.isArray(it) ? it.flatMap(idsOf) : it?.split ? idsOf(it.split) : []);
+  const kinds = [...new Set(ribbonContextual.all().map((c) => c.kind))];
+  const places = [
+    ...TABS.flatMap(([id, , panels]) => panels.flatMap(([, items]) => idsOf(items).map((c) => [`tab ${id}`, c]))),
+    ...kinds.flatMap((k) => contextPanels(k).flatMap(([, items]) => idsOf(items).map((c) => [`a selected ${k}`, c]))),
+    ...quickItems().filter((c) => c !== '|').map((c) => ['the quick access bar', c]),
+    ...settingsDialogs.all().map((d) => ['the Settings tab', d.command]),
+  ];
+  const lacking = places.filter(([, c]) => c !== 'curtainWall' && !commands.get(c));
+  ok(places.length > 200 && kinds.length > 15 && !lacking.length,
+    `every command its ribbon names is there (${places.length} places on ${TABS.length} tabs, the tabs of ${kinds.length} kinds of selection and the quick access bar)${lacking.length ? `; not: ${lacking.map(([w, c]) => `${c} (${w})`).join(', ')}` : ''}`);
   // a tab with nothing on it but Select is not shown, nor a mode with no tab that is, and each mode says
   // what it is for from the tabs it shows: the edition promises nothing it does not have
   const { MODES } = await import('../src/ui/modes.js');
@@ -137,12 +153,11 @@ const listed = EDITION.plugins;
   ok(words.length > 300 && !theirs.length, `no command, path, tab (shown or not), panel or action of the ${words.length} names it has names a feature only other editions have${theirs.length ? `: ${theirs.map(([w, t]) => `${w} ("${t.match(OTHERS)[0]}")`).join('; ')}` : ''}`);
 }
 
-// nor do the notes and messages in its source: a text with a space in it, in quotes, that speaks of a drawing sheet or its
-// title block (What's new names sheets only where the edition has them, above). Left as they are: the legend of symbols
-// draws the marker's split bubble, view number over sheet number, and sheet metal is a material.
+// nor do the notes and messages in its source: a text with a space in it, in quotes, that speaks of such a feature
+// (What's new is checked above). Left as they are: the legend of symbols draws the marker's split bubble, view number
+// over sheet number, and sheet metal and reinforced concrete are materials.
 {
-  const SHEET = /\bsheets?\b|title ?blocks?/i;
-  const KEEP = new Set(['Section marker: view / sheet', 'Elevation marker: view / sheet', 'Galvanised Steel Sheet']);
+  const KEEP = new Set(['Section marker: view / sheet', 'Elevation marker: view / sheet', 'Galvanised Steel Sheet', 'Reinforced concrete frame']);
   const files = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -159,11 +174,11 @@ const listed = EDITION.plugins;
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
       for (const m of line.matchAll(/'((?:[^'\\]|\\.)*)'|`([^`]*)`/g)) {
         const t = m[1] ?? m[2];
-        if (t.includes(' ') && SHEET.test(t) && !KEEP.has(t)) said.push(`${path.relative(root, f)}:${i + 1} "${t.slice(0, 60)}"`);
+        if (t.includes(' ') && OTHERS.test(t) && !KEEP.has(t)) said.push(`${path.relative(root, f)}:${i + 1} "${t.slice(0, 60)}"`);
       }
     });
   }
-  ok(files.length > 300 && !said.length, `no note or message in the ${files.length} source files of the kernel and its plugins speaks of drawing sheets${said.length ? `: ${said.join('; ')}` : ''}`);
+  ok(files.length > 300 && !said.length, `no note or message in the ${files.length} source files of the kernel and its plugins names a feature only other editions have${said.length ? `: ${said.join('; ')}` : ''}`);
 }
 
 // ---------------------------------------------------------------- the sample project
@@ -188,6 +203,36 @@ app.doc = doc; app.regen = regen;
     }
   });
   ok(!bad.length && parts > 200, `every element's geometry is worked out (${parts} parts)${bad.length ? `; not: ${bad.slice(0, 5).join(', ')}` : ''}`);
+  // the properties of its elements, types and views, and their schedule fields (shown now or not), and Massing Settings'
+  // tabs with what is on them, name no feature only other editions have either
+  const { params, paramsForAll } = await import('../src/kernel/api.js');
+  const { viewParams } = await import('../src/model/params.js');
+  const { settingsTabs, settingsRows } = await import('../plugins/massing-modelling/settings.js');
+  const { massingSettings } = await import('../plugins/massing-modelling/catalog.js');
+  const types = [...doc.c.types.values()];
+  const labels = (of, list) => (list || []).flatMap((p) => [[of, p.label], [of, p.group], [of, p.button]]);
+  const fields = (of, f) => Object.values(f || {}).map((d) => [of, d.label]);
+  const rows = [
+    ...params.entries().flatMap(([cat, d]) => [...labels(cat, d.instance), ...fields(`${cat}'s fields`, d.fields)]),
+    ...paramsForAll.all().flatMap((d) => [...cats.flatMap((c) => labels(c, d.instance?.(c))), ...fields('fields', d.fields)]),
+    ...types.flatMap((t) => [...labels(`type ${t.id}`, params.get(t.cat)?.type?.(t, doc)), ...paramsForAll.all().flatMap((d) => labels(`type ${t.id}`, d.type?.(t, doc)))]),
+    ...[...doc.c.views.values()].flatMap((v) => labels(`${v.kind} view`, viewParams(v))),
+  ];
+  const settings = settingsTabs.all().map((t) => [`settings tab ${t.id}`, t.label]);
+  // (just enough of a document for the rows: every text put on an element)
+  globalThis.document = { createElement: () => ({
+    style: { setProperty() {} }, setAttribute(_k, v) { settings.push(['settings', v]); }, addEventListener() {}, append(...kids) { for (const k of kids) if (typeof k === 'string') settings.push(['settings', k]); },
+  }) };
+  const body = document.createElement('div');
+  for (const s of [{}, { lat: 45, lon: 9 }]) {
+    const S = massingSettings({ settings: { massing: s } });
+    for (const r of settingsRows.all()) r.build({ body, s: structuredClone(s), S, cur: (k) => s[k] ?? S[k], set: () => () => {}, render() {}, doc });
+  }
+  delete globalThis.document;
+  const shown = [...rows, ...settings].filter(([, t]) => typeof t === 'string' && t);
+  const theirs = shown.filter(([, t]) => OTHERS.test(t));
+  ok(rows.length > 500 && settings.some(([, t]) => /^Not set: .*IFC/.test(t)) && settings.some(([, t]) => t === 'Location') && !theirs.length,
+    `no property, schedule field, settings tab or note of the ${shown.length} texts they show names such a feature${theirs.length ? `: ${[...new Set(theirs.map(([w, t]) => `${w}: "${t}"`))].join('; ')}` : ''}`);
   const { buildSection } = await import('../plugins/views-sections/sectionView.js');
   const { scheduleRows } = await import('../plugins/schedules/scheduleView.js');
   let plans = 0, sections = 0, schedules = 0, items = 0;

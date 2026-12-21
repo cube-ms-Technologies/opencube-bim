@@ -7,7 +7,7 @@
 import { dependants } from '../../../tests/harness.mjs';
 
 const { plugins } = await import('../../../src/kernel/plugins.js');
-const { categories, planKinds, sketchKinds } = await import('../../../src/kernel/api.js');
+const { categories, params, planKinds, sketchKinds } = await import('../../../src/kernel/api.js');
 const { commands } = await import('../../../src/kernel/commands.js');
 const { newProject } = await import('../../../src/model/template.js');
 const { Doc } = await import('../../../src/model/doc.js');
@@ -41,7 +41,7 @@ const ids = {};
 full.run('site', () => {
   ensureCivil(full);
   const lv = full.levels()[0].id;
-  ids.topo = full.addEl({ cat: 'topo', typeId: 'topo-earth', levelId: lv, points: pts }).id;
+  ids.topo = full.addEl({ cat: 'topo', typeId: 'topo-earth', levelId: lv, points: pts, noGrading: true }).id;
   ids.a = full.addEl({ cat: FOREIGN[0], levelId: lv, offset: 500, boundary: [[-20000, -20000], [0, -20000], [0, 0], [-20000, 0]] }).id;
   ids.b = full.addEl({ cat: FOREIGN[1], typeId: 'test-chamber', p: [30000, 30000], levelId: lv, depth: 2000, mark: 'C-1' }).id;
   ids.c = full.addEl({ cat: FOREIGN[2], typeId: 'test-post', p: [40000, -40000], rot: 0, levelId: lv, offset: -1500, length: 12000 }).id;
@@ -68,6 +68,15 @@ for (const id of OTHERS) await plugins.deactivate(id);
   app.regen = regen;
   const g = regen.get(topo.id);
   ok(g?.tin.tris.length > 200 && g.contours.length > 5 && near(regen.groundZ(12345, -6789), 0.05 * 12345) && partsFor(topo, g, 'medium').length > 0, `a terrain: ${g?.tin.tris.length} triangles, ${g?.contours.length} contour levels, the ground under a point, a solid body`);
+  // Properties: what is worked out from grading shows once a plugin brings what grades a terrain, and not before
+  const GRADED = ['grading', 'gradedBy', 'cut', 'fill', 'net'];
+  const rows = () => params.get('topo').instance.filter((p) => !p.when || p.when(topo, { doc, regen })).map((p) => p.key);
+  const plain = rows();
+  const undo = terrainRegions.add({ order: 10, of: () => [] });
+  const more = rows();
+  undo();
+  ok(!GRADED.some((k) => plain.includes(k)) && ['levelId', 'npts', 'minRL', 'maxRL', 'mark'].every((k) => plain.includes(k)) && GRADED.every((k) => more.includes(k)) && rows().join() === plain.join(),
+    `its Properties show no grading, cut or fill while nothing grades a terrain (${plain.join(', ')}), and show them where a plugin does`);
   const view = [...doc.c.views.values()].find((v) => v.kind === 'plan');
   const items = buildPlan(doc, regen, view).items;
   let ifc = '';
@@ -89,7 +98,7 @@ for (const id of OTHERS) await plugins.deactivate(id);
   ok(!threw && kept.join() === FOREIGN.join() && [ids.a, ids.b, ids.c].every((id) => JSON.stringify(here.el(id)) === JSON.stringify(saved.elements[id])) && !drawn.some((it) => kept.includes(it.cat)),
     `elements of classes this edition does not have stay in the project unchanged; nothing draws them and nothing fails${threw ? ` (${threw})` : ''}`);
   const again = JSON.parse(JSON.stringify(here.toJSON()));
-  ok([ids.a, ids.b, ids.c].every((id) => JSON.stringify(again.elements[id]) === JSON.stringify(saved.elements[id])), 'saved again, they are as they were');
+  ok([ids.topo, ids.a, ids.b, ids.c].every((id) => JSON.stringify(again.elements[id]) === JSON.stringify(saved.elements[id])), 'saved again, they are as they were, and so is the terrain, with the grading it was told not to take');
 }
 
 console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');

@@ -3,7 +3,7 @@
 
 // Properties of masses, site limits and zones, and context, the schedule fields of masses and
 // the "mass floors" schedule rows (one per floor, for the Mass Floors schedule).
-import { massingSettings, TYPOLOGIES, TYPOLOGY_PARAM_LABEL, ROOFS, STRUCTURES } from './catalog.js';
+import { massingSettings, TYPOLOGIES, TYPOLOGY_PARAM_LABEL, ROOFS } from './catalog.js';
 import { stackOf, withFloors } from './geom.js';
 import type { Choice, FieldDef, Param, ParamCtx } from '../../src/plugin/model.js';
 import type { Doc, ElementRecord, Regen } from '../../src/plugin-api/declared.js';
@@ -13,7 +13,7 @@ import type { MassGeo, StackGroup } from './geom.js';
 /** A row of the Mass Floors schedule (massFloorRows): a floor of a mass, its function, elevation (mm), height, area and outer perimeter. */
 export interface MassFloorRow { id: string; cat: 'massFloor'; massName: string; floorNo: number; fn: string; fnName: string; elev: number; h: number; area: number; perimeter: number; levelId?: string }
 
-export const G_ID = 'Identification', G_CON = 'Placement', G_SHAPE = 'Massing', G_FL = 'Floors', G_ROOF = 'Roof', G_EN = 'Energy and Carbon', G_AREA = 'Area Metrics', G_ZON = 'Zoning', G_CTX = 'Context';
+export const G_ID = 'Identification', G_CON = 'Placement', G_SHAPE = 'Massing', G_FL = 'Floors', G_ROOF = 'Roof', G_AREA = 'Area Metrics', G_ZON = 'Zoning', G_CTX = 'Context';
 export const geo = (e: ElementRecord, c: ParamCtx) => c.regen.get(e.id);
 export const text = (key: string, label: string, group = G_ID): Param => ({ key, label, group, kind: 'text', get: (e) => e[key] ?? '', set: (v) => ({ [key]: v }) });
 export const ro = (key: string, label: string, group: string, get: (e: ElementRecord, c: ParamCtx) => unknown, kind = 'ro'): Param => ({ key, label, group, kind, get, readonly: true });
@@ -77,8 +77,6 @@ export const MASSING_INSTANCE: { mass: Param[] } = {
     { key: 'roof', label: 'Roof', group: G_ROOF, kind: 'enum', options: () => ROOFS, get: (e) => e.roof || 'flat', set: (v) => ({ roof: v === 'flat' ? undefined : v }) },
     { key: 'pitch', label: 'Pitch (°)', group: G_ROOF, kind: 'num', when: (e) => !!e.roof && e.roof !== 'flat', get: (e) => e.pitch ?? 30, set: (v) => (v > 0 && v < 75 ? { pitch: v } : null) },
     ro('roofNote', 'Roof Built', G_ROOF, (e, c) => { const r = geo(e, c)?.roofs?.[0]; return !r ? '' : r.asked && r.asked !== r.kind ? `${r.kind} (${r.asked} needs a convex plate without courtyards)` : r.kind; }),
-    { key: 'structure', label: 'Structure', group: G_EN, kind: 'enum', options: () => [['', '<project default>'], ...STRUCTURES.map((s): Choice => [s.id, s.name])], get: (e) => e.structure || '', set: (v) => ({ structure: v || undefined }) },
-    { key: 'wwr', label: 'Window-to-Wall Ratio (%)', group: G_EN, kind: 'num', get: (e, c) => Math.round(100 * (e.wwr ?? massingSettings(c.doc).wwr)), set: (v) => (v >= 0 && v <= 95 ? { wwr: v / 100 } : null) },
     ro('gfa', 'Gross Floor Area', G_AREA, (e, c) => geo(e, c)?.gfa, 'area'),
     ro('gfaByFn', 'GFA by Function', G_AREA, (e, c) => { const g = geo(e, c) as MassGeo | null; const S = massingSettings(c.doc); return g ? Object.entries(g.byFn).map(([fn, a]) => `${S.fn(fn).name} ${m2(a)}`).join(', ') : ''; }),
     ro('nfa', 'Net Floor Area', G_AREA, (e, c) => { const g = geo(e, c) as MassGeo | null; const S = massingSettings(c.doc); return g ? Object.entries(g.byFn).reduce((s, [fn, a]) => s + a * S.fn(fn).eff, 0) : 0; }, 'area'),

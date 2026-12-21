@@ -42,7 +42,7 @@ export default {
     api.views.drawnFrom(massingDrawn); // the views draw the massing again when it is (ui.js, redraw)
     api.onDeactivate(massingMaterials.add({ order: 30, materials: MASSING_MATERIALS }));
     // Massing Settings: the tabs and rows that are this plugin's
-    api.onDeactivate(settingsTabs.add({ id: 'location', label: 'Location & Climate', order: 10 }));
+    api.onDeactivate(settingsTabs.add({ id: 'location', label: 'Location', order: 10 }));
     api.onDeactivate(settingsRows.add({ tab: 'location', order: 20, build: locationRows }));
     api.onDeactivate(settingsTabs.add({ id: 'functions', label: 'Functions', order: 30 }));
     api.onDeactivate(settingsRows.add({ tab: 'functions', order: 10, build: functionRows }));

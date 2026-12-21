@@ -38,6 +38,16 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-21-properties-in-use',
+    date: '2026-12-21',
+    title: 'Properties and settings ask only for what the app uses',
+    count: 4,
+    notes: [
+      [0, 'The Analyze mode has one tab, Checks, with Colour Fill on it beside Model Checks. The Environment tab, which had only'
+        + ' Colour Fill, is gone. Colour Fill is on Drafting too, as before.'],
+    ],
+  },
+  {
     id: '2026-12-18-command-line-decimal-comma',
     date: '2026-12-18',
     title: 'The command line reads 2,5 m as a length',

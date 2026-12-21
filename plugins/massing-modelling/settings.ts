@@ -32,15 +32,16 @@ export interface SettingsRows { tab: string; order: number; build(args: Settings
 export const settingsTabs = listed<SettingsTab>('massing.settings.tabs');
 export const settingsRows = listed<SettingsRows>('massing.settings.rows');
 
-// Where the project is: its position on earth, its time zone, where north is, how high it lies.
-// Until the latitude and longitude are entered the site is "Not set": its fields are empty, and sun and climate
-// figures stand at 0°, 0°, UTC and moderate climate values.
+// Where the project is: its position on earth, where north is, how high it lies. Export IFC writes them (the site's
+// position and elevation, and true north). Until the latitude and longitude are entered the site is "Not set": its
+// fields are empty.
 export function locationRows({ body, s, cur, set }: SettingsRowArgs) {
   const unset = s.lat == null || s.lon == null;
-  const at = (k: string) => (unset && (k === 'lat' || k === 'lon' || k === 'tz') && s[k] == null ? '' : cur(k) as number);
+  const at = (k: string) => (unset && (k === 'lat' || k === 'lon') && s[k] == null ? '' : cur(k) as number);
   const hint = { placeholder: 'Not set' };
-  body.append(unset ? h('div', { class: 'note', style: 'margin-bottom:8px' }, 'Not set: enter the site\'s latitude and longitude for sun and climate figures.') : '',
-    row('Latitude, longitude', numIn(at('lat'), set('lat'), hint), numIn(at('lon'), set('lon'), hint)), row('UTC offset (h)', numIn(at('tz'), set('tz'), hint)),
+  const note = 'Not set: enter the site\'s latitude and longitude, and Export IFC writes them as the site\'s position. It writes true north either way.';
+  body.append(unset ? h('div', { class: 'note', style: 'margin-bottom:8px' }, note) : '',
+    row('Latitude, longitude', numIn(at('lat'), set('lat'), hint), numIn(at('lon'), set('lon'), hint)),
     row('True north (° clockwise from up)', numIn(cur('north') as number, set('north'))), row('Site elevation (m above sea)', numIn(cur('elevation') as number, set('elevation'))));
 }
 
