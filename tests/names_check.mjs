@@ -5,17 +5,21 @@
 //
 //   the list    one regular expression per line, without regard to case; # and blank lines left out;
 //               /source/flags taken as written, but for g and y (which would make a pattern skip every
-//               other match)
+//               other match); a line that is not a regular expression said by its number, never by its text
 //   matches     each line that holds a name, by file and line, never by what matched; binary files
 //               left out
-//   decoding    UTF-8, UTF-16 with a byte-order mark either way and without one, Latin-1 where a file is
-//               not UTF-8, a .gz file unzipped, a tar in it read file by file, a PNG's tEXt, zTXt and
-//               iTXt chunks; any other file with a NUL byte left out
+//   decoding    UTF-8, UTF-16 with a byte-order mark either way and without one (also where a character has
+//               a NUL in the other half), Latin-1 where a file is not UTF-8, a .gz file unzipped, its header's
+//               file name and comment, a tar and a ZIP read file by file, with the names in them, a PNG's
+//               tEXt, zTXt and iTXt chunks; any other file with a NUL byte left out; an archive that cannot be
+//               read fails
 //   the tool    in repositories of its own: the whole history the ref reaches is read, from the first
 //               commit, so a name in a file, a path, a commit's message, author or trailer that an old
 //               commit brought in and a newer one took out still fails it; so do a symbolic link's target,
-//               an annotated tag's message, a branch's or a tag's name (and one REF_NAMES gives), and with
-//               --all a branch HEAD does not reach; each is said by where, never by the name. Without
+//               a submodule's path, a message in an encoding of its own, a block in a message that looks like
+//               a signature, an annotated tag's message, a branch's or a tag's name (and one REF_NAMES gives), and with
+//               --all a branch HEAD does not reach; each is said by where, never by the name, also where a path
+//               or a file name in an archive holds one. Without
 //               names it passes by hand, fails in CI, fails on Dependabot saying how to add the secret,
 //               and passes on a pull request from a fork
 //   packages    a file vendor/manifest.json says is a published package's (which CI checks against it)
@@ -80,6 +84,79 @@ const pngs = {
 for (const [what, c] of Object.entries(pngs)) ok(matches(NAME, decode('p.png', png(c))).length === 1, `decoding: a name in a PNG's ${what} chunk is found`);
 ok(pngTexts(png()).length === 0 && !decode('p.png', png()).length, 'a PNG with no text chunks gives no text');
 ok(!decode('x.bin', Buffer.from([1, 0, 2, 0, 0, 3, 7, 0, 0, 0, 9, 9, 0, 1])).length, 'any other file with NUL bytes is binary and left out');
+
+// a line of the list that is not a regular expression, whose own error would quote it
+{
+  let said = '';
+  try { namesFrom('fine\n# a comment\nsecret-thing(\n'); } catch (e) { said = `${e.message} ${e.stack} ${e.cause || ''}`; }
+  ok(/line 3 of FORBIDDEN_NAMES is not a regular expression/.test(said) && !/secret-thing/.test(said), 'a line of the list that is not a regular expression is said by its number, not by its text');
+  try { said = ''; namesFrom('/secret-thing/k'); } catch (e) { said = e.message; }
+  ok(/line 1 /.test(said) && !/secret-thing/.test(said), 'and so is one with a flag there is none of');
+}
+// UTF-16 without a byte-order mark, with characters that have a NUL in the other half
+for (const [what, more] of [['U+0100', 'Ā Ā Ā'], ['U+0000', '\0']]) {
+  const t16 = Buffer.from(`${text}${more}\n`, 'utf16le');
+  for (const [order, bytes] of [['little', t16], ['big', Buffer.from(t16).swap16()]])
+    ok(matches(NAME, decode('f', bytes)).length === 1, `decoding: a name in UTF-16 ${order}-endian without a byte-order mark is found where the text also has ${what}`);
+}
+// archives: what is in them, the names in them, and those that cannot be read
+const gzNamed = (flags, fields, body = 'nothing') => { const z = zlib.gzipSync(Buffer.from(body)); z[3] = flags; return Buffer.concat([z.subarray(0, 10), Buffer.from(fields), z.subarray(10)]); };
+/** A ZIP of [[name, text, { stored, flags, method, comment, ownName }]]. */
+const zip = (entries, comment = '') => {
+  const parts = [], dir = [];
+  let at = 0;
+  for (const [n, t, o = {}] of entries) {
+    const raw = Buffer.from(t), data = o.stored ? raw : zlib.deflateRawSync(raw), method = o.method ?? (o.stored ? 0 : 8);
+    const nm = Buffer.from(n), own = Buffer.from(o.ownName ?? n), com = Buffer.from(o.comment ?? '');
+    const l = Buffer.alloc(30); l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(o.flags ?? 0, 6); l.writeUInt16LE(method, 8); l.writeUInt32LE(data.length, 18); l.writeUInt32LE(raw.length, 22); l.writeUInt16LE(own.length, 26);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(o.flags ?? 0, 8); c.writeUInt16LE(method, 10); c.writeUInt32LE(data.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(nm.length, 28); c.writeUInt16LE(com.length, 32); c.writeUInt32LE(at, 42);
+    parts.push(l, own, data); dir.push(c, nm, com); at += 30 + own.length + data.length;
+  }
+  const d = Buffer.concat(dir), e = Buffer.alloc(22), com = Buffer.from(comment);
+  e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(entries.length, 8); e.writeUInt16LE(entries.length, 10); e.writeUInt32LE(d.length, 12); e.writeUInt32LE(at, 16); e.writeUInt16LE(com.length, 20);
+  return Buffer.concat([...parts, d, e, com]);
+};
+const linkTar = tar([['a/link', Buffer.alloc(0)]]); linkTar.write('2', 156, 'latin1'); linkTar.write('../secret-thing', 157, 'latin1');
+const oldTar = tar([['a.txt', Buffer.from(text)]]); oldTar.fill(0, 257, 263);
+oldTar.write('        ', 148, 'latin1'); oldTar.write(`${oldTar.subarray(0, 512).reduce((x, y) => x + y, 0).toString(8).padStart(6, '0')}\0 `, 148, 'latin1');
+const holds = {
+  'a .gz header\'s file name': gzNamed(8, 'secret-thing.txt\0'),
+  'a .gz header\'s comment': gzNamed(16, 'by secret-thing\0'),
+  'a .gz header\'s comment, after an extra field and a file name': gzNamed(4 | 8 | 16, '\x02\x00ababc.txt\0by secret-thing\0'),
+  'the second member of a .gz': Buffer.concat([zlib.gzipSync('nothing'), zlib.gzipSync(text)]),
+  'the header of a .gz\'s second member': Buffer.concat([zlib.gzipSync('nothing'), gzNamed(8, 'secret-thing.txt\0')]),
+  'the name of a file in a tar': tar([['a/secret-thing.txt', Buffer.from('nothing')]]),
+  'the name of an empty file in a tar': tar([['a/zürich', Buffer.alloc(0)]]),
+  'the target of a link in a tar': linkTar,
+  'a file in a tar of the older form': oldTar,
+  'a deflated file in a ZIP': zip([['a.txt', 'nothing'], ['b.txt', text]]),
+  'a stored file in a ZIP': zip([['a.txt', text, { stored: true }]]),
+  'the name of a file in a ZIP': zip([['a/Secret-Thing.txt', 'nothing']]),
+  'the name an entry of a ZIP gives itself': zip([['a.txt', 'nothing', { ownName: 'secret-thing.txt' }]]),
+  'the comment of a file in a ZIP': zip([['a.txt', 'nothing', { comment: 'by secret-thing' }]]),
+  'a ZIP\'s own comment': zip([['a.txt', 'nothing']], 'by secret-thing'),
+  'a .tar.gz in a ZIP': zip([['a.tgz', zlib.gzipSync(tar([['b.txt', Buffer.from(text)]]))]]),
+};
+for (const [what, bytes] of Object.entries(holds)) {
+  const m = matches(NAME, decode('f', bytes));
+  ok(m.length === 1 && !m[0].unread, `decoding: a name in ${what} is found (${m.length})`);
+}
+for (const [what, bytes] of Object.entries({ 'a .gz file': zlib.gzipSync('nothing here'), 'a .gz file with a file name': gzNamed(8, 'a.txt\0'), 'a tar': tar([['a.txt', Buffer.from('nothing')]]), 'a ZIP': zip([['a.txt', 'nothing', { comment: 'a file' }]], 'a comment'), 'an empty ZIP': zip([]) }))
+  ok(!matches(NAME, decode('f', bytes)).length, `decoding: ${what} without a name passes`);
+const nest = (n) => { let b = Buffer.from('nothing'); for (let i = 0; i < n; i++) b = zlib.gzipSync(b); return b; };
+const unreadable = {
+  'a .gz file cut short': zlib.gzipSync(Buffer.from(text.repeat(50))).subarray(0, 40),
+  'a ZIP cut short': zip([['a.txt', text]]).subarray(0, 60),
+  'an encrypted file in a ZIP': zip([['a.txt', 'nothing', { flags: 1 }]]),
+  'a ZIP packed another way': zip([['a.txt', 'nothing', { method: 12 }]]),
+  'a 7z': Buffer.from('377abcaf271c0004', 'hex'), 'an xz': Buffer.from('fd377a585a000004', 'hex'), 'a bzip2': Buffer.from('425a6839314159265359', 'hex'), 'a Zstandard': Buffer.from('28b52ffd04', 'hex'),
+  'an archive four deep': nest(4),
+};
+for (const [what, bytes] of Object.entries(unreadable)) {
+  const m = matches(NAME, decode('f', bytes));
+  ok(m.length === 1 && m[0].unread === true, `decoding: ${what} fails the check, as it cannot be read`);
+}
+ok(!matches(NAME, decode('f', nest(3))).length, 'and an archive three deep is read');
 
 // the tool, in repositories of its own
 const ENV = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
@@ -151,6 +228,49 @@ t = repo(); t.write('w.txt', forms['UTF-16 little-endian with a byte-order mark'
 t.write('i.png', png(pngs.zTXt)); t.commit('encoded');
 r = t.run({ FORBIDDEN_NAMES: 'secret-thing\nzürich' });
 ok(r.status === 1 && ['w.txt', 'l.txt', 'f.json.gz', 'i.png'].every((f) => r.stdout.includes(`${f} (as commit`)) && clean(r), `UTF-16, Latin-1, .gz and PNG files are read by the tool (${(r.stdout.match(/found in \d+ places?/) || [''])[0]})`);
+// a path and the text of its file, and a file in an archive and its text: found in both, the name in neither line
+t = repo(); t.write('about/secret-thing.txt', 'on secret-thing\n'); t.write('a.zip', zip([['in/Secret-Thing.txt', 'x\nsecret-thing\n']])); t.write('b.tar', tar([['secret-thing\n::notice::x', Buffer.from('nothing')]])); t.commit('a path');
+r = t.run(S);
+ok(r.status === 1 && /found: about\/\*\*\*\.txt \(as commit [0-9a-f]{12} brought it in\), line 1/.test(r.stdout) && /found: path about\/\*\*\*\.txt/.test(r.stdout) && clean(r),
+  'where a path and its content both hold a name, both are found and the name is masked in each');
+ok(/a\.zip \(as commit [0-9a-f]{12} brought it in\): in\/\*\*\*\.txt \(the name of a file in it\)/.test(r.stdout) && /a\.zip \(as commit [0-9a-f]{12} brought it in\): in\/\*\*\*\.txt, line 2/.test(r.stdout), 'and the same for a file in an archive');
+ok(r.stdout.split('\n').filter(Boolean).every((l) => l.startsWith('::error::') || l.startsWith('Forbidden names found')) && /b\.tar \(as commit [0-9a-f]{12} brought it in\): \*\*\*\?::notice::x/.test(r.stdout), 'a line break in a name does not begin a line of the report');
+// an archive that cannot be read
+t = repo(); t.write('tests/fixtures/a.7z', unreadable['a 7z']); t.write('b.json.gz', unreadable['a .gz file cut short']); t.commit('archives'); r = t.run(S);
+ok(r.status === 1 && /Not read, so it may hold a forbidden name: tests\/fixtures\/a\.7z/.test(r.stdout) && /Not read[^\n]*b\.json\.gz/.test(r.stdout) && /^2 places could not be read \(1 name checked\)\.$/m.test(r.stdout), `archives that cannot be read fail it, each said by its path (${r.stdout.trim().split('\n').pop()})`);
+// a submodule's path
+t = repo(); t.git(['update-index', '--add', '--cacheinfo', `160000,${'1'.repeat(40)},libs/secret-thing`]); t.git(['commit', '-q', '-m', 'a submodule']);
+r = t.run(S);
+ok(r.status === 1 && /Forbidden name found: path libs\/\*\*\*/.test(r.stdout) && /found in 1 place /.test(r.stdout) && clean(r), 'a name in a submodule\'s path fails it');
+// a message in an encoding of its own, and one whose encoding is not known
+const commitObject = (t0, head, message) => { const tree = t0.git(['rev-parse', 'HEAD^{tree}']); const file = path.join(t0.dir, '.git', 'made'); fs.writeFileSync(file, Buffer.concat([Buffer.from(`tree ${tree}\nauthor t <t@t> 1 +0000\ncommitter t <t@t> 1 +0000\n${head}\n`), message])); t0.git(['reset', '-q', '--soft', t0.git(['hash-object', '-t', 'commit', '-w', '--literally', file])]); };
+t = repo(); commitObject(t, 'encoding KOI8-R\n', Buffer.from([0xd4, 0xc1, 0xca, 0xce, 0xc1, 0x0a])); // ("тайна" in KOI8-R)
+r = t.run({ FORBIDDEN_NAMES: 'тайна' });
+ok(r.status === 1 && /commit [0-9a-f]{12} \(its message/.test(r.stdout), 'a name in a commit message in KOI8-R, as the commit says, fails it');
+t = repo(); commitObject(t, 'encoding x-unknown\n', Buffer.from('plain\n')); r = t.run(S);
+ok(r.status === 1 && /Not read[^\n]*commit [0-9a-f]{12} \(its text is in an encoding/.test(r.stdout), 'a commit in an encoding that is not known fails it, as it cannot be read');
+// what looks like a signature is left out only where git keeps one
+const b64 = 'QUJDsecretthing'.padEnd(70, 'A');
+const sig = (kind, inner = '') => `-----BEGIN ${kind} SIGNATURE-----\n${inner}${b64}\nAAAA=\n-----END ${kind} SIGNATURE-----\n`;
+const B = { FORBIDDEN_NAMES: 'secret-?thing' };
+t = repo(); commitObject(t, `gpgsig ${sig('SSH').trimEnd().replace(/\n/g, '\n ')}\n`, Buffer.from('plain\n')); r = t.run(B);
+ok(r.status === 0, `the base64 of a commit's signature is not read (${r.stdout.trim()})`);
+for (const [what, message] of [['a line that begins gpgsig', 'plain\n\ngpgsig secret-thing\n secret-thing\n'], ['a signature block', `plain\n\n${sig('PGP')}`]]) {
+  t = repo(); commitObject(t, '', Buffer.from(message)); r = t.run(B);
+  ok(r.status === 1 && /\(its message, author or committer\)/.test(r.stdout), `a name in ${what} in a commit's message is found: it is not the commit's signature`);
+}
+for (const [what, message, status] of [['a tag\'s signature, at the end of it, is not read', `plain\n${sig('SSH')}`, 0], ['but a name in a block that is no signature is found', 'plain\n-----BEGIN PGP SIGNATURE-----\nsecret-thing\n-----END PGP SIGNATURE-----\n', 1], ['and one in a signature\'s comment line', `plain\n${sig('PGP', 'Comment: by secret-thing\n\n')}`, 1]]) {
+  t = repo(); const file = path.join(t.dir, '.git', 'made');
+  fs.writeFileSync(file, `object ${t.git(['rev-parse', 'HEAD'])}\ntype commit\ntag v1\ntagger t <t@t> 1 +0000\n\n${message}`);
+  t.git(['update-ref', 'refs/tags/v1', t.git(['hash-object', '-t', 'tag', '-w', file])]);
+  r = t.run(B);
+  ok(r.status === status, `${what} (exit ${r.status})`);
+}
+// a list with a line that is not a regular expression, and an error of git's that quotes a name
+t = repo(); r = t.run({ FORBIDDEN_NAMES: 'fine\nsecret-thing(\n', CI: 'true' });
+ok(r.status === 1 && /line 2 of FORBIDDEN_NAMES/.test(r.stdout) && clean(r), 'a line of the list that is not a regular expression fails the tool, which says its number and not its text');
+r = t.run(S, 'no-such-secret-thing');
+ok(r.status === 1 && /could not be made: git/.test(r.stdout) && clean(r), 'an error of git\'s is said with any name in it masked');
 // without names
 t = repo();
 r = t.run({ FORBIDDEN_NAMES: '' });

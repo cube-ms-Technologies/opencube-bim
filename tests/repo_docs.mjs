@@ -265,8 +265,8 @@ ok(has('.github/workflows/tests.yml', /pip install --require-hashes --only-binar
     'CodeQL also runs each week, and in a public repository only, which a first job asks GitHub about');
   // gitleaks reads every commit, from a release whose download is checked against its published SHA-256
   ok(has('.github/workflows/secrets.yml', /schedule:\s*\n\s*- cron:/, 'pull_request:', 'fetch-depth: 0', /GITLEAKS_SHA256: [0-9a-f]{64}\n/, 'sha256sum -c -',
-    /gitleaks" git --config \.gitleaks\.toml --redact --verbose --no-banner --exit-code 1 \.$/m),
-    'a workflow scans every commit for secrets with gitleaks (a pinned release, its SHA-256 checked) on each pull request and each week');
+    /gitleaks" git --config \.gitleaks\.toml --redact --verbose --no-banner --max-archive-depth 3 --exit-code 1 \.$/m),
+    'a workflow scans every commit for secrets, archives too, with gitleaks (a pinned release, its SHA-256 checked) on each pull request and each week');
   // its one exception is the manifest's file hashes, which the check of vendor/manifest.json above holds to the files
   {
     const rules = (read('.gitleaks.toml') || '').split('\n').filter((l) => l.trim() && !l.startsWith('#')).join('\n');
