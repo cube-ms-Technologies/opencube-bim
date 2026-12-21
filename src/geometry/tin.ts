@@ -23,8 +23,9 @@ import type { Box, Box3, Shape, Soup, Tri, Vec2, Vec3 } from './solids.js';
 import { nxt, triangulatePts } from './delaunay.js';
 import { entryIn } from '../core/lists.js';
 import { idwZ, treeOf } from './nearest.js';
-import { inRing, ringIndex } from './ringIndex.js';
-import type { RingIndex } from './ringIndex.js';
+import { ringIndex } from './ringIndex.js';
+import { inShapes, shapeGrid } from './shapeGrid.js';
+import type { BoxedShape } from './shapeGrid.js';
 
 export { delaunay } from './delaunay.js';
 
@@ -33,8 +34,10 @@ export { delaunay } from './delaunay.js';
  * once worked out, and are worked out again where they are missing (after JSON).
  */
 export interface TinSurface { pts: Vec3[]; tris: Tri[]; _grid?: Grid | null; _adj?: Int32Array }
-/** A TIN (buildTIN): its largest outer outline (2D, CCW), its extent, and the constraints it could not place (_info, hidden). */
-export interface Tin extends TinSurface { boundary: Vec2[]; bbox: Box3; _info?: { failedEdges: number; failedPoints: number } }
+/** A TIN (buildTIN): its largest outer outline (2D, CCW), its extent, and what it could not place as asked (_info, hidden). */
+export interface Tin extends TinSurface { boundary: Vec2[]; bbox: Box3; _info?: TinInfo }
+/** What a TIN could not place of its constraints, and, where its boundary was laid out with points further apart than asked for, how far apart (mm). */
+export interface TinInfo { failedEdges: number; failedPoints: number; widened?: number }
 /** An outline with holes, as a boundary is given (the holes may be left out). */
 export interface Outline { outer: Vec2[]; holes?: Vec2[][] }
 /** A boundary to clip a TIN to: a polygon, an outline with holes, or a list of either. */
@@ -57,8 +60,6 @@ interface Grid {
   minX: number; minY: number; maxX: number; maxY: number; csx: number; csy: number; nx: number; ny: number;
   start: Int32Array; items: Int32Array; C: Float64Array; eps: number;
 }
-// A boundary shape as toShapes gives it, with its extent.
-interface BoxedShape extends Shape { bb: Box; inside: RingIndex[] }
 // What march finds along a ray: where it ends, how far out, why it stopped and whether it cut or filled.
 interface Ray { p: Vec3; d: number; kind: 'outside' | 'daylight' | 'edge' | 'max'; mode: 'none' | 'cut' | 'fill' }
 // How far apart grade puts its rays and steps along them (spacing, step, maxDist in mm; fanStep in radians).
@@ -292,15 +293,6 @@ function toShapes(b: TinBoundary): BoxedShape[] {
   });
 }
 
-// (as pointInPoly says of the outline and of each hole: src/geometry/ringIndex.js)
-function inShapes(shapes: BoxedShape[], x: number, y: number): boolean {
-  for (const s of shapes) {
-    if (x < s.bb.minX || x > s.bb.maxX || y < s.bb.minY || y > s.bb.maxY) continue;
-    if (inRing(s.inside[0], x, y) && !s.inside.slice(1).some((h) => inRing(h, x, y))) return true;
-  }
-  return false;
-}
-
 function segX(a1: Vec2, a2: Vec2, b1: Vec2, b2: Vec2): Crossing | null {
   const rx = a2[0] - a1[0], ry = a2[1] - a1[1], sx = b2[0] - b1[0], sy = b2[1] - b1[1];
   const den = rx * sy - ry * sx;
@@ -333,7 +325,8 @@ function trisInBox(g: Grid | null, x0: number, y0: number, x1: number, y1: numbe
 // Points along a boundary ring carrying the surface: ring vertices, every crossing with a TIN edge
 // (z exact on the edge) and regular subdivisions; outside the hull z comes from the nearest points.
 // Extra points within `tol` of a ring vertex are left out so the vertex itself survives merging.
-function ringOnSurface(ring: Vec2[], tin: TinSurface | null, pts: Vec3[], step: number, tol: number): Vec3[] {
+// Each crossing is counted in `crossed`, for all a boundary's rings: an Error once there are more than crossed.most.
+function ringOnSurface(ring: Vec2[], tin: TinSurface | null, pts: Vec3[], step: number, tol: number, crossed: { count: number; most: number }): Vec3[] {
   const out: Vec3[] = [], n = ring.length;
   const g = tin ? gridOf(tin) : null;
   const stamp = tin ? new Int32Array(tin.tris.length).fill(-1) : null;
@@ -352,7 +345,11 @@ function ringOnSurface(ring: Vec2[], tin: TinSurface | null, pts: Vec3[], step: 
           seen.add(key);
           const P = tin.pts[p], Q = tin.pts[q];
           const X = segX(a, b, P, Q);
-          if (X && X.t > 1e-9 && X.t < 1 - 1e-9) items.push([X.t, P[2] + X.u * (Q[2] - P[2])]);
+          if (!X || X.t <= 1e-9 || X.t >= 1 - 1e-9) continue;
+          items.push([X.t, P[2] + X.u * (Q[2] - P[2])]);
+          if (++crossed.count > crossed.most) {
+            throw new Error(`its boundary crosses the edges between its points more than the ${crossed.most.toLocaleString('en')} times it may`);
+          }
         }
       });
     }
@@ -380,21 +377,23 @@ function ringOnSurface(ring: Vec2[], tin: TinSurface | null, pts: Vec3[], step: 
 export const MOST_SURVEY_POINTS = 1000000;
 /** The most points a TIN's boundary may have, all its rings together, each tidied as an outline is. */
 export const MOST_BOUNDARY_CORNERS = 50000;
-/** The most points the boundary of one TIN is laid out with (its corners and the points put between them, all its rings together). */
+/**
+ * The most points the boundary of one TIN is laid out with (its corners and the points put between them, all its rings
+ * together), or twice the survey's points where that is more: a boundary round a survey, even one of a long narrow
+ * strip, takes fewer than two for each of its points at their spacing. It may cross the surface's edges twice as
+ * many times again (a rectangle across a survey of two lines crosses about two for each point).
+ */
 export const MOST_BOUNDARY_POINTS = 5000;
-// The spacing of the points put along a boundary's edges: `step`, or wider where that would put more than
-// MOST_BOUNDARY_POINTS along all its rings together (an edge takes ceil(length / step) of them, its corner
-// included); none between its corners where it has that many. Where it crosses an edge of the surface a point
-// is put too, besides these.
-function boundaryStep(rings: Vec2[][], step: number): number {
-  let corners = 0, length = 0;
-  for (const r of rings) {
-    corners += r.length;
-    for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; length += Math.hypot(b[0] - a[0], b[1] - a[1]); }
-  }
-  // (each edge takes at most one point more than length / step: room for one per corner is kept)
-  const room = MOST_BOUNDARY_POINTS - corners;
-  return room > 0 && length / step > room ? length / room : room > 0 ? step : Infinity;
+const mostAlong = (surveyed: number) => Math.max(MOST_BOUNDARY_POINTS, 2 * surveyed);
+// The spacing of the points put along a boundary's edges: `step`, or wider where that would put more than `most`
+// along all its rings together, its corners among them. A boundary of nearly that many corners or more still has room
+// for a tenth of it between them. Where it crosses an edge of the surface a point is put too, besides these.
+function boundaryStep(rings: Vec2[][], step: number, most: number): number {
+  const edges = rings.flatMap((r) => r.map((a, i) => { const b = r[(i + 1) % r.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); }));
+  const length = edges.reduce((s, l) => s + l, 0), between = edges.reduce((n, l) => n + Math.max(0, Math.ceil(l / step) - 1), 0);
+  // (at a wider step, each edge takes at most length / step of them)
+  const room = Math.max(most - edges.length, most / 10);
+  return between > room ? Math.max(step, length / room) : step;
 }
 
 function meanSpacing(pts: Vec3[], tris: Tri[]): number {
@@ -452,7 +451,7 @@ function peel(pts: Vec3[], tris: Tri[], maxEdge: number): Tri[] {
  * Returns { pts, tris, boundary, bbox: {minX, minY, maxX, maxY, minZ, maxZ} }; pts holds only the
  * vertices used (all deduplicated points when nothing triangulates), `boundary` is the largest
  * outer outline (2D, CCW). Non-enumerable _grid (lookup index), _adj (half-edge twins) and _info
- * ({ failedEdges, failedPoints }) ride along; _grid/_adj are rebuilt on demand after JSON.
+ * ({ failedEdges, failedPoints, widened }) ride along; _grid/_adj are rebuilt on demand after JSON.
  * Treat the TIN as immutable.
  */
 export function buildTIN(points3d: readonly (Vec3 | null | undefined)[] | null | undefined, opts: TinOptions = {}): Tin {
@@ -472,23 +471,27 @@ export function buildTIN(points3d: readonly (Vec3 | null | undefined)[] | null |
   const cons = bsegs.map(([a, b]) => [m0.map[a], m0.map[b]]).filter(([a, b]) => a !== b);
   let tr = triangulatePts(pts, cons);
   let tris = tr.tris;
-  const info = { failedEdges: tr.failedEdges, failedPoints: tr.failedPoints };
+  const info: TinInfo = { failedEdges: tr.failedEdges, failedPoints: tr.failedPoints };
 
   if (opts.boundary) {
     const shapes = toShapes(opts.boundary);
     if (!shapes.length || !pts.length) return finishTIN([], []);
     const tmp = tris.length ? { pts, tris } : null;
     const rings = shapes.flatMap((s) => [s.outer, ...s.holes]);
-    const step = boundaryStep(rings, above0(opts.boundaryStep) ?? meanSpacing(pts, tris));
+    const asked = above0(opts.boundaryStep) ?? meanSpacing(pts, tris), most = mostAlong(pts.length);
+    const step = boundaryStep(rings, asked, most);
+    if (step > asked) info.widened = step;
+    const crossed = { count: 0, most: 2 * most };
     const ringPts: Vec3[] = [], ringSegs: [number, number][] = [];
     for (const ring of rings) {
-      const dense = ringOnSurface(ring, tmp, pts, step, tol);
+      const dense = ringOnSurface(ring, tmp, pts, step, tol, crossed);
       const base = ringPts.length;
       for (const p of dense) ringPts.push(p);
       for (let i = 0; i < dense.length; i++) ringSegs.push([base + i, base + ((i + 1) % dense.length)]);
     }
+    const grid = shapeGrid(shapes);
     const keptIdx = new Int32Array(pts.length).fill(-1), kept: Vec3[] = [];
-    pts.forEach((p, i) => { if (inShapes(shapes, p[0], p[1])) { keptIdx[i] = kept.length; kept.push(p); } });
+    pts.forEach((p, i) => { if (inShapes(grid, p[0], p[1])) { keptIdx[i] = kept.length; kept.push(p); } });
     const m1 = merge3(ringPts.concat(kept), tol, ringPts.length);
     const nr = ringPts.length, cons2: number[][] = [];
     for (const [a, b] of ringSegs) { const i = m1.map[a], j = m1.map[b]; if (i !== j) cons2.push([i, j]); }
@@ -502,7 +505,7 @@ export function buildTIN(points3d: readonly (Vec3 | null | undefined)[] | null |
     info.failedEdges = tr.failedEdges; info.failedPoints = tr.failedPoints;
     tris = tr.tris.filter((t) => {
       const a = pts[t[0]], b = pts[t[1]], c = pts[t[2]];
-      return inShapes(shapes, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3);
+      return inShapes(grid, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3);
     });
   }
   const maxEdge = above0(opts.maxEdge);

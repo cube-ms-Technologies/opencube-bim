@@ -35,10 +35,12 @@
 //              an outline going round again a little off each time, one bunched with a far corner or spike,
 //              holes almost one on another, and revolves, sweeps and extrusions of too many faces or crossings
 //              are worked out or refused in under 2 s; a ring with one point that is not one is still a ring
-//   terrains   a terrain's boundary is laid out with at most 5,000 points however far it is from its survey
-//              (2,500 points 10 mm apart in a boundary 300 m or 1 km round); a boundary that crosses itself
+//   terrains   a terrain's boundary is laid out with at most 5,000 points, or two for each survey point, however
+//              far it is from its survey (2,500 points 10 mm apart in a boundary 300 m or 1 km round); a boundary that crosses itself
 //              thousands of times, or goes round thousands of times a little off, is refused with a reason;
-//              a project with an element of more than 1,000,000 points is refused as it is read; each in under 2 s
+//              one that crosses the edges between its survey's points too often, or is given as more than 1,000
+//              shapes, their holes counted, is refused; a project with an element of more than 1,000,000 points is refused as
+//              it is read; each in under 2 s
 //   names      a record's name that is not text is text as a project opens, and a section named so draws;
 //              an element's coordinates and lengths are kept however far out, as are other records'
 //   groups     groups a file makes each other's members (or a group its own) are walked once each:
@@ -186,6 +188,20 @@ import(${JSON.stringify(HARNESS)}).then(() => (${fn})(workerData, (p) => import(
   });
 }
 const said = (r) => (r.error ? r.error.split('\n')[0] : `${r.s} s`);
+// A crafted project kept in tests/fixtures/fuzz/project, opened as the app opens one, in a worker of its own: its
+// elements worked out and its floor plans drawn, timed there { ms, failures: what each element says of itself }
+const openedCrafted = (name) => bounded(async (name, load, root) => {
+  const { readFileSync } = await import('node:fs');
+  const { gunzipSync } = await import('node:zlib');
+  const { buildProject } = await load('src/io/openProject.js');
+  const { buildPlan } = await load('src/views/display.js');
+  const text = gunzipSync(readFileSync(new URL(`tests/fixtures/fuzz/project/${name}.json.gz`, root))).toString('utf8');
+  const t0 = Date.now();
+  const { doc, regen } = await buildProject({ read: async () => JSON.parse(text), identity: { clientId: 'crf001', user: 'Test' }, geometry: true });
+  for (const v of doc.c.views.values()) if (v.kind === 'plan') buildPlan(doc, regen, v);
+  const drawn = [...doc.c.elements.values()].filter((e) => e.cat !== 'level' && regen.get(e.id)).length;
+  return { ms: Date.now() - t0, failures: [...regen.failures.values()], drawn };
+}, name, 60000);
 
 // an IFC file with a curved wall, its trims rewritten as angles of 1e300
 const { newProject } = await import('../src/model/template.js');
@@ -748,7 +764,19 @@ for (const [i, kind] of BUDGET.entries()) {
   ok(/its boundary crosses itself more than the 1,000 times it may/.test(nearly.said || ''),
     `and so is a square boundary traced 2,500 times, each time 0.02 mm further on (${nearly.said})`);
 
+  // (two crafted files opened: a comb of 200 teeth across a survey of two lines of points 1 km apart, which crosses the
+  // long slivers between them a million times, and a boundary given as 16,000 shapes)
+  const comb = await openedCrafted('terrain-boundary-a-comb-across-two-lines-of-points-1-km-apart');
+  ok(!comb.error && comb.value.ms < 2000 && /its boundary crosses the edges between its points more than the 10,000 times it may/.test(comb.value.failures.join()),
+    `a boundary that crosses its survey's triangles a million times is refused with a reason, in under 2 s (${said(comb)}; ${comb.value?.ms} ms; ${comb.value?.failures.join(' | ')})`);
+  const pieces = await openedCrafted('terrain-boundary-of-16000-small-triangles');
+  ok(/has 16,000 outlines in one, more than the 1,000 it may have/.test(pieces.error || ''), `a boundary of 16,000 shapes is refused as the project is read (${said(pieces)})`);
+
   const { projectProblem } = await import('../src/model/doc.js');
+  const tri = { outer: [[0, 0], [9, 0], [0, 9]] };
+  const shapes = (boundary) => projectProblem({ format: 'opencube-bim', elements: { t1: { id: 't1', cat: 'topo', boundary } } });
+  const holed = shapes([tri.outer, { ...tri, holes: new Array(1000).fill(tri.outer) }]);
+  ok(/1,002 outlines in one, more than the 1,000/.test(holed || '') && shapes(new Array(1000).fill(tri)) === null, `and the holes of its shapes count, while 1,000 shapes are taken (${holed})`);
   const { MOST_SURVEY_POINTS } = await import('../src/geometry/tin.js');
   const terrain = (n) => ({ format: 'opencube-bim', version: 2, elements: { t1: { id: 't1', cat: 'topo', points: new Array(n).fill([0, 0, 0]) } } });
   const t0 = Date.now();

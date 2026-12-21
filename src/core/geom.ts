@@ -605,10 +605,15 @@ const RING_FIELDS = new Set(['boundary', 'holes', 'outer', 'loops', 'profile', '
 const isPoint3 = (p: unknown) => Array.isArray(p) && p.length >= 2 && p.length <= 3 && !p.some(Array.isArray);
 // (a list with any point in it is a ring: a point that is not one, among the rest, does not hide it)
 const isPointList = (v: unknown): v is unknown[] => Array.isArray(v) && v.length > 0 && v.some(isPoint3);
+// The rings of a list of rings, or of shapes ({ outer, holes }, as a terrain's boundary may be given: an outline and its
+// holes each), or 0 where it holds neither. (Anything else among them counts as one.)
+const isShape = (v: unknown): v is { outer: unknown[]; holes?: unknown } => !!v && Array.isArray((v as { outer?: unknown }).outer);
+const ringCount = (list: unknown[]) => (list.some((v) => isPointList(v) || isShape(v))
+  ? list.reduce<number>((n, v) => n + 1 + (isShape(v) && Array.isArray(v.holes) ? v.holes.length : 0), 0) : 0);
 /**
  * What makes a value from a file (a record, an object definition) one whose rings cannot be worked out:
- * a ring of more than MOST_RING_POINTS points, or a list of more than MOST_RINGS rings, under a field that
- * holds rings, at any depth; null when there is none. `what` names the value in the sentence. (A list of more than
+ * a ring of more than MOST_RING_POINTS points, or a list of more than MOST_RINGS rings (or shapes with more, their
+ * holes counted), under a field that holds rings, at any depth; null when there is none. `what` names the value in the sentence. (A list of more than
  * MOST_OUTLINE_POINTS points in all is not refused here, but where it is worked out: the element is kept, and not drawn.)
  */
 export function ringsProblem(value: unknown, what: string): string | null {
@@ -622,9 +627,8 @@ export function ringsProblem(value: unknown, what: string): string | null {
         const rings: unknown[] = x, tooLong = (r: unknown) => isPointList(r) && r.length > MOST_RING_POINTS;
         const long = tooLong(rings) ? rings : (rings.find(tooLong) as unknown[] | undefined);
         if (long) return `${what} has an outline of ${n(long.length)} points, more than the ${n(MOST_RING_POINTS)} one may have`;
-        if (rings.length > MOST_RINGS && rings.some(isPointList)) {
-          return `${what} has ${n(rings.length)} outlines in one, more than the ${n(MOST_RINGS)} it may have`;
-        }
+        const count = ringCount(rings);
+        if (count > MOST_RINGS) return `${what} has ${n(count)} outlines in one, more than the ${n(MOST_RINGS)} it may have`;
       }
       stack.push(x);
     }
