@@ -15,7 +15,8 @@
 //   --run          run the tests (tools/run-tests.mjs, with the arguments after --) into a new folder first
 //   --dir DIR      the folder to read (tests/out/coverage by default; --run empties it first)
 //   --check        fail when a part of the app (src/<folder>, plugins/<id>) runs less of its code than
-//                  its floor in tests/coverage.json: what a part's tests cover only goes up
+//                  its floor in tests/coverage.json: what a part's tests cover only goes up; and warn of
+//                  a floor that fell behind, more than a point under where the part's measure would put it
 //   --summary FILE write what was measured of each part to FILE, as JSON (the workflow keeps it as the
 //                  run's artifact, coverage-summary)
 //   --from FILE    read what was measured from such a summary instead of from --dir
@@ -137,6 +138,12 @@ export function under(parts, floors) {
     .map((k) => `${k} ${floors[k]}% -> ${pct(parts[k]?.ran || 0, parts[k]?.lines || 0)}%`);
 }
 
+/** The parts whose floor fell behind, as 'part floor -> now': what ran is more than a point above the floor and its margin. */
+export function behind(parts, floors) {
+  return Object.keys(floors).filter((k) => parts[k]?.lines && Math.round(10 * (pct(parts[k].ran, parts[k].lines) - floors[k] - MARGIN)) > 10)
+    .map((k) => `${k} ${floors[k]}% -> ${pct(parts[k].ran, parts[k].lines)}%`);
+}
+
 /** A part's floor for what was measured of it: its percentage less MARGIN, counted in tenths (no float drift). */
 export const floorFor = (p) => Math.max(0, Math.round(10 * pct(p.ran, p.lines)) - 10 * MARGIN) / 10;
 
@@ -190,6 +197,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       status = 1;
     }
     if (missing.length) { console.log(`FAIL parts with no floor in tests/coverage.json: ${missing.join(', ')} (node tools/coverage.mjs --write)`); status = 1; }
+    // (a warning, not a failure: tests added are no reason for a run to fail; on GitHub it shows on the run's page)
+    const late = behind(parts, floors);
+    if (late.length) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : 'WARN '}floors in tests/coverage.json more than a point behind what the tests run: ${late.join(', ')} (raise them from a green run's coverage-summary: node tools/coverage.mjs --from coverage-summary.json --write)`);
     if (!low.length && !missing.length && processes) console.log('PASS no part of the app runs less of its code in the tests than tests/coverage.json says');
   }
   process.exit(status);

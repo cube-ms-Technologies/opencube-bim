@@ -8,7 +8,8 @@
 //                the run as before; a check listed for another test is not held for this one; nothing is
 //                run again
 //   the list     tests/quarantine.json: each entry names a test that is there, a regular expression that
-//                compiles, and the address of an issue in this repository
+//                compiles and names one check (it matches no empty line and none of a few that say nothing
+//                of a check), and the address of an issue in this repository
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -60,14 +61,27 @@ try {
   fs.rmSync(overlay, { recursive: true, force: true });
 }
 
-// the repository's own list
-const list = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'quarantine.json'), 'utf8'));
-const bad = (Array.isArray(list.checks) ? list.checks : [null]).filter((e) => {
+// lines that say nothing of a check: an expression that matches one would hold more than the check it is for
+const ANY_LINE = ['', ' ', 'x', 'X', '0', '1', '-', '(', 'a check', 'the check', 'PASS', 'FAIL', '1 FAILING', 'ALL PASS', 'it is 12 of 34 (5.6 ms)', 'true, false, null, undefined',
+  'the quick brown fox jumps over the lazy dog', 'THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG', '0123456789', '{"a":[1,2]}: "b" \'c\' `d`; e/f.g?'];
+const wrongIn = (checks) => (Array.isArray(checks) ? checks : [null]).filter((e) => {
   if (!Array.isArray(e) || e.length !== 3 || !fs.existsSync(path.join(ROOT, e[0]))) return true;
-  try { new RegExp(e[1]); } catch { return true; }
+  try { const re = new RegExp(e[1]); if (typeof e[1] !== 'string' || ANY_LINE.some((l) => re.test(l))) return true; } catch { return true; }
   return !/^https:\/\/github\.com\/cube-ms-Technologies\/opencube-bim\/issues\/\d+$/.test(e[2]);
 });
-ok(!bad.length, `tests/quarantine.json: each entry names a test that is there, a regular expression and its issue (${list.checks?.length ?? 0} entries${bad.length ? `; wrong: ${JSON.stringify(bad)}` : ''})`);
+{
+  const entry = (re) => ['tests/run_tests_quarantine.mjs', re, `${ISSUE}1`];
+  const loose = ['', '.*', '.', '^', '$', 'x', 'x*', '\\w+', '\\d', '^.{20,}$', '[a-z ]+', '(the timing check)?', 'the timing check|', 'the', 'check$', '(', null];
+  const passed = loose.filter((re) => !wrongIn([entry(re)]).length);
+  ok(!passed.length, `an expression that matches an empty line, or one that could be any check's, is refused (${loose.length} tried${passed.length ? `; not refused: ${JSON.stringify(passed)}` : ''})`);
+  const held = ['^the timing check \\(took \\d+ ms\\)$', '^before the 3D view draws the second project, a garbage collection takes the first'];
+  ok(!wrongIn(held.map(entry)).length, 'and one that names a check is taken');
+}
+
+// the repository's own list
+const list = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'quarantine.json'), 'utf8'));
+const bad = wrongIn(list.checks);
+ok(!bad.length, `tests/quarantine.json: each entry names a test that is there, a regular expression for one check and its issue (${list.checks?.length ?? 0} entries${bad.length ? `; wrong: ${JSON.stringify(bad)}` : ''})`);
 
 console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

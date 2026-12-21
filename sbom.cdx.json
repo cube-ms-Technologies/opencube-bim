@@ -22,7 +22,7 @@
     "properties": [
       {
         "name": "opencube:about",
-        "value": "Written by tools/notices.mjs from vendor/manifest.json, which also records the SHA-256 of each component's files as this tree carries them; THIRD-PARTY-NOTICES.md says the same in prose."
+        "value": "Written by tools/notices.mjs from vendor/manifest.json, which also records the SHA-256 of each component's files as this tree carries them; THIRD-PARTY-NOTICES.md says the same in prose. It lists what this tree carries and the app ships; the tools the tests and the build use (package.json, package-lock.json) are outside it, as they never ship."
       }
     ]
   },

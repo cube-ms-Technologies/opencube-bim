@@ -266,7 +266,7 @@ export function sbomText(list) {
     version: 1,
     metadata: {
       component: { type: 'application', 'bom-ref': 'opencube-bim', name: 'openCUBE BIM', version: appVersion(), supplier: { name: HOLDER }, licenses: [{ license: { id: 'AGPL-3.0-only' } }] },
-      properties: [{ name: 'opencube:about', value: `Written by tools/notices.mjs from ${MANIFEST}, which also records the SHA-256 of each component's files as this tree carries them; ${NOTICES} says the same in prose.` }],
+      properties: [{ name: 'opencube:about', value: `Written by tools/notices.mjs from ${MANIFEST}, which also records the SHA-256 of each component's files as this tree carries them; ${NOTICES} says the same in prose. It lists what this tree carries and the app ships; the tools the tests and the build use (package.json, package-lock.json) are outside it, as they never ship.` }],
     },
     components: list.map((c) => ({
       type: type(c),

@@ -284,6 +284,15 @@ ok(has('.github/workflows/tests.yml', /pip install --require-hashes --only-binar
   ok(!keeps.length, `every checkout leaves the token out of the clone (persist-credentials: false)${keeps.length ? `; not: ${keeps.join(', ')}` : ''}`);
   ok(has('.github/workflows/advisories.yml', /schedule:\s*\n\s*- cron:/, 'workflow_dispatch:', /run:\s*node tools\/notices\.mjs --advisories\s*$/m),
     'and a workflow asks the advisory database each week about the vendored packages (node tools/notices.mjs --advisories)');
+  // the forbidden-names check reads the history of whatever is pushed, and each week and by hand every branch and tag
+  ok(has('.github/workflows/names.yml', /^ {2}push:\n {4}branches: \['\*\*'\]\n {4}tags: \['\*\*'\]$/m, /^ {2}pull_request:$/m, /^ {2}schedule:\s*\n\s*- cron:/m, /^ {2}workflow_dispatch:$/m, 'fetch-depth: 0',
+    /^\s+FORBIDDEN_NAMES: \$\{\{ secrets\.FORBIDDEN_NAMES \}\}$/m, /^\s+ALL: \$\{\{ github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch' \}\}$/m,
+    /^\s+if \[ "\$ALL" = true \]; then node tools\/names-check\.mjs --all; else node tools\/names-check\.mjs HEAD; fi$/m),
+    'a workflow checks the whole history for forbidden names on a push to any branch or tag and on each pull request, and each week and by hand that of every branch and tag');
+  // the tests' run counts what of the app it runs, and a part that runs less than its floor fails it
+  ok(has('.github/workflows/tests.yml', /^\s+NODE_V8_COVERAGE: \$\{\{ runner\.temp \}\}\/coverage$/m, /^\s+run: node tools\/coverage\.mjs --dir "\$RUNNER_TEMP\/coverage" --summary "\$RUNNER_TEMP\/coverage-summary\.json" --check$/m)
+    && !/- name: Check that the tests run no less[^\n]*\n\s+(?:if|continue-on-error):/.test(read('.github/workflows/tests.yml') || ''),
+    'and the tests\' workflow fails when a part of the app runs less of its code than its floor (node tools/coverage.mjs --check)');
   // every file says its licence and copyright as REUSE reads them, with the REUSE tool the requirements pin
   ok(has('.github/workflows/tests.yml', /run:\s*node tools\/reuse\.mjs --lint\s*$/m) && /^reuse==\d+\.\d+\.\d+ \\$/m.test(read('tests/requirements.txt') || ''),
     'and CI checks that every file says its licence and copyright, as the REUSE specification asks (node tools/reuse.mjs --lint, with reuse pinned by its hashes)');
@@ -303,6 +312,18 @@ ok(['tests/out/', 'node_modules/', '__pycache__/', '*.pyc', '.venv/'].every((l) 
   const exact = ['playwright', 'typescript', 'axe-core'].every((n) => n in dev) && Object.keys(dev).every((n) => /^\d+\.\d+\.\d+$/.test(dev[n] || '') && lock.packages?.[`node_modules/${n}`]?.version === dev[n]);
   ok(pkg.private === true && exact && /npm ci\b/.test(read('.github/workflows/tests.yml') || '') && /^npm ci\b/m.test(read('CONTRIBUTING.md') || '') && !/(playwright|typescript)@\d/.test((read('.github/workflows/tests.yml') || '') + (read('CONTRIBUTING.md') || '')),
     `package.json pins each tool the tests use, Playwright, TypeScript and axe-core among them, to one version (${Object.entries(dev).map(([n, v]) => `${n} ${v}`).join(', ')}), package-lock.json holds the same, and the workflow and CONTRIBUTING.md install them from it (npm ci)`);
+  // the tools never ship, so the SBOM leaves them out and says so; each is under a licence that asks nothing of the app
+  const ALLOWED = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'MPL-2.0'];
+  // (of a choice of licences one allowed is enough; of several that all hold, each must be)
+  const allowed = (spdx) => typeof spdx === 'string' && spdx.replace(/^\((.*)\)$/, '$1').split(' OR ').some((one) => one.split(' AND ').every((l) => ALLOWED.includes(l)));
+  const not = (packages) => Object.entries(packages || {}).filter(([k, p]) => k && !allowed(p.license)).map(([k, p]) => `${k} (${p.license || 'no licence given'})`);
+  const made = not({ '': { license: 'AGPL-3.0-only' }, a: { license: 'MIT' }, b: { license: '(GPL-3.0-only OR ISC)' }, c: { license: 'MIT AND GPL-3.0-only' }, d: {}, e: { license: 'GPL-3.0-only' } });
+  ok(made.join() === 'c (MIT AND GPL-3.0-only),d (no licence given),e (GPL-3.0-only)', `a package under another licence, or that gives none, is found (${made.join(', ')})`);
+  const others = not(lock.packages);
+  ok(Object.keys(lock.packages || {}).length > 1 && !others.length, `every package in package-lock.json is under ${ALLOWED.join(', ')}${others.length ? `; not: ${others.join(', ')}` : ''}`);
+  const about = JSON.parse(read(SBOM) || '{}').metadata?.properties?.find((p) => p.name === 'opencube:about')?.value || '';
+  ok(/package-lock\.json\) are outside it, as they never ship/.test(about) && has('CONTRIBUTING.md', /These tools never ship with the app, so `sbom\.cdx\.json`/, 'axe-core is under MPL-2.0'),
+    `${SBOM} and CONTRIBUTING.md say that the tools the tests use are not listed there, as they never ship`);
   ok(pkg.engines?.node === '>=22.18' && pkg.scripts?.test === 'node tools/run-tests.mjs', 'package.json asks for Node 22.18 or later, and npm test runs the suite');
   ok(/^22\s*$/.test(read('.nvmrc') || '') && has('.editorconfig', 'root = true', 'end_of_line = lf'), '.nvmrc names Node 22, and .editorconfig says how files here are written');
 }

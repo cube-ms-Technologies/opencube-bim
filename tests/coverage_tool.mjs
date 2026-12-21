@@ -8,7 +8,8 @@
 //   what ran         V8's ranges, the inner over the outer: a branch not taken in a function that ran is
 //                    not run, and what ran in any process ran
 //   the floors       a part under its floor fails --check, by a tenth too; a floor is what was measured less
-//                    the margin; --write raises a floor, never lowers one, and adds a new part so
+//                    the margin; --write raises a floor, never lowers one, and adds a new part so; --check
+//                    warns of one that fell more than a point behind, and passes
 //   the summary      --summary writes each part's measure and floor; --from reads one, and --check fails
 //                    on what it says ran less
 //   the run          a module run in a process of its own, and one asked for as .js that is .ts, are counted
@@ -92,6 +93,8 @@ try {
   ok(C.under(at, floors).join() === 'src/b 50.1% -> 50%', `under its floor fails, by a tenth too; at it does not (${C.under(at, floors).join('; ')})`);
   ok(C.MARGIN === 0.5 && C.floorFor({ lines: 1000, ran: 703 }) === 69.8 && C.floorFor({ lines: 10, ran: 0 }) === 0 && C.floorFor({ lines: 0, ran: 0 }) === 99.5,
     'a floor is what was measured less the margin, in whole tenths');
+  const late = C.behind({ 'src/a': { lines: 1000, ran: 816 }, 'src/b': { lines: 1000, ran: 815 }, 'src/c': { lines: 1000, ran: 700 }, 'src/d': { lines: 0, ran: 0 } }, { 'src/a': 80, 'src/b': 80, 'src/c': 80, 'src/d': 80, 'src/gone': 10 });
+  ok(late.join() === 'src/a 80% -> 81.6%', `a floor is behind when what ran is more than a point above it and its margin, not at a point (${late.join('; ')})`);
   const up = C.raised(parts, { 'src/a': 80.4, 'src/b': 51 });
   ok(up['src/a'] === 80.4 && up['src/b'] === 51 && up['plugins/new'] === 29.5, 'raised: a floor never goes down, and a new part is added at what it has less the margin');
   ok(C.raised({ 'src/a': { lines: 10, ran: 9 } }, floors)['src/a'] === 89.5, 'raised: a part that runs more of its code raises its floor, to that less the margin');
@@ -111,6 +114,12 @@ try {
     const r = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/coverage.mjs', import.meta.url)), '--from', file, '--check'], { encoding: 'utf8' });
     ok(r.status === 1 && r.stdout.includes(`from ${file}`) && r.stdout.includes('FAIL less of the app runs in the tests than tests/coverage.json says')
       && r.stdout.includes('src/core '), '--from reads a summary, and --check fails on what it says ran less');
+    const all = Object.fromEntries(Object.keys(parts).map((k) => [k, { lines: 100, ran: 100 }]));
+    fs.writeFileSync(file, JSON.stringify(C.summaryOf(all, 100 * Object.keys(all).length, 100 * Object.keys(all).length, 3)));
+    const check = (env) => spawnSync(process.execPath, [fileURLToPath(new URL('../tools/coverage.mjs', import.meta.url)), '--from', file, '--check'], { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', ...env } });
+    const w = check({}), hub = check({ GITHUB_ACTIONS: 'true' });
+    ok(w.status === 0 && /^WARN floors in tests\/coverage\.json more than a point behind [^\n]*src\/ui /m.test(w.stdout) && /^PASS /m.test(w.stdout) && hub.status === 0 && /^::warning::floors /m.test(hub.stdout),
+      '--check warns of the floors that fell behind, on GitHub as a warning of the run, and passes');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 

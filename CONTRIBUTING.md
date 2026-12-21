@@ -58,12 +58,18 @@ is a bug, in the test or in the app, and is treated as one:
   checks is reported as QUARANTINED, with the issue, and does not fail the run; any other failure of it
   still does. `tests/run_tests_quarantine.mjs` checks the list as `tests/expected-skips.json` is checked:
   each entry names a test that is there and an issue. The entry is taken out when the issue is closed.
+  Write the expression so that it names that one check: one that matches an empty line, or one that says
+  nothing of a check ("x"), is refused.
 - A failed run is not re-run until it passes. Nothing re-runs a test by itself, and "Re-run jobs" on a
   red run is for a failure outside the tests (a download that failed), said in the pull request.
 
 `package.json` pins the versions the workflow installs (TypeScript is for `tests/typescript.mjs` and
 `tests/plugin_types.mjs`, below), and `npm test` runs the suite; the app itself needs no install.
 `.nvmrc` names the Node to use (22: 22.18 or later), and `.editorconfig` how files here are written.
+These tools never ship with the app, so `sbom.cdx.json` and `THIRD-PARTY-NOTICES.md` do not list them;
+`package-lock.json` does, with the licence of each: axe-core is under MPL-2.0, the others under MIT or
+Apache-2.0. `tests/repo_docs.mjs` fails on a package there under a licence other than MIT, Apache-2.0,
+BSD-2-Clause, BSD-3-Clause, ISC or MPL-2.0.
 
 The tests also check the IFC files they write against the schema where a Python with `ifcopenshell`
 is found (`IFC_PYTHON` names one; `IFC_VALIDATE=0` leaves it out, and `IFC_VALIDATE=1` requires it, so
@@ -232,6 +238,7 @@ node tools/coverage.mjs --write                        # raise tests/coverage.js
 node tools/coverage.mjs --from coverage-summary.json --write  # or to what a CI run measured
 ```
 
+The workflow warns, and does not fail, when a floor has fallen more than a point behind what the tests run.
 Raise the floors from a green CI run's `coverage-summary` where you can: a run on your own machine can
 take other paths through a module, and floors set from it can be above what CI measures.
 
