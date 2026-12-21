@@ -8,7 +8,7 @@
     "plugins/arch-curtain-walls": 45,
     "plugins/arch-model-text": 29,
     "plugins/arch-openings": 39,
-    "plugins/arch-railings": 24,
+    "plugins/arch-railings": 23,
     "plugins/arch-ramps": 33,
     "plugins/arch-roofs": 38,
     "plugins/arch-rooms": 10,
@@ -46,7 +46,7 @@
     "src/plugin": 1,
     "src/plugin-api": 32,
     "src/tools": 85,
-    "src/ui": 563,
+    "src/ui": 561,
     "src/views": 127
   },
   "nonNull": {}

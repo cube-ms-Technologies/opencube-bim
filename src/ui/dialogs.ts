@@ -452,7 +452,13 @@ export function editStructure(_typeId: string, t: TypeRec, onDone: (layers: Buil
       fn.value = l.fn;
       const mat = materialPicker(l.mat, (id) => { l.mat = id; drawPreview(); });
       const th = h('input', { type: 'text', value: fmtLen(l.thk) });
-      th.onchange = () => { const v = parseLen(th.value); if (Number.isFinite(v) && v >= 0) { l.thk = v; } th.value = fmtLen(l.thk); updateTotal(); drawPreview(); };
+      th.onchange = () => {
+        const v = parseLen(th.value);
+        if (!Number.isFinite(v)) shell().toast(lengthProblem(th.value) || `"${th.value}" is not a length.`, 'err');
+        else if (v < 0) shell().toast('A layer\'s thickness cannot be less than zero.', 'err');
+        else l.thk = v;
+        th.value = fmtLen(l.thk); updateTotal(); drawPreview();
+      };
       th.onkeydown = (e) => e.stopPropagation();
       const core = h('input', { type: 'checkbox', onchange: () => { l.core = core.checked; drawPreview(); } });
       core.checked = !!l.core;

@@ -38,6 +38,17 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-21-why-a-length-is-refused',
+    date: '2026-12-21',
+    title: 'The app says why it does not take a length',
+    count: 1,
+    notes: [
+      [0, 'A length that cannot be read, such as 1,500 (1500 or 1.5?), is refused with the reason in the Tool Options, a layer\'s'
+        + ' thickness, a profile\'s sizes and points, a railing\'s intermediate rails and the command line\'s options. Before, these'
+        + ' fields went back to the value they had and said nothing.'],
+    ],
+  },
+  {
     id: '2026-12-18-command-line-decimal-comma',
     date: '2026-12-18',
     title: 'The command line reads 2,5 m as a length',

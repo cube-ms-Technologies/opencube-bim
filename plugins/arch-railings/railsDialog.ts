@@ -6,7 +6,7 @@
 // (edit in ./params.js) and takes the rails it gives back with the dialog's other changes.
 import { app } from '../../src/plugin.js';
 import { h, modal, shell } from '../../src/plugin/ui.js';
-import { fmtLen, parseLen } from '../../src/core/units.js';
+import { fmtLen, parseLen, lengthProblem } from '../../src/core/units.js';
 import { ensureProfiles } from '../profiles/public.js';
 import { profilePicker } from '../profiles/ui.js';
 import type { RailDef, RailingType } from './geom.js';
@@ -29,7 +29,15 @@ export function editRailsDialog(t: RailingType, onDone: (rails: RailDef[]) => vo
     const tb = h('table', { class: 'grid' }, h('tr', {}, h('th', {}, 'Name'), h('th', { style: 'width:96px' }, 'Height'), h('th', { style: 'width:86px' }, 'Offset'), h('th', {}, 'Profile'), h('th', { style: 'width:30px' }, '')));
     rails.forEach((r, i) => {
       const nm = h('input', { type: 'text', value: r.name || `Rail ${i + 1}`, onkeydown: keep, onchange: () => { r.name = nm.value; } });
-      const len = (key: 'h' | 'off') => { const inp = h('input', { type: 'text', value: fmtLen(r[key] || 0), onkeydown: keep }); inp.onchange = () => { const v = parseLen(inp.value); if (Number.isFinite(v)) r[key] = v; inp.value = fmtLen(r[key] || 0); }; return inp; };
+      const len = (key: 'h' | 'off') => {
+        const inp = h('input', { type: 'text', value: fmtLen(r[key] || 0), onkeydown: keep });
+        inp.onchange = () => {
+          const v = parseLen(inp.value);
+          if (Number.isFinite(v)) r[key] = v; else shell().toast(lengthProblem(inp.value) || `"${inp.value}" is not a length.`, 'err');
+          inp.value = fmtLen(r[key] || 0);
+        };
+        return inp;
+      };
       const pick = profilePicker(r.profile || '', (v: string) => { r.profile = v || undefined; draw(); }, { usage: 'rail', none: '<Same as top rail>' });
       tb.append(h('tr', {}, h('td', {}, nm), h('td', {}, len('h')), h('td', {}, len('off')), h('td', {}, pick), h('td', {}, h('button', { class: 'pe-x', type: 'button', title: 'Remove this rail', onclick: () => { rails.splice(i, 1); draw(); } }, '×'))));
     });

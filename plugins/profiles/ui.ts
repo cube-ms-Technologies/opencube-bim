@@ -7,7 +7,7 @@
 // Intermediate Rails dialog.
 import { app, actions } from '../../src/plugin.js';
 import { modal, confirm, h, esc, listbox, shell } from '../../src/plugin/ui.js';
-import { fmtLen, parseLen, fmtArea as fmtAreaM2 } from '../../src/core/units.js';
+import { fmtLen, parseLen, lengthProblem, fmtArea as fmtAreaM2 } from '../../src/core/units.js';
 import * as P from './profiles.js';
 import type { PresetSettings, ProfileType, Shape, ShapeIn } from './profiles.js';
 import type { Doc, Param } from '../../src/plugin-api/declared.js';
@@ -43,6 +43,8 @@ const keep = (e: Event) => e.stopPropagation(); // keys in our inputs never reac
 // section areas are small: square millimetres up to 1 m²
 const fmtArea = (a: number) => (a < 1e6 ? `${Math.round(a).toLocaleString()} mm²` : fmtAreaM2(a));
 const doc = (): Doc => app.doc;
+// why a typed length is not taken
+const refusal = (typed: string) => lengthProblem(typed) || `"${typed}" is not a length.`;
 
 // A small picture of a profile (outline and holes) as SVG markup.
 export function profileThumb(shape: ShapeIn, size = 44) {
@@ -221,7 +223,10 @@ export function editProfile(id: string | null, opts: EditOptions = {}): Promise<
         inp.onchange = () => {
           const v = parseLen(inp.value), pre = S.preset;
           if (!pre) return;
-          if (!Number.isFinite(v) || v < 0) { inp.value = fmtLen(pre[k] as number); return; }
+          if (!Number.isFinite(v) || v < 0) {
+            shell().toast(Number.isFinite(v) ? `${label} cannot be less than zero.` : refusal(inp.value), 'err');
+            inp.value = fmtLen(pre[k] as number); return;
+          }
           snapshot(); S.preset = { ...pre, [k]: v }; applyPreset(); refresh();
         };
         grid.append(h('label', {}, label), inp);
@@ -239,7 +244,7 @@ export function editProfile(id: string | null, opts: EditOptions = {}): Promise<
         const inp = h('input', { type: 'text', value: fmtLen(p[j]), onkeydown: (e: KeyboardEvent) => { keep(e); if (e.key === 'Enter') inp.blur(); }, onfocus: () => { S.sel = i; draw(); } });
         inp.onchange = () => {
           const v = parseLen(inp.value);
-          if (!Number.isFinite(v)) { inp.value = fmtLen(p[j]); return; }
+          if (!Number.isFinite(v)) { shell().toast(refusal(inp.value), 'err'); inp.value = fmtLen(p[j]); return; }
           snapshot(); edited(); S.loops[S.active][i][j] = v; S.view = null; refresh();
         };
         return inp;

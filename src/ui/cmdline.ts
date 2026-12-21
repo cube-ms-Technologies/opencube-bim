@@ -667,7 +667,7 @@ export class CommandLine {
       const comp = sub.companion;
       const v = comp ? (comp.kind === 'len' ? parseLen(s) : parseFloat(s)) : NaN;
       if (comp && Number.isFinite(v)) { comp.onChange?.(v); this.sub = null; shell().refreshOptions(); return; }
-      this.say(`"${s}" is not one of the choices.`, 'warn');
+      this.say((comp?.kind === 'len' && lengthProblem(s)) || `"${s}" is not one of the choices.`, 'warn');
       return;
     }
     let v: string | number = s;

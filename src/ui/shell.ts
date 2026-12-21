@@ -563,7 +563,12 @@ export class Shell {
       input.type = 'text';
       input.value = it.kind === 'len' ? fmtLen(it.value) : (it.value ?? '') as string;
       const commit = () => {
-        if (it.kind === 'len') { const v = parseLen(input.value); if (Number.isFinite(v)) { it.onChange(v); input.value = fmtLen(v); } else input.value = fmtLen(it.value); }
+        if (it.kind === 'len') {
+          const v = parseLen(input.value);
+          if (Number.isFinite(v)) { it.onChange(v); input.value = fmtLen(v); return; }
+          this.toast(lengthProblem(input.value) || `"${input.value}" is not a length.`, 'err');
+          input.value = fmtLen(it.value);
+        }
         else if (it.kind === 'num') { const v = parseFloat(input.value); if (Number.isFinite(v)) it.onChange(v); }
         else it.onChange(input.value);
       };
