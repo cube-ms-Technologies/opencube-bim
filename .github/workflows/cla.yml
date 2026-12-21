@@ -4,8 +4,9 @@
 # repository, in the private repository cube-ms-Technologies/opencube-cla-signatures (one file per
 # version of the agreement), so the Company holds its own record of them.
 #
-# It runs once the repository variable CLA_IN_FORCE is 'true' and the secret CLA_SIGNATURES_TOKEN is a
-# token that can write to the signatures repository; "cla" and "opener" are then both required status checks
+# It runs once the repository variable CLA_IN_FORCE is 'true', the secret CLA_SIGNATURES_TOKEN is a token
+# that can write to the signatures repository and the secret CLA_SIGNATURES_READ_TOKEN one that can only read
+# it (without it the opener job fails, and says so); "cla" and "opener" are then both required status checks
 # on main (they are reported separately: a pull request with only "cla" green has not passed).
 # A new version of the agreement takes a new path-to-signatures (and a new sentence naming that
 # version), so everyone signs it again.
@@ -18,8 +19,10 @@
 #
 # The opener job (tools/cla-opener.mjs) goes by who GitHub says opened the pull request, which no commit can
 # change: it passes only when the opener has signed or is on the allowlist, the pull request has no more
-# than 100 commits, and every commit naming the Company's account, or taken by CLA Assistant as an account
-# on the allowlist, is one GitHub shows as Verified and made by that account.
+# than 100 commits, every co-author named in a Co-authored-by: line has signed (one whose address is not a
+# GitHub noreply address cannot be matched to an account, and is for a maintainer to confirm), and every
+# commit naming the Company's account, or taken by CLA Assistant as an account on the allowlist, is one
+# GitHub shows as Verified and made by that account.
 #
 # The record job records the signing sentence from anyone who posts it on a pull request, in the same file
 # and form: CLA Assistant records it only from the authors of commits, so an opener who wrote none, or a
@@ -31,7 +34,9 @@
 #
 # CLA_SIGNATURES_TOKEN is a fine-grained personal access token of a machine account, not of a person, with
 # an expiry date, and access to one repository only, cube-ms-Technologies/opencube-cla-signatures, with
-# Contents read and write and nothing else. The workflow's own token gets only what each job lists below.
+# Contents read and write and nothing else. CLA_SIGNATURES_READ_TOKEN is another of the same kind, with
+# Contents read only: the opener job never writes, so it is not given the one that can. The workflow's own
+# token gets only what each job lists below.
 #
 # opencube-ms is CDBE's own account (the commits of CUBE <open@cube.ms>): the Company needs no licence
 # from itself, so it is not asked to sign.
@@ -87,10 +92,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: Check that the pull request's opener has signed
+      - name: Check that the pull request's opener and co-authors have signed
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SIGNATURES_TOKEN: ${{ secrets.CLA_SIGNATURES_TOKEN }}
+          SIGNATURES_TOKEN: ${{ secrets.CLA_SIGNATURES_READ_TOKEN }}
         run: node tools/cla-opener.mjs
 
   record:

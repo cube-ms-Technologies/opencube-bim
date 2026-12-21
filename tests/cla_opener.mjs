@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The check that a pull request's opener has signed the contributor licence agreement, tools/cla-opener.mjs:
+// The check that a pull request's opener and co-authors have signed the contributor licence agreement, tools/cla-opener.mjs:
 // node tests/cla_opener.mjs
 //
 //   settings    the allowlist, the signatures' place and the Company's account are read from cla.yml
@@ -11,7 +11,12 @@
 //               Verified fails, and so does a Verified one made or committed by another account; a commit CLA
 //               Assistant takes as an allowlisted account by its written name alone fails; a commit GitHub
 //               committed for an allowlisted account passes only in that account's own pull request; one the
-//               Company committed for another GitHub account passes
+//               Company committed for another GitHub account passes; an opener who wrote none of the commits is
+//               given the sentence itself
+//   co-authors  Co-authored-by: lines are read from every commit's message; one with a GitHub noreply address
+//               must have signed, or be on the allowlist as GitHub knows the account; any other address fails,
+//               asking a maintainer; more than 100 fail
+//   the token   the opener job is given the token that can only read the signatures
 //   record      the signing sentence from an opener or co-author is recorded as CLA Assistant records one, once;
 //               other comments, bots, those already recorded and those who made a commit of it are not
 //   the tool    against a GitHub API of the test's own: it reads the event, the commits and the signatures
@@ -24,7 +29,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const TOOL = fileURLToPath(new URL('../tools/cla-opener.mjs', import.meta.url));
-const { claSettings, problems, signatureFor, signSentence } = await import(TOOL);
+const { claSettings, coAuthors, problems, signatureFor, signSentence } = await import(TOOL);
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
 
@@ -34,7 +39,7 @@ ok(s.allowlist.includes(s.company.login) && s.owner && s.repo && /^signatures\/i
 
 const company = { login: 'acme-bot', email: 'bot@acme.example' };
 const signed = [{ name: 'alice', id: 11 }, { name: 'bob', id: 12 }];
-const commit = (sha, { login = null, committer = login, email = 'x@example.com', name = 'X', verified = false } = {}) => ({ sha, author: login ? { login } : null, committer: committer ? { login: committer } : null, commit: { author: { email, name }, committer: { email, name }, verification: { verified } } });
+const commit = (sha, { login = null, committer = login, email = 'x@example.com', name = 'X', verified = false, message = 'A change' } = {}) => ({ sha, author: login ? { login } : null, committer: committer ? { login: committer } : null, commit: { author: { email, name }, committer: { email, name }, verification: { verified }, message } });
 const base = { opener: { login: 'alice', id: 11 }, commitCount: 1, commits: [commit('a'.repeat(40))], signed, allowlist: ['acme-bot', 'dependabot[bot]'], company };
 ok(!problems(base).length, 'an opener who has signed passes');
 ok(!problems({ ...base, opener: { login: 'dependabot[bot]', id: 99 } }).length, 'an opener on the allowlist passes');
@@ -66,6 +71,28 @@ p = problems({ ...base, opener: { login: 'mallory', id: 66 }, commits: [commit('
 ok(p.length === 2, 'the Company\'s address on an unsigned opener\'s commits fails twice over');
 
 const sentence = signSentence();
+ok(p[0].includes(sentence) && /None of its commits is by @mallory/.test(p[0]) && !/sentence CLA Assistant gives/.test(p[0]), 'an opener who wrote none of the commits is told so, and given the sentence to post');
+p = problems({ ...base, opener: { login: 'mallory', id: 66 }, commits: [commit('f'.repeat(40), { login: 'Mallory' })] });
+ok(p.length === 1 && /post the sentence CLA Assistant gives/.test(p[0]), 'one who wrote a commit is sent to the sentence CLA Assistant gives');
+
+const NOREPLY = 'users.noreply.github.com';
+const by = (sha, ...lines) => commit(sha.repeat(40), { message: `A change\n\nWhy it is made.\n\n${lines.join('\n')}` });
+const co = coAuthors([by('1', `Co-authored-by: Bob B <12+bob@${NOREPLY}>`, `CO-AUTHORED-BY:carol <Carol@${NOREPLY}>\r`), by('2', `co-authored-by: Bob <12+BOB@${NOREPLY}>`, 'Co-authored-by: Dan <dan@example.com>', 'Co-authored-by: Erin'), commit('3'.repeat(40), { message: 'Says Co-authored-by: in passing' })]);
+ok(co.length === 4 && co[0].id === 12 && co[0].login === 'bob' && co[0].commits.length === 2 && co[1].id === null && co[1].login === 'Carol' && co[2].name === 'Dan' && !co[2].login && co[3].name === 'Erin' && !co[3].login,
+  'co-authors: the lines of every commit are read, in any case, each address once, with the account a noreply address says');
+ok(!coAuthors([by('1', `Co-authored-by: Bob <12+bob@${NOREPLY}.example.com>`, `Co-authored-by: Bob <x@12+bob@${NOREPLY}>`)]).some((a) => a.id != null || a.login), 'co-authors: an address that only holds GitHub\'s says no account');
+const withCo = (...lines) => { const commits = [by('1', ...lines)]; return problems({ ...base, commits, coauthors: coAuthors(commits) }); };
+ok(!withCo(`Co-authored-by: Bob <12+bob@${NOREPLY}>`).length, 'co-authors: one who has signed passes');
+p = withCo(`Co-authored-by: Bob <77+bob@${NOREPLY}>`);
+ok(p.length === 1 && /^@bob, named as a co-author in commit 111111111111, has not signed/.test(p[0]) && p[0].includes(sentence), 'co-authors: one who has not signed fails, by account id, and is given the sentence');
+p = withCo('Co-authored-by: Dan <dan@example.com>', 'Co-authored-by: Erin');
+ok(p.length === 2 && p.every((x) => /cannot be matched to a GitHub account.*A maintainer must confirm/.test(x)) && /^Dan,/.test(p[0]) && /^Erin,/.test(p[1]) && !/dan@example/.test(p[0]), 'co-authors: one whose address says no account, or with none, fails, asking a maintainer to confirm, without the address');
+p = withCo(...Array.from({ length: 101 }, (_, i) => `Co-authored-by: Bob <${i + 1000}+bob@${NOREPLY}>`));
+ok(p.length === 1 && /101 co-authors, more than the 100/.test(p[0]), 'co-authors: more than 100 fail, said once');
+
+const jobs = Object.fromEntries(fs.readFileSync(fileURLToPath(new URL('../.github/workflows/cla.yml', import.meta.url)), 'utf8').split(/^jobs:\n/m)[1].split(/^ {2}(?=\w+:\n)/m).filter((x) => /^\w+:/.test(x)).map((x) => [x.slice(0, x.indexOf(':')), x]));
+ok(/SIGNATURES_TOKEN: \$\{\{ secrets\.CLA_SIGNATURES_READ_TOKEN \}\}/.test(jobs.opener) && !/CLA_SIGNATURES_TOKEN/.test(jobs.opener) && !/: write/.test(jobs.opener),
+  'the token: the opener job is given only the token that reads the signatures, and no permission to write');
 ok(/hereby sign it\.$/.test(sentence), `record: the signing sentence is read from cla.yml (${sentence})`);
 const ev = (body, user = { login: 'carol', id: 13, type: 'User' }, pr = true) => ({ issue: { number: 9, ...(pr ? { pull_request: {} } : {}) }, repository: { id: 4, full_name: 'o/r' }, comment: { id: 77, body, created_at: '2026-12-18T00:00:00Z', user } });
 const sig = signatureFor(ev(`  ${sentence.toUpperCase()}\n`), sentence, signed);
@@ -78,6 +105,7 @@ ok(!signatureFor(ev(`${sentence} please`), sentence, signed) && !signatureFor(ev
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cla-'));
 const sigs = Buffer.from(JSON.stringify({ signedContributors: [{ name: 'alice', id: 11 }] })).toString('base64');
 let commitsBody = [commit('1'.repeat(40))];
+const asked = [];
 let sigFile = { signedContributors: [{ name: 'alice', id: 11 }] }, sigSha = 's1', puts = 0, refuseNext = false;
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -91,6 +119,12 @@ const server = http.createServer(async (req, res) => {
     return res.end('{}');
   }
   if (url.pathname === `/repos/${s.owner}/${s.repo}/contents/${s.signatures}` && url.searchParams.has('ref') && process.env.CLA_TEST_RECORD) return res.end(JSON.stringify({ sha: sigSha, content: Buffer.from(JSON.stringify(sigFile)).toString('base64') }));
+  if (url.pathname.startsWith('/users/') && req.headers.authorization === 'Bearer gh') {
+    const login = decodeURIComponent(url.pathname.slice(7)), id = { alice: 11, carol: 13, [s.company.login]: 98 }[login];
+    asked.push(login);
+    res.statusCode = id ? 200 : 404;
+    return res.end(JSON.stringify(id ? { login, id } : {}));
+  }
   if (url.pathname === '/repos/o/r/pulls/5/commits' && req.headers.authorization === 'Bearer gh') return res.end(JSON.stringify(commitsBody));
   if (url.pathname === '/repos/o/r/pulls/9/commits' && req.headers.authorization === 'Bearer gh') return res.end(JSON.stringify([commit('d1'.repeat(20), { login: 'dave' })]));
   if (url.pathname === `/repos/${s.owner}/${s.repo}/contents/${s.signatures}` && req.headers.authorization === 'Bearer sig') return res.end(JSON.stringify({ content: sigs }));
@@ -117,6 +151,19 @@ r = await run({ login: 'alice', id: 11 }, 150);
 ok(r.status === 1 && /150 commits/.test(r.out), 'the tool: a pull request of 150 commits fails');
 r = await run({ login: 'alice', id: 11 }, 1, { SIGNATURES_TOKEN: 'wrong' });
 ok(r.status === 1 && /could not run: 404/.test(r.out) && !/wrong|sig\b/.test(r.out), 'the tool: when the signatures cannot be read it fails, saying so, without the token');
+r = await run({ login: 'alice', id: 11 }, 1, { SIGNATURES_TOKEN: '' });
+ok(r.status === 1 && /could not run: .*CLA_SIGNATURES_READ_TOKEN/.test(r.out), 'the tool: with no token to read the signatures it fails, naming the secret');
+commitsBody = [by('4', `Co-authored-by: Alice <alice@${NOREPLY}>`, `Co-authored-by: CUBE <98+${s.company.login}@${NOREPLY}>`)];
+r = await run({ login: 'alice', id: 11 });
+ok(r.status === 0 && /every co-author named \(2\)/.test(r.out) && asked.join() === `alice,${s.company.login}`, `the tool: a co-author named by login alone is looked up and has signed, and the Company's account need not (${r.out.trim()})`);
+commitsBody = [by('5', `Co-authored-by: Carol <carol@${NOREPLY}>`, `Co-authored-by: Gone <gone@${NOREPLY}>`, `Co-authored-by: X <66+${s.company.login}@${NOREPLY}>`, 'Co-authored-by: 50%0A <x@example.com>')];
+r = await run({ login: s.company.login, id: 98 });
+const said = r.out.trim().split('\n');
+ok(r.status === 1 && said.length === 4 && /@carol, named as a co-author in commit 555555555555, has not signed/.test(said[0]) && /Gone, .*cannot be matched/.test(said[1]) && said[2].includes(`@${s.company.login}, named as a co-author`) && /50%250A,/.test(said[3]),
+  'the tool: unsigned co-authors fail in the Company\'s own pull request too: one looked up, a login no account has, another account\'s id under the Company\'s login, and an address that is not GitHub\'s');
+commitsBody = [commit('6'.repeat(40))];
+r = await run({ login: s.company.login, id: 98 }, 1, { SIGNATURES_TOKEN: '' });
+ok(r.status === 0, 'the tool: where nobody needs a signature, the token is not needed');
 process.env.CLA_TEST_RECORD = '1';
 const recordRun = (event) => {
   const evp = path.join(dir, 'comment.json');

@@ -21,14 +21,16 @@ maintainers cannot agree, CDBE Technologies Private Limited decides.
 
 ## Before merging: the contributor agreement
 
-The CLA workflow (`.github/workflows/cla.yml`) checks that the commits' authors and the person who opened
-a pull request have signed, but some things only a person can see. Before merging a pull request, a
-maintainer checks that:
+The CLA workflow (`.github/workflows/cla.yml`) checks that the commits' authors, the person who opened a
+pull request and the co-authors it can match to a GitHub account have signed, but some things only a
+person can see. Before merging a pull request, a maintainer checks that:
 
 - both the "cla" and the "opener" checks have passed (they are separate checks; branch protection on
   main must require both);
-- every co-author named in a `Co-authored-by:` line has posted the signing sentence on the pull request
-  from their own account (the bot does not ask them, but records it);
+- every co-author named in a `Co-authored-by:` line has signed. The "opener" check asks for those named by
+  their GitHub noreply address. It fails on any other address, which it cannot match to an account: ask who
+  it is, see that they have posted the signing sentence from their own account (the bot does not ask them,
+  but records it), and have the line changed to their noreply address so that the check passes;
 - the names on the commits fit who opened the pull request: commits that carry a signer's name or
   address, but come from someone else, are not covered by that signer's agreement;
 - the Company's own commits are made, committed and signed with the Company's account: a commit with the

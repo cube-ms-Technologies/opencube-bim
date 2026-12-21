@@ -204,9 +204,38 @@ ok(has('CODE_OF_CONDUCT.md', 'Contributor Covenant', 'version 2.1', `reported to
 for (const f of ['docs/cla/individual.md', 'docs/cla/entity.md'])
   ok(has(f, 'CDBE Technologies Private Limited', '## 2. Grant of copyright licence', '## 3. Grant of patent licence', 'licences other than the one under which the Work is published'),
     `${f}, the contributor licence agreement, grants the Company a copyright and a patent licence, under other licences too`);
+/**
+ * The individual agreement at a commit or tag of the repository cla.yml links to: from this clone, or, where it does
+ * not have it (CI's holds one commit), from GitHub, into a folder of its own so that this clone stays as it is.
+ */
+async function agreementAt(ref) {
+  const { spawnSync } = await import('node:child_process'), os = await import('node:os');
+  const git = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8', timeout: 60000 });
+  const show = (cwd, at) => git(cwd, 'show', `${at}:docs/cla/individual.md`);
+  const here = show(ROOT, ref);
+  if (here.status === 0) return { text: here.stdout };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cla-text-'));
+  try {
+    git(dir, 'init', '--bare', '--quiet');
+    const got = git(dir, 'fetch', '--quiet', '--depth=1', 'https://github.com/cube-ms-Technologies/opencube-bim.git', ref);
+    const there = got.status === 0 ? show(dir, 'FETCH_HEAD') : got;
+    return there.status === 0 ? { text: there.stdout } : { error: String(there.stderr || there.error?.message || 'git failed').trim().split('\n').pop() };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
 // the CLA workflow names the agreement contributors sign by its own title and version: both sentences it takes as a
 // signature are "I have read the <title>, version <n>, and I hereby sign it.", the signatures are kept per version,
-// and the link it gives is to the agreement at a fixed commit or tag, so the text signed is the text linked
+// and the link it gives is to the agreement at a fixed commit or tag, so the text signed is the text linked. The
+// text of each version is recorded here by its SHA-256: a changed text is a new version, which everyone signs again,
+// so add a version's line when it is made and never change one that is here
+const AGREEMENTS = {
+  'docs/cla/individual.md': { 1: 'cefe303f7a7ca40ae9789aeed35e028b62318c27a9ff2cd17ca8b75ed766dd02' },
+  'docs/cla/entity.md': { 1: '33044a931969603f0dfd776fcd42917f09827c6cb8650cda54784b9a9257e622' },
+};
+const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
+for (const [f, texts] of Object.entries(AGREEMENTS)) {
+  const text = read(f) || '', v = (/^Version: (\d+)$/m.exec(text) || [])[1];
+  ok(!!v && texts[v] === sha256(text), `${f} is the text recorded for version ${v}${!v || !texts[v] ? ' (no text is recorded for it: add its SHA-256)' : texts[v] === sha256(text) ? '' : ': its text has changed and its version has not'}`);
+}
 {
   const cla = read('.github/workflows/cla.yml') || '', agreement = read('docs/cla/individual.md') || '';
   const title = (/^# (.+)$/m.exec(agreement) || [])[1], version = (/^Version: (\d+)$/m.exec(agreement) || [])[1];
@@ -220,9 +249,11 @@ for (const f of ['docs/cla/individual.md', 'docs/cla/entity.md'])
   const doc = (/^\s+path-to-document:\s*(\S+)/m.exec(cla) || [])[1] || '';
   const pinned = /^https:\/\/github\.com\/cube-ms-Technologies\/opencube-bim\/blob\/([0-9a-f]{40}|cla-individual-v\d+)\/docs\/cla\/individual\.md$/.exec(doc);
   ok(!!pinned, `cla.yml links to the agreement at a fixed commit or tag, not at a branch (${doc})`);
-  // (where the clone has that commit, the agreement there is the same version)
-  const there = pinned ? (await import('node:child_process')).spawnSync('git', ['show', `${pinned[1]}:docs/cla/individual.md`], { cwd: ROOT, encoding: 'utf8' }) : null;
-  if (there?.status === 0) ok(there.stdout.includes(`\nVersion: ${version}\n`), `the agreement at ${pinned?.[1].slice(0, 12)} is version ${version}`);
+  const tag = /^cla-individual-v(\d+)$/.exec(pinned?.[1] || '');
+  ok(!tag || tag[1] === version, `and a tag it links to is the version's own${tag ? ` (${tag[0]}, version ${version})` : ' (it links to a commit)'}`);
+  const linked = pinned ? await agreementAt(pinned[1]) : { error: 'no commit or tag' };
+  ok(linked.text != null && sha256(linked.text) === AGREEMENTS['docs/cla/individual.md'][version],
+    `the agreement at ${pinned?.[1].slice(0, 40)} is the text recorded for version ${version}${linked.text == null ? `; it could not be read: ${linked.error}` : ''}`);
 }
 ok(has('CONTRIBUTING.md', '`docs/cla/individual.md`', '`docs/cla/entity.md`', '`CODE_OF_CONDUCT.md`', '`SUPPORT.md`', '`MAINTAINERS.md`'),
   'CONTRIBUTING.md points to the agreements, the code of conduct, where questions go and who maintains the project');

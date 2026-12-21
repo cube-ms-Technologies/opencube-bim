@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The check that a pull request's opener has signed the contributor licence agreement:
+// The check that a pull request's opener and co-authors have signed the contributor licence agreement:
 // node tools/cla-opener.mjs (run by .github/workflows/cla.yml, job opener)
 //
 // CLA Assistant (the cla job) asks the authors of a pull request's commits to sign, and goes by the names and
@@ -18,22 +18,29 @@
 //     accounts, and where it has none by the name written on it, which anyone can write) is that account's:
 //     made by it as GitHub knows it, committed by it and Verified. A commit GitHub itself committed (web-flow, as
 //     on the website or by an app) is that account's only in a pull request the account itself opened. A commit
-//     the Company's account committed and another GitHub account made is that account's, who must sign.
-// It reads the event GitHub gives the workflow (GITHUB_EVENT_PATH), the pull request's commits with
-// GITHUB_TOKEN, and the signatures file with SIGNATURES_TOKEN (the token the cla job writes with). Exit code
-// 1, with each reason, when it does not pass.
+//     the Company's account committed and another GitHub account made is that account's, who must sign;
+//   - every co-author a commit message names in a Co-authored-by: line has signed, or is an account on the
+//     allowlist. The address of the line says which account it is when it is a GitHub noreply address
+//     (<id>+<login>@users.noreply.github.com, or <login>@ alone for older accounts, whose id GitHub is asked
+//     for). Any other address cannot be tied to an account: the check fails and asks a maintainer to confirm.
+// It reads the event GitHub gives the workflow (GITHUB_EVENT_PATH), the pull request's commits and the
+// accounts of co-authors with GITHUB_TOKEN, and the signatures file with SIGNATURES_TOKEN, which needs only
+// to read it. Exit code 1, with each reason, when it does not pass.
 //
 // node tools/cla-opener.mjs --record (job record, on a comment): CLA Assistant records the signing sentence
 // only from the authors of a pull request's commits, so the person who opened it without writing a commit, or
 // a co-author named in a Co-authored-by: line, could post it and never be recorded. This records anyone who
 // posts the sentence on a pull request and made no commit of it (those CLA Assistant records itself, and two
-// writers of one signature would race), as CLA Assistant records a signature, in the same file. A comment
+// writers of one signature would race), as CLA Assistant records a signature, in the same file, so here
+// SIGNATURES_TOKEN must be able to write (the token the cla job writes with). A comment
 // "recheck" then runs both checks again.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const MOST_COMMITS = 100;
+/** The most co-authors read: each may take a request to GitHub, whose requests an hour the workflows share. */
+export const MOST_CO_AUTHORS = 100;
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 /**
@@ -77,12 +84,45 @@ export const committedByCompany = (c, company) => !!c.author?.login && c.author.
   && String(c.commit?.author?.email || '').toLowerCase() !== company.email
   && c.committer?.login === company.login && !!c.commit?.verification?.verified;
 
-/** Why a pull request does not pass: [] when it does. */
-export function problems({ opener, commitCount, commits, signed, allowlist, company }) {
+/**
+ * The co-authors the commits' messages name in Co-authored-by: lines, each address once: the name written, the
+ * commits, and the GitHub account its address says (id, login), where it is a GitHub noreply address. A line
+ * that is not "name <address>" is a co-author with no account.
+ */
+export function coAuthors(commits) {
+  const found = new Map();
+  for (const c of commits) {
+    for (const [, line] of String(c.commit?.message || '').matchAll(/^[ \t]*co-authored-by[ \t]*:(.*)$/gim)) {
+      const text = line.trim(), [, name, email] = /^([^<>]*)<([^<>]+)>$/.exec(text) || [null, text, ''];
+      const key = email ? email.trim().toLowerCase() : `line: ${text}`;
+      const [, id, login] = /^(?:(\d{1,15})\+)?([\w-]+(?:\[bot\])?)@users\.noreply\.github\.com$/i.exec(email.trim()) || [];
+      if (!found.has(key)) found.set(key, { name: name.trim(), id: id ? Number(id) : null, login: login || '', commits: [] });
+      const at = found.get(key).commits;
+      if (!at.includes(c.sha)) at.push(c.sha);
+    }
+  }
+  return [...found.values()];
+}
+
+/** Whether the signatures hold one of an account: by its id, or by its login where a signature has no id. */
+const hasSigned = (signed, who) => signed.some((s) => (s.id != null ? Number(s.id) === Number(who.id) : String(s.name).toLowerCase() === String(who.login).toLowerCase()));
+
+/** Why a pull request does not pass: [] when it does. (coauthors: as coAuthors gives them, then findAccounts) */
+export function problems({ opener, commitCount, commits, signed, allowlist, company, coauthors = [], sentence = signSentence() }) {
   const out = [];
   const allowed = allowlist.includes(opener.login);
-  const hasSigned = signed.some((s) => (s.id != null ? Number(s.id) === Number(opener.id) : String(s.name).toLowerCase() === String(opener.login).toLowerCase()));
-  if (!allowed && !hasSigned) out.push(`@${opener.login}, who opened this pull request, has not signed the contributor licence agreement: post the sentence CLA Assistant gives as a comment, then comment "recheck".`);
+  if (!allowed && !hasSigned(signed, opener)) {
+    // (CLA Assistant asks, and gives the sentence to, only those it takes the commits as)
+    const wrote = commitCount > MOST_COMMITS || commits.some((c) => claIdentity(c).toLowerCase() === String(opener.login).toLowerCase());
+    out.push(`@${opener.login}, who opened this pull request, has not signed the contributor licence agreement${wrote ? ': post the sentence CLA Assistant gives as a comment, then comment "recheck".'
+      : `. None of its commits is by @${opener.login}, so CLA Assistant does not ask them, but whoever opens a pull request signs too: post this sentence as a comment, from that account, then comment "recheck": ${sentence}`}`);
+  }
+  if (coauthors.length > MOST_CO_AUTHORS) out.push(`This pull request names ${coauthors.length} co-authors, more than the ${MOST_CO_AUTHORS} the agreement check reads: split the pull request.`);
+  else for (const a of coauthors) {
+    const at = `commit${a.commits.length === 1 ? '' : 's'} ${a.commits.map((x) => String(x).slice(0, 12)).join(', ')}`;
+    if (a.id == null) out.push(`${a.name || 'Someone'}, named as a co-author in ${at}, cannot be matched to a GitHub account, so this check cannot tell whether they have signed the contributor licence agreement. A maintainer must confirm that they have before this is merged. To let the check see it, give their GitHub noreply address (ID+login@users.noreply.github.com) in the Co-authored-by: line.`);
+    else if (!a.allowed && !hasSigned(signed, a)) out.push(`@${a.login}, named as a co-author in ${at}, has not signed the contributor licence agreement: they post this sentence as a comment themselves, from their own account, then comment "recheck": ${sentence}`);
+  }
   if (commitCount > MOST_COMMITS) out.push(`This pull request has ${commitCount} commits, more than the ${MOST_COMMITS} the agreement check reads: squash them, or split the pull request.`);
   const short = (c) => String(c.sha).slice(0, 12);
   const unverified = commits.filter((c) => namesCompany(c, company) && !isAccounts(c, company.login, opener.login) && !committedByCompany(c, company)).map(short);
@@ -98,6 +138,24 @@ async function api(url, token, init = {}) {
   const r = await fetch(url, { ...init, headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'node', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(init.body ? { 'content-type': 'application/json' } : {}) } });
   if (!r.ok) throw Object.assign(new Error(`${r.status} from ${url.replace(/\?.*$/, '')}`), { status: r.status });
   return r.json();
+}
+
+/**
+ * Asks GitHub for the account of each co-author whose address does not settle it: one with a login and no id,
+ * which is given its id (or none, where no account has the login), and one with the login of an account on the
+ * allowlist, which is allowed only when the id is that account's too, as anyone can write the login.
+ */
+async function findAccounts(coauthors, allowlist, base) {
+  const lower = allowlist.map((a) => a.toLowerCase());
+  for (const a of coauthors) {
+    const listed = lower.includes(a.login.toLowerCase());
+    if (!a.login || (a.id != null && !listed)) continue;
+    let user = null;
+    try { user = await api(`${base}/users/${encodeURIComponent(a.login)}`, process.env.GITHUB_TOKEN); }
+    catch (e) { if (e.status !== 404) throw e; }
+    a.id ??= user?.id ?? null;
+    a.allowed = listed && user?.id != null && Number(user.id) === a.id;
+  }
 }
 
 /** The signing sentence cla.yml gives CLA Assistant (custom-pr-sign-comment). */
@@ -159,14 +217,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const s = claSettings();
     if (!s.company.login || !s.company.email) throw new Error('cla.yml does not name the Company\'s account in the form this check reads');
     const commits = pr.commits > MOST_COMMITS ? [] : await api(`${base}/repos/${repo}/pulls/${pr.number}/commits?per_page=${MOST_COMMITS}`, process.env.GITHUB_TOKEN);
+    const coauthors = coAuthors(commits);
+    if (coauthors.length <= MOST_CO_AUTHORS) await findAccounts(coauthors, s.allowlist, base);
     let signed = [];
-    if (!s.allowlist.includes(pr.user.login)) {
+    // (not read where nobody needs a signature: a pull request Dependabot opens is given no secrets)
+    if (!s.allowlist.includes(pr.user.login) || coauthors.some((a) => a.id != null && !a.allowed)) {
+      if (!process.env.SIGNATURES_TOKEN) throw new Error('it was given no token to read the signatures with (the secret CLA_SIGNATURES_READ_TOKEN)');
       const file = await api(`${base}/repos/${s.owner}/${s.repo}/contents/${s.signatures}?ref=${encodeURIComponent(s.branch || 'main')}`, process.env.SIGNATURES_TOKEN);
       signed = JSON.parse(Buffer.from(String(file.content || ''), 'base64').toString('utf8')).signedContributors || [];
     }
-    const found = problems({ opener: { login: pr.user.login, id: pr.user.id }, commitCount: pr.commits, commits, signed, allowlist: s.allowlist, company: s.company });
-    for (const p of found) console.log(`::error::${p}`);
-    if (!found.length) console.log(`@${pr.user.login} opened this pull request and ${s.allowlist.includes(pr.user.login) ? 'is on the allowlist' : 'has signed'}; ${pr.commits} commit${pr.commits === 1 ? '' : 's'}, none naming the Company's account unverified.`);
+    const found = problems({ opener: { login: pr.user.login, id: pr.user.id }, commitCount: pr.commits, commits, signed, allowlist: s.allowlist, company: s.company, coauthors });
+    // (a % is written as the workflow commands read one: a co-author's name can hold any text)
+    for (const p of found) console.log(`::error::${p.replaceAll('%', '%25')}`);
+    if (!found.length) console.log(`@${pr.user.login} opened this pull request and ${s.allowlist.includes(pr.user.login) ? 'is on the allowlist' : 'has signed'}; ${pr.commits} commit${pr.commits === 1 ? '' : 's'}, none naming the Company's account unverified${coauthors.length ? `; every co-author named (${coauthors.length}) has signed or is on the allowlist` : ''}.`);
     process.exit(found.length ? 1 : 0);
   } catch (e) {
     console.log(`::error::The contributor licence agreement check could not run: ${e.message}`);
