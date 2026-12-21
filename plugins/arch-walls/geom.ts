@@ -9,6 +9,7 @@
 // bands) is in src/geometry/regen.js.
 import * as G from '../../src/core/geom.js';
 import * as C from '../../src/core/clip.js';
+import { partFailed } from '../../src/plugin/geometry.js';
 import { facade } from './facade.js';
 import { wallFrame, interpProfile, taperSection, planBands, wallSection, arcFromBulge, arcParam, sig, typeLayers, layerThk } from '../../src/geometry/regen.js';
 import type { BBox, PointLike } from '../../src/core/geom.js';
@@ -364,6 +365,36 @@ function checkProfile(outer: Vec2[], holes: Vec2[][], opRects: Vec2[][]) {
   }
 }
 
+/** A wall's or a facade's edited profile, as its record holds it. */
+interface Profile { outer: Vec2[]; holes?: Vec2[][] | null }
+/**
+ * The openings of a wall without those for a facade set in it whose edited profile cannot be cut out of it: one
+ * that is held to an outline's counts on its own, as on a facade standing alone (which is not drawn then), and all
+ * of them where they have too many points, or cross one another and the wall's outline too often, together. The
+ * wall is drawn without the opening, and says so. `rings`: the wall's outline and holes.
+ */
+function facadesCut(openings: WallOpening[], profiles: Map<WallOpening, Profile>, rings: Vec2[][]): WallOpening[] {
+  if (!profiles.size) return openings;
+  const uncut = (err: unknown) => partFailed('the opening for a glazed facade set in it is not cut', err);
+  let kept = openings.filter((o) => {
+    const p = profiles.get(o);
+    if (!p) return true;
+    try { checkProfile(p.outer, (p.holes || []).filter((h) => h.length >= 3), []); return true; } catch (err) { uncut(err); return false; }
+  });
+  const polys = kept.flatMap((o) => (o.poly ? [o.poly] : []));
+  if (!polys.length) return kept;
+  const n = (x: number) => x.toLocaleString('en');
+  if ([...rings, ...polys].reduce((t, r) => t + r.length, 0) > G.MOST_OUTLINE_POINTS) {
+    uncut(`its outline and the edited profiles of the facades in it have more than ${n(G.MOST_OUTLINE_POINTS)} points in all`);
+    kept = kept.filter((o) => !o.poly);
+  } else if (G.crossings([...rings, ...kept.map(openingRing)], G.MOST_CROSSINGS) > G.MOST_CROSSINGS) {
+    uncut(`the edited profiles of the facades in it cross its outline, its openings or one another more than ${n(G.MOST_CROSSINGS)} times`);
+    kept = kept.filter((o) => !o.poly);
+  }
+  return kept;
+}
+const openingRing = (o: WallOpening): Vec2[] => o.poly || [[o.u0, o.z0], [o.u1, o.z0], [o.u1, o.z1], [o.u0, o.z1]];
+
 export function wallGeo(regen: Regen, w: ElementRec): WallG | null {
   const B = wallBase(regen, w);
   if (B.L < 1) return null;
@@ -391,7 +422,8 @@ export function wallGeo(regen: Regen, w: ElementRec): WallG | null {
   const layerPolys = bands.layers;
   const u = (p: PointLike) => G.dot(G.sub(p, B.a), B.d);
   const baseElev = regen.elev(w.baseLevel);
-  const openings: WallOpening[] = [];
+  let openings: WallOpening[] = [];
+  const profiles = new Map<WallOpening, Profile>(); // (the edited profile of the facade an opening is cut to)
   for (const h of regen.hostedOf(w.id)) {
     if (!HOSTED.has(h.cat) || h.t === undefined) continue;
     const sz = regen.openingSize(h);
@@ -419,6 +451,7 @@ export function wallGeo(regen: Regen, w: ElementRec): WallG | null {
       if (vp?.outer && vp.outer.length >= 3) {
         const sc = vp.L ? VB.L / vp.L : 1, sgn = G.dot(VB.d, B.d) > 0 ? 1 : -1, ua = u(ca);
         op.poly = vp.outer.map(([uu, zz]: Vec2) => [ua + sgn * uu * sc, VB.z0 + zz]);
+        profiles.set(op, vp as Profile);
       }
       openings.push(op);
     }
@@ -441,7 +474,8 @@ export function wallGeo(regen: Regen, w: ElementRec): WallG | null {
     const top = (topProfile || [[0, B.z1], [B.L, B.z1]]).map(([uu, zz]) => [uu, Math.max(zz, zb(uu) + 1)]);
     outer = [...bottom, ...[...top].reverse()];
   } else outer = [[0, B.z0], [B.L, B.z0], [B.L, B.z1], [0, B.z1]];
-  const opRects = openings.map((o) => o.poly || [[o.u0, o.z0], [o.u1, o.z0], [o.u1, o.z1], [o.u0, o.z1]]);
+  openings = facadesCut(openings, profiles, [outer, ...holes]);
+  const opRects = openings.map(openingRing);
   if (wp?.outer && wp.outer.length >= 3) checkProfile(outer, holes, opRects);
   const shape2d: Shape[] = opRects.length || holes.length ? C.difference([{ outer, holes }], opRects) : [{ outer: G.ccw(outer), holes: [] }];
   const zs = outer.map((p) => p[1]);

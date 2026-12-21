@@ -17,6 +17,11 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-21: Glazed facades with detailed outlines open at once
+
+- A glazed facade with many panels and an outline of thousands of points is worked out in well under a second. Before, it could stop the page for a minute or more each time it was drawn. Its panels are the same as before. An outline whose edges run through more panels than can be worked out is drawn as a plain curtain wall, and Model Checks says why.
+- A glazed facade set in a wall is held to the same limits where its outline is cut from the wall. One that crosses itself more than 1,000 times is not drawn, the wall is drawn without that opening, and Model Checks lists both with the reason. Before, such a file could stop the page for two minutes with no message.
+
 ### 2026-12-18: The command line reads 2,5 m as a length
 
 - On the command line, a number with a decimal comma and a unit, such as 2,5 m, is the length 2.5 m, as in any length field. Before, it was read as the point x 2 mm, y 5 m. A comma between two numbers with no unit after them, such as 12000,4500 or 2,5, is still a point, x and y, and so is one with three digits or more after the comma, such as 1,500 m, or with # before it.

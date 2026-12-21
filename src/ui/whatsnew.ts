@@ -38,6 +38,20 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-21-facade-outlines',
+    date: '2026-12-21',
+    title: 'Glazed facades with detailed outlines open at once',
+    count: 2,
+    notes: [
+      [0, 'A glazed facade with many panels and an outline of thousands of points is worked out in well under a second. Before, it'
+        + ' could stop the page for a minute or more each time it was drawn. Its panels are the same as before. An outline whose'
+        + ' edges run through more panels than can be worked out is drawn as a plain curtain wall, and Model Checks says why.'],
+      [1, 'A glazed facade set in a wall is held to the same limits where its outline is cut from the wall. One that crosses itself'
+        + ' more than 1,000 times is not drawn, the wall is drawn without that opening, and Model Checks lists both with the reason.'
+        + ' Before, such a file could stop the page for two minutes with no message.'],
+    ],
+  },
+  {
     id: '2026-12-18-command-line-decimal-comma',
     date: '2026-12-18',
     title: 'The command line reads 2,5 m as a length',

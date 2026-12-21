@@ -35,6 +35,8 @@
 //              an outline going round again a little off each time, one bunched with a far corner or spike,
 //              holes almost one on another, and revolves, sweeps and extrusions of too many faces or crossings
 //              are worked out or refused in under 2 s; a ring with one point that is not one is still a ring
+//   facades    a facade's edited profile is held to an outline's limits where it is cut from the wall it is set
+//              in, and laid out over its panels by the panels its edges are in; each in under 2 s
 //   terrains   a terrain's boundary is laid out with at most 5,000 points however far it is from its survey
 //              (2,500 points 10 mm apart in a boundary 300 m or 1 km round); a boundary that crosses itself
 //              thousands of times, or goes round thousands of times a little off, is refused with a reason;
@@ -186,6 +188,20 @@ import(${JSON.stringify(HARNESS)}).then(() => (${fn})(workerData, (p) => import(
   });
 }
 const said = (r) => (r.error ? r.error.split('\n')[0] : `${r.s} s`);
+// A crafted project kept in tests/fixtures/fuzz/project, opened as the app opens one, in a worker of its own: its
+// elements worked out and its floor plans drawn, timed there { ms, failures: what each element says of itself }
+const openedCrafted = (name) => bounded(async (name, load, root) => {
+  const { readFileSync } = await import('node:fs');
+  const { gunzipSync } = await import('node:zlib');
+  const { buildProject } = await load('src/io/openProject.js');
+  const { buildPlan } = await load('src/views/display.js');
+  const text = gunzipSync(readFileSync(new URL(`tests/fixtures/fuzz/project/${name}.json.gz`, root))).toString('utf8');
+  const t0 = Date.now();
+  const { doc, regen } = await buildProject({ read: async () => JSON.parse(text), identity: { clientId: 'crf001', user: 'Test' }, geometry: true });
+  for (const v of doc.c.views.values()) if (v.kind === 'plan') buildPlan(doc, regen, v);
+  const drawn = [...doc.c.elements.values()].filter((e) => e.cat !== 'level' && regen.get(e.id)).length;
+  return { ms: Date.now() - t0, failures: [...regen.failures.values()], drawn };
+}, name, 60000);
 
 // an IFC file with a curved wall, its trims rewritten as angles of 1e300
 const { newProject } = await import('../src/model/template.js');
@@ -689,6 +705,20 @@ for (const [i, kind] of BUDGET.entries()) {
   const oddHoles = projectProblem({ format: 'opencube-bim', elements: { f1: { id: 'f1', cat: 'floor', boundary: rect, holes: [...Array.from({ length: 1001 }, () => rect), 'x'] } } });
   ok(/100,001 points, more than the 10,000/.test(odd || '') && /1,002 outlines in one, more than the 1,000/.test(oddHoles || ''),
     `an outline with one point that is not a point, or a list of holes with one that is not a ring, is refused as it is read (${odd}; ${oddHoles})`);
+}
+
+// ------------------------------------------------------------------ facades
+// A facade set in a wall cuts its edited profile out of the wall, and its grid is clipped to that profile: both
+// are held to what can be worked out, so that a profile of 10,000 random points in a wall is not cut (as the
+// facade itself is not drawn) and one of 10,000 points that crosses nothing is laid out over its 1,800 panels
+{
+  const inWall = await openedCrafted('facade-set-in-a-wall-with-an-outline-of-10000-random-points');
+  const w = inWall.value;
+  ok(!inWall.error && w.ms < 2000 && w.drawn === 1 && w.failures.length === 2 && w.failures.some((f) => /^the opening for a glazed facade set in it is not cut \(its edited profile and openings cross one another more than the 1,000 times/.test(f)),
+    `a facade set in a wall, its edited profile 10,000 points at random, is not drawn, nor its opening cut from the wall, and both say why, in under 2 s (${said(inWall)}; ${w?.ms} ms; ${w?.failures.join(' | ')})`);
+  const panels = await openedCrafted('facade-outline-of-10000-points-across-1800-panels');
+  ok(!panels.error && panels.value.ms < 2000 && panels.value.drawn === 1 && !panels.value.failures.length,
+    `a facade of 1,800 panels with an edited profile of 10,000 points is laid out in under 2 s (${said(panels)}; ${panels.value?.ms} ms; ${panels.value?.failures.join(' | ') || 'nothing left out'})`);
 }
 
 // ------------------------------------------------------------------ terrains

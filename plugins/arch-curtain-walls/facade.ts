@@ -30,6 +30,7 @@ import * as C from '../../src/core/clip.js';
 import { partFailed, wallFrame, type Regen } from '../../src/plugin/geometry.js';
 import { sweepPath, sweepTriangles, shapeTris } from '../../src/geometry/sweep.js';
 import { profileShape } from '../profiles/public.js';
+import { cellPieces, crossedCells } from './cells.js';
 import type { PointLike } from '../../src/core/geom.js';
 import type { PartData, SweepOptions, Vec2 } from '../../src/plugin/geometry.js';
 import type { Doc, ElementRec, TypeRec } from '../../src/plugin/model.js';
@@ -200,7 +201,7 @@ function splitLine(shapes: FacadeShape[], axis: 0 | 1, c: number, cross: number[
  * The panels' cells between the grid lines (at us across and zs up), merged across removed
  * segments and clipped to the outline S: each group of cells, with the cell it starts at and its pieces.
  */
-function cellGroups(S: FacadeShape[], lines: { v: GridLine[]; h: GridLine[] }, us: number[], zs: number[], rectS: boolean) {
+function cellGroups(S: FacadeShape[], lines: { v: GridLine[]; h: GridLine[] }, us: number[], zs: number[], crossed: Uint8Array | null) {
   const nu = us.length - 1, nz = zs.length - 1;
   const par = Array.from({ length: nu * nz }, (_, i) => i);
   const find = (i: number) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
@@ -210,11 +211,11 @@ function cellGroups(S: FacadeShape[], lines: { v: GridLine[]; h: GridLine[] }, u
   lines.v.forEach((l, k) => { for (let j = 0; j < nz; j++) if (allOff(l, zs[j], zs[j + 1])) join(cell(k, j), cell(k + 1, j)); });
   lines.h.forEach((l, k) => { for (let i = 0; i < nu; i++) if (allOff(l, us[i], us[i + 1])) join(cell(i, k), cell(i, k + 1)); });
   const groups = new Map<number, { i: number; j: number; pieces: FacadeShape[]; cells: number }>();
+  const inside = crossed && cellPieces(S, us, zs, crossed); // (none for a rectangular outline: each cell is a piece whole)
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nu; i++) {
-      const r = [[us[i], zs[j]], [us[i + 1], zs[j]], [us[i + 1], zs[j + 1]], [us[i], zs[j + 1]]];
-      const pieces = rectS ? [{ outer: r, holes: [] }] : C.intersection(S, [r]);
-      if (!pieces.length) continue;
+      const pieces = inside ? inside[cell(i, j)] : [{ outer: [[us[i], zs[j]], [us[i + 1], zs[j]], [us[i + 1], zs[j + 1]], [us[i], zs[j + 1]]], holes: [] }];
+      if (!pieces) continue;
       const root = find(cell(i, j));
       let gr = groups.get(root);
       if (!gr) { gr = { i, j, pieces: [], cells: 0 }; groups.set(root, gr); }
@@ -262,15 +263,17 @@ export function facadeLayout(doc: Doc, w: ElementRec, g: WallG): FacadeLayout {
   // (a facade of more panels than this is laid out as a plain curtain wall: facadeOf)
   if (lines.v.length > 1000 || lines.h.length > 1000 || (lines.v.length + 1) * (lines.h.length + 1) > MOST_PANELS) throw new Error(`more than ${MOST_PANELS} panels`);
   const vAbs = lines.v.map((l) => l.abs), hAbs = lines.h.map((l) => l.abs);
+  const rectS = S.length === 1 && !S[0].holes.length && S[0].outer.length === 4
+    && S[0].outer.every((p, i, o) => { const q = o[(i + 1) % 4]; return Math.abs(p[0] - q[0]) < 0.01 || Math.abs(p[1] - q[1]) < 0.01; });
+  const us = [bb.minX, ...vAbs, bb.maxX], zs = [bb.minY, ...hAbs, bb.maxY];
+  // (the cells the outline's edges are in: counted before the lines are cut where they cross it)
+  const crossed = rectS ? null : crossedCells(S, us, zs);
   for (const l of lines.v) l.segs = splitLine(S, 0, l.abs, hAbs, (m) => !inGaps(l.gaps, m - base));
   for (const l of lines.h) l.segs = splitLine(S, 1, l.abs, vAbs, (m) => !inGaps(l.gaps, m));
 
   // ---------------------------------------------------------------- panels
   // the cells between the lines, merged across removed segments, clipped to the outline
-  const rectS = S.length === 1 && !S[0].holes.length && S[0].outer.length === 4
-    && S[0].outer.every((p, i, o) => { const q = o[(i + 1) % 4]; return Math.abs(p[0] - q[0]) < 0.01 || Math.abs(p[1] - q[1]) < 0.01; });
-  const us = [bb.minX, ...vAbs, bb.maxX], zs = [bb.minY, ...hAbs, bb.maxY];
-  const groups = cellGroups(S, lines, us, zs, rectS);
+  const groups = cellGroups(S, lines, us, zs, crossed);
   const kinds = new Set(PANEL_KINDS.map((k) => k[0]));
   const defKind = cw.panelKind && kinds.has(cw.panelKind) ? cw.panelKind : 'glass';
   const marks = (F.panels || []).filter((q) => q && Array.isArray(q.p) && kinds.has(q.kind));
