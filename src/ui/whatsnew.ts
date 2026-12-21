@@ -38,6 +38,13 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-21-small-ifc-files-asking-for-a-lot',
+    date: '2026-12-21',
+    title: 'A small IFC file that asks for a great deal is refused at once',
+    count: 2,
+    notes: [],
+  },
+  {
     id: '2026-12-18-command-line-decimal-comma',
     date: '2026-12-18',
     title: 'The command line reads 2,5 m as a length',

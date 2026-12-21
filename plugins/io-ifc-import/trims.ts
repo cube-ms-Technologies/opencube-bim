@@ -7,8 +7,10 @@
 // the trim in the file's plane angle unit: a unit of 1e300 radians makes a trim of 9000 such an angle too.
 // The curve is read and written as web-ifc's raw line data, which reads any line: its typed objects cannot
 // read a trim list that holds a point written in place, which web-ifc's geometry still reads.
-// No imports but types: the worker that reads a file in the background (./probe-worker.ts) uses it too.
+// No imports but types and the file beside it: the worker that reads a file in the background (./probe-worker.ts) uses it too.
 import type { WebIfc, WebIfcApi } from './ifcImport.js';
+// (what else is made ready in the open model before web-ifc works out any geometry: ./sharedShells.ts)
+export { shareShells } from './sharedShells.js';
 
 /** Trims further than this from zero, in radians once the file's angle unit is applied, are brought within a turn. */
 export const FAR_TRIM = 1e4;

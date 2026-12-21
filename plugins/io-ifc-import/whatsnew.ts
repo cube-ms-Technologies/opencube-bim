@@ -4,6 +4,12 @@
 // What's new of this plugin: its notes in the app's entries, [entry, place in it, text]
 // (src/ui/whatsnew.js has the entries; a build shows a note where its plugin is loaded).
 export default [
+  ['2026-12-21-small-ifc-files-asking-for-a-lot', 0, 'What an IFC file may ask Import IFC to build now depends on its size: 10,000 items and 20,000'
+    + ' triangles for each kilobyte, and at least 100,000 items and 400,000 triangles whatever its size. A file of 9 KB that'
+    + ' placed 4.6 million boxes stopped the page for 40 seconds, and is now refused at once, with the element and the limit named.'
+    + ' The densest of fifty sample files from other programs asks for one item and 55 triangles a kilobyte.'],
+  ['2026-12-21-small-ifc-files-asking-for-a-lot', 1, 'Import IFC builds a solid once where a shape lists many solids made of the same faces in'
+    + ' the same style, and says so. A file with 20,000 of them stopped the page for half a minute, and now opens in about a second.'],
   ['2026-12-18-ifc-project-file-refused-whole', 0, 'An IFC project file holding an element another program added whose geometry is more than'
     + ' can be built is not opened, and the project you have open stays as it was. Before, the file opened without that'
     + ' element, and saving it then wrote the file back without it.'],

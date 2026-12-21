@@ -17,6 +17,11 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-21: A small IFC file that asks for a great deal is refused at once
+
+- What an IFC file may ask Import IFC to build now depends on its size: 10,000 items and 20,000 triangles for each kilobyte, and at least 100,000 items and 400,000 triangles whatever its size. A file of 9 KB that placed 4.6 million boxes stopped the page for 40 seconds, and is now refused at once, with the element and the limit named. The densest of fifty sample files from other programs asks for one item and 55 triangles a kilobyte.
+- Import IFC builds a solid once where a shape lists many solids made of the same faces in the same style, and says so. A file with 20,000 of them stopped the page for half a minute, and now opens in about a second.
+
 ### 2026-12-18: The command line reads 2,5 m as a length
 
 - On the command line, a number with a decimal comma and a unit, such as 2,5 m, is the length 2.5 m, as in any length field. Before, it was read as the point x 2 mm, y 5 m. A comma between two numbers with no unit after them, such as 12000,4500 or 2,5, is still a point, x and y, and so is one with three digits or more after the comma, such as 1,500 m, or with # before it.
