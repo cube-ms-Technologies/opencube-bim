@@ -27,7 +27,7 @@ const COMMENT = {
 // what has to stay the first line where a file has it
 const FIRST = /^(#!.*|<!doctype html>|@echo off)$/i;
 // the folders of source, and the files at the top that are source; and what in them is not the company's, or is written
-const FOLDERS = ['src', 'plugins', 'tests', 'tools', 'types', 'styles'];
+const FOLDERS = ['src', 'plugins', 'tests', 'tools', 'types', 'styles', 'hosting'];
 const TOP = ['index.html', 'serve.py', 'start.bat', 'start.command'];
 const NOT = new Set(['types/vendor', 'tests/out', 'node_modules', '__pycache__', 'dist', 'dist-site']);
 

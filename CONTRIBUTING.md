@@ -130,8 +130,8 @@ declaration file beside the module, so a module imports each by the path it runs
 
 ### Lint
 
-Biome lints the app, its plugins, the tools, the tests and the styles, with its recommended rules
-(`biome.json`), and fails on a warning as on an error:
+Biome lints the app, its plugins, the tools, what hosts the app at www.cube.ms (`hosting/`), the tests and
+the styles, with its recommended rules (`biome.json`), and fails on a warning as on an error:
 
 ```bash
 npm run lint                                  # npx biome lint --error-on-warnings .

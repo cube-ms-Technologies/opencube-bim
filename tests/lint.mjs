@@ -4,8 +4,8 @@
 // The lint: node tests/lint.mjs
 //
 // Runs Biome (biome.json: its recommended rules, with the few turned off that CONTRIBUTING.md says why)
-// over the app, its plugins, tools, tests and styles, and fails on any finding, warnings too. A place
-// that has to break a rule says so in a comment Biome reads (biome-ignore <rule>: why); there are no
+// over the app, its plugins, tools, hosting scripts (hosting/), tests and styles, and fails on any finding,
+// warnings too. A place that has to break a rule says so in a comment Biome reads (biome-ignore <rule>: why); there are no
 // more of those than MAX_SUPPRESSIONS below, so a new one is a choice made in review, and a fix that
 // removes one lowers it.
 // It needs Biome, as package.json pins it (npm ci); without it, it says so and is skipped.
@@ -45,7 +45,7 @@ const walk = (d) => {
     if (e.isDirectory()) walk(rel); else if (/\.(ts|mjs|js|css)$/.test(e.name)) sources.push(rel);
   }
 };
-for (const d of ['src', 'plugins', 'tools', 'tests', 'styles', 'types']) walk(d);
+for (const d of ['src', 'plugins', 'tools', 'hosting', 'tests', 'styles', 'types']) walk(d);
 const suppressions = [];
 for (const rel of sources) {
   const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split('\n');
