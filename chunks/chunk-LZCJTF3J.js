@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The source: About links it; others' code: THIRD-PARTY-NOTICES.md
+import{a as e}from"./chunk-YWHNXMP4.js";var s="opencube",o="";function m(t){o=typeof t=="string"&&/^[a-z][a-z0-9-]*$/.test(t)&&t!==s?t:""}e(m,"setFormerNamespace");var f=e(t=>`${s}.${t}`,"storageKey"),g="opening:",x=s,b=e(()=>o||null,"formerDatabase"),l="opencube-bim",u=`${s}-object`,h=e(()=>[l,...o?[o]:[]],"projectFormats"),y=e(()=>[u,...o?[`${o}-family`]:[]],"objectFormats");function A(t=globalThis.localStorage){if(!o||!t)return 0;let p=0;try{let c=`${o}.`,a=[];for(let r=0;r<t.length;r++){let n=t.key(r);n?.startsWith(c)&&!n.startsWith(c+g)&&a.push(n)}for(let r of a){let n=f(r.slice(c.length)),i=t.getItem(r);t.getItem(n)===null&&i!==null&&(t.setItem(n,i),p++)}}catch{}return p}e(A,"carryOverStorage");export{s as a,m as b,f as c,g as d,x as e,b as f,l as g,u as h,h as i,y as j,A as k};
+//# sourceMappingURL=chunk-LZCJTF3J.js.map

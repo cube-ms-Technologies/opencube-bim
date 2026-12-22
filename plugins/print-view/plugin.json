@@ -1,0 +1,10 @@
+{
+  "id": "print-view",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [
+    "schedules"
+  ],
+  "description": "Printing a view: Print and Export PDF of the view that is open; a schedule prints as a table."
+}

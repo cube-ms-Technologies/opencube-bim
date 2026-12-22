@@ -1,0 +1,10 @@
+{
+  "id": "arch-railings",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "profiles"
+  ],
+  "optional": [],
+  "description": "Railings: along a sketched path, or up the sides of a stair or a ramp."
+}

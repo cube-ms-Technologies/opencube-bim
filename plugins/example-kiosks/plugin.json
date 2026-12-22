@@ -1,0 +1,10 @@
+{
+  "id": "example-kiosks",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [
+    "schedules"
+  ],
+  "description": "An example for plugin authors, in no edition: kiosks, a class of element with its properties, type, geometry, plan drawing, schedule, IFC, tool and actions."
+}

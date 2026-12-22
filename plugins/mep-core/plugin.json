@@ -1,0 +1,8 @@
+{
+  "id": "mep-core",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "MEP: what the disciplines share. Networks of runs with fittings and systems; the drawing and placing tools; plans, solids and IFC."
+}

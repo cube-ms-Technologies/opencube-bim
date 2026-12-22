@@ -1,0 +1,8 @@
+{
+  "id": "io-dxf-link",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Link DXF: a DXF drawing under the plans of a storey, to trace and to snap to."
+}

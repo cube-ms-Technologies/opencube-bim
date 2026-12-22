@@ -1,0 +1,10 @@
+{
+  "id": "mep-electrical",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "mep-core"
+  ],
+  "optional": [],
+  "description": "Electrical: cable trays, conduits, light fixtures, outlets and electrical equipment."
+}

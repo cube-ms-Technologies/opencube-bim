@@ -1,0 +1,8 @@
+{
+  "id": "io-pdf-import",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Import PDF: a page of a PDF under plans, in sections and in 3D, lined up and scaled to the model; its lines snap."
+}

@@ -1,0 +1,10 @@
+{
+  "id": "arch-ramps",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [
+    "arch-railings"
+  ],
+  "description": "Ramps: sloped runs and landings, checked against the maximum slope of their type."
+}

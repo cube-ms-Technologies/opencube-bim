@@ -1,0 +1,8 @@
+{
+  "id": "annotate-drafting",
+  "version": "1.0.0",
+  "schemaVersion": 3,
+  "requires": [],
+  "optional": [],
+  "description": "Drafting: 2D lines, hatch areas, text and 2D symbols; leaders; keynotes with their list; riser numbers; 2D views and legends."
+}

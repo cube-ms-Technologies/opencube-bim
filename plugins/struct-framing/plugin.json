@@ -1,0 +1,8 @@
+{
+  "id": "struct-framing",
+  "version": "1.0.0",
+  "schemaVersion": 2,
+  "requires": [],
+  "optional": [],
+  "description": "Structural framing: columns, pillars, beams and braces; Beam Layouts."
+}

@@ -1,0 +1,965 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 CDBE Technologies Private Limited
+
+// Project files (open and save), browser autosave and recovery, recent projects, the start panel
+// shown when no view is open, and the model checks.
+//
+// Built to cope with very large projects (several large IFC imports). A large project opens in steps
+// (src/io/openProject.js): a memory check first, a progress panel with Cancel, the open project kept
+// until the new one is ready, and a marker that keeps a tab that stopped while opening one (out of
+// memory, most often) from opening it again by itself at every start. Save asks where to save before it
+// prepares the file, and writes the project a record at a time (src/io/projectFile.js), never as one
+// string. The autosave of a large project writes only what changed after its first snapshot (change
+// sets, through the document store), and says so when the browser cannot keep a copy.
+import { starters, categories, fileOpeners, projectFormats, projectExtras } from '../kernel/api.js';
+import { catLabel } from '../model/categories.js';
+import { browserCaches } from '../kernel/api.js'; // what plugins keep in this browser (files.browserCache)
+import { app, shell } from '../ctx.js';
+import * as G from '../core/geom.js';
+import { isProjectJSON } from '../model/doc.js';
+import { newProject } from '../model/template.js';
+import { saveShapes } from '../model/shapes.js';
+import { esc } from './widgets.js';
+import { APP_NAME, aApp, uiIcon, fileIcon } from './brand.js';
+import { saveFile, framed, unpack, pickFileToOpen, projectFile } from '../io/save.js';
+import { LocalDocumentStore, idbKV, listAt } from '../kernel/store.js';
+import { DATABASE, formerDatabase } from '../kernel/namespace.js';
+import { applyOp } from '../kernel/changes.js';
+import { packProject, readProject, zipEntries, ZIP_JSON, MB } from '../io/projectFile.js';
+import { OpenStopped, buildProject, sizeUp, fitOf, estimateNeed, staged, openingMark, yieldToPage, fmtMB } from '../io/openProject.js';
+import { busyCursor, statusProgress, progressPanel } from './busy.js';
+                                           
+                                                  
+                                                          
+                                                                                 
+// (the model's Doc and Regen do not type as the plugin API's yet, whose mat() always finds a material:
+// what is handed to a plugin's own code is cast to the API's)
+                                                                                  
+import { listOf } from '../core/lists.js';
+import { hasEnds } from '../model/fields.js';
+
+/** How a project fits in this tab (src/io/openProject.js, fitOf and sizeUp): the memory it needs and what is free; level 'ok', 'tight' or 'too-big'. */
+                                                                           
+/**
+ * An open (openStaged, openSteps): the project's name; read(signal, say), which gives its JSON (say: the
+ * progress); how it fits; what plugins keep in its file (extras); the file it is from; whether it opens with no
+ * views; what the marker says of it; whether it opens as a new project (fresh); quiet: no note, not added to Recent.
+ */
+                              
+               
+                                                                                                        
+                       
+                                          
+                                       
+                    
+                                 
+                  
+                  
+                                                                                                                      
+                                                 
+ 
+/** A kind of file the save picker offers: what it is called, and its type with its extensions. */
+                                                                              
+/** The format Save writes (saveFormat): the edition's (files.projectFormat), or the project's JSON (write null); extras false: it keeps no extras. */
+                                                                                                                                                                       
+/** The project file as Save makes it: text, or a Blob when it is large (an edition's format may give bytes). */
+                                                         
+/** An autosave as their list says it (autosaves): its key in the store, and what it is of. */
+                                                                                                                                                
+/** The autosave as the store loads it: its snapshot (the project's JSON text) and the change sets after it. */
+                                                                                                                
+/** The change sets committed in the open project since its autosave's snapshot (changeLog). */
+                                                                                                                                   
+/** An open that a stopped tab left behind (openingMark.stopped). */
+                                                                         
+/** A project of Recent projects, as this browser keeps it: which project it is (recentId), its name and number, when, and its JSON text. */
+                                                                                                  
+/** A kind of file Open takes (files.opener), as Open calls it: with the file, and the handle to save it back to. */
+                                                                                   
+/** A file Open was given: the file, and its handle where the browser gives one. */
+                                                                        
+/** An answer of choose(): its id, its button's label, and whether that is the primary one. */
+                                                                 
+/** The page's save picker (the File System Access API, Chromium), where it has one. */
+                                                                                                                                                     
+// (io/openProject.js and ui/busy.js are not type-checked yet: their functions read their arguments from their defaults)
+                                                                    
+                                                                            
+
+/** Project files, autosave and recent projects (app.files). */
+                              
+                                            
+                            
+                                                                                                  
+                                      
+                                       
+                           
+                                               
+                            
+                               
+                                                       
+                       
+                                                                
+                             
+                                                                              
+                    
+                                                                                                 
+                              
+                                                                   
+                         
+                                                                                  
+                                                 
+                                                       
+                                                         
+                  
+                                     
+                              
+                                         
+                        
+                                                                            
+                                                                                   
+                                                                                                              
+              
+                                                                                                                     
+                                                     
+                         
+                                                     
+                                             
+                                                                                             
+                                                                                                                                                       
+                                                                             
+                                           
+                           
+                                                                                         
+                                                                 
+                                                                                                                                                                       
+                                    
+                                                                                                                                                
+                                                                         
+                           
+                               
+                                 
+                                 
+                                          
+                                 
+                                                  
+                             
+                                                                                               
+                                        
+                                                                                    
+                                                                             
+                                    
+                                              
+                           
+                         
+ 
+
+// ---------------------------------------------------------------- where projects are kept in this browser
+// (an edition whose earlier builds kept projects under another name reads them from there: src/kernel/namespace.js)
+const kv = idbKV(DATABASE, { legacy: formerDatabase() });
+const recentList = () => listAt               (kv, 'recent');
+const kvSet = (key        , val         ) => kv.set(key, val);
+// The projects to start from, in the order they are offered.
+const starterList = () => starters.entries().map(([id, x]) => ({ id, ...x })).sort((p, q) => (p.order ?? 500) - (q.order ?? 500));
+
+/** The document store of this browser (src/kernel/store.js): the autosave is its latest snapshot. */
+export const store = new LocalDocumentStore(kv);
+// Autosave: each project open in each tab writes its own (autosave:<the open document's session>), so two
+// tabs, or two projects one after the other, never write over each other; the list of them says what each
+// is and whether it holds work that is in no file (unsaved). The newest is restored at start, and the
+// others with unsaved work are offered; File > Recover Autosaved lists them all.
+const AUTOSAVE = 'autosave'; // (the one slot of older builds: read at start, as one autosave among the others)
+const AUTOSAVES = 'autosaves';
+const AUTOSAVE_KEEP = 12, AUTOSAVE_DAYS = 30;
+const AUTOSAVE_SET_ASIDE = 'autosave-set-aside'; // (one that could not be restored, kept for the user)
+// (where an earlier build's database is read through, a deleted key is kept as null: src/kernel/store.js)
+const dropSlot = async (key        ) => {
+  await store.kv.delete(key);
+  await store.kv.delete(`${key}/changes`);
+};
+// A large project's autosave: its snapshot is written whole once, and after that only the change sets
+// made since (appendChanges), until there are this many of them or one is large: then a new snapshot.
+const LOG_FROM = 16 << 20; // (a snapshot of this many characters or more makes it a large project)
+const LOG_MAX = 200, LOG_OPS_MAX = 5000;
+// What the browser keeps of recent projects is their text: a project larger than this is left out of the list
+// (its autosave and its file keep it).
+const RECENT_MAX_BYTES = 32 << 20;
+// Which project an entry of Recent projects is: the id of its first element (the first storey of a new
+// project), which its file keeps, so that two projects of one name are two entries. (An entry an earlier
+// build kept has none: it is told by its name.)
+const recentId = (doc     )                     => doc.c.elements.keys().next().value;
+const sameRecent = (a               , b               ) => (a.id && b.id ? a.id === b.id : a.name === b.name);
+
+const download = saveFile;
+const safe = (s         ) => String(s || 'Project').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'Project';
+const fmtSize = (n        ) => (n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : MB(n));
+
+// What Open takes: the kinds of file the edition's plugins open (files.opener in src/kernel/api.js: an IFC
+// model or project file, in the open edition), and a .zip holding one.
+const openTypes = ()               => {
+  const accept                           = {};
+  for (const [ext, def] of fileOpeners.entries()) listOf(accept, def.mime || 'application/octet-stream').push(ext);
+  return [{ description: fileOpeners.entries().map(([, def]) => def.label).join(' or ') || 'Project', accept }];
+};
+const openAccept = () => [...fileOpeners.keys(), '.zip'].join(',');
+const RECENT_MAX = 6;
+const fmtWhen = (t        ) => {
+  const d = new Date(t), now = new Date();
+  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === now.toDateString() ? `Today, ${time}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}, ${time}`;
+};
+
+/**
+ * The project an autosave holds: its snapshot, with the change sets written after it (a large
+ * project's, applied in order: src/kernel/changes.js applyOp).
+ */
+export function autosaveJSON(auto          ) {
+  const json = JSON.parse(auto.snapshot          );
+  for (const set of auto.changes || []) {
+    for (const op of set.ops || []) {
+      json[op.coll] ||= {};
+      const coll = json[op.coll];
+      const next = applyOp(coll[op.id], op);
+      if (next === undefined) { delete coll[op.id]; continue; }
+      if (op.op === 'add' && op.after !== undefined && !Object.hasOwn(coll, op.id)) {
+        // (a record made again by Undo goes where it stood: after the record `after` names, first for null)
+        const entries = Object.entries(coll);
+        const i = op.after === null ? 0 : entries.findIndex(([k]) => k === op.after) + 1 || entries.length;
+        entries.splice(i, 0, [op.id, next]);
+        json[op.coll] = Object.fromEntries(entries);
+      } else coll[op.id] = next;
+    }
+  }
+  return json;
+}
+
+/**
+ * Model Checks: [{ ids, msg }] for what may be wrong in the project (doors and windows that lost their
+ * host, what each class says of its elements, walls that overlap one another).
+ */
+export function modelChecks(doc        , regen          )                                   {
+  const out                                   = [];
+  const failures = (regen                    ).failures;
+  for (const e of doc.elements()) {
+    // (its geometry is worked out, so one that fails is in the list)
+    if (failures) regen.get(e.id);
+    const why = failures?.get(e.id);
+    if (why) out.push({ ids: [e.id], msg: `${catLabel(e.cat, false)} ${e.mark || ''} could not be drawn, or only in part: ${why}`.replace(/ {2,}/g, ' ') });
+    if ((e.cat === 'door' || e.cat === 'window') && !doc.el(e.hostId          )) out.push({ ids: [e.id], msg: `${e.cat} ${e.mark || ''} has lost its host wall.` });
+    // what the element's class says of it (warnings in categories.register, src/kernel/api.js)
+    for (const msg of categories.get(e.cat)?.warnings?.(e, regen.get(e.id), { doc, regen }) || []) out.push({ ids: [e.id], msg });
+  }
+  const walls = doc.byCat('wall');
+  for (const [i, j] of wallPairsNear(walls)) {
+    const a = walls[i], b = walls[j];
+    if (wallsOverlap(a, b)) out.push({ ids: [a.id, b.id], msg: 'Highlighted walls overlap. One of them may be ignored when room boundaries are found.' });
+  }
+  return out;
+}
+// Do walls a and b overlap: parallel, on one line (to 1 mm), and sharing more than 1 mm of it?
+function wallsOverlap(a               , b               ) {
+  if (!hasEnds(a) || !hasEnds(b)) return false;
+  const da = G.norm(G.sub(a.b, a.a)), db = G.norm(G.sub(b.b, b.a));
+  if (Math.abs(G.cross(da, db)) > 0.001) return false;
+  if (Math.abs(G.sideDist(b.a, a.a, a.b)) > 1) return false;
+  const t0 = G.dot(G.sub(b.a, a.a), da), t1 = G.dot(G.sub(b.b, a.a), da);
+  const L = G.dist(a.a, a.b);
+  return Math.min(Math.max(t0, t1), L) - Math.max(Math.min(t0, t1), 0) > 1;
+}
+// The pairs of walls [i, j] (i < j, in that order) on one base level whose end-to-end boxes come within
+// what the overlap test allows (1 mm off the line, and 0.001 of a length for the angle): walls further
+// apart cannot overlap, so they are never compared. Found in a grid of the boxes, not every pair.
+function wallPairsNear(walls                          )             {
+  const CELL = 4000;
+  const cells                        = new Map();
+  const n = walls.length;
+  const pairs              = new Set(); // (a pair i < j as the number i * n + j: sorted, they come in the order i, then j)
+  // (at most 1e5 cells a wall, and 1e6 in all for walls of more than 100: walls past it are outliers; a wall
+  // of a few cells always has its own, so that an ordinary wall is never an outlier)
+  let keyCount = 0;
+  walls.forEach((w, i) => {
+    if (!hasEnds(w)) return;
+    const pad = 2 + 0.002 * G.dist(w.a, w.b);
+    const x0 = Math.floor((Math.min(w.a[0], w.b[0]) - pad) / CELL), x1 = Math.floor((Math.max(w.a[0], w.b[0]) + pad) / CELL);
+    const y0 = Math.floor((Math.min(w.a[1], w.b[1]) - pad) / CELL), y1 = Math.floor((Math.max(w.a[1], w.b[1]) + pad) / CELL);
+    const count = (x1 - x0 + 1) * (y1 - y0 + 1);
+    if (!G.walkable(x0, x1, y0, y1) || count > 1e5 || (count > 100 && keyCount + count > 1e6)) {
+      // (an outlier, such as a wall kilometres long: compared with every other wall of its level, and only a
+      // pair that overlaps kept)
+      walls.forEach((v, j) => { if (j !== i && v.baseLevel === w.baseLevel && wallsOverlap(walls[Math.min(i, j)], walls[Math.max(i, j)])) pairs.add(i < j ? i * n + j : j * n + i); });
+      return;
+    }
+    keyCount += count;
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const key = `${w.baseLevel}|${x},${y}`;
+      const there = cells.get(key);
+      if (!there) { cells.set(key, [i]); continue; }
+      for (const j of there) pairs.add(j * n + i);
+      there.push(i);
+    }
+  });
+  return Array.from(Float64Array.from(pairs).sort(), (k) => [Math.floor(k / n), k % n]); // (a typed array sorts as numbers)
+}
+
+export const files              = {
+  store,
+  handle: null,
+  savedName: null,
+  autosaveTimer: 0,
+  saving: null,
+  nextNoViews: false,
+
+  // ---------------------------------------------------------------- project lifecycle
+  // (what is discarded is kept: the project as it is goes to the top of Recent projects, on the start page)
+  async confirmDiscard() {
+    if (!app.doc?.dirty) return true;
+    const ok = await app.dialogs.confirm('The current project has unsaved changes. Continue without saving them? (The project as it is now is kept in Recent projects, on the start page.)');
+    if (ok) await this.remember(app.doc);
+    return ok;
+  },
+
+  async newProject() {
+    if (!(await this.confirmDiscard())) return;
+    const name = await app.dialogs.prompt('New Project', 'Project name:', 'Project Name');
+    if (name == null) return;
+    this.handle = null;
+    this.savedName = null;
+    shell().attachDoc(newProject(app.identity, { name: name || 'Project Name' }), { fresh: true });
+    shell().toast(`New project created from the ${APP_NAME} architectural + structural template.`);
+  },
+
+  /** Open one of the projects to start from (starters.register in src/kernel/api.js). */
+  async openStarter(id) {
+    const s = starters.get(id);
+    if (!s || !(await this.confirmDiscard())) return;
+    const doc = await s.build(app.identity);
+    this.handle = null;
+    this.savedName = null;
+    shell().attachDoc(doc, { fresh: true });
+    const said = typeof s.opened === 'function' ? s.opened(doc) : s.opened; // (it may depend on what the project holds)
+    if (said) shell().toast(said);
+  },
+
+  /** Open a file of a kind the edition's plugins open (files.opener: an IFC project file or model), or a .zip holding one. */
+  async open() {
+    let picked                   ;
+    try { picked = await pickFileToOpen({ types: openTypes(), accept: openAccept() })                     ; } catch (e) { shell().toast(`Could not open the file: ${(e         ).message}`, 'err'); return; }
+    if (picked) await this.openFile(picked.file, picked.handle);
+  },
+
+  async openFile(file, handle = null) {
+    // a project in its compact form (project.json with geometry.bin) under a .zip name: read whole, as its own file is
+    if (/\.zip$/i.test(file.name) && (await zipEntries(file).catch(() => null))?.has(ZIP_JSON)) { await this.openProjectJSON(file, null); return; }
+    if (/\.zip$/i.test(file.name)) {
+      file = await unpack(file, [...fileOpeners.keys()])        ; // (or null, when the ZIP holds none: then it stops here)
+      if (!file) return;
+      handle = null;
+    }
+    // the plugin that opens this kind of file: an IFC project file opens as its project, any other IFC file is imported
+    const opener = fileOpeners.entries().find(([ext]) => file.name.toLowerCase().endsWith(ext))?.[1]                      ;
+    if (opener) { await opener.open(file, handle); return; }
+    shell().toast(`${file.name} is not a kind of file ${APP_NAME} opens.`, 'err');
+  },
+
+  /**
+   * Open a file holding the project's JSON as packProject writes it (plain JSON, or the ZIP of a project with
+   * a lot of imported geometry, src/io/projectFile.js): for a plugin whose file format is that (files.opener).
+   */
+  async openProjectJSON(file, handle = null) {
+    if (!(await this.confirmDiscard())) return;
+    // (plain JSON, or the compact form a project with a lot of imported geometry is saved in)
+    const sized = await sizeUp(file);
+    const noViews = this.nextNoViews;
+    this.nextNoViews = false;
+    await this.openStaged({ name: file.name, sized, handle, noViews, read: (signal, say) => readProject(file, { signal, onProgress: say }) });
+  },
+
+  loadText(text, name, handle = null) {
+    let json         ;
+    try { json = JSON.parse(text); } catch { shell().toast(`${name} is not ${aApp()} project (not valid JSON).`, 'err'); return; }
+    if (!isProjectJSON(json)) { shell().toast(`${name} is not ${aApp()} project.`, 'err'); return; }
+    return this.loadProject({ json }, name, handle);
+  },
+
+  /**
+   * Open a project from what a file gave: its JSON, and what plugins keep in a project file besides
+   * (files.projectExtra). A file in another format than the one Save writes is saved as a new file.
+   * opts.prepare(doc), where given, adds to the project before it is shown: when it throws, the project is not
+   * opened, and the one that was open stays.
+   */
+  loadProject({ json, extras = {} }, name, handle = null, opts = {}) {
+    return this.openStaged({ name, handle, extras, prepare: opts.prepare, read: () => json });
+  },
+
+  // ---------------------------------------------------------------- opening, in steps when the project is large
+  /**
+   * Open a project and say how it went; resolves the document opened, or null (refused, cancelled, failed:
+   * the project that was open stays). opts as openSteps; quiet: no "Opened" note and not added to Recent.
+   */
+  async openStaged(opts) {
+    const { name } = opts;
+    try {
+      const doc = await this.openSteps(opts);
+      if (!opts.quiet) {
+        this.remember(doc);
+        shell().toast(opts.noViews ? `Opened ${name} with no views open: open a floor plan from the Project Explorer.` : `Opened ${name}.`);
+      }
+      return doc;
+    } catch (e) {
+      if (e instanceof OpenStopped && e.why === 'cancel') { shell().toast(`Opening ${name} was cancelled. The open project is as it was.`); return null; }
+      if (e instanceof OpenStopped && e.why === 'memory') {
+        await this.choose(`${name} could not be opened`, [
+          `${e.message} Opening stopped before the browser stopped the tab, and the open project is as it was.`,
+          `Close other tabs (other ${APP_NAME} tabs most of all) and try again, or open it on a computer with more memory. Chrome and Edge allow a tab the most memory.`,
+        ], [{ id: 'ok', label: 'OK', primary: true }]);
+        return null;
+      }
+      if (!(e instanceof OpenStopped)) console.warn(`${name} could not be opened`, e);
+      const why = String((e         )?.message || e);
+      shell().toast(`${name} could not be opened: ${why}${/[.)]$/.test(why) ? '' : '.'}`, 'err');
+      return null;
+    }
+  },
+
+  /**
+   * The open itself. read(signal, say) gives the project's JSON; sized (openProject.js sizeUp or fitOf) says
+   * what it needs: a large project opens in steps (a memory check, a progress panel with Cancel, its geometry
+   * worked out a slice at a time, a marker while it opens), a smaller one at once, as always. The open
+   * project stays until the new one is shown. Throws OpenStopped or an Error; resolves the document attached.
+   * opts: { name, read, sized, extras, handle, noViews, mark (what the marker says of it), fresh, prepare (adds
+   * to the project after its extras are read, before it is shown) }
+   */
+  async openSteps({ name, read, sized = null, extras = null, handle = null, noViews = false, mark = {}, fresh = true, prepare: more = null }) {
+    const withExtras = extras && Object.keys(extras).length ? (doc        ) => this.readExtras(doc, extras) : null;
+    const prepare = withExtras && more ? async (doc     ) => { await withExtras(doc                     ); await more(doc); } : withExtras || more;
+    if (!(staged            )(sized)) {
+      const { doc } = await buildProject({ read: () => read(null, () => {}), identity: app.identity, prepare, geometry: false }                                      );
+      this.attachOpened(doc, { name, handle, fresh, noViews });
+      return doc;
+    }
+    if (sized.level === 'too-big') {
+      const pick = await this.choose(`${name} is very large`, [
+        `Opening it needs about ${fmtMB(sized.need)} of memory, and this browser tab has about ${fmtMB(sized.free ?? 0)} free. The tab may run out of memory and stop.`,
+        `To make room, close other tabs (other ${APP_NAME} tabs most of all) and try again. Opening it with no views open needs the least; then open a floor plan before any 3D view.`,
+      ], [{ id: 'noviews', label: 'Open with No Views', primary: true }, { id: 'open', label: 'Open Anyway' }, { id: 'cancel', label: 'Cancel' }]);
+      if (pick === 'cancel') throw new OpenStopped('cancel', 'Cancelled.');
+      if (pick === 'noviews') noViews = true;
+    }
+    const big = sized.level !== 'ok';
+    const pg = progressPanel({
+      title: `Opening ${name}`,
+      note: big ? `A large project: it needs about ${fmtMB(sized.need)} of memory${sized.free ? ` (about ${fmtMB(sized.free)} free in this tab)` : ''}. The open project stays as it is until this one is ready.` : 'The open project stays as it is until this one is ready.',
+    });
+    // a large project: what the open one's views worked out is let go, to make room (worked out again if this is cancelled)
+    if (big && app.doc) { app.scene3d?.objs?.forEach((_         , id        ) => { app.scene3d.drop(id); }); app.regen?.reset?.(); }
+    const marker = openingMark.begin({ name, noViews, ...mark });
+    try {
+      const { doc, regen } = await buildProject({
+        read: () => read(pg.signal, (text, d, t) => pg.set(text, d, t)),
+        identity: app.identity, prepare, counter: app.regen?.counter || 1, signal: pg.signal,
+        report: (text        , d         , t         ) => pg.set(text, d, t),
+      }                                      );
+      pg.set(noViews ? 'Showing the project' : 'Drawing the first view');
+      await yieldToPage();
+      this.attachOpened(doc, { name, handle, fresh, noViews, regen });
+      pg.close();
+      // the first view has drawn (or the page is idle): the open is over
+      const done = () => setTimeout(() => marker.end(), 1500);
+      if (typeof requestAnimationFrame === 'function' && globalThis.document?.visibilityState === 'visible') requestAnimationFrame(() => requestAnimationFrame(done)); else done();
+      return doc;
+    } catch (e) {
+      marker.end();
+      pg.close();
+      if (big && app.doc) for (const c of shell().controllers?.values() || []) { c.invalidate?.(); c.schedule?.(true); } // the open project's views draw again
+      throw e;
+    }
+  },
+
+  // what plugins keep in a project file besides its records (files.projectExtra)
+  async readExtras(doc, extras) {
+    const failed           = [];
+    for (const [id, data] of Object.entries(extras || {})) {
+      try { await projectExtras.get(id)?.read(data, doc, { store }); } catch (e) { console.warn(`project file: ${id} could not be read`, e); failed.push(id); }
+    }
+    // the project opens without it, and says so
+    if (failed.length) app.ui?.toast?.(`Part of this file could not be read, so the project opened without it (${failed.map((id) => `"${id}"`).join(', ')}).`, 'warn');
+  },
+
+  // Show a project that was opened. One that fails as it is put in place gives the project that was open back, as it
+  // was: plugins hear of it again only where they were told of the other (src/ui/shell.js attachDoc).
+  attachOpened(doc, { name, handle = null, fresh = true, noViews = false, regen = null }) {
+    const prev = app.doc, prevHandle = this.handle, prevName = this.savedName;
+    this.handle = handle?.name.toLowerCase().endsWith(this.saveFormat().ext) ? handle : null;
+    this.savedName = null;
+    const opts                                                       = { fresh };
+    if (regen) opts.regen = regen; // (its geometry, worked out while it opened: the shell takes it over)
+    if (noViews) opts.noViews = true;
+    try { shell().attachDoc(doc, opts); } catch (e) {
+      console.warn(`${name} could not be shown`, e);
+      this.handle = prevHandle; this.savedName = prevName;
+      if (prev) { try { shell().attachDoc(prev, { again: true }); } catch { /* as it was */ } }
+      throw e;
+    }
+  },
+
+  /** A question with several answers. -> the id of the button clicked ('cancel' when closed). */
+  choose(title, paras, buttons) {
+    const h = app.dialogs.h;
+    return new Promise((resolve) => {
+      let answered = false;
+      const answer = (id        ) => { if (!answered) { answered = true; resolve(id); } };
+      app.dialogs.modal({
+        title, width: 480,
+        build: (b             ) => { for (const t of paras) b.append(h('p', {}, t)); },
+        buttons: buttons.map((x) => ({ label: x.label, primary: !!x.primary, run: () => answer(x.id) })),
+        onClose: () => answer('cancel'),
+      });
+    });
+  },
+
+  /** Say that the tab stopped while a project was opening, and offer to open it the light way. */
+  async afterStop(m) {
+    const when = m.time ? new Date(m.time).toLocaleString() : 'last time';
+    const pick = await this.choose('A project did not finish opening', [
+      `${APP_NAME} stopped while opening "${m.name || 'a project'}" (${when}), most likely because the browser tab ran out of memory. It was not opened again by itself, so this tab could start.`,
+      `Close other tabs first (other ${APP_NAME} tabs most of all). Opening it with no views open needs the least memory; then open a floor plan before any 3D view.`,
+    ], m.autosave
+      ? [{ id: 'autosave', label: 'Open It with No Views', primary: true }, { id: 'no', label: 'Not Now' }]
+      : [{ id: 'file', label: 'Open the File with No Views...', primary: true }, { id: 'no', label: 'Not Now' }]);
+    if (pick === 'autosave') {
+      const a = (await this.autosaves()).find((x) => x.key === m.autosave);
+      if (!a) { shell().toast('That autosave is no longer there.', 'warn'); return; }
+      if (await this.confirmDiscard()) await this.openAutosave(a, { noViews: true });
+    } else if (pick === 'file') { this.nextNoViews = true; await this.open(); this.nextNoViews = false; }
+  },
+
+  /**
+   * The format Save writes: the edition's (files.projectFormat, named by the kernel's "projectFile" setting;
+   * the open edition's is the IFC project file). badge: what the project window's file badge says. Where the
+   * edition names none, the project's JSON (as packProject writes it).
+   */
+  saveFormat() {
+    const pf = projectFile(), fmt = pf && projectFormats.get(pf);
+    if (fmt) {
+      const mime = fmt.mime || 'application/octet-stream';
+      return { ...fmt, mime, badge: fmt.badge || fmt.ext.replace(/^\./, '').toUpperCase(), types: [{ description: `${fmt.label} (${fmt.ext})`, accept: { [mime]: [fmt.ext] } }] };
+    }
+    return { ext: '.json', label: 'Project data', badge: 'JSON', mime: 'application/json', types: [{ description: 'Project data (.json)', accept: { 'application/json': ['.json'] } }], write: null };
+  },
+
+  /** The project as Save writes it: { text, ext, mime, types }. */
+  async projectText(doc = app.doc, regen = app.regen) {
+    // (a file may be opened by an edition without some of these plugins: it carries the shapes their elements are drawn from)
+    const json = doc.toJSON({ shapes: saveShapes(doc, regen) });
+    const fmt = this.saveFormat();
+    if (!fmt.write) return { ...fmt, text: JSON.stringify(json) };
+    return { ...fmt, text: await fmt.write(doc, regen, { json, extras: fmt.extras === false ? {} : await this.projectExtrasOf(doc) }) };
+  },
+  // (worked out only for a format that keeps them, its extras not false: Version History's are all its versions)
+  async projectExtrasOf(doc) {
+    const extras                          = {};
+    for (const [id, x] of projectExtras.entries()) {
+      const data = await x.write(doc, { store });
+      if (data !== undefined) extras[id] = data;
+    }
+    return extras;
+  },
+  /**
+   * What Save writes, made a record at a time with pauses for the page: the app's own file (plain JSON,
+   * or the compact ZIP of a project with a lot of imported geometry, src/io/projectFile.js) as text when it
+   * is small and a Blob when it is not, or the edition's format as its plugin writes it.
+   */
+  async projectData(doc = app.doc, regen = app.regen, { onProgress, signal } = {}) {
+    const json = doc.toJSON({ shapes: saveShapes(doc, regen) });
+    const fmt = this.saveFormat();
+    if (!fmt.write) return packProject(json, { onProgress, signal, text: true });
+    return fmt.write(doc, regen, { json, extras: fmt.extras === false ? {} : await this.projectExtrasOf(doc), onProgress, signal });
+  },
+
+  // The place to save is asked for first, while the click still counts: a browser refuses a file picker
+  // opened seconds after the click, which is what happened when a large project was made into its file
+  // before asking (Save As then did nothing). Edits made while the file is written stay unsaved.
+  async save(as = false) {
+    const doc = app.doc;
+    if (!doc) return;
+    if (this.saving) { shell().toast('Saving is still in progress; it finishes on its own.', 'warn'); return; }
+    const fmt = this.saveFormat();
+    const name = `${safe(doc.info.name)}${fmt.ext}`;
+    if (this.handle && !this.handle.name.toLowerCase().endsWith(fmt.ext)) this.handle = null; // (opened from a file of another format: saved as a new one)
+    let handle = as ? null : this.handle;
+    const w = window              ;
+    if (w.showSaveFilePicker && !framed() && !handle) {
+      try { handle = await w.showSaveFilePicker({ suggestedName: name, types: fmt.types }); } catch (e) {
+        if ((e         )?.name === 'AbortError') return;
+        handle = null; // (not allowed here: the file is downloaded)
+      }
+    }
+    busyCursor(true);
+    this.saving = this.writeProject(doc, { handle, name, fmt, epoch: doc.epoch, t0: performance.now() });
+    try { await this.saving; } finally { this.saving = null; busyCursor(false); }
+  },
+
+  async writeProject(doc, { handle, name, fmt, epoch, t0 }) {
+    let data                 ;
+    try {
+      data = await this.projectData(doc, app.regen, { onProgress: (what, d, n) => statusProgress(`Saving ${handle?.name || name}: ${what}`, d, n) });
+    } catch (e) {
+      console.error(e);
+      shell().setPrompt('Not saved.');
+      this.saveFailed(name, e         , null);
+      return;
+    }
+    const size = typeof data === 'string' ? data.length : data instanceof Uint8Array ? data.byteLength : data.size; // (text, bytes or a Blob)
+    let saved = null, notWritten = null;
+    try {
+      if (handle) {
+        if (typeof data !== 'string') (statusProgress                  )(`Saving ${handle.name}: writing ${fmtSize(size)}`);
+        let w                                      = null;
+        try {
+          w = await handle.createWritable();
+          await w.write(data                            );
+          await w.close();
+        } catch (e) { try { await w?.abort(); } catch { /* already ended */ } throw e; }
+        saved = handle.name;
+        if (app.doc === doc) this.handle = handle; // (another project opened meanwhile keeps its own file)
+      } else saved = await download(name, data, fmt.mime);
+    } catch (e) {
+      if ((e         )?.name === 'AbortError') return;
+      // the file could not be written (refused, or the disk full): a copy is downloaded, the user is told,
+      // and the next Save asks where to save rather than trying that file again
+      if (handle) notWritten = `${handle.name} could not be written (${(e         )?.message || e})`;
+      if (app.doc === doc) this.handle = null;
+      try { saved = await download(name, data, fmt.mime); } catch (e2) { shell().setPrompt('Not saved.'); this.saveFailed(name, e2         , data); return; }
+    }
+    if (!saved) return; // declined or not possible here: the project stays unsaved
+    if (notWritten) shell().toast(`${notWritten}: a copy was downloaded as ${saved}.`, 'warn');
+    doc.markSaved(epoch); // (what changed while the file was being written stays unsaved)
+    this.autosaveNow(); // (its autosave now says the work is in a file)
+    if (app.doc === doc) { this.savedName = saved; shell().updateTitle(); }
+    this.remember(doc);
+    const secs = (performance.now() - t0) / 1000;
+    shell().setPrompt(`Saved ${saved} (${fmtSize(size)})${secs >= 2 ? ` in ${secs.toFixed(1)} s` : ''}.`);
+  },
+
+  // Save did not work: why, and what to do (Save As elsewhere, or download what was prepared).
+  saveFailed(name, e, data) {
+    const h = app.dialogs.h;
+    const full = e?.name === 'QuotaExceededError' || /space|disk|full|quota/i.test(e?.message || '');
+    const why = e?.name === 'NotAllowedError' ? 'the browser was not allowed to write to that file (it may be open in another program, or in a protected folder)'
+      : full ? 'there is not enough free disk space'
+        : e instanceof RangeError ? 'the project is too large for this browser to make into one file'
+          : e?.message || String(e);
+    app.dialogs.modal({
+      title: `Could not save ${name}`, width: 480,
+      build: (b             ) => b.append(
+        h('p', {}, `The project was not saved: ${why}.`),
+        h('p', {}, `It is still open here. Save As puts it somewhere else (another folder or drive)${data ? ', or download the file that was prepared' : ''}.`)),
+      buttons: [
+        { label: 'Save As...', primary: true, run: () => { setTimeout(() => this.save(true), 0); } },
+        ...(data ? [{ label: 'Download', run: () => { download(name, data, this.saveFormat().mime); } }] : []),
+        { label: 'Close' },
+      ],
+    });
+  },
+
+  // ---------------------------------------------------------------- autosave and recent projects
+  scheduleAutosave() {
+    clearTimeout(this.autosaveTimer);
+    this.autosaveTimer = setTimeout(() => this.autosaveNow(), 2500);
+  },
+  /**
+   * Write the open project's autosave now (one write at a time: the next waits for the last). One that
+   * cannot be written (the browser's storage full, most often) is said once, with what to do, until one is.
+   */
+  autosaveNow() {
+    const run = (this.autosaving || Promise.resolve()).then(() => this.writeAutosave()).then(() => { this.autosaveFailed = null; }, (e) => {
+      console.warn('autosave', e);
+      const doc             = app.doc;
+      if (!doc || this.autosaveFailed === doc) return;
+      this.autosaveFailed = doc;
+      const full = e?.name === 'QuotaExceededError' || /space|disk|full|quota/i.test(e?.message || '');
+      shell().toast(`This browser could not keep the autosave of "${doc.info.name}"${full ? ': its storage is full' : ` (${e?.message || e})`}. Your work is still open: save it to a file (Ctrl+S) to keep it. File > Browser Storage shows what this browser keeps, to free room.`, 'warn');
+    });
+    this.autosaving = run;
+    return run;
+  },
+  async writeAutosave() {
+    const doc             = app.doc;
+    if (!doc) return;
+    clearTimeout(this.autosaveTimer);
+    if (this.copyRefused === doc) return; // (too large for this browser to keep: said once)
+    const key = `autosave:${doc.session}`;
+    const info = { title: doc.info.name, user: doc.user, seq: doc.seq, time: Date.now(), elements: doc.c.elements.size, unsaved: doc.dirty };
+    const log = this.changeLog(doc);
+    const ops = log.sets.reduce((n, s) => n + s.ops.length, 0);
+    if (log.key === key && log.large && !log.broken && log.sets.length <= LOG_MAX && ops <= LOG_OPS_MAX && !log.sets.some((s) => s.ops.some((op) => op.coll === 'assets'))) {
+      // a large project: only what changed since its snapshot (a blob added makes a new snapshot: it carries the data)
+      const sets = log.sets.splice(0);
+      if (sets.length) {
+        try { await store.appendChanges(key, sets.map((s) => ({ seq: ++log.seq, name: s.name, ops: s.ops }))); } catch (e) { log.broken = true; throw e; }
+      }
+    } else {
+      let text        ;
+      if (doc.approxBytes() > 400 << 20) { this.cannotKeep(doc); return; } // (over the browser's longest string, as text)
+      try { text = JSON.stringify(doc.toJSON()); } catch (e) { this.cannotKeep(doc, e); return; }
+      // the change sets from here on are what the snapshot does not have (appended once it is written)
+      log.sets = []; log.broken = false; log.key = null; log.large = text.length >= LOG_FROM;
+      await store.saveSnapshot(key, text, { ...info, seq: ++log.seq });
+      log.key = key;
+      if (log.large && !this.persistAsked) { this.persistAsked = true; globalThis.navigator?.storage?.persist?.().catch(() => {}); } // (asked to keep this site's storage when the disk runs low)
+    }
+    await this.listAutosave(key, info);
+    this.autosaved = { session: doc.session, epoch: doc.epoch };
+    // a project opened from an autosave writes its own; the one it came from is let go once this holds it
+    // (so two tabs that both opened it each keep theirs)
+    const from = this.restoredFrom;
+    if (from?.session === doc.session) { this.restoredFrom = null; if (from.key !== key) { await dropSlot(from.key); await this.listAutosave(from.key, null); } }
+  },
+  // The change sets committed in the open project since its autosave's snapshot (one project at a time):
+  // { doc, sets, seq, key, large, broken }. A change that did not come from this tab's edits (another
+  // person's) breaks the list: the next autosave writes a new snapshot.
+  changeLog(doc) {
+    if (this.log?.doc === doc) return this.log;
+    this.log?.off?.();
+    const log            = { doc, sets: [], seq: 0, key: null, large: false, broken: false };
+    const offCommit = doc.bus.on('commit', (set) => { if (log.large) log.sets.push(set); });
+    const offChange = doc.bus.on('change', (evt) => { if (evt.kind === 'remote' || evt.kind === 'rejected') log.broken = true; });
+    log.off = () => { offCommit(); offChange(); };
+    this.log = log;
+    return log;
+  },
+  // The browser cannot keep a copy of this project (too large to make into one text): said once, with what to do.
+  cannotKeep(doc, e = null) {
+    this.copyRefused = doc;
+    if (e) console.warn('autosave: the project could not be kept in this browser', e);
+    shell().toast(`"${doc.info.name}" is too large for this browser to keep a copy of. Your work is still open: save it to a file (Ctrl+S) to keep it. File > Browser Storage shows what this browser keeps.`, 'warn');
+  },
+
+  /**
+   * File > Browser Storage: how much room this browser gives the app and how much it uses, the autosaves and
+   * recent projects it keeps, and what plugins keep here (files.browserCache: linked models' cached copies),
+   * each to remove.
+   */
+  async storageDialog() {
+    const h = app.dialogs.h;
+    let body                     = null;
+    const caches = () => [...browserCaches.entries()].sort(([, a], [, b]) => (a.order ?? 500) - (b.order ?? 500));
+    const render = async () => {
+      const est = await globalThis.navigator?.storage?.estimate?.().catch(() => null);
+      const persisted = await globalThis.navigator?.storage?.persisted?.().catch(() => false);
+      const [list, recent] = await Promise.all([this.autosaves(), recentList()]);
+      const kept = await Promise.all(caches().map(async ([id, def]) => [id, def, await Promise.resolve(def.info?.()).catch(() => null)]         ));
+      if (!body) return;
+      body.innerHTML = '';
+      body.append(h('p', {}, est?.quota
+        ? `${APP_NAME} keeps ${MB(est.usage || 0)} in this browser, of the ${MB(est.quota)} it may use. ${persisted ? 'The browser has agreed to keep it.' : 'The browser may clear it when the disk runs low: save your projects to files.'}`
+        : `This browser does not say how much room ${APP_NAME} may use.`));
+      const mine = app.doc ? `autosave:${app.doc.session}` : null;
+      const tbl = h('table', { class: 'grid store-table' }, h('tr', {}, ...['Autosaved project', 'Last change', 'Elements', ''].map((t) => h('th', {}, t))));
+      for (const a of list) {
+        tbl.append(h('tr', {},
+          h('td', {}, `${a.title || 'Project'}${a.key === mine ? ' (open here)' : a.unsaved ? ' (unsaved work)' : ''}`),
+          h('td', {}, a.time ? fmtWhen(a.time) : ''),
+          h('td', { class: 'num' }, a.elements != null ? Number(a.elements).toLocaleString() : ''),
+          h('td', {}, a.key === mine ? '' : h('button', { class: 'btn sm', onclick: async () => { await dropSlot(a.key); await this.listAutosave(a.key, null); render(); } }, 'Remove'))));
+      }
+      if (!list.length) tbl.append(h('tr', {}, h('td', { colspan: '4' }, 'No projects are autosaved in this browser.')));
+      body.append(tbl);
+      const recentBytes = (recent || []).reduce((n        , r                      ) => n + (r?.json?.length || 0) * 2, 0);
+      if (recent?.length) {
+        body.append(h('div', { class: 'row', style: 'gap:8px;align-items:center;margin-top:10px' },
+          h('span', { style: 'flex:1' }, `Recent projects: ${recent.length} (${MB(recentBytes)})`),
+          h('button', { class: 'btn sm', onclick: async () => { await kvSet('recent', []); render(); } }, 'Clear Recent Projects')));
+      }
+      for (const [id, def, info] of kept) {
+        if (!info?.count) continue;
+        body.append(h('div', { class: 'row', style: 'gap:8px;align-items:center;margin-top:10px' },
+          h('span', { style: 'flex:1' }, `${def.label}: ${Number(info.count).toLocaleString()} (${MB(info.bytes || 0)})`),
+          h('button', { class: 'btn sm', onclick: async () => { try { await def.clear?.(); } catch (e) { console.warn(`browser storage: ${id}`, e); } render(); } }, 'Remove')));
+        if (def.note) body.append(h('p', { class: 'note' }, def.note));
+      }
+      body.append(h('p', { class: 'note' }, 'The browser keeps the projects you worked on most recently, so a refresh or a closed tab loses nothing. It is a convenience, not a backup: save projects to files.'));
+    };
+    app.dialogs.modal({
+      title: 'Browser Storage', width: 640,
+      build: (b             ) => { const into = h('div'); body = into; b.append(into); render(); },
+      buttons: [{ label: 'Close', primary: true }],
+      onClose: () => { body = null; },
+    });
+  },
+  // what was opened from an autosave: the slot it came from, and work that was in no file is still unsaved
+  adoptAutosave(doc, a) {
+    this.restoredFrom = { session: doc.session, key: a.key };
+    if (a.unsaved) { doc.markUnsaved(); shell().updateTitle?.(); }
+  },
+  /** Whether what is open has changes its autosave does not have yet. */
+  autosavePending() { const doc             = app.doc; return !!doc && !(this.autosaved?.session === doc.session && this.autosaved.epoch === doc.epoch); },
+  // the list of autosaves, newest first: this one at the top; the oldest beyond the count kept, or older
+  // than the days kept, go (their snapshots with them)
+  async listAutosave(key, info) {
+    const list = (await listAt               (store.kv, AUTOSAVES)).filter((a) => a.key !== key);
+    if (info) list.unshift({ key, ...info });
+    const cutoff = Date.now() - AUTOSAVE_DAYS * 864e5;
+    const keep = list.filter((a) => (a.time || 0) >= cutoff).slice(0, AUTOSAVE_KEEP);
+    for (const a of list) if (!keep.includes(a)) await dropSlot(a.key);
+    await store.kv.set(AUTOSAVES, keep);
+    return keep;
+  },
+  /** The autosaves of this browser, newest first (with the one slot of older builds, where there is one). */
+  async autosaves() {
+    const list = await listAt               (store.kv, AUTOSAVES);
+    const old = await store.load(AUTOSAVE);
+    if (old?.snapshot && !list.some((a) => a.key === AUTOSAVE)) list.push({ key: AUTOSAVE, title: String(old.title ?? old.name ?? ''), time: old.time || 0, elements: typeof old.elements === 'number' ? old.elements : undefined, unsaved: true });
+    return list.sort((a, b) => (b.time || 0) - (a.time || 0));
+  },
+  /** Open an autosave from the list (Recover Autosaved, or a project that stopped the tab, with no views). */
+  async openAutosave(a, { noViews = false } = {}) {
+    const auto = await store.load(a.key);
+    if (!auto?.snapshot) { shell().toast('That autosave is no longer there.', 'warn'); return null; }
+    this.handle = null;
+    const doc = await this.openStaged({
+      name: a.title || 'the autosaved project', noViews, mark: { autosave: a.key },
+      sized: fitOf(estimateNeed({ text: (auto.snapshot          ).length })),
+      read: () => { try { return autosaveJSON(auto); } catch { throw new Error('its autosave could not be read'); } },
+    });
+    if (doc) this.adoptAutosave(doc, a);
+    return doc;
+  },
+  /** File > Recover Autosaved: every autosave of this browser, each to open or delete. */
+  async recoverDialog(list = null, note = '') {
+    list ||= await this.autosaves();
+    const h = app.dialogs.h;
+    const open = async (a               , close            ) => {
+      if (!(await store.load(a.key))?.snapshot) { shell().toast('That autosave is no longer there.', 'warn'); return; }
+      if (!(await this.confirmDiscard())) return;
+      close();
+      await this.openAutosave(a);
+    };
+    app.dialogs.modal({
+      title: 'Recover Autosaved Projects',
+      width: 560,
+      build: (b             , api                   ) => {
+        if (note) b.append(h('p', {}, note));
+        if (!list.length) { b.append(h('p', { class: 'note' }, 'There are no autosaved projects in this browser.')); return; }
+        const rows = h('div', { class: 'recover-list' });
+        for (const a of list) {
+          const row = h('div', { class: 'row', style: 'gap:8px;align-items:center' },
+            h('span', { style: 'flex:1' }, `${a.title || 'Project'}${a.unsaved ? ' (unsaved work)' : ''}`),
+            h('small', { class: 'note' }, `${a.time ? fmtWhen(a.time) : ''}${a.elements != null ? ` · ${a.elements} elements` : ''}`),
+            h('button', { class: 'btn', onclick: () => open(a, api.close) }, 'Open'),
+            h('button', { class: 'btn', onclick: async () => { await dropSlot(a.key); await this.listAutosave(a.key, null); row.remove(); } }, 'Delete'));
+          rows.append(row);
+        }
+        b.append(rows);
+      },
+      buttons: [{ label: 'Close', primary: true }],
+    });
+  },
+  // (a project larger than RECENT_MAX_BYTES is not kept here as text: its autosave and its file keep it)
+  async remember(doc) {
+    if (doc.approxBytes?.() > RECENT_MAX_BYTES) return;
+    let json        ;
+    try { json = JSON.stringify(doc.toJSON()); } catch { return; }
+    const list = await recentList();
+    const entry                = { id: recentId(doc), name: doc.info.name, number: doc.info.number, time: Date.now(), json };
+    const next = [entry, ...list.filter((x) => !sameRecent(x, entry))].slice(0, RECENT_MAX);
+    try { await kvSet('recent', next); } catch (e) { console.warn('recent projects: not kept', e); } // (a convenience: what was asked goes on)
+  },
+
+  // ---------------------------------------------------------------- no view open: start panel
+  // (the panel keeps each recent project's id, name and time alone, as it stays while hidden: its text is
+  // read from storage when it is clicked)
+  async renderStart(el) {
+    const recent = (await recentList()).map(({ id, name, time })                              => ({ id, name, time }));
+    el.innerHTML = `
+      <div class="start-card">
+        <div class="start-ic">${uiIcon('model', 24)}</div>
+        <h2>No views are open</h2>
+        <p>Open a plan, section, 3D view, schedule or sheet from the Project Explorer, or another project.</p>
+        <div class="start-actions">
+          <button class="btn primary" data-a="3d">3D View</button>
+          <button class="btn" data-a="new">${uiIcon('plus', 16)}New project</button>
+          <button class="btn" data-a="open" title="Open a project file or a model (Ctrl+O)">${uiIcon('upload', 16)}Open file</button>
+          ${starterList().map((x) => `<button class="btn" data-a="start:${esc(x.id)}">${esc(x.label)}</button>`).join('\n          ')}
+        </div>
+        ${recent.length ? `<div class="recent-list"><div class="recent-h">Recent projects</div>${recent.map((r, i) => `
+          <button class="recent-item" data-i="${i}">${fileIcon(18)}<span class="recent-nm">${esc(r.name)}<span class="dw-ext">${esc(this.saveFormat().ext)}</span></span><small>${fmtWhen(r.time)}</small></button>`).join('')}</div>` : ''}
+      </div>`;
+    const act                                = { '3d': () => app.commands.run('view3d'), new: () => this.newProject(), open: () => this.open() };
+    for (const b of el.querySelectorAll             ('[data-a]')) {
+      const a = b.dataset.a ?? '';
+      b.onclick = () => (a.startsWith('start:') ? this.openStarter(a.slice(6)) : act[a]?.());
+    }
+    for (const it of el.querySelectorAll             ('.recent-item')) {
+      it.onclick = async () => {
+        const r = recent[Number(it.dataset.i)];
+        if (!r || !(await this.confirmDiscard())) return;
+        const kept = (await recentList()).find((x) => sameRecent(x, { ...r, json: '' }));
+        if (kept) await this.loadText(kept.json, kept.name);
+        else { shell().toast(`${r.name} is no longer kept among the recent projects.`, 'err'); this.renderStart(el); }
+      };
+    }
+  },
+
+  async startup() {
+    // a project the tab stopped on while opening it (most often: out of memory) is not opened again by
+    // itself, or the tab would stop again at every start: the user is told, and offered to open it lightly
+    const stopped = await openingMark.stopped().catch(() => []);
+    const skip = new Set(stopped.map((m) => m.autosave).filter(Boolean));
+    if (stopped.length) setTimeout(() => this.afterStop(stopped[0]), 300);
+    const list = await this.autosaves();
+    for (const a of list) {
+      if (skip.has(a.key)) continue;
+      const auto = await store.load(a.key);
+      if (!auto?.snapshot) continue;
+      const title = (auto.title                      ) ?? auto.name;
+      let doc     ;
+      try {
+        doc = await this.openSteps({
+          name: title || 'the autosaved project', fresh: false, mark: { autosave: a.key },
+          sized: fitOf(estimateNeed({ text: (auto.snapshot          ).length })),
+          read: () => autosaveJSON(auto),
+        });
+      } catch (e) {
+        // cancelled, or too little memory for it: no autosave is opened, and nothing is set aside
+        if (e instanceof OpenStopped && (e.why === 'cancel' || e.why === 'memory')) {
+          setTimeout(() => shell().toast(e.why === 'cancel' ? `"${title}" was not restored. File > Recover Autosaved lists it.` : `"${title}" was not restored: ${e.message} File > Recover Autosaved lists it.`, 'warn'), 0);
+          break;
+        }
+        // an autosave that cannot be restored is set aside, not overwritten by the next one, and the user is told
+        // (and leaves the list, so it is not tried at every start; the next newest is tried instead)
+        try {
+          await store.saveSnapshot(AUTOSAVE_SET_ASIDE, typeof auto.snapshot === 'string' ? auto.snapshot : JSON.stringify(auto.snapshot), { title: auto.title, user: auto.user, seq: auto.seq, time: auto.time, setAside: Date.now(), reason: (e         ).message });
+          await dropSlot(a.key); await this.listAutosave(a.key, null);
+        } catch (e2) { console.warn('autosave could not be set aside: it stays where it is', e2); }
+        console.warn('autosave could not be restored', e);
+        setTimeout(() => shell().toast(`This browser's autosave of "${title ?? 'a project'}" could not be restored (${(e         ).message}). It is kept aside, not overwritten.`, 'err'), 0);
+        continue;
+      }
+      this.adoptAutosave(doc, a);
+      shell().toast(`Restored "${title}" from this browser's autosave. Save it to a file with Ctrl+S.`);
+      // the others with work that is in no file are offered (another tab's, a project left for another)
+      const others = list.filter((x) => x !== a && x.unsaved);
+      if (others.length) setTimeout(() => this.recoverDialog(others, `"${title}" was restored. ${others.length === 1 ? 'This project also has' : 'These projects also have'} unsaved work autosaved in this browser:`), 0);
+      return;
+    }
+    const first = starterList().find((x) => x.startup);
+    shell().attachDoc(first ? await first.build(app.identity) : newProject(app.identity));
+  },
+
+  // ---------------------------------------------------------------- warnings
+  reviewWarnings() {
+    const out = modelChecks(app.doc, app.regen);
+    const h = app.dialogs.h;
+    app.dialogs.modal({
+      title: `Model Checks (${out.length})`, width: 560,
+      build: (b             ) => {
+        if (!out.length) { b.append(h('p', {}, 'No issues found. The model is clean.')); return; }
+        const tbl = h('table', { class: 'grid' }, h('tr', {}, h('th', {}, 'Message'), h('th', {}, '')));
+        for (const w of out) tbl.append(h('tr', {}, h('td', {}, w.msg), h('td', {}, h('button', { class: 'btn', onclick: () => { shell().setSelection(w.ids); app.commands.run('zoomSel'); } }, 'Show'))));
+        b.append(h('div', { style: 'max-height:60vh;overflow:auto' }, tbl));
+      },
+      buttons: [{ label: 'Close', primary: true }],
+    });
+  },
+};

@@ -1,0 +1,22 @@
+{
+  "id": "sample-project",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "arch-rooms",
+    "arch-stairs",
+    "arch-railings",
+    "struct-foundations",
+    "struct-framing",
+    "arch-components",
+    "arch-walls",
+    "arch-openings",
+    "arch-slabs",
+    "arch-roofs",
+    "datums",
+    "annotate-dimensions",
+    "annotate-drafting"
+  ],
+  "optional": [],
+  "description": "The sample project: a two-storey office to try the app on, put together from the parts each plugin contributes."
+}

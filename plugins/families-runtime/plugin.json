@@ -1,0 +1,8 @@
+{
+  "id": "families-runtime",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "The objects' runtime: geometry and properties from object definitions, loading objects into a project, and Custom Objects."
+}

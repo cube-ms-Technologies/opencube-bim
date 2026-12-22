@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The source: About links it; others' code: THIRD-PARTY-NOTICES.md
+import{a,b,c,d,e,f,g,h,i}from"./chunk-PB4YRLOE.js";import"./chunk-PVQEJWHV.js";import"./chunk-V2Q42VFU.js";import"./chunk-PYELHGD4.js";import"./chunk-EE3USHUP.js";import"./chunk-34FSTFPD.js";import"./chunk-B6DTBG7M.js";import"./chunk-FUZV7V5J.js";import"./chunk-U3SYJUW6.js";import"./chunk-VCDJQL6Y.js";import"./chunk-NGLQV5Q6.js";import"./chunk-PCID6TJJ.js";import"./chunk-6RCJII7A.js";import"./chunk-6KEDD4Q7.js";import"./chunk-5MHSCCD6.js";import"./chunk-NBTU4YML.js";import"./chunk-XSOE7KOS.js";import"./chunk-LZCJTF3J.js";import"./chunk-YWHNXMP4.js";export{f as applyRecords,g as checkIFCText,d as docSnapshot,h as importIFC,a as loadWebIFC,c as readFailure,i as readProjectFile,b as releaseWebIFC,e as txRecords};
+//# sourceMappingURL=ifcImport-AYCJ6UTZ.js.map

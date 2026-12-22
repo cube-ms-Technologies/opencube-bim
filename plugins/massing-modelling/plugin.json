@@ -1,0 +1,8 @@
+{
+  "id": "massing-modelling",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Massing: masses with their typologies, floor stacks and roofs, and Massing Settings; the base of the massing plugins."
+}

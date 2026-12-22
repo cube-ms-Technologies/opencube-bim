@@ -1,0 +1,10 @@
+{
+  "id": "struct-foundations",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [
+    "struct-framing"
+  ],
+  "description": "Foundations: pad footings, strip footings under walls, and rafts."
+}

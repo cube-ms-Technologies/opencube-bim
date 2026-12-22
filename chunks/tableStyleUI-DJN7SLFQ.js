@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The source: About links it; others' code: THIRD-PARTY-NOTICES.md
+import{e as a,f as b,g as c,h as d}from"./chunk-CSGRZHNQ.js";import"./chunk-AOTEE4ZF.js";import"./chunk-US2U3YB6.js";import"./chunk-UTQ77S5N.js";import"./chunk-PNK6IU7K.js";import"./chunk-UBXB4GT7.js";import"./chunk-OZJ4XDUV.js";import"./chunk-WM5Y326R.js";import"./chunk-SVFZMFEP.js";import"./chunk-BWTCHO6P.js";import"./chunk-HNYB5JQL.js";import"./chunk-B6DTBG7M.js";import"./chunk-FUZV7V5J.js";import"./chunk-U3SYJUW6.js";import"./chunk-VCDJQL6Y.js";import"./chunk-NGLQV5Q6.js";import"./chunk-PCID6TJJ.js";import"./chunk-6RCJII7A.js";import"./chunk-6KEDD4Q7.js";import"./chunk-5MHSCCD6.js";import"./chunk-NBTU4YML.js";import"./chunk-XSOE7KOS.js";import"./chunk-LZCJTF3J.js";import"./chunk-YWHNXMP4.js";export{d as cellMenu,c as formatCell,b as savedTableStyle,a as tableStyleTab};
+//# sourceMappingURL=tableStyleUI-DJN7SLFQ.js.map

@@ -1,0 +1,1564 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "opencube-bim",
+      "name": "openCUBE BIM",
+      "version": "0.1.0",
+      "supplier": {
+        "name": "CDBE Technologies Private Limited"
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "AGPL-3.0-only"
+          }
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "opencube:about",
+        "value": "Written by tools/notices.mjs from vendor/manifest.json, which also records the SHA-256 of each component's files as this tree carries them; THIRD-PARTY-NOTICES.md says the same in prose."
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "three",
+      "name": "three.js",
+      "version": "r187",
+      "purl": "pkg:npm/three@0.187.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "422bbb47e0a687c0acb59b18d6e24e4969d595fa3b66d34b57b985f0996d9372c1dc0b43bbd71166572744a90093c638cfa28ac37e73ed8ed4addee3598f1eb4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright 2010-2026 three.js authors",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mrdoob/three.js/tree/r187"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/three/-/three-0.187.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/three.module.js"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/three.core.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "three-addons",
+      "name": "three.js add-ons: GLTFLoader, BufferGeometryUtils and SkeletonUtils",
+      "version": "r187",
+      "purl": "pkg:npm/three@0.187.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "422bbb47e0a687c0acb59b18d6e24e4969d595fa3b66d34b57b985f0996d9372c1dc0b43bbd71166572744a90093c638cfa28ac37e73ed8ed4addee3598f1eb4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright 2010-2026 three.js authors",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mrdoob/three.js/tree/r187/examples/jsm"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/three/-/three-0.187.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/three-addons/"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "three-types",
+      "name": "three.js's type declarations (@types/three)",
+      "version": "0.187.0",
+      "purl": "pkg:npm/%40types/three@0.187.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bfebca35aad4b64e27d90459e3e08de7280c3340115235e321097447fba73147e64ad15e56a19b82a6ab6eba681935d1668ba5487d7a78fad5255c4f2446cc50"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) Microsoft Corporation. (its LICENSE's line; README.md names the declarations' writers)",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.npmjs.com/package/@types/three/v/0.187.0"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@types/three/-/three-0.187.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "types/vendor/three/"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/three-addons/loaders/GLTFLoader.d.ts"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "dm-sans",
+      "name": "DM Sans (a typeface)",
+      "version": "4.004",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "copyright": "Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://fonts.google.com/specimen/DM+Sans"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/fonts/dm-sans-latin.woff2"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/fonts/dm-sans-latin-ext.woff2"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "source-sans-3",
+      "name": "Source Sans 3 (a typeface)",
+      "version": "3.052",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "copyright": "Copyright 2010-2024 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/adobe-fonts/source-sans"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/fonts/SourceSans3VF-Upright.otf.woff2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "clipper",
+      "name": "Javascript Clipper, a translation of Angus Johnson's Clipper",
+      "version": "6.4.2.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSL-1.0"
+          }
+        }
+      ],
+      "copyright": "Copyright Angus Johnson 2010-2017; JavaScript translation by Timo",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://sourceforge.net/projects/jsclipper/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/clipper.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "jsbn",
+      "name": "JSBN, Tom Wu's big integer library (inside Javascript Clipper)",
+      "version": "as included in Javascript Clipper 6.4.2.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-JSBN"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2003-2005 Tom Wu",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "http://www-cs-students.stanford.edu/~tjw/jsbn/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/clipper.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc",
+      "name": "web-ifc",
+      "version": "0.0.81",
+      "purl": "pkg:npm/web-ifc@0.0.81",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d5157a106a67cba8a6ed44a0497327d0761abf2e1508d642a7d515fb37f2d717df92edce04b2f90f1411e3be47320b350827ccbf11b8d5da86b506009064b997"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "copyright": "The web-ifc authors (That Open Company)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ThatOpen/engine_web-ifc/tree/0.81"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/web-ifc/-/web-ifc-0.0.81.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-spdlog",
+      "name": "spdlog (compiled into web-ifc's WebAssembly)",
+      "version": "1.17.0 (commit 79524dd), in web-ifc 0.0.81",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2016 - present, Gabi Melman and spdlog contributors.",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/gabime/spdlog/tree/79524ddd08a4ec981b7fea76afd08ee05f83755d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-fmt",
+      "name": "{fmt}, as bundled with spdlog (compiled into web-ifc's WebAssembly)",
+      "version": "12.1.0 (bundled with spdlog 1.17.0), in web-ifc 0.0.81",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/gabime/spdlog/tree/79524ddd08a4ec981b7fea76afd08ee05f83755d/include/spdlog/fmt/bundled"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-glm",
+      "name": "GLM, OpenGL Mathematics (compiled into web-ifc's WebAssembly)",
+      "version": "1.0.3 (commit 8d1fd52), in web-ifc 0.0.81",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2005 - G-Truc Creation",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/g-truc/glm/tree/8d1fd52e5ab5590e2c81768ace50c72bae28f2ed"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-tinynurbs",
+      "name": "tinynurbs (compiled into web-ifc's WebAssembly)",
+      "version": "commit 47115cd of Quim Moya's fork, in web-ifc 0.0.81",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2017, Pradeep Kumar Jayaraman",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/QuimMoya/tinynurbs/tree/47115cd9b6e922b27bbc4ab01fdeac2e9ea597a4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-cdt",
+      "name": "CDT, constrained Delaunay triangulation (compiled into web-ifc's WebAssembly)",
+      "version": "2.1.0 (commit d66c202), in web-ifc 0.0.81",
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "copyright": "The CDT authors (https://github.com/artem-ogre/CDT): its files carry the MPL-2.0 notice and no copyright line",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/artem-ogre/CDT/tree/d66c2024ea3d7f06dca22bcbea93a8d5211ef5fb"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-earcut",
+      "name": "earcut.hpp (compiled into web-ifc's WebAssembly)",
+      "version": "commit 92acda9, in web-ifc 0.0.81",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2015, Mapbox",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mapbox/earcut.hpp/tree/92acda9e2ed96ff1f910cda35de444727e9da7b0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-fast-float",
+      "name": "fast_float (compiled into web-ifc's WebAssembly)",
+      "version": "8.3.3 (commit dbeabee), in web-ifc 0.0.81",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2021 The fast_float authors",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/fastfloat/fast_float/tree/dbeabeeb3e6791cb96994c2a7a084c36e62ccfb2"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-stduuid",
+      "name": "stduuid (compiled into web-ifc's WebAssembly)",
+      "version": "commit 3afe719, in web-ifc 0.0.81",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2017 (its licence names no holder; the project is Marius Bancila's)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mariusbancila/stduuid/tree/3afe7193facd5d674de709fccc44d5055e144d7a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-unordered-dense",
+      "name": "unordered_dense, Martin Leitner-Ankerl's hash map (compiled into web-ifc's WebAssembly)",
+      "version": "5.3.3 (commit 7c58a8b), in web-ifc 0.0.81",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2022 Martin Leitner-Ankerl",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/martinus/unordered_dense/tree/7c58a8b7a48e790fe72f6508eb3b46317cbba9d5"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-libcxx",
+      "name": "libc++, the LLVM C++ library (compiled into web-ifc's WebAssembly by Emscripten)",
+      "version": "as in Emscripten 4.0.23, which web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)"
+        }
+      ],
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/libcxx"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-libcxxabi",
+      "name": "libc++abi, the LLVM C++ ABI library (compiled into web-ifc's WebAssembly by Emscripten)",
+      "version": "as in Emscripten 4.0.23, which web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)"
+        }
+      ],
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/libcxxabi"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-compiler-rt",
+      "name": "compiler-rt, LLVM's runtime routines (compiled into web-ifc's WebAssembly by Emscripten)",
+      "version": "as in Emscripten 4.0.23, which web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)"
+        }
+      ],
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/compiler-rt"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-musl",
+      "name": "musl, the C library (compiled into web-ifc's WebAssembly by Emscripten)",
+      "version": "as in Emscripten 4.0.23, which web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright © 2005-2020 Rich Felker, et al.",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/libc/musl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "web-ifc-emscripten",
+      "name": "Emscripten's runtime and embind (in web-ifc's WebAssembly and in web-ifc-api.js)",
+      "version": "4.0.23, the release web-ifc 0.0.81 was built with (its .github/workflows/publish.yml)",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/4.0.23"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/node/web-ifc-node.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/web-ifc/web-ifc-api.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs",
+      "name": "PDF.js (legacy build)",
+      "version": "6.5.438",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "copyright": "Copyright 2024 Mozilla Foundation",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mozilla/pdf.js/tree/v6.5.438"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.min.mjs"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.worker.min.mjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "core-js",
+      "name": "core-js, Denis Pushkarev's JavaScript standard library polyfills (bundled in PDF.js's legacy build)",
+      "version": "3.51.0, in PDF.js 6.5.438",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2013–2025 Denis Pushkarev (zloirock.ru); Copyright (c) 2025–2026 CoreJS Company (core-js.io)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/zloirock/core-js/tree/v3.51.0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.min.mjs"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.worker.min.mjs"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "pdfjs-cmaps",
+      "name": "Adobe character maps (with PDF.js)",
+      "version": "as shipped with PDF.js 6.5.438",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "copyright": "Copyright 1990-2009 Adobe Systems Incorporated",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mozilla/pdf.js/tree/v6.5.438/external/bcmaps"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/cmaps/"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "pdfjs-foxit",
+      "name": "Foxit standard fonts from PDFium (with PDF.js)",
+      "version": "as shipped with PDF.js 6.5.438",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "copyright": "Copyright 2014 PDFium Authors",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mozilla/pdf.js/tree/v6.5.438/external/standard_fonts"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/standard_fonts/Foxit*"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "pdfjs-liberation",
+      "name": "Liberation Sans 2.1.5 (for PDF.js)",
+      "version": "2.1.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "copyright": "Digitized data copyright (c) 2010 Google Corporation, with Reserved Font Arimo, Tinos and Cousine. Copyright (c) 2012 Red Hat, Inc., with Reserved Font Name Liberation. (Liberation is a trademark of Red Hat, Inc.; designed by Steve Matteson, Ascender Corporation)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/liberationfonts/liberation-fonts/tree/2.1.5"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/standard_fonts/Liberation*"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-types",
+      "name": "PDF.js's type declarations (from pdfjs-dist)",
+      "version": "6.5.438",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "copyright": "Copyright 2024 Mozilla Foundation",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.npmjs.com/package/pdfjs-dist/v/6.5.438"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "types/vendor/pdfjs-dist/"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.min.d.mts"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "openjpeg",
+      "name": "OpenJPEG, the JPEG 2000 codec (compiled to WebAssembly, and to JavaScript where that cannot run, for PDF.js)",
+      "version": "commit 8314119 (after 2.5.4), with pdf.js.openjpeg's patch for reading from memory",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2002-2014, Universite catholique de Louvain (UCL), Belgium; Copyright (c) 2002-2014, Professor Benoit Macq; and the others its licence text names",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/uclouvain/openjpeg/tree/8314119b067c0fc77834731168daaebd379fdb12"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-openjpeg",
+      "name": "PDF.js's OpenJPEG decoder (pdf.js.openjpeg: what hands OpenJPEG a picture and takes its pixels)",
+      "version": "as shipped with PDF.js 6.5.438 (commit d5f16ba of pdf.js.openjpeg)",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2024, Mozilla Foundation",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mozilla/pdf.js.openjpeg/tree/d5f16ba;"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.worker.min.mjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfium-jbig2",
+      "name": "PDFium's JBIG2 decoder (compiled to WebAssembly, and to JavaScript where that cannot run, for PDF.js)",
+      "version": "PDFium commit bb1f9f71 (jbig2.wasm); the fallback as rebuilt from it on 2026-10-13",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause AND Apache-2.0"
+        }
+      ],
+      "copyright": "Copyright 2014 The PDFium Authors",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://pdfium.googlesource.com/pdfium/+/bb1f9f71e7b15afdd5937adf8cfe5807522b882f"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-jbig2",
+      "name": "PDF.js's JBIG2 decoder (pdf.js.jbig2: what hands PDFium's decoder a picture and takes its pixels)",
+      "version": "as shipped with PDF.js 6.5.438",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "copyright": "Copyright 2026 Mozilla Foundation",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mozilla/pdf.js.jbig2;"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.worker.min.mjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "qcms",
+      "name": "qcms, Mozilla's colour management library (compiled to WebAssembly for PDF.js)",
+      "version": "0.3.0 (the crate)",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (C) 2009-2024 Mozilla Corporation; Copyright (C) 1998-2007 Marti Maria",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://crates.io/crates/qcms/0.3.0"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/qcms_bg.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-qcms",
+      "name": "PDF.js's qcms bindings (pdf.js.qcms)",
+      "version": "as shipped with PDF.js 6.5.438 (commit 2ae4ee7 of pdf.js.qcms)",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "The Mozilla Foundation (its licence text names no year)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mozilla/pdf.js.qcms/tree/2ae4ee7;"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/qcms_bg.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.worker.min.mjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-rust-std",
+      "name": "Rust's standard library (core, alloc and std, compiled into qcms_bg.wasm)",
+      "version": "1.97.1, the release qcms_bg.wasm was built with (its producers section)",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) The Rust Project Contributors",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/rust/tree/1.97.1/library"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/qcms_bg.wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-wasm-bindgen",
+      "name": "wasm-bindgen's runtime (in qcms_bg.wasm, and the JavaScript it writes, in PDF.js's worker)",
+      "version": "0.2.126, the release qcms_bg.wasm was built with (its producers section)",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2014 Alex Crichton",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://crates.io/crates/wasm-bindgen/0.2.126"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/qcms_bg.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.worker.min.mjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-wasm-emscripten",
+      "name": "Emscripten's runtime (in PDF.js's OpenJPEG and JBIG2 decoders, and the JavaScript that loads them, in its worker)",
+      "version": "the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file.",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/6.0.12"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/pdf.worker.min.mjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-wasm-musl",
+      "name": "musl, the C library (compiled into PDF.js's OpenJPEG and JBIG2 decoders by Emscripten)",
+      "version": "as in the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright © 2005-2020 Rich Felker, et al.",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/6.0.12/system/lib/libc/musl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-wasm-compiler-rt",
+      "name": "compiler-rt, LLVM's runtime routines (compiled into PDF.js's OpenJPEG and JBIG2 decoders by Emscripten)",
+      "version": "as in the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)"
+        }
+      ],
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2015 by the contributors listed in CREDITS.TXT (MIT)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/6.0.12/system/lib/compiler-rt"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-wasm-libcxx",
+      "name": "libc++, the LLVM C++ library (compiled into PDF.js's JBIG2 decoder by Emscripten)",
+      "version": "as in the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)"
+        }
+      ],
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/6.0.12/system/lib/libcxx"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pdfjs-wasm-libcxxabi",
+      "name": "libc++abi, the LLVM C++ runtime (compiled into PDF.js's JBIG2 decoder by Emscripten)",
+      "version": "as in the Emscripten release that was the latest when pdf.js.openjpeg and pdf.js.jbig2 built them (their Dockerfiles then named emscripten/emsdk:latest, not a release): 6.0.12 for openjpeg.wasm and both fallbacks (built 2026-10-13), 6.0.9 or 6.0.10 for jbig2.wasm (built 2026-09-18, the day 6.0.10 came out)",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception AND (NCSA OR MIT)"
+        }
+      ],
+      "copyright": "The LLVM Project contributors; Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT (NCSA) and Copyright (c) 2009-2014 by the contributors listed in CREDITS.TXT (MIT)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/emscripten-core/emscripten/tree/6.0.12/system/lib/libcxxabi"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2.wasm"
+        },
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/wasm/jbig2_nowasm_fallback.js"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "pdfjs-icc",
+      "name": "CGATS001Compat-v2-micro, a compact CMYK colour profile (with PDF.js)",
+      "version": "revision bdd8466 of Compact-ICC-Profiles, as shipped with PDF.js 6.5.438",
+      "purl": "pkg:npm/pdfjs-dist@6.5.438",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "CC0-1.0"
+          }
+        }
+      ],
+      "copyright": "None claimed: Clinton Ingram dedicated it to the public domain (CC0-1.0)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/saucecontrol/Compact-ICC-Profiles/tree/bdd84663061bc4ae95ca70decff54f581e27f702"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "vendor/pdfjs/iccs/"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "csg-js",
+      "name": "csg.js, Evan Wallace's BSP-tree solid booleans (ported)",
+      "version": "the 2011 original",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2011 Evan Wallace (http://madebyevan.com/)",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/evanw/csg.js"
+        }
+      ],
+      "properties": [
+        {
+          "name": "opencube:file",
+          "value": "src/geometry/csg.ts"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "opencube-bim",
+      "dependsOn": [
+        "three",
+        "three-addons",
+        "three-types",
+        "dm-sans",
+        "source-sans-3",
+        "clipper",
+        "web-ifc",
+        "pdfjs",
+        "pdfjs-cmaps",
+        "pdfjs-foxit",
+        "pdfjs-liberation",
+        "pdfjs-types",
+        "pdfjs-qcms",
+        "pdfjs-wasm-emscripten",
+        "pdfjs-icc",
+        "csg-js"
+      ]
+    },
+    {
+      "ref": "clipper",
+      "dependsOn": [
+        "jsbn"
+      ]
+    },
+    {
+      "ref": "web-ifc",
+      "dependsOn": [
+        "web-ifc-spdlog",
+        "web-ifc-fmt",
+        "web-ifc-glm",
+        "web-ifc-tinynurbs",
+        "web-ifc-cdt",
+        "web-ifc-earcut",
+        "web-ifc-fast-float",
+        "web-ifc-stduuid",
+        "web-ifc-unordered-dense",
+        "web-ifc-libcxx",
+        "web-ifc-libcxxabi",
+        "web-ifc-compiler-rt",
+        "web-ifc-musl",
+        "web-ifc-emscripten"
+      ]
+    },
+    {
+      "ref": "pdfjs",
+      "dependsOn": [
+        "core-js"
+      ]
+    },
+    {
+      "ref": "pdfjs-openjpeg",
+      "dependsOn": [
+        "openjpeg"
+      ]
+    },
+    {
+      "ref": "pdfium-jbig2",
+      "dependsOn": [
+        "pdfjs-wasm-libcxx",
+        "pdfjs-wasm-libcxxabi"
+      ]
+    },
+    {
+      "ref": "pdfjs-jbig2",
+      "dependsOn": [
+        "pdfium-jbig2"
+      ]
+    },
+    {
+      "ref": "qcms",
+      "dependsOn": [
+        "pdfjs-rust-std"
+      ]
+    },
+    {
+      "ref": "pdfjs-qcms",
+      "dependsOn": [
+        "qcms",
+        "pdfjs-wasm-bindgen"
+      ]
+    },
+    {
+      "ref": "pdfjs-wasm-emscripten",
+      "dependsOn": [
+        "pdfjs-openjpeg",
+        "pdfjs-jbig2",
+        "pdfjs-wasm-musl"
+      ]
+    },
+    {
+      "ref": "pdfjs-wasm-musl",
+      "dependsOn": [
+        "pdfjs-wasm-compiler-rt"
+      ]
+    }
+  ]
+}

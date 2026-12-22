@@ -1,0 +1,10 @@
+{
+  "id": "arch-stairs",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [
+    "arch-railings"
+  ],
+  "description": "Stairs: flights and landings between storeys, drawn run by run."
+}

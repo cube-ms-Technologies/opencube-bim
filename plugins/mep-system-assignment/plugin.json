@@ -1,0 +1,10 @@
+{
+  "id": "mep-system-assignment",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "mep-core"
+  ],
+  "optional": [],
+  "description": "System assignment: system types with their colours and materials, which system a run belongs to, and what systems are called."
+}

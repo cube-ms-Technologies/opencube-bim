@@ -1,0 +1,10 @@
+{
+  "id": "object-editor",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "families-runtime"
+  ],
+  "optional": [],
+  "description": "The Object Editor and Custom Objects: forms, voids, plan symbols, types and properties of objects."
+}

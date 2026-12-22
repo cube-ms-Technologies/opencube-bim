@@ -1,0 +1,8 @@
+{
+  "id": "arch-roofs",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Roofs: by outline, by profile and on faces; the class with its properties and types, its geometry, plans and IFC, the sketch kind and the tools."
+}

@@ -1,0 +1,10 @@
+{
+  "id": "arch-slabs",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "profiles"
+  ],
+  "optional": [],
+  "description": "Slabs, ceilings and shafts: the three classes with their properties and types, their geometry, plans and IFC, their sketch kinds and Edit Shape; edge profiles along the edges of a slab."
+}

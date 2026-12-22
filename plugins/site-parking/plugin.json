@@ -1,0 +1,8 @@
+{
+  "id": "site-parking",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "Parking bays: four corners on a storey, drawn as painted lines with the bay's number."
+}

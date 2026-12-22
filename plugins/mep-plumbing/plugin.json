@@ -1,0 +1,10 @@
+{
+  "id": "mep-plumbing",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "mep-core"
+  ],
+  "optional": [],
+  "description": "Plumbing: pipes, sanitary fixtures and sprinklers."
+}

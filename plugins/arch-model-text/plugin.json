@@ -1,0 +1,8 @@
+{
+  "id": "arch-model-text",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "3D Text: letters in the model, for signs, names and labels seen in every view."
+}
