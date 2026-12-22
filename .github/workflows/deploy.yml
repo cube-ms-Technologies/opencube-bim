@@ -1,0 +1,212 @@
+# The editor at www.cube.ms (hosting/cube.ms/README.md). When the tests of a push to main pass, this builds main's
+# newest commit as the release is built (npm run build), makes it ready for Webflow Cloud (hosting/cube.ms/prepare.mjs:
+# the sign-in gate, the page's base, the script of the cube.ms pages, webflow.json), scans it for secrets and pushes
+# it, as one commit with no history, to the branch deploy/cube.ms, from which a Webflow Cloud static app mounted at
+# /open/bim/app on the cube.ms site is deployed on every push. The last job waits until https://www.cube.ms/open/bim/app
+# serves the page stamped with that commit (meta opencube-commit; Webflow Cloud takes minutes), failing after 15
+# minutes, and fails too where the page could not find its files: an answer that redirects (www.cube.ms sends an
+# address with a last slash to the one without, so a redirect from that one is a loop), a page without its base,
+# or a Content Security Policy header that refuses the base. It says whether the policy comes as a header.
+#
+# Only main's newest commit is deployed, and only once the Tests run of its push has passed. Each run asks GitHub
+# which commit that is, and whether its tests passed, rather than taking the commit of the Tests run that started
+# it: those runs end in any order, and a run that waits is dropped when another comes (GitHub keeps one waiting),
+# so whichever runs deploys the newest. Where GitHub does not answer, the run fails and deploys nothing. The commit
+# is asked again just before the push. A run started by the tests of a pull request does nothing (one from a fork
+# can name its branch main), and waits for no other run nor holds one up; nor does one started by hand from another
+# branch. Runs that deploy wait for one another, and none is cancelled halfway. Started by hand from main, it
+# deploys main's newest commit again, where its tests passed.
+#
+# Each job has what it needs of the workflow's token and no more. The build runs the repository's code (npm ci, the
+# build) with read access and no secrets; the push has write access and runs none of it: it takes the files the
+# build made as they are, and commits and pushes them with git, which keeps its own files outside them, so nothing
+# among them (a .git of their own, say) is read as git's. Nothing of Webflow's is kept here: Webflow Cloud reads the
+# branch through Webflow's GitHub App.
+name: Deploy to www.cube.ms
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# (a run that does nothing has a group of its own: the test is the first job's)
+concurrency:
+  group: >-
+    ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push')
+    && 'deploy-cube-ms' || format('deploy-cube-ms-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  # (which commit: main's newest, where the Tests run of its push passed. A pull request's tests are a
+  # pull_request event whatever its branch is called, and nothing of the run that started this one is deployed)
+  commit:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - id: pick
+        name: Take main's newest commit, where the Tests run of its push passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=main&event=push&status=success&head_sha=$tip"
+          # (the run that started this one says so of its own commit; of another, GitHub is asked, on a line of its
+          # own, so that a question GitHub does not answer stops the run, and only a count above 0 deploys)
+          if [ "$RUN_SHA" = "$tip" ] && [ "$RUN_CONCLUSION" = success ]; then
+            passed=1
+          else
+            passed=$(gh api "$runs" --jq .total_count)
+          fi
+          if [ "$passed" -gt 0 ]; then
+            echo "sha=$tip" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "::error::main's newest commit, $tip, has no Tests run of its push that passed, so nothing is deployed"
+            exit 1
+          fi
+          echo "::notice::main's newest commit, $tip, has no Tests run of its push that passed (yet), so this run deploys nothing"
+
+  build:
+    needs: commit
+    if: needs.commit.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Build the release into dist/ (npm ci installs the esbuild package.json pins)
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      # (without the source maps, which nothing the page runs reads: they hold a copy of every source the bundles
+      # were made from, three.js's among them, which the scans that read deploy/cube.ms would read as well)
+      - name: Make it ready for www.cube.ms (the sign-in gate, the page's base, the script of the cube.ms pages, webflow.json)
+        run: |
+          find dist -name '*.map' -type f -delete
+          node hosting/cube.ms/prepare.mjs dist
+      - name: Check that the page is stamped with the commit, which the last job waits for
+        env:
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: |
+          grep -qF "<meta name=\"opencube-commit\" content=\"$SHA\">" dist/index.html \
+            || { echo "::error::dist/index.html is not stamped with $SHA (the build found the checkout changed)"; exit 1; }
+      # (the secret scan of every pull request, .github/workflows/secrets.yml, fetches every branch, deploy/cube.ms
+      # among them, so a finding in what is deployed would hold up every pull request: the same gitleaks, the release
+      # and SHA-256 that workflow pins, with .gitleaks.toml, reads it here first, and a finding stops the deploy. It
+      # reads from inside the folder, so that each file has the path it will have on the branch. Read so, gitleaks
+      # also reads some binary files that it skips in a commit's history, so it may refuse what that scan would pass.
+      # The forbidden-names check reads the branch too, in its weekly run of every branch, and cannot run here: its
+      # names are a secret, and the build has none, so a name found there is first seen in that run)
+      - name: Scan it for secrets, as the secret scan will read it on deploy/cube.ms
+        run: |
+          version=$(sed -n 's/^ *GITLEAKS_VERSION: *//p' .github/workflows/secrets.yml)
+          sha256=$(sed -n 's/^ *GITLEAKS_SHA256: *//p' .github/workflows/secrets.yml)
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz"
+          echo "${sha256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          cd dist
+          "$RUNNER_TEMP/gitleaks" dir --config ../.gitleaks.toml --redact --verbose --no-banner --exit-code 1 .
+      # (a dot-file is not in the artifact, nor would Webflow Cloud publish it: the build's mark stays behind)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [commit, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    environment:
+      name: cube.ms
+      url: https://www.cube.ms/open/bim/app
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+      # (the commit names the one it was built from; the branch is written afresh each time, so it holds that alone.
+      # git keeps its own files outside the folder and is never run inside it: a .git in the folder, whose settings
+      # could name a command for git to run while the token is at hand, is left out, as any .git is)
+      - id: push
+        name: Push it to deploy/cube.ms as one commit of its own, while its commit is main's newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$tip" != "$SHA" ]; then
+            echo "::notice::main has moved on from $SHA to $tip, which its own run deploys"
+            exit 0
+          fi
+          export GIT_DIR="$RUNNER_TEMP/deploy.git" GIT_WORK_TREE="$RUNNER_TEMP/site"
+          git init -q -b deploy
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q \
+            -m "openCUBE BIM at www.cube.ms, from ${SHA:0:12}" \
+            -m "The release of $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$SHA as www.cube.ms serves it, by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/deploy/cube.ms
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+  live:
+    needs: [commit, publish]
+    if: needs.publish.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {}
+    steps:
+      # (curl follows no redirect: a browser that followed one here would come back to the same address)
+      - name: Wait until www.cube.ms serves the page stamped with the commit, with its base, and say whether its policy comes as a header
+        env:
+          SHA: ${{ needs.commit.outputs.sha }}
+          URL: https://www.cube.ms/open/bim/app
+        run: |
+          cd "$RUNNER_TEMP"
+          for try in $(seq 60); do
+            if curl -fsS --max-time 30 -D headers.txt -o page.html "$URL" && grep -qF "<meta name=\"opencube-commit\" content=\"$SHA\">" page.html; then
+              echo "$URL serves $SHA (try $try)"
+              if ! grep -qF '<base href="/open/bim/app/"' page.html; then
+                echo "::error::$URL serves the page without its <base href=\"/open/bim/app/\">, so the page looks for its files outside the app"
+                exit 1
+              fi
+              if grep -qi "^content-security-policy:.*base-uri 'none'" headers.txt; then
+                echo "::error::$URL comes with a Content-Security-Policy header whose base-uri 'none' refuses the page's base, so the page looks for its files outside the app"
+                exit 1
+              fi
+              if grep -qi '^content-security-policy:' headers.txt; then
+                echo "and sends the page's Content Security Policy as a header (_headers)"
+              else
+                echo "::warning::$URL comes with no Content-Security-Policy header, so Webflow Cloud did not apply _headers: only the page's own policy (its meta tag) holds, and that cannot stop another site framing the page"
+              fi
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::$URL did not serve $SHA within 15 minutes (its last answer: $(head -n 1 headers.txt 2>/dev/null | tr -d '\r')): Webflow Cloud's list of the app's deployments says why"
+          exit 1

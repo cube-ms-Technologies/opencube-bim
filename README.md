@@ -29,6 +29,9 @@ bundle, and nothing to compile while you work on it.
 
 ## Running it
 
+It is hosted at https://www.cube.ms/open/bim/app for people signed in to CUBE (`hosting/cube.ms/README.md`).
+To run it yourself:
+
 ```bash
 python3 serve.py
 ```

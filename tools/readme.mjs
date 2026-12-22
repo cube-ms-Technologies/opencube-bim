@@ -119,7 +119,7 @@ export function actionsText(list, manifest, writtenBy) {
  * README.md of an edition: what it is, how to run it, how it is made, its plugins and its tests.
  * `plugins` are their plugin.json records; `tests` is the number of test files to say, if any; `licence`
  * adds the section on the licence; `look` (the open edition's) adds the pictures, the badges, the links to
- * the website and a section on contributing, and folds the list of plugins by group.
+ * the website, where it is hosted and a section on contributing, and folds the list of plugins by group.
  */
 export function readmeText(manifest, { plugins, actions, tests = null, licence = false, look = false }) {
   const b = manifest.branding || {};
@@ -172,6 +172,7 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     'bundle, and nothing to compile while you work on it.', '',
     ...(look ? [`<img src="${IMAGES[1]}" alt="What it does: model in 3D, draw from the model, openBIM exchange, schedules and print, plugins, runs in the browser" width="100%">`, ''] : []),
     '## Running it', '',
+    ...(look ? ['It is hosted at https://www.cube.ms/open/bim/app for people signed in to CUBE (`hosting/cube.ms/README.md`).', 'To run it yourself:', ''] : []),
     '```bash', 'python3 serve.py', '```', '',
     'and open http://127.0.0.1:8790 (or double-click `start.bat` on Windows, `start.command` on macOS). It needs Python 3 and',
     'Node 22.18 or later: `serve.py` serves each TypeScript module with its types stripped, as it is asked for. Any static web',

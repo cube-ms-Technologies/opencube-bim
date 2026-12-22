@@ -10,6 +10,7 @@
       "src/**",
       "plugins/**",
       "tools/**",
+      "hosting/**",
       "tests/**",
       "styles/**",
       "types/**",
