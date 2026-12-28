@@ -20,20 +20,25 @@ export const MOST = 10, MOST_ANSWERS = 2;
 const KEY = '[a-z_$][\\w$]{0,60}';
 // a name as a program has them (pos), and an expression as the browser writes it (doc.byCat(...).pos)
 const NAME = '[A-Za-z_$][\\w$]{0,60}';
-const CODE = `(?:\\(intermediate value\\)|${NAME})(?:\\.#?${NAME}|\\(\\.\\.\\.\\)|\\(\\)|\\[${NAME}\\])*`;
+const REST = `(?:\\.#?${NAME}|\\(\\.\\.\\.\\)|\\(\\)|\\[${NAME}\\])*`;
+const CODE = `(?:\\(intermediate value\\)|${NAME})${REST}`;
+// what was called, looped over or read from: such an expression, or a text of the person's own, which the browser writes there
+// as it is ("Johnson is not a function"). So it starts with a small letter, as a property does; or with a short name of the
+// built app or one the browser has itself, and a small letter after the dot (Xe.map, Promise.any, and not A.Wall)
+const CALLED = `(?:\\(intermediate value\\)|${KEY}|[A-Z][\\w$]?(?!\\.[A-Z])|(?:Array|Intl|Iterator|Map|Object|Promise|Set|String|URL)(?=\\.[a-z]))${REST}`;
 const SAYS = new RegExp(`^(?:${[
   // Chrome and Edge
   `Cannot (?:read|set) properties of (?:undefined|null)(?: \\((?:reading|setting) '${KEY}'\\))?`,
   `Cannot destructure property '${NAME}' of '${CODE}' as it is (?:undefined|null)\\.`,
-  `(?:undefined|object null|${CODE}) is not (?:a function|a constructor|defined|iterable)(?: \\(cannot read property Symbol\\(Symbol\\.iterator\\)\\))?`,
+  `(?:object null|${CALLED}) is not (?:a function|a constructor|iterable)(?: \\(cannot read property Symbol\\(Symbol\\.iterator\\)\\))?`,
   `Cannot assign to read only property '${KEY}' of object '(?:#<${NAME}>|\\[object ${NAME}\\])'`,
-  `Cannot access '${NAME}' before initialization`, 'Assignment to constant variable\\.', 'Cannot convert undefined or null to object',
+  `${NAME} is not defined`, `Cannot access '${NAME}' before initialization`, 'Assignment to constant variable\\.', 'Cannot convert undefined or null to object',
   'Reduce of empty array with no initial value', 'Maximum call stack size exceeded\\.?', 'Invalid time value', 'URI malformed',
-  'Invalid (?:array|string|array buffer) length', 'Invalid typed array length: -?\\d+', 'Array buffer allocation failed',
-  'Offset is outside the bounds of the DataView', 'offset is out of bounds', 'Start offset \\d+ is outside the bounds of the buffer',
+  'Invalid (?:array|string|array buffer) length', 'Invalid typed array length: …', 'Array buffer allocation failed',
+  'Offset is outside the bounds of the DataView', 'offset is out of bounds', 'Start offset … is outside the bounds of the buffer',
   `(?:start offset|byte length) of ${NAME} should be a multiple of \\d+`,
   // Firefox
-  `(?:can't access property "${KEY}", )?${CODE} is (?:undefined|null)`, `can't access lexical declaration '${NAME}' before initialization`,
+  `(?:can't access property "${KEY}", )?${CALLED} is (?:undefined|null)`, `can't access lexical declaration '${NAME}' before initialization`,
   `can't convert (?:undefined|null) to object`, 'too much recursion', 'invalid array length', 'malformed URI sequence', 'allocation size overflow',
   // Safari
   `(?:undefined|null) is not an object(?: \\(evaluating '${CODE}'\\))?`, `Can't find variable: ${NAME}`,
@@ -44,6 +49,8 @@ const SAYS = new RegExp(`^(?:${[
 ].join('|')})$`);
 /** How the browser starts when a part of it refuses something: what follows may quote that. */
 const REFUSED = new RegExp(`^Failed to (?:execute '${NAME}' on '${NAME}'|construct '${NAME}'|(?:read|set) the '${NAME}' property (?:from|on) '${NAME}')`);
+/** A count of bytes: it tells how large something of the person's is, and would make each size an issue of its own. */
+const COUNT = /^(Invalid typed array length:|Start offset) -?[\d.]+/;
 /** The browser's own errors, by name (a DOMException has other names: it is told by its class). */
 const BROWSERS = new Set(['TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AggregateError', 'InternalError',
   'RuntimeError', 'CompileError', 'LinkError']);
@@ -54,9 +61,9 @@ const NOT_LOADED = /dynamically imported module|^Importing a module script faile
 /** A function as the browser names it in a stack (async Foo.bar, new Foo, Object.run [as run]). */
 const FUNCTION = /^(?:(?:async|new|get|set) )?[\w$.<>#]{1,120}(?: \[as [\w$]{1,60}\])?$/;
 
-/** The browser's words for an error, where they are known to hold nothing but code; '' for any others. */
+/** The browser's words for an error, where they are known to hold nothing but code (a count gives way to …); '' for any others. */
 export function wordsOf(message) {
-  const said = String(message ?? '').split('\n')[0];
+  const said = String(message ?? '').split('\n')[0].replace(COUNT, '$1 …');
   return SAYS.test(said) ? said : REFUSED.exec(said)?.[0] ?? '';
 }
 
