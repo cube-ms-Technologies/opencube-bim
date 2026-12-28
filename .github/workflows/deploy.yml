@@ -19,9 +19,10 @@
 # No AWS key is kept here. AWS gives the role for a few minutes to a run of this repository's main alone, whatever this
 # file says: not to a branch, a pull request or a fork. The role can add files under bim/ and refresh the site's cache;
 # it cannot delete, and cannot reach the sign-in or another app. The publish job names no GitHub environment: with one,
-# GitHub would present the run to AWS under the environment's name instead of main's, and AWS would refuse it. The
+# GitHub would present the run to AWS under the environment's name instead of main's, and AWS would refuse it. Three
 # secrets are names, not keys (the role, the storage, the CDN's id). They and the AWS account's number stay out of the
-# public logs.
+# public logs. The fourth, SENTRY_DSN, is where the page's error reports go: the one step that writes it into the page
+# is given it, and without it the page reports nothing.
 name: Deploy to open.cube.ms
 
 on:
@@ -107,8 +108,12 @@ jobs:
       # (the same commit builds to the same bytes, so anyone can make the source maps again)
       - name: Leave out the source maps
         run: find dist -name '*.map' -type f -delete
-      - name: Make it ready for open.cube.ms (the script that gives the app the person's name)
-        run: node hosting/open.cube.ms/prepare.mjs dist
+      - name: Make it ready for open.cube.ms (the script that gives the app the person's name, and reports its errors)
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          [ -n "$SENTRY_DSN" ] || echo "::warning::There is no secret SENTRY_DSN, so the editor goes up without error reports"
+          node hosting/open.cube.ms/prepare.mjs dist
       # (a dot-file is not in the artifact: the build's mark stays behind)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

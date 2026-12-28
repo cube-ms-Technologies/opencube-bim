@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-28: At open.cube.ms, the app reports its own errors
+
+- At open.cube.ms, when something goes wrong in openCUBE BIM, a report goes to its makers by itself: what kind of error it was, where in the app's code, the version, the browser and the email address of your CUBE account. It never holds a file or its contents, a name you gave anything, or what you typed or clicked. The app you run yourself reports nothing.
+
 ### 2026-12-28: At open.cube.ms, the app knows your name
 
 - At open.cube.ms, where you sign in with a CUBE account, openCUBE BIM takes your name from the account and does not ask for it. It is on your profile picture, your changes and your projects from the start, and so in the IFC and PDF files you export; Project Details changes or clears it there. A name you type in the app stays. Anywhere else the app asks for your name, as before.

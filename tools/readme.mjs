@@ -215,6 +215,8 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     '## Privacy', '',
     'What you make stays on your computer: the app asks its server only for its own files, and keeps your projects,',
     'settings and autosaves in the browser.',
+    ...(look ? ['At https://open.cube.ms/bim/ it also reports its own errors to its makers by itself, with no file names or contents',
+      '(`hosting/open.cube.ms/README.md` says what a report holds). The app you run yourself reports nothing.'] : []),
     'The files you save and export carry what Project Details holds, the author (your name, when you start a project)',
     'and organization among them, also in an IFC file\'s header and a PDF\'s properties; clear them there to leave them',
     'out. The ids of the elements in a file are made afresh each time the app starts, so they do not tie files made in one',

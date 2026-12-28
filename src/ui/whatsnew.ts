@@ -38,6 +38,18 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-28-error-reports-at-open-cube-ms',
+    date: '2026-12-28',
+    title: 'At open.cube.ms, the app reports its own errors',
+    count: 1,
+    notes: [
+      [0, () => `At open.cube.ms, when something goes wrong in ${APP_NAME}, a report goes to its makers by itself: what kind of`
+        + ' error it was, where in the app\'s code, the version, the browser and the email address of your CUBE account. It never'
+        + ' holds a file or its contents, a name you gave anything, or what you typed or clicked. The app you run yourself reports'
+        + ' nothing.'],
+    ],
+  },
+  {
     id: '2026-12-28-name-from-sign-in',
     date: '2026-12-28',
     title: 'At open.cube.ms, the app knows your name',

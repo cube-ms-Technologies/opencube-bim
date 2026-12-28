@@ -2,7 +2,33 @@
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
 // The first script of the page at open.cube.ms (hosting/open.cube.ms/prepare.mjs bundles it into open-cube-ms.js): it
-// gives the page the name of the person the site signed in.
+// gives the page the name of the person the site signed in, and reports the app's faults to its makers with Sentry, as
+// reports.mjs says. prepare.mjs puts in SENTRY_DSN, where reports go ('' for nowhere), and RELEASE, the version.
+import { init, captureException, captureMessage, globalHandlersIntegration } from '@sentry/browser';
 import { person, givePageName } from './person.mjs';
+import { browserOf, PRINTED, reporter } from './reports.mjs';
 
-givePageName(document, person(document.cookie, 'bim')?.name);
+const who = person(document.cookie, 'bim');
+givePageName(document, who?.name);
+
+// (there alone: a copy served anywhere else reports nothing, whatever it was made ready with)
+if (SENTRY_DSN && location.protocol === 'https:' && location.hostname === 'open.cube.ms') {
+  const self = document.currentScript.src, base = new URL('./', self).href;
+  const report = reporter({ base, self, email: who?.email, browser: browserOf(navigator.userAgent), online: () => navigator.onLine });
+  init({
+    dsn: SENTRY_DSN, release: RELEASE, environment: 'open',
+    // errors alone: no timing, recording, clicks or lines printed before, which hold names of files and of what is in them
+    defaultIntegrations: false, integrations: [globalHandlersIntegration()], maxBreadcrumbs: 0,
+    sendDefaultPii: false, sendClientReports: false, attachStacktrace: true,
+    // (were this to throw, Sentry would report that in its own way, with all it gathered)
+    beforeSend(event, hint) { try { return report(event, hint); } catch { return null; } },
+  });
+  // The app prints what goes wrong in what it catches, and prints an error alone where it tells the person of it
+  // (src/kernel/commands.ts), with a word before it where it does not (src/core/events.ts).
+  const { error } = console;
+  console.error = (...said) => {
+    error.apply(console, said);
+    const err = said.find((x) => x instanceof Error);
+    if (err) captureException(err, { data: { told: said.length === 1 } }); else captureMessage(PRINTED, 'error');
+  };
+}
