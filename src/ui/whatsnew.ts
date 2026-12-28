@@ -38,6 +38,18 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-28-name-from-sign-in',
+    date: '2026-12-28',
+    title: 'At open.cube.ms, the app knows your name',
+    count: 1,
+    notes: [
+      [0, () => `At open.cube.ms, where you sign in with a CUBE account, ${APP_NAME} takes your name from the account and does not`
+        + ' ask for it. It is on your profile picture, your changes and your projects from the start, and so in the IFC and PDF files'
+        + ' you export; Project Details changes or clears it there. A name you type in the app stays. Anywhere else the app asks for'
+        + ' your name, as before.'],
+    ],
+  },
+  {
     id: '2026-12-18-command-line-decimal-comma',
     date: '2026-12-18',
     title: 'The command line reads 2,5 m as a length',

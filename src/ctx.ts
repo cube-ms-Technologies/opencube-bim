@@ -38,6 +38,8 @@ export interface Prefs {
   clientId?: string;
   /** The user's name, on their changes and new projects ('' or missing until they give one). */
   user?: string;
+  /** The name last taken from the site that serves the app (takeGivenName, src/ui/welcome.js), so that one typed since is kept. */
+  userGiven?: string;
   /** The theme chosen: 'system' (the default) follows the system's. */
   theme?: 'system' | 'light' | 'dark';
   /** The ribbon in full, or its tools as small icons on one slim row. */

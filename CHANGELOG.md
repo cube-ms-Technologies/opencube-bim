@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-28: At open.cube.ms, the app knows your name
+
+- At open.cube.ms, where you sign in with a CUBE account, openCUBE BIM takes your name from the account and does not ask for it. It is on your profile picture, your changes and your projects from the start, and so in the IFC and PDF files you export; Project Details changes or clears it there. A name you type in the app stays. Anywhere else the app asks for your name, as before.
+
 ### 2026-12-18: The command line reads 2,5 m as a length
 
 - On the command line, a number with a decimal comma and a unit, such as 2,5 m, is the length 2.5 m, as in any length field. Before, it was read as the point x 2 mm, y 5 m. A comma between two numbers with no unit after them, such as 12000,4500 or 2,5, is still a point, x and y, and so is one with three digits or more after the comma, such as 1,500 m, or with # before it.
