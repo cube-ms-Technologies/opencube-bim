@@ -8,11 +8,13 @@
 //   words     the browser's words are kept where they hold nothing but code; those that hold what they found are not
 //   a report  holds the kind of error, its place in the app, the version, the browser, the site and app, and the email of
 //             the person; nothing of the app's words, nor of anything else gathered with it
-//   which     faults, each as an issue of its own; what the app told the person (an answer), all as one, without the email;
+//   which     faults, each as an issue of its own, a worker's and the app's own mistakes among them; what the app told the
+//             person (an answer), all as one, without the email, and two at most, which leaves room for the faults after them;
 //             a part of the app that did not arrive, as one, and none of it offline; not what someone cancelled, nor an
 //             error with none of the app's scripts in it; each once, and ten at most
 import './harness.mjs';
-import { browserOf, MOST, PRINTED, reporter, wordsOf } from '../hosting/open.cube.ms/reports.mjs';
+import fs from 'node:fs';
+import { browserOf, MOST, MOST_ANSWERS, PRINTED, reporter, wordsOf } from '../hosting/open.cube.ms/reports.mjs';
 
 const { app } = await import('../src/ctx.js');
 const { actions } = await import('../src/kernel/actions.js');
@@ -40,7 +42,7 @@ const other = [`can't access property "pos", doc.view is undefined`, 'too much r
 ok(other.every((said) => wordsOf(said) === said), "and so are Firefox's and Safari's");
 const quoting = [
   () => 'pos' in mine, () => new Map([mine]), () => BigInt(mine), () => new RegExp(`${mine}(`), () => { mine.pos = 1; }, () => { one.pos = 1; }, () => { Object.freeze({})[mine] = 1; }, () => { Object.freeze({ [mine]: 1 })[mine] = 2; },
-  () => nothing[mine], () => JSON.parse(mine), () => JSON.parse(`{"name":"${mine}",x`), () => [1].map(mine), () => Reflect.construct(mine), () => (1).toLocaleString('en', { timeZone: mine, currency: mine, style: 'currency' }),
+  () => nothing[mine], () => nothing[one], () => { nothing[one] = 1; }, () => { Object.freeze({ [one]: 1 })[one] = 2; }, () => JSON.parse(mine), () => JSON.parse(`{"name":"${mine}",x`), () => [1].map(mine), () => Reflect.construct(mine), () => (1).toLocaleString('en', { timeZone: mine, currency: mine, style: 'currency' }),
   () => new Intl.DateTimeFormat('en', { timeZone: mine }), () => { const a = {}; a[mine] = a; JSON.stringify(a); }, () => structuredClone({ f() { return mine; } }), () => new URL(mine),
 ];
 const said = await Promise.all(quoting.map(async (f) => (await failure(f)).message));
@@ -99,6 +101,20 @@ const answers = {
   ok(unsaid.every((r) => r.level === 'error' && r.user.email === EMAIL && r.fingerprint.length > 2 && !/Tower|profile '/.test(JSON.stringify(r))), `one nobody was told of, one as the app starts and a plugin that does not start are faults (${thrownIn(unsaid[0]).value}; ${thrownIn(unsaid[3]).value})`);
 }
 {
+  // (as ifcBackground.ts makes an error of the words its worker sends)
+  const worker = [(await failure(() => nothing.lines)).message, 'memory access out of bounds'], report = make();
+  const sent = [`${mine} has no data in it.`, ...worker].map((said) => send(new Error(said), {}, TOLD, report));
+  ok(sent[0].level === 'info' && worker.every((said, i) => sent[i + 1]?.level === 'error' && sent[i + 1].user.email === EMAIL && thrownIn(sent[i + 1]).value === said) && !JSON.stringify(sent).includes('Tower'),
+    `an error of a worker's is a fault, told by the browser's words, after an answer from the same place too (${sent.map((r) => thrownIn(r)?.value).join('; ')})`);
+  const mistake = await failure(() => app.doc.add('views', { kind: 'plan' })), r = send(mistake, {}, TOLD);
+  ok(r.level === 'error' && thrownIn(r).value === 'Error at plugins/profiles/index.js:4', `and so is a mistake of the app's own, though it told the person of it ("${mistake.message}" is ${thrownIn(r).value})`);
+  const ROOT = new URL('../', import.meta.url);
+  const own = fs.readdirSync(ROOT, { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => /^(?:src|plugins)\/.*\.ts$/.test(f) && !/\/tests\/|\.d\.ts$/.test(f))
+    .flatMap((f) => [...fs.readFileSync(new URL(f, ROOT), 'utf8').matchAll(/\bError\(\s*(?:`([^`]*)`|'([^']*)')/g)].map((m) => (m[1] ?? m[2]).replace(/\$\{[^{}]*\}/g, one)));
+  const alike = own.filter((said) => wordsOf(said));
+  ok(own.length > 100 && !alike.length, `no error of the app's own is worded like one of the browser's (${own.length} looked at)${alike.map((said) => `; "${said}"`).join('')}`);
+}
+{
   const r = send(PRINTED, { message: PRINTED, frames: [...APP, at(SELF, 1, 'console.error')] });
   ok(thrownIn(r).value === 'console.error at plugins/profiles/index.js:4' && thrownIn(r).stacktrace.frames.length === 3 && r.level === 'error', `something printed that is no error is told by its place in the app (${thrownIn(r).value})`);
 }
@@ -120,6 +136,8 @@ ok(none.every(([, r]) => r === null), `nothing is sent of ${none.map(([w]) => w)
   ok(!!twice[0] && !twice[1] && !!twice[2], 'each error is sent once');
   const many = Array.from({ length: 40 }, (_, i) => send(err, { frames: [at('src/x.js', i)] }, {}, report)).filter(Boolean).length;
   ok(many === MOST - 2 && MOST === 10, `and ten at most from one page (${many + 2})`);
+  const busy = make(), told = Array.from({ length: 12 }, (_, i) => send(answers['a file that is no IFC file'], { frames: [at('src/x.js', i)] }, TOLD, busy)).filter(Boolean).length;
+  ok(told === MOST_ANSWERS && send(err, {}, {}, busy)?.level === 'error', `answers are ${MOST_ANSWERS} of them at most, so a fault after many is still reported (${told} of 12 sent)`);
 }
 ok(send(await failure(() => nothing.pos), { frames: [at('src/x.js', 1, `Object.${mine}`)] }).exception.values[0].stacktrace.frames[0].function === '?' && !('user' in send(await failure(() => nothing.pos), {}, {}, make({ email: '' }))),
   'a function named after something of theirs has no name in it, and with no person signed in there is none');

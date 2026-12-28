@@ -24,11 +24,15 @@ if (SENTRY_DSN && location.protocol === 'https:' && location.hostname === 'open.
     beforeSend(event, hint) { try { return report(event, hint); } catch { return null; } },
   });
   // The app prints what goes wrong in what it catches, and prints an error alone where it tells the person of it
-  // (src/kernel/commands.ts), with a word before it where it does not (src/core/events.ts).
-  const { error } = console;
-  console.error = (...said) => {
-    error.apply(console, said);
+  // (src/kernel/commands.ts), with a word before it where it does not (src/core/events.ts). What it goes on without it
+  // prints as a warning (an element it cannot draw, a project it cannot open, an autosave it cannot write), and tells the
+  // person: an error in one is heard as one it told them of, and a warning with no error in it is none.
+  const { error, warn } = console;
+  const hear = (said, told) => {
     const err = said.find((x) => x instanceof Error);
-    if (err) captureException(err, { data: { told: said.length === 1 } }); else captureMessage(PRINTED, 'error');
+    if (err) captureException(err, { data: { told } });
+    return !!err;
   };
+  console.error = (...said) => { error.apply(console, said); if (!hear(said, said.length === 1)) captureMessage(PRINTED, 'error'); };
+  console.warn = (...said) => { warn.apply(console, said); hear(said, true); };
 }

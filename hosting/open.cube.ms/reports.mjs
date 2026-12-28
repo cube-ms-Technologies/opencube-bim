@@ -11,25 +11,29 @@
 
 /** What the start script says in place of something printed that is no error (its words are never sent). */
 export const PRINTED = 'console.error';
-/** The most reports a page sends, from when it is opened until it is closed. */
-export const MOST = 10;
+/** The most reports a page sends, from when it is opened until it is closed; and the most answers among them: they all go
+ *  to one issue, and leave room for the faults that come after them. */
+export const MOST = 10, MOST_ANSWERS = 2;
 
+// a property as a program names them, with a small letter first: one with a capital can be a name of the person's own that
+// the app looked something up by ("Cannot read properties of undefined (reading 'Johnson')")
+const KEY = '[a-z_$][\\w$]{0,60}';
 // a name as a program has them (pos), and an expression as the browser writes it (doc.byCat(...).pos)
 const NAME = '[A-Za-z_$][\\w$]{0,60}';
 const CODE = `(?:\\(intermediate value\\)|${NAME})(?:\\.#?${NAME}|\\(\\.\\.\\.\\)|\\(\\)|\\[${NAME}\\])*`;
 const SAYS = new RegExp(`^(?:${[
   // Chrome and Edge
-  `Cannot (?:read|set) properties of (?:undefined|null)(?: \\((?:reading|setting) '${NAME}'\\))?`,
+  `Cannot (?:read|set) properties of (?:undefined|null)(?: \\((?:reading|setting) '${KEY}'\\))?`,
   `Cannot destructure property '${NAME}' of '${CODE}' as it is (?:undefined|null)\\.`,
   `(?:undefined|object null|${CODE}) is not (?:a function|a constructor|defined|iterable)(?: \\(cannot read property Symbol\\(Symbol\\.iterator\\)\\))?`,
-  `Cannot assign to read only property '${NAME}' of object '(?:#<${NAME}>|\\[object ${NAME}\\])'`,
+  `Cannot assign to read only property '${KEY}' of object '(?:#<${NAME}>|\\[object ${NAME}\\])'`,
   `Cannot access '${NAME}' before initialization`, 'Assignment to constant variable\\.', 'Cannot convert undefined or null to object',
   'Reduce of empty array with no initial value', 'Maximum call stack size exceeded\\.?', 'Invalid time value', 'URI malformed',
   'Invalid (?:array|string|array buffer) length', 'Invalid typed array length: -?\\d+', 'Array buffer allocation failed',
   'Offset is outside the bounds of the DataView', 'offset is out of bounds', 'Start offset \\d+ is outside the bounds of the buffer',
   `(?:start offset|byte length) of ${NAME} should be a multiple of \\d+`,
   // Firefox
-  `(?:can't access property "${NAME}", )?${CODE} is (?:undefined|null)`, `can't access lexical declaration '${NAME}' before initialization`,
+  `(?:can't access property "${KEY}", )?${CODE} is (?:undefined|null)`, `can't access lexical declaration '${NAME}' before initialization`,
   `can't convert (?:undefined|null) to object`, 'too much recursion', 'invalid array length', 'malformed URI sequence', 'allocation size overflow',
   // Safari
   `(?:undefined|null) is not an object(?: \\(evaluating '${CODE}'\\))?`, `Can't find variable: ${NAME}`,
@@ -43,6 +47,8 @@ const REFUSED = new RegExp(`^Failed to (?:execute '${NAME}' on '${NAME}'|constru
 /** The browser's own errors, by name (a DOMException has other names: it is told by its class). */
 const BROWSERS = new Set(['TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AggregateError', 'InternalError',
   'RuntimeError', 'CompileError', 'LinkError']);
+/** What the app says of a mistake of its own, which is no answer to anyone (src/model/doc.ts). */
+const MISTAKE = /^(?:Edit outside a transaction$|adopt: )/;
 /** A part of the app that did not arrive: the network, or a page open for longer than its sign-in lasts. */
 const NOT_LOADED = /dynamically imported module|^Importing a module script failed|^(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/;
 /** A function as the browser names it in a stack (async Foo.bar, new Foo, Object.run [as run]). */
@@ -78,11 +84,14 @@ const kindOf = (e) => [isError(e) && e.name, e?.constructor?.name].find((n) => n
  *   online    whether the browser has a network now
  * An error the app told the person of is an answer and no fault (a name that is taken, a file it cannot read): all
  * answers go to one issue, without the person's email. The app tells them of an error it prints alone (hint.data.told)
- * and of a promise nobody waited for (src/app.ts). The browser's own errors, a plugin that does not start and what fails
- * as the app starts (src/main.ts, which prints it alone too) are faults all the same.
+ * and of a promise nobody waited for (src/app.ts). The browser's own errors, a mistake of the app's own, a plugin that does
+ * not start and what fails as the app starts (src/main.ts, which prints it alone too) are faults all the same. So is an
+ * error of a worker's: the worker tells the page of it by its words alone, of which the page makes a plain error
+ * (plugins/io-ifc-import/ifcBackground.ts), so it is known by them. No error of the app's own is worded like one.
  */
 export function reporter({ base, self = '', email = '', browser = null, online = () => true }) {
   const sent = new Set();
+  let answers = 0;
   const file = (frame) => frame.filename.slice(base.length);
   /** The app's own places in a stack, the last the one it was thrown from: no lines of code, and nothing after ? or #. */
   const placesOf = (frames = []) => frames.map(({ filename, function: name, lineno, colno }) => (
@@ -99,12 +108,15 @@ export function reporter({ base, self = '', email = '', browser = null, online =
     if (lost ? !online() || !(top || message.includes(base) || message.startsWith('Importing')) : !top) return null;
 
     const type = lost ? 'NotLoaded' : printed ? PRINTED : kindOf(err);
-    const words = lost ? 'A part of the app could not be loaded' : byBrowser(err) ? wordsOf(message) : '';
+    const words = lost ? 'A part of the app could not be loaded' : wordsOf(message);
     const told = data?.told || /onunhandledrejection$/.test(mechanism.type);
-    const fault = !told || lost || printed || byBrowser(err) || type === 'PluginError' || places.some((f) => file(f) === 'src/main.js');
-    const key = lost ? type : `${type} ${file(top)}:${top.lineno}:${top.colno}`;
-    if (sent.has(key) || sent.size >= MOST) return null;
+    const fault = !told || lost || printed || byBrowser(err) || !!words || MISTAKE.test(message) || type === 'PluginError'
+      || places.some((f) => file(f) === 'src/main.js');
+    // (each of a worker's errors is made in one place, so they are told apart by their words)
+    const key = lost ? type : `${type} ${file(top)}:${top.lineno}:${top.colno} ${byBrowser(err) ? '' : words}`;
+    if (sent.has(key) || sent.size >= MOST || (!fault && answers >= MOST_ANSWERS)) return null;
     sent.add(key);
+    if (!fault) answers++;
     // (one issue for one fault from deploy to deploy: by the functions it went through, less the hash in a file's name)
     const through = places.slice(-3).map((f) => `${file(f).replace(/-[A-Z0-9]{8}(?=\.js$)/, '')} ${f.function}`);
     return {
