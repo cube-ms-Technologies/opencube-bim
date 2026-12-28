@@ -1,6 +1,7 @@
 # The editor at https://open.cube.ms/bim/ (hosting/open.cube.ms/README.md). When the tests of a push to main pass, this
-# builds main's newest commit as the release is built (npm run build) and uploads it to the site's private storage on AWS
-# (hosting/open.cube.ms/publish.sh). The site itself signs people in.
+# builds main's newest commit as the release is built (npm run build), makes it ready for the site
+# (hosting/open.cube.ms/prepare.mjs) and uploads it to the site's private storage on AWS (hosting/open.cube.ms/publish.sh).
+# The site itself signs people in.
 #
 # Only main's newest commit is deployed, and only once the Tests run of its push has passed. Each run asks GitHub
 # which commit that is, and whether its tests passed, rather than taking the commit of the Tests run that started
@@ -106,6 +107,8 @@ jobs:
       # (the same commit builds to the same bytes, so anyone can make the source maps again)
       - name: Leave out the source maps
         run: find dist -name '*.map' -type f -delete
+      - name: Make it ready for open.cube.ms (the script that gives the app the person's name)
+        run: node hosting/open.cube.ms/prepare.mjs dist
       # (a dot-file is not in the artifact: the build's mark stays behind)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

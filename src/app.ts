@@ -17,7 +17,7 @@ import { dialogs } from './ui/dialogs.js';
 import { files } from './ui/files.js';
 import { initTheme, PREFS_KEY } from './ui/theme.js';
 import { uiIcon } from './ui/brand.js';
-import { askName, cleanName, paintAvatar } from './ui/welcome.js';
+import { askName, cleanName, paintAvatar, takeGivenName } from './ui/welcome.js';
 import { carryLayouts } from './ui/layout/manager.js';
 import { fileMenuItems } from './ui/fileMenu.js';
 import { showWhatsNew } from './ui/whatsnew.js';
@@ -106,6 +106,10 @@ function boot() {
   let firstRun = false;
   try { firstRun = localStorage.getItem(PREFS_KEY) === null; } catch { /* storage unavailable */ }
   app.prefs = loadPrefs();
+  // the name the page gives (<meta name="opencube-user">), where the site that serves the app signs people in: read once
+  // it is known whether anyone was here before, which the settings say; layouts saved under the name before come along
+  const before = app.prefs.user, given = document.querySelector<HTMLMetaElement>('meta[name="opencube-user"]')?.content;
+  if (takeGivenName(app.prefs, given)) { carryLayouts(before, app.prefs.user); savePrefs(); }
   app.identity = identity(app.prefs);
   app.snaps = { enabled: true, end: true, mid: true, int: true, center: true, perp: true, near: true, angle: true, length: true, ...(app.prefs.snaps || {}) };
   app.toolTypes = {};

@@ -4,14 +4,29 @@
 // The first time someone opens the app in a browser, it asks for their name: the profile picture
 // shows its initials, and the name is recorded on their changes and as the author of new projects
 // and IFC exports. Clicking the profile picture changes it later. Styles: styles/app.css (.wl-*).
+// A site that signs people in can give the app their name instead (takeGivenName), and it does not ask.
 import { APP_NAME, initials, avatarColor, branding, openCubeMark } from './brand.js';
 import { h } from './widgets.js';
+import type { Prefs } from '../ctx.js';
 
 
 /** A name worth keeping: trimmed, single spaces, at most 60 characters, with a letter or digit. */
 export function cleanName(s: string | null | undefined) {
   const n = String(s || '').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
   return /[\p{L}\p{N}]/u.test(n) ? n : '';
+}
+
+/**
+ * Takes the name the site that serves the app gives, into the settings: where there is none yet, and again when the site
+ * gives another than the one last taken from it. So a name typed here stays, and with none given nothing changes.
+ * Whether it was taken.
+ */
+export function takeGivenName(prefs: Pick<Prefs, 'user' | 'userGiven'>, given: string | null | undefined): boolean {
+  const name = cleanName(given), taken = prefs.userGiven;
+  if (!name || (cleanName(prefs.user) && (!taken || taken === name))) return false;
+  prefs.user = name;
+  prefs.userGiven = name;
+  return true;
 }
 
 /** The profile picture: initials on the name's colour, or an outline of a person before there is a name. */
