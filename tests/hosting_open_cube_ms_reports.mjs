@@ -35,18 +35,22 @@ const kept = [
   [() => rec.draw(), 'rec.draw is not a function'], [() => rec.pos.at(0).x(), 'rec.pos.at is not a function'], [() => { for (const x of nothing) x(); }, 'nothing is not iterable'],
   [() => new Array(-1), 'Invalid array length'], [() => new DataView(new ArrayBuffer(2)).getFloat64(0), 'Offset is outside the bounds of the DataView'],
   [() => { const f = () => f(); f(); }, 'Maximum call stack size exceeded'], [() => Object.keys(null), 'Cannot convert undefined or null to object'],
+  [() => new Uint8Array(new ArrayBuffer(8), 12500), 'Start offset … is outside the bounds of the buffer'], [() => new Uint8Array(-12500), 'Invalid typed array length: …'],
 ];
 const got = await Promise.all(kept.map(async ([f, want]) => [wordsOf((await failure(f)).message), want]));
 ok(got.every(([a, b]) => a === b), `the browser's words are kept where they are about code${got.filter(([a, b]) => a !== b).map(([a, b]) => `; "${a}", not "${b}"`).join('')}`);
 const other = [`can't access property "pos", doc.view is undefined`, 'too much recursion', "undefined is not an object (evaluating 'doc.view.pos')", "doc.view is not a function. (In 'doc.view()', 'doc.view' is undefined)", "Can't find variable: doc"];
 ok(other.every((said) => wordsOf(said) === said), "and so are Firefox's and Safari's");
+const built = ['Xe.map is not a function', 'Xe is not a function', 'e.Block is not a constructor', '(intermediate value).pos is not iterable', 'Promise.withResolvers is not a function', 'OffscreenCanvas is not defined'];
+ok(built.every((said) => wordsOf(said) === said), 'and those with the short names of the built app, and with what the browser has itself');
 const quoting = [
   () => 'pos' in mine, () => new Map([mine]), () => BigInt(mine), () => new RegExp(`${mine}(`), () => { mine.pos = 1; }, () => { one.pos = 1; }, () => { Object.freeze({})[mine] = 1; }, () => { Object.freeze({ [mine]: 1 })[mine] = 2; },
   () => nothing[mine], () => nothing[one], () => { nothing[one] = 1; }, () => { Object.freeze({ [one]: 1 })[one] = 2; }, () => JSON.parse(mine), () => JSON.parse(`{"name":"${mine}",x`), () => [1].map(mine), () => Reflect.construct(mine), () => (1).toLocaleString('en', { timeZone: mine, currency: mine, style: 'currency' }),
   () => new Intl.DateTimeFormat('en', { timeZone: mine }), () => { const a = {}; a[mine] = a; JSON.stringify(a); }, () => structuredClone({ f() { return mine; } }), () => new URL(mine),
+  () => Reflect.construct(one), () => Object.groupBy([1], one), () => new Uint8Array(1).map(one), () => new Uint8Array(1).map('A.Wall'), () => new Uint8Array(1).map(`Mr.${one}`),
 ];
 const said = await Promise.all(quoting.map(async (f) => (await failure(f)).message));
-const leaks = [...said, `URL constructor: ${mine} is not a valid URL.`, `JSON Parse error: Unexpected identifier "${one}"`, `The object store '${mine}' was not found.`].map((m) => [m, wordsOf(m)]).filter(([, w]) => w);
+const leaks = [...said, `URL constructor: ${mine} is not a valid URL.`, `JSON Parse error: Unexpected identifier "${one}"`, `The object store '${mine}' was not found.`, `${one} is not iterable`, `${one} is undefined`, `can't access property "pos", ${one} is null`].map((m) => [m, wordsOf(m)]).filter(([, w]) => w);
 ok(said.filter((m) => m.includes(mine) || m.includes(one)).length >= 11 && !leaks.length, `and none that hold what they found, in quotes or not (${said.length} tried, as "${said[0]}")${leaks.map(([m, w]) => `; "${m}" gives "${w}"`).join('')}`);
 ok(wordsOf(`Failed to execute 'setItem' on 'Storage': Setting the value of 'opencube.layout.${one}' exceeded the quota.`) === "Failed to execute 'setItem' on 'Storage'" && wordsOf(`Failed to construct 'Worker': ${mine}`) === "Failed to construct 'Worker'",
   'of a refusal, the part before what was refused is kept');
