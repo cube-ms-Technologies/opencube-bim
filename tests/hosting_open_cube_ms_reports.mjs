@@ -110,6 +110,9 @@ const answers = {
   const sent = [`${mine} has no data in it.`, ...worker].map((said) => send(new Error(said), {}, TOLD, report));
   ok(sent[0].level === 'info' && worker.every((said, i) => sent[i + 1]?.level === 'error' && sent[i + 1].user.email === EMAIL && thrownIn(sent[i + 1]).value === said) && !JSON.stringify(sent).includes('Tower'),
     `an error of a worker's is a fault, told by the browser's words, after an answer from the same place too (${sent.map((r) => thrownIn(r)?.value).join('; ')})`);
+  const named = ["Cannot read properties of undefined (reading 'GlobalId')", `${one} is not a function`, 'can\'t access property "Name", e is undefined'].map((said) => send(new Error(said), {}, TOLD));
+  ok(named.every((r) => r.level === 'error' && r.user.email === EMAIL) && named.map((r) => thrownIn(r).value).join('; ') === "Cannot read properties of undefined; … is not a function; can't access property",
+    `and so is one whose words hold a name, without the name (${named.map((r) => thrownIn(r).value).join('; ')})`);
   const mistake = await failure(() => app.doc.add('views', { kind: 'plan' })), r = send(mistake, {}, TOLD);
   ok(r.level === 'error' && thrownIn(r).value === 'Error at plugins/profiles/index.js:4', `and so is a mistake of the app's own, though it told the person of it ("${mistake.message}" is ${thrownIn(r).value})`);
   const ROOT = new URL('../', import.meta.url);

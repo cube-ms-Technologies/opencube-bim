@@ -67,6 +67,12 @@ export function wordsOf(message) {
   return SAYS.test(said) ? said : REFUSED.exec(said)?.[0] ?? '';
 }
 
+/** The browser's words around a name they are not sent with ("Cannot read properties of undefined", "… is not a function"); '' for any
+ *  others. They say that it is a fault: a worker's is known by its words alone, and what the app reads of an IFC file has names with a
+ *  capital (GlobalId). */
+const AROUND = /^(Cannot (?:read|set) properties of (?:undefined|null)) \(|^(can't access property) |^[\w$.]{1,60}( is (?:not (?:a function|a constructor|iterable)|undefined|null))$/;
+const around = (message) => { const m = AROUND.exec(message.split('\n')[0]); return m ? m[1] ?? m[2] ?? `…${m[3]}` : ''; };
+
 const AGENTS = [['Edge', /Edg\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Firefox', /Firefox\/(\d+)/], ['Chrome', /Chrome\/(\d+)/], ['Safari', /Version\/(\d+).* Safari\//]];
 /** The browser and its main version, from its user agent; null where that names none of these. */
 export function browserOf(userAgent) {
@@ -115,7 +121,7 @@ export function reporter({ base, self = '', email = '', browser = null, online =
     if (lost ? !online() || !(top || message.includes(base) || message.startsWith('Importing')) : !top) return null;
 
     const type = lost ? 'NotLoaded' : printed ? PRINTED : kindOf(err);
-    const words = lost ? 'A part of the app could not be loaded' : wordsOf(message);
+    const words = lost ? 'A part of the app could not be loaded' : wordsOf(message) || around(message);
     const told = data?.told || /onunhandledrejection$/.test(mechanism.type);
     const fault = !told || lost || printed || byBrowser(err) || !!words || MISTAKE.test(message) || type === 'PluginError'
       || places.some((f) => file(f) === 'src/main.js');
