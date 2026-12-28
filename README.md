@@ -29,7 +29,7 @@ bundle, and nothing to compile while you work on it.
 
 ## Running it
 
-It is hosted at https://www.cube.ms/open/bim/app for people signed in to CUBE (`hosting/cube.ms/README.md`).
+It is hosted at https://open.cube.ms/bim/ for anyone with a CUBE account, which is free (`hosting/open.cube.ms/README.md`).
 To run it yourself:
 
 ```bash
