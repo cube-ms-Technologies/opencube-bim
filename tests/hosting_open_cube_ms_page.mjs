@@ -133,14 +133,14 @@ try {
   await again.page.evaluate(() => {
     const app = window.opencubeApp;
     setTimeout(() => app.commands.register('', {}), 0); // (nothing catches this one)
-    void (async () => { app.doc.patch('meta', 'info', { author: 'Tower A' }); })(); // (nor waits for this)
+    void (async () => { app.doc.patch('meta', 'info', { author: 'Tower A' }); })(); // (nor waits for this: an edit outside a transaction, a mistake of the app's own)
     app.bus.on('test.printed', () => { throw 'Tower A'; }); // (no error, which the app prints with a word before it)
     app.bus.emit('test.printed');
   });
   await again.page.waitForTimeout(1500);
   const more = signedIn.reports.slice(2).map((body) => JSON.parse(body.split('\n')[2])).map((e) => `${e.level}, ${e.exception.values[0].type}, handled ${e.exception.values[0].mechanism.handled}`).sort();
-  ok(more.join('; ') === 'error, TypeError, handled false; error, console.error, handled true; info, Error, handled false',
-    `an error nothing catches is reported too, and so are something printed that is no error and a promise nobody waits for, which the app tells the person of (${more.join('; ')})`);
+  ok(more.join('; ') === 'error, Error, handled false; error, TypeError, handled false; error, console.error, handled true',
+    `an error nothing catches is reported too, and so are something printed that is no error and a promise nobody waits for, which is a mistake of the app's own and so a fault (${more.join('; ')})`);
   const all = signedIn.reports.join('\n').replaceAll(PRIYA.email, '');
   ok(signedIn.reports.length === 5 && !/Tower|Priya|Raman|Sample Office|debug|breadcrumb|User-Agent|Mozilla/i.test(all), 'and no report holds a name of theirs or of anything they make, what follows ? in the address, or what else the page printed');
   await signedIn.context.close();
