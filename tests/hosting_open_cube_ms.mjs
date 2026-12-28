@@ -14,10 +14,13 @@ const folder = new URL('../.github/workflows/', import.meta.url);
 const code = (f) => fs.readFileSync(new URL(f, folder), 'utf8').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
 
 const asking = fs.readdirSync(folder).filter((f) => /id-token|write-all/.test(code(f)));
-const jobs = code('deploy.yml').split(/\n(?= {2}[a-z]+:\n)/).slice(1);
-const mayAsk = jobs.filter((j) => /^ {6}id-token: write$/m.test(j)).map((j) => j.trim().split(':')[0]);
+const deploy = code('deploy.yml'), at = deploy.indexOf('\njobs:\n');
+const jobs = deploy.slice(at).split(/\n(?= {2}[\w-]+:[ \t]*\n)/).slice(1);
+// (however it is written: on a line of its own, among others in braces, or as every right there is)
+const ASKS = /id-token|write-all/;
+const mayAsk = [...(ASKS.test(deploy.slice(0, at)) ? ['every job'] : []), ...jobs.filter((j) => ASKS.test(j)).map((j) => j.trim().split(':')[0])];
 const publish = jobs.find((j) => j.startsWith('  publish:')) || '';
-ok(asking.join() === 'deploy.yml' && mayAsk.join() === 'publish', `of all the workflows only deploy.yml's publish job may ask for the deploy role (${asking.join(', ')}: ${mayAsk.join(', ')})`);
+ok(asking.join() === 'deploy.yml' && mayAsk.join() === 'publish' && /^ {6}id-token: write$/m.test(publish), `of all the workflows only deploy.yml's publish job may ask for the deploy role (${asking.join(', ')}: ${mayAsk.join(', ')})`);
 ok(!/npm |npx |setup-node/.test(publish) && /sparse-checkout: hosting\n/.test(publish), 'and it installs and builds nothing');
 ok(!/\n {4}environment:/.test(publish), 'nor does it name an environment, under whose name AWS would refuse it');
 
