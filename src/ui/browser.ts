@@ -251,6 +251,7 @@ export class Browser {
     const li = document.createElement('li');
     const node = document.createElement('div');
     node.className = `node${v.id === this.active ? ' active' : ''}`;
+    node.dataset.view = v.id;
     const opening = openingViewId(app.doc) === v.id;
     node.innerHTML = `<span class="tw"></span>${icon(viewIcon(v), 14)}<span>${esc(label || v.name)}</span>${opening ? '<span class="tree-badge" title="The project opens on this view (its Opening View)">Opens first</span>' : ''}`;
     node.draggable = !viewKinds.get(v.kind)?.holds; // (a view is dragged onto a sheet, and a sheet onto none)

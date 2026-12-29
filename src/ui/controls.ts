@@ -76,5 +76,5 @@ export function keysOf(id: string): string[] {
 /** How to move about a drawing, in words. */
 export function panHelp(): string {
   if (mouseStyle() === 'trackpad') return 'Pinch to zoom, and slide two fingers to move.';
-  return 'Scroll to zoom, and drag with the middle mouse button to move. A double-click of the wheel shows all of it again.';
+  return 'Scroll to zoom, and drag with the middle mouse button to move. A double-click of the wheel shows all of the plan again.';
 }
