@@ -206,7 +206,6 @@
   inset: 0;
 }
 .ss-art {
-  color: #9cc3da;
   display: block;
   width: 100%;
   height: 100%;
@@ -276,11 +275,75 @@
   height: 44px;
 }
 
+/* the picture: open cubes (startArt in src/ui/brand.js), a tone for each side of one and for the two walls seen inside it */
+.sa-left {
+  fill: var(--sa-left);
+  stroke: var(--sa-left);
+}
+.sa-right {
+  fill: var(--sa-right);
+  stroke: var(--sa-right);
+}
+.sa-rim {
+  fill: var(--sa-rim);
+  stroke: var(--sa-rim);
+}
+.sa-in1 {
+  fill: var(--sa-in1);
+  stroke: var(--sa-in1);
+}
+.sa-in2 {
+  fill: var(--sa-in2);
+  stroke: var(--sa-in2);
+}
+.ss-art {
+  stroke-width: 0.6; /* (no gap shows where two sides meet) */
+  stroke-linejoin: round;
+}
+.sa-pale {
+  --sa-left: #f6fafd;
+  --sa-right: #eaf3f9;
+  --sa-rim: #ffffff;
+  --sa-in1: #d5e6f1;
+  --sa-in2: #e0edf5;
+}
+.sa-mid {
+  --sa-left: #a3cde4;
+  --sa-right: #83b8d5;
+  --sa-rim: #dceef8;
+  --sa-in1: #5d9dbf;
+  --sa-in2: #72adcc;
+}
+.sa-deep {
+  --sa-left: #2f7aa0;
+  --sa-right: #1f5f80;
+  --sa-rim: #a9d7ee;
+  --sa-in1: #14455f;
+  --sa-in2: #1b5674;
+}
 :root[data-theme="dark"] .ss-hero {
   background: #132335;
 }
-:root[data-theme="dark"] .ss-art {
-  color: #3d6482;
+:root[data-theme="dark"] .sa-pale {
+  --sa-left: #182c40;
+  --sa-right: #15273a;
+  --sa-rim: #1f384f;
+  --sa-in1: #101f2f;
+  --sa-in2: #122434;
+}
+:root[data-theme="dark"] .sa-mid {
+  --sa-left: #2c5774;
+  --sa-right: #234861;
+  --sa-rim: #4f86a8;
+  --sa-in1: #183548;
+  --sa-in2: #1d3f56;
+}
+:root[data-theme="dark"] .sa-deep {
+  --sa-left: #4794ba;
+  --sa-right: #2f7aa0;
+  --sa-rim: #a9d7ee;
+  --sa-in1: #1b4a64;
+  --sa-in2: #235c7b;
 }
 
 /* ---------------------------------------------------------------- coming back */
@@ -542,7 +605,8 @@
   }
   .ss-artbox {
     top: auto;
-    height: 190px;
+    height: 230px;
+    mask-image: linear-gradient(transparent, #000 18%); /* (no hard edge under the text) */
   }
   .ss-when,
   .ss-state {
