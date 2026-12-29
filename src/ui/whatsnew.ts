@@ -62,6 +62,21 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
+    id: '2026-12-21-terrain-boundaries',
+    date: '2026-12-21',
+    title: 'Long terrains keep their levels at the boundary',
+    count: 2,
+    notes: [
+      [0, 'A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of'
+        + ' its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by'
+        + ' tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model'
+        + ' Checks now says so.'],
+      [1, 'A terrain boundary that crosses the triangles of its survey hundreds of thousands of times is not drawn, and Model Checks'
+        + ' says why; one given as more than 1,000 shapes is refused as the project is opened. Before, such a file could stop the'
+        + ' page for a minute.'],
+    ],
+  },
+  {
     id: '2026-12-21-facade-outlines',
     date: '2026-12-21',
     title: 'Glazed facades with detailed outlines open at once',

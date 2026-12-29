@@ -25,6 +25,11 @@ Below are the changes users have seen on the way to it, newest first.
 
 - At open.cube.ms, where you sign in with a CUBE account, openCUBE BIM takes your name from the account and does not ask for it. It is on your profile picture, your changes and your projects from the start, and so in the IFC and PDF files you export; Project Details changes or clears it there. A name you type in the app stays. Anywhere else the app asks for your name, as before.
 
+### 2026-12-21: Long terrains keep their levels at the boundary
+
+- A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model Checks now says so.
+- A terrain boundary that crosses the triangles of its survey hundreds of thousands of times is not drawn, and Model Checks says why; one given as more than 1,000 shapes is refused as the project is opened. Before, such a file could stop the page for a minute.
+
 ### 2026-12-21: Glazed facades with detailed outlines open at once
 
 - A glazed facade with many panels and an outline of thousands of points is worked out in well under a second. Before, it could stop the page for a minute or more each time it was drawn. Its panels are the same as before. An outline whose edges run through more panels than can be worked out is drawn as a plain curtain wall, and Model Checks says why.
