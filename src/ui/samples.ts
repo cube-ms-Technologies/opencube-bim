@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 CDBE Technologies Private Limited
+
+// The sample models: the projects to start from (starters.register in src/kernel/api.js), and the dialog one is
+// chosen in, which the start screen, the File menu and the panel shown with no view open all open.
+import { app } from '../ctx.js';
+import { starters } from '../kernel/api.js';
+import { uiIcon } from './brand.js';
+import { once } from './busy.js';
+import { h } from './widgets.js';
+
+/** The projects to start from, in the order they are offered. */
+export const starterList = () => starters.entries().map(([id, x]) => ({ id, ...x })).sort((p, q) => (p.order ?? 500) - (q.order ?? 500));
+
+/** An icon beside words that say the same. */
+export function icon(svg: string): HTMLElement {
+  const i = h('span', { class: 'ss-ic', 'aria-hidden': 'true' });
+  i.innerHTML = svg;
+  return i;
+}
+/** Something to do, as a card: its icon, its name and a few words on it. data-do says which it is. */
+export const choice = (act: string, ic: string, title: string, sub: string, run: () => unknown) => h('button', {
+  type: 'button', class: 'ss-card ss-choice', 'data-do': act, onclick: run,
+}, icon(uiIcon(ic, 24)), h('span', {}, h('b', {}, title), h('small', {}, sub)));
+
+/** Choose a sample model, and open it. Where there is one alone, it opens at once. */
+export function openSample(): void {
+  const list = starterList();
+  const open = (id: string) => once(() => app.files.openStarter(id));
+  if (list.length < 2) { if (list.length) void open(list[0].id); return; }
+  app.dialogs.modal({
+    title: 'Open a sample model', width: 'min(520px, 94vw)',
+    build: (b, api) => b.append(h('div', { class: 'ss-choices' },
+      ...list.map((s) => choice(`starter:${s.id}`, 'model', s.label, s.about ?? 'To try things out', () => { api.close(); void open(s.id); })))),
+    buttons: [{ label: 'Cancel' }],
+  });
+}

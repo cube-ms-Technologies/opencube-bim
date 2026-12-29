@@ -28,13 +28,12 @@ export default {
   activate(api: PluginApi) {
     api.sample.contribute(sampleBuilding, { order: 100 });
     api.sample.contribute(sampleDrawings, { order: 300 });
-    // what the app opens on with no start screen; the start screen leaves it out where there are others to offer
     api.starters.register('sample', {
-      label: 'Sample office', about: 'Two storeys, quick to open', order: 20, startup: true, startScreen: false,
+      label: 'Sample office', about: 'Two storeys, quick to open', order: 20, startup: true,
       build: (identity) => buildSampleProject(identity),
       opened: (doc) => `Sample office opened. Try WA (wall), DR (door), the 3D view${onPaper(doc) ? `, Section 1 and ${onPaper(doc)}` : ' and Section 1'}.`,
     });
-    api.commands.register('openSample', { label: 'Open Sample Office', icon: 'open', path: 'File', run: () => app.files.openStarter('sample') });
-    api.fileMenu.add({ order: 50, label: 'Open Sample Office', command: 'openSample' });
+    api.commands.register('openSample', { label: 'Open Sample Model...', icon: 'open', path: 'File', run: () => app.files.openSample() });
+    api.fileMenu.add({ order: 50, label: 'Open Sample Model...', command: 'openSample' });
   },
 } satisfies Plugin;

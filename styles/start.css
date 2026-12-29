@@ -203,10 +203,6 @@
   text-align: left;
   cursor: pointer;
 }
-/* (four: two rows of two, all of one width) */
-.ss-choices:has(> :nth-child(4):last-child) > .ss-choice {
-  flex-basis: calc(50% - 8px);
-}
 .ss-choice:hover {
   background: var(--accent-050);
   border-color: var(--press-border);

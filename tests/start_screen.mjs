@@ -7,7 +7,8 @@
 //                 work that is in no file always there, and what is open now left out
 //   what is kept  up to 50 recent projects, each one's text under a key of its own; the list an earlier build kept,
 //                 with the texts in it, is still read
-//   a first visit nothing opens by itself: a sample, a new project or a file, and a name that may be left out
+//   a first visit nothing opens by itself: a sample model (chosen in a dialog, or opened at once where an edition
+//                 has one alone), a new project or a file, and a name that may be left out
 //   coming back   the project left last is one press of Enter away, as it was left, its unsaved work still said to
 //                 be unsaved; the others are listed under it, the newest five, and all of them in a dialog
 //   out of the way  a page loaded again goes straight to its project; the box at the foot, ?nostart and an edition
@@ -126,7 +127,7 @@ const project = (page) => page.waitForFunction(() => window.opencubeApp?.doc && 
 const state = (page) => page.evaluate(() => { const app = window.opencubeApp; return { shown: !!document.getElementById('start-screen'), name: app.doc?.info.name, dirty: !!app.doc?.dirty, user: app.identity.user, inert: document.getElementById('app').inert }; });
 /** The project renamed (a change to it), and kept, as the app keeps it a moment after a change. */
 const rename = (page, name) => page.evaluate(async (n) => { const { doc, files } = window.opencubeApp; doc.run('Rename', () => doc.patch('meta', 'info', { name: n })); await files.autosaveNow(); }, name);
-const go = '[data-do=continue]', sample = '[data-do="starter:clinic"]';
+const go = '[data-do=continue]', samples = '[data-do=samples]', clinic = '[data-do="starter:clinic"]';
 
 try {
   const sam = await visitor();
@@ -135,7 +136,7 @@ try {
   await screenOf(page);
   let s = await state(page);
   ok(s.shown && s.inert && s.name === undefined && !(await page.$('.modal-back')), 'a first visit opens on the start screen: no project behind it, and no dialog over it');
-  is(await page.$$eval('#start-screen h1, #start-screen h2', (els) => els.map((e) => e.textContent)), ['Welcome to openCUBE BIM', 'New here? Start with the sample clinic', 'Learn'], 'it welcomes, offers a sample and says where to learn');
+  is(await page.$$eval('#start-screen h1, #start-screen h2', (els) => els.map((e) => e.textContent)), ['Welcome to openCUBE BIM', 'New here? Start with a sample model', 'Learn'], 'it welcomes, offers a sample model and says where to learn');
   ok(!(await page.$(go)) && !(await page.$('.ss-recent')), 'with no project to go on with, and no empty list of them');
   is(await page.$$eval('.ss-learn-row b', (els) => els.map((e) => e.textContent)), ['Take the tour', 'Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'Learn has the tour and what there is to read');
   const links = await page.$$eval('#start-screen a', (els) => els.map((a) => ({ url: a.href, blank: a.target === '_blank' && a.rel.includes('noopener') })));
@@ -161,10 +162,19 @@ try {
   await page.keyboard.press('Escape');
   ok((await state(page)).shown, 'with no project open, Escape does not take it away');
   await page.fill('#ss-name', '  Sam   Lee ');
-  await page.click(sample);
+  await page.click(samples);
+  await page.waitForSelector('.dialog');
+  is(await page.$$eval('.dialog .ss-choice b', (els) => els.map((e) => e.textContent)), ['Sample clinic', 'Sample hospital', 'Sample office'], 'Open sample model shows the three there are');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.modal-back', { state: 'detached' });
+  ok((await state(page)).shown && await page.evaluate((b) => document.activeElement === document.querySelector(b), samples), 'Escape closes them, back on its button');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.dialog');
+  for (let n = 0; n < 9 && !(await page.evaluate((b) => document.activeElement === document.querySelector(b), clinic)); n++) await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
   await project(page);
   s = await state(page);
-  ok(s.user === 'Sam Lee' && !s.inert && !s.dirty, `the name typed is theirs, and the sample opens (${s.name}, for ${s.user})`);
+  ok(s.user === 'Sam Lee' && !s.inert && !s.dirty, `the name typed is theirs, and the one picked with the keyboard opens (${s.name}, for ${s.user})`);
   await page.waitForTimeout(400);
   ok(!(await page.$('.wn')), "What's new is not shown to someone new, though they loaded the screen twice");
   // over the editor
@@ -212,7 +222,7 @@ try {
   ends = await level();
   ok(ends[0] === ends[1], `the columns end level here too (${ends.join(' and ')})`);
   const sizes = await page.$$eval('.ss-choice', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round).join(' '); }));
-  ok(sizes.length === 4 && new Set(sizes.map((z) => z.slice(z.indexOf(' ')))).size === 1 && new Set(sizes.map((z) => z.split(' ')[0])).size === 2, `a new project, a file and the two samples are equal cards, in two rows of two (${sizes.join(', ')})`);
+  ok(sizes.length === 3 && new Set(sizes).size === 1, `a new project, a file and the sample models are three equal cards in a row (${sizes.join(', ')})`);
   ok(await page.evaluate((b) => document.activeElement === document.querySelector(b), go), 'Continue has the focus');
   await page.keyboard.press('Enter');
   await project(page);
@@ -292,6 +302,10 @@ try {
   await screenOf(page);
   const wide = await page.evaluate(() => { const e = document.getElementById('start-screen'); return [e.scrollWidth, e.clientWidth, [...e.querySelectorAll('button, a, input')].filter((b) => b.getBoundingClientRect().right > innerWidth).length]; });
   ok(wide[0] <= wide[1] && !wide[2], `in a narrow window nothing of it is cut off (${wide[0]} of ${wide[1]} px)`);
+  await page.click(samples);
+  const cards = await page.$$eval('.dialog, .dialog .ss-choice', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right].map(Math.round); }));
+  ok(cards.length === 4 && cards.every(([l, r]) => l >= 0 && r <= 390) && new Set(cards.slice(1).map(String)).size === 1, `nor of the sample models, one under the other (${cards.join('; ')})`);
+  await page.click('.dialog-foot .btn');
   const drop = (files) => page.evaluate((list) => {
     const dt = new DataTransfer();
     for (const [name, text] of list) dt.items.add(new File([text], name));
@@ -310,6 +324,41 @@ try {
   ok(seen.told && seen.marked && s.name === 'Hill School' && !s.user, `a project file dropped on it opens, with no name given (${s.name})`);
   ok(!kim.wrong.length, `and nothing went wrong${kim.wrong.length ? `: ${kim.wrong.slice(0, 3).join(' | ')}` : ''}`);
   await kim.context.close();
+
+  // the sample models elsewhere, and in an edition that has one alone, or none
+  const lee = await visitor();
+  page = await lee.visit('?nostart');
+  await project(page);
+  await rename(page, 'Mine');
+  await page.click('#file-btn');
+  await page.click('[role=menu] [role=menuitem]:has-text("Open Sample Model")');
+  await page.click('.dialog [data-do="starter:sample"]');
+  await page.waitForSelector('.dialog:has-text("unsaved changes")');
+  ok((await state(page)).name === 'Mine', 'File > Open Sample Model asks about unsaved changes before it opens one');
+  await page.click('.dialog-foot .btn.primary');
+  await page.waitForFunction(() => window.opencubeApp.doc.info.name !== 'Mine');
+  const offers = await page.evaluate(async () => {
+    const panel = document.createElement('div'), { files } = window.opencubeApp;
+    await files.renderStart(panel);
+    panel.querySelector('[data-a=sample]').click();
+    return [...document.querySelectorAll('.dialog .ss-choice')].length;
+  });
+  is(offers, 3, 'the panel shown with no view open offers them too');
+  ok(!lee.wrong.length, `and nothing went wrong${lee.wrong.length ? `: ${lee.wrong.slice(0, 3).join(' | ')}` : ''}`);
+  await lee.context.close();
+  const without = (...ids) => ({ edit: (m) => { m.plugins = m.plugins.filter((id) => !ids.includes(id)); } });
+  const one = await visitor(without('sample-healthcare'));
+  page = await one.visit();
+  await screenOf(page);
+  await page.click(samples);
+  await project(page);
+  ok(!(await page.$('.modal-back')), `with one sample model alone, its button opens it at once (${(await state(page)).name})`);
+  await one.context.close();
+  const none = await visitor(without('sample-healthcare', 'sample-project'));
+  page = await none.visit();
+  await screenOf(page);
+  ok(!(await page.$(samples)) && !(await page.$('.ss-hero')) && (await page.$('[data-do=new]')), 'and with none, a new project and a file are what it offers');
+  await none.context.close();
 
   // where it is off
   const quick = await visitor();

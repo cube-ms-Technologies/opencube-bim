@@ -15,6 +15,15 @@ export function busyCursor(on: boolean) {
   try { document.documentElement.classList.toggle('cube-busy', busy > 0); } catch { /* no page (tests) */ }
 }
 
+let working = false;
+/** Run what a button does once at a time: opening a project takes a moment, and a second click would open it twice. */
+export async function once(run: () => unknown) {
+  if (working) return;
+  working = true;
+  busyCursor(true);
+  try { await run(); } finally { working = false; busyCursor(false); }
+}
+
 const fmtTime = (ms: number) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`; };
 // a step of one (parsing, reading relations) has no meaningful percentage: the bar just moves
 const pct = (done: number, total: number) => (total > 1 ? Math.max(0, Math.min(100, Math.round((100 * done) / total))) : null);

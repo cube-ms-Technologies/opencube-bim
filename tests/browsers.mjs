@@ -76,9 +76,8 @@ for (const name of engines) {
     const B = `${name} ${browser.version()}`;
     await page.goto(`${base}/index.html`);
     await page.fill('#ss-name', 'Test User', { timeout: 90000 }); // (the start screen)
-    await page.click('[data-do^=starter]');
-    await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 90000 });
-    await page.evaluate(() => window.opencubeApp.files.openStarter('sample')); // (the office, which opens in a plan)
+    await page.click('[data-do=samples]');
+    await page.click('[data-do="starter:sample"]'); // (the office, which opens in a plan)
     await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 90000 });
     const first = await page.evaluate(() => ({ els: window.opencubeApp.doc.byCat('wall').length, kind: window.opencubeApp.ui.activeView.view.kind }));
     ok(first.els > 0 && first.kind === 'plan', `${B}: the sample project opens in a floor plan (${first.els} walls)`);
