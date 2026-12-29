@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Copyright (C) 2026 CDBE Technologies Private Limited */
 
-/* The start screen (src/ui/startScreen.js) and its picture (src/ui/startArt.js). It covers the editor and its
+/* The start screen (src/ui/startScreen.js) and its picture (src/ui/brand.js). It covers the editor and its
    floating windows, and is under the dialogs (.modal-back), which open over it. */
 .ss {
   position: fixed;
@@ -199,20 +199,21 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  background: linear-gradient(#d9e8f3, #f4f9fc);
+  background: #edf4f9;
 }
 .ss-artbox {
   position: absolute;
   inset: 0;
 }
 .ss-art {
+  color: #9cc3da;
   display: block;
   width: 100%;
   height: 100%;
 }
 .ss-pitch {
   position: relative;
-  width: 290px;
+  width: 340px;
   padding: 28px 0 28px 30px;
   display: flex;
   flex-direction: column;
@@ -226,6 +227,7 @@
   letter-spacing: -0.02em;
 }
 .ss-pitch p {
+  max-width: 300px;
   font-size: 16px;
   color: var(--ink-2);
 }
@@ -274,71 +276,11 @@
   height: 44px;
 }
 
-/* the picture: a tone for each face of a block (startArt.js) */
-.sa-grid,
-.sa-hid,
-.sa-wire {
-  fill: none;
-  stroke-linejoin: round;
-}
-.sa-grid {
-  stroke: #a9cbdf;
-}
-.sa-hid {
-  stroke: #4794ba;
-  stroke-width: 1.2;
-  stroke-dasharray: 4 5;
-}
-.sa-wire {
-  fill: rgba(255, 255, 255, 0.28);
-  stroke: #2f7aa0;
-  stroke-width: 1.6;
-}
-.sa-deep.sa-top {
-  fill: #6bbbe3;
-}
-.sa-deep.sa-left {
-  fill: #2f7aa0;
-}
-.sa-deep.sa-right {
-  fill: #1f5f80;
-}
-.sa-mid.sa-top {
-  fill: #a9d7ee;
-}
-.sa-mid.sa-left {
-  fill: #6bbbe3;
-}
-.sa-mid.sa-right {
-  fill: #4794ba;
-}
-.sa-pale.sa-top {
-  fill: #ffffff;
-}
-.sa-pale.sa-left {
-  fill: #d3e8f4;
-}
-.sa-pale.sa-right {
-  fill: #b4d6e8;
-}
 :root[data-theme="dark"] .ss-hero {
-  background: linear-gradient(#15273b, #101a27);
+  background: #132335;
 }
-:root[data-theme="dark"] .sa-grid {
-  stroke: #2a4259;
-}
-:root[data-theme="dark"] .sa-wire {
-  fill: rgba(107, 187, 227, 0.07);
-  stroke: #6bbbe3;
-}
-:root[data-theme="dark"] .sa-pale.sa-top {
-  fill: #dcecf6;
-}
-:root[data-theme="dark"] .sa-pale.sa-left {
-  fill: #a3c6db;
-}
-:root[data-theme="dark"] .sa-pale.sa-right {
-  fill: #7fa9c3;
+:root[data-theme="dark"] .ss-art {
+  color: #3d6482;
 }
 
 /* ---------------------------------------------------------------- coming back */
@@ -479,7 +421,7 @@
   font: 700 17px / 1.3 var(--font-head);
 }
 .ss-you label span {
-  font-weight: 500;
+  font-weight: var(--text-weight);
   color: var(--muted);
 }
 .ss-you input {
@@ -595,12 +537,12 @@
     font-size: 28px;
   }
   .ss-hero {
-    min-height: 540px;
+    min-height: 480px;
     align-items: flex-start;
   }
   .ss-artbox {
     top: auto;
-    height: 260px;
+    height: 190px;
   }
   .ss-when,
   .ss-state {

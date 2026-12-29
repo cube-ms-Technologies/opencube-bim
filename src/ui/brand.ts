@@ -204,6 +204,10 @@ export function fileIcon(size = 18) {
   return `<svg class="ico ft-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--ft-bim)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10.5l3.5 2v4L12 18.5l-3.5-2v-4z"/><path d="M8.5 12.5l3.5 2 3.5-2M12 14.5v4"/></svg>`;
 }
 
+/** The start screen's picture: a door in a wall and its swing, as a plan draws them, in one line that runs off its right side. */
+export const START_ART = '<svg class="ss-art" viewBox="0 0 880 440" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor"'
+  + ' stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M480 330H590V110A220 220 0 0 1 810 330H890"/></svg>';
+
 /** A sparkle: the mark of What's new. */
 export const SPARKLE = '<svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.6 4.6 4.6 1.6-4.6 1.6L12 15.9l-1.6-4.6-4.6-1.6 4.6-1.6z"/><path d="M18.5 14.5l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg>';
 export const WIN_MIN = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 7h9"/></svg>';
