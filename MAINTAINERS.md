@@ -38,6 +38,11 @@ maintainer checks that:
 - where a contributor works for a company, the company has signed the entity agreement if their job
   covers what they contributed (`docs/cla/entity.md`; the signed copies are with open@cube.ms).
 
+If the two checks are missing from a pull request, look at the CLA workflow's runs under Actions. "Startup
+failure" on every one means GitHub is blocking the `pull_request_target` event, as it does in public
+repositories unless an Actions policy allows it: the comment at the top of `cla.yml` says which policy to
+add. Do not merge until both checks have run.
+
 If anything is unclear, ask in the pull request before merging.
 
 ## Becoming a maintainer

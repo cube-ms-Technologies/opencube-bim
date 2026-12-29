@@ -13,6 +13,11 @@
 # It runs on pull_request_target so that it can comment and record signatures on pull requests from
 # forks; it never checks out or runs the pull request's code.
 #
+# GitHub blocks pull_request_target in public repositories unless an Actions policy allows it (since 2 December
+# 2026): without one, every run on a pull request ends as "Startup failure" and neither check is reported. The
+# policy is a repository setting, which no file here can hold: Settings, Actions, Policies, a policy for this
+# workflow file alone (.github/workflows/cla.yml) that allows the events pull_request_target and issue_comment.
+#
 # path-to-document links to the agreement as it was when version 1 came into force, at a fixed commit, so
 # the text a contributor signs is the text the link shows, whatever main later says.
 #
