@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The pictures beside the choices in Set Up the Interface (src/ui/setup.js): the window in small, with the
-// app's own tool icons where each layout has them and a floor plan open, and a mouse, keys and a trackpad.
+// The pictures in Set Up the Interface (src/ui/setup.js): the window, with the app's own
+// tool icons where each layout has them and a floor plan open, and small ones of the layouts, a mouse, keys and a trackpad.
 // All are drawn in the theme's colours, so they change with it. Styles: styles/start.css (.su-pic, .su-mini).
 import { icon } from './icons.js';
 import type { UiLayout } from './ribbon.js';
@@ -69,6 +69,9 @@ function explorer(x: number, y: number, w: number, h: number): string {
   }
   return `${box('panel', x, y, w, h)}${words(x + 7, y + 7, w * 0.44, 'txt strong')}${rows}`;
 }
+/** The command line, over the status bar. */
+const line = `${box('panel', 0, H - 25, W, 13)}${path('edge', `M0 ${H - 25}H${W}`)}
+  ${path('twist', `M8 ${H - 21}l2.6 2.4-2.6 2.4`)}${words(15, H - 19.8, 74)}`;
 const edges = (d: string) => path('edge', d);
 /** A row of tools, each over its name where the names show. */
 const toolRow = (tools: readonly string[], x: number, names: boolean) => tools.map((n, i) => at(n, x + i * 19, 23.5, 12)
@@ -77,58 +80,59 @@ const bigTool = (n: string, x: number, on: boolean, names: boolean) => box(on ? 
   + (names ? words(x + 3, 65.5, 15) : '');
 const where = box('pill', 6, 23.5, 42, 12, 6) + words(13, 28.2, 24, 'blue');
 
-const LAYOUT: Record<UiLayout, (names: boolean) => string> = {
+// (`end` is where the panels and the drawing stop: over the command line, or the status bar)
+const LAYOUT: Record<UiLayout, (names: boolean, end: number) => string> = {
   // the drawing tools down the left, the editing tools along the top, Properties at the right
-  palette: (names) => {
-    const top = names ? 45 : 39, left = names ? 62 : 40, mid = left + 62, h = H - 12 - top;
+  palette: (names, end) => {
+    const top = names ? 45 : 39, left = names ? 62 : 40, mid = left + 62, h = end - top;
     const long = [22, 17, 27, 25, 18, 24, 16, 19, 26, 20, 21, 16];
     const tools = names ? DRAW.map((n, i) => at(n, 6, top + 21 + i * 12.6, 10.5) + words(21, top + 25 + i * 12.6, long[i])).join('')
       : DRAW.map((n, i) => at(n, 5.5 + (i % 2) * 17, 64 + Math.floor(i / 2) * 18.5 + (i > 7 ? 5 : 0), 12)).join('');
     return `${box('band', 0, 20, W, top - 20)}${where}${toolRow(EDIT, 58, names)}
       ${box('band', 0, top, left, h)}${box('chosen', 4, top + 3, names ? left - 8 : 15, 15, 4)}
       ${at('select', 5.5, top + 4.5, 12)}${names ? words(21, top + 9.2, 22, 'blue') : ''}
-      ${tools}${explorer(left, top, 62, h)}${properties(W - 90, top, 90, h)}${plan(mid + 5, 48, W - 100 - mid, 166)}
+      ${tools}${explorer(left, top, 62, h)}${properties(W - 90, top, 90, h)}${plan(mid + 5, 48, W - 100 - mid, end - 54)}
       ${names ? '' : edges('M7 61H33M7 139.5H33')}
-      ${edges(`M0 20H${W}M0 ${top}H${W}M${left} ${top}V${H - 12}M${mid} ${top}V${H - 12}M${W - 90} ${top}V${H - 12}`)}`;
+      ${edges(`M0 20H${W}M0 ${top}H${W}M${left} ${top}V${end}M${mid} ${top}V${end}M${W - 90} ${top}V${end}`)}`;
   },
   // tabs, and tools in named panels under them
-  full: (names) => {
+  full: (names, end) => {
     const top = names ? 78 : 68, half = names ? 156 : 150;
     return `${box('band', 0, 20, W, top - 20)}${box('pill', 6, 23, 32, 11, 5.5)}${words(13, 27.2, 17, 'txt strong')}
       ${box('chosen', 44, 23, 40, 11, 5.5)}${words(51, 27.2, 26, 'blue')}
       ${[92, 122, 146, 182, 212].map((x, i) => words(x, 27.2, [22, 16, 28, 20, 18][i])).join('')}
       ${[[6, 128], [138, 130], [272, 96]].map(([x, w]) => box('group', x, 38, w, top - 42, 4)).join('')}
       ${['select', ...DRAW.slice(0, 10)].map((n, i) => bigTool(n, 10 + i * 31 + (i > 3 ? 8 : 0) + (i > 7 ? 10 : 0), !i, names)).join('')}
-      ${properties(0, top, 92, half - top)}${explorer(0, half, 92, H - 12 - half)}${plan(118, top + 4, 238, H - 20 - top)}
-      ${edges(`M0 20H${W}M0 ${top}H${W}M92 ${top}V${H - 12}M0 ${half}H92`)}`;
+      ${properties(0, top, 92, half - top)}${explorer(0, half, 92, end - half)}${plan(118, top + 4, 238, end - 8 - top)}
+      ${edges(`M0 20H${W}M0 ${top}H${W}M92 ${top}V${end}M0 ${half}H92`)}`;
   },
   // one row of icons, and all the rest for the drawing
-  minimal: (names) => {
+  minimal: (names, end) => {
     const top = names ? 45 : 39;
     return `${box('band', 0, 20, W, top - 20)}${where}${box('chosen', 55, 22, 15, names ? 21 : 15, 4)}${toolRow(['select', ...DRAW], 56.5, names)}
-      ${properties(0, top, 78, 123 - top)}${explorer(0, 123, 78, H - 135)}${plan(92, top + 4, 280, H - 20 - top)}
-      ${edges(`M0 20H${W}M0 ${top}H${W}M78 ${top}V${H - 12}M0 123H78`)}`;
+      ${properties(0, top, 78, 123 - top)}${explorer(0, 123, 78, end - 123)}${plan(92, top + 4, 280, end - 8 - top)}
+      ${edges(`M0 20H${W}M0 ${top}H${W}M78 ${top}V${end}M0 123H78`)}`;
   },
 };
-/** The window in small, as a layout has it, with its tools named or not. */
-export function layoutPicture(id: UiLayout, names: boolean): string {
+/** The window as a layout has it, with its tools named or not, and with the command line or not. */
+export function windowPicture(id: UiLayout, names: boolean, commandLine: boolean): string {
   return `<svg class="su-pic" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-    <clipPath id="su-clip-${id}"><rect width="${W}" height="${H}" rx="8"/></clipPath>
-    <g clip-path="url(#su-clip-${id})">${box('paper', 0, 0, W, H)}${LAYOUT[id](names)}${bar}${status}</g>
-    <rect class="rim" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="7.5"/></svg>`;
+    <clipPath id="su-clip"><rect width="${W}" height="${H}" rx="6"/></clipPath>
+    <g clip-path="url(#su-clip)">${box('paper', 0, 0, W, H)}${LAYOUT[id](names, commandLine ? H - 25 : H - 12)}${bar}${commandLine ? line : ''}${status}</g>
+    <rect class="rim" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="5.5"/></svg>`;
 }
 
 // ---------------------------------------------------------------- the small ones, on 56 by 40
 const mini = (body: string) => `<svg class="su-mini" viewBox="0 0 56 40" aria-hidden="true">${body}</svg>`;
-const screen = (theme: string, clip = '') => `<g class="${theme}"${clip}>${box('s-w', 4, 4, 48, 32, 4)}${path('s-e', 'M4 11.5h48M17 11.5V36')}
-  ${path('s-t', 'M8 7.8h9M8 17h5M8 22h5M8 27h5')}${path('s-l', 'M23 17h23v13H23zM35 17v8')}</g>`;
+/** A layout in outline: the window, and where its tools are. */
+const outline = (tools: string, rest: string) => mini(`${box('m-b', 4, 4, 48, 32, 4)}${tools}${path('m-c', rest)}`);
 const mouse = (extra: string) => `${path('m-b',
   'M28 5c6.6 0 11 4.6 11 11v8c0 6.6-4.4 11-11 11s-11-4.4-11-11v-8c0-6.4 4.4-11 11-11zM17 18h22M28 5v5M28 17v1')}${box('m-w', 25.6, 9, 4.8, 9, 2.4)}${extra}`;
 const key = (x: number, w: number, t: string) => `${box('k-s', x, 11, w, 21, 4)}${box('k-t', x, 9, w, 19, 4)}<text x="${x + w / 2}" y="22.8">${t}</text>`;
 export const MINI = {
-  light: mini(screen('s-light')),
-  dark: mini(screen('s-dark')),
-  system: mini(`<clipPath id="su-clip-half"><path d="M34 0H56V40H22z"/></clipPath>${screen('s-light')}${screen('s-dark', ' clip-path="url(#su-clip-half)"')}`),
+  palette: outline(box('m-w', 8, 16, 6, 16, 2) + box('m-w', 8, 8, 40, 4, 2), 'M41 17v14M45 17v14'),
+  full: outline(box('m-w', 8, 8, 40, 9, 2), 'M8 22h8M8 26.5h8M8 31h8'),
+  minimal: outline(box('m-w', 8, 8, 40, 4, 2), 'M8 17h8M8 22h8M8 27h8'),
   pan: mini(mouse(path('m-a', 'M10 20H2M5 17l-3 3 3 3M46 20h8M51 17l3 3-3 3'))),
   orbit: mini(mouse(path('m-a', 'M12 11C2 14 1 22 9 27M5.6 27.6 9.2 27.2 8.8 23.4M44 29c10-3 11-11 3-16M50.4 12.4 46.8 12.8 47.2 16.6'))),
   trackpad: mini(`${box('m-b', 6, 5, 44, 30, 5)}<circle class="m-w" cx="23" cy="22" r="3.6"/><circle class="m-w" cx="33" cy="22" r="3.6"/>
@@ -136,7 +140,4 @@ export const MINI = {
   typed: mini(`${key(1, 16, 'W')}${key(20, 16, 'A')}${key(39, 16, '')}${path('m-a', 'M50 14.5v4.5h-7M45.4 16.4 42.8 19l2.6 2.6')}`),
   pairs: mini(key(10, 16, 'W') + key(30, 16, 'A')),
   single: mini(key(20, 16, 'W')),
-  shown: mini(`${box('m-b', 4, 4, 48, 32, 4)}${path('m-c', 'M12 11h32v8H12zM30 11v5')}${box('m-f', 4, 25, 48, 11, 4)}
-    ${path('m-a', 'M9 28.2l2.6 2.4L9 33M15 33h5')}`),
-  hidden: mini(`${box('m-b', 4, 4, 48, 32, 4)}${path('m-c', 'M12 11h32v18H12zM30 11v11')}`),
 };

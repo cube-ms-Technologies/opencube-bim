@@ -19,7 +19,7 @@ import { APP_NAME, branding, COMMIT, fileIcon, sourceOf, startArt, themeNames, u
 import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
-import { setupChoices } from './setup.js';
+import { FAMILIAR, setupChoices } from './setup.js';
 import { applyTheme } from './theme.js';
 import { endTour, takeTour, tourSteps } from './tour.js';
 import { cleanName } from './welcome.js';
@@ -291,7 +291,7 @@ function setUpFirst(main: HTMLElement, then: () => Promise<void>) {
     await then();
   } }, 'Continue');
   main.append(h('div', { class: 'ss-hello' }, h('h1', {}, `Set up ${APP_NAME}`),
-    h('p', {}, 'Make it feel like home. You can change any of this later in File > Set Up the Interface.')),
+    h('p', {}, `${FAMILIAR}. You can change it all later in File > Set Up the Interface.`)),
   setupChoices(), h('div', { class: 'ss-setup-go' }, go));
   main.removeAttribute('aria-busy');
   if (!busyWithDialog()) go.focus();

@@ -668,94 +668,85 @@
   padding: 0 0 10px;
   font: 700 16px / 1.3 var(--font-head);
 }
-.su-cards legend {
-  font-size: 19px;
-}
-.su-set legend small {
-  display: block;
-  padding-top: 2px;
-  font: var(--text-weight) 15px / 1.4 var(--font);
+.su-hint {
+  margin: 0 0 16px;
+  font-size: 17px;
   color: var(--ink-2);
 }
-.su-cards > div {
+/* the picture, and beside it what it shows */
+.su-main {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
-  gap: 18px;
+  grid-template-columns: minmax(0, 1.9fr) minmax(330px, 1fr);
+  gap: 22px;
+  align-items: stretch;
+}
+.su-view {
+  display: flex;
+  align-items: center;
+  padding: 24px 26px;
+  background: linear-gradient(160deg, var(--accent-bg), var(--accent-050) 75%);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-card);
+}
+.su-beside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
 }
 .su-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 22px;
 }
-.su-list > div,
-.su-cards > div label {
+.su-set > div {
+  display: grid;
   overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--border-2);
   border-radius: var(--radius-card);
 }
-.su-list {
-  display: flex;
-  flex-direction: column;
-}
-.su-list > div {
-  flex: 1;
-  display: grid;
-  grid-auto-rows: 1fr;
+.su-side > div {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
 }
 .su-set label {
   display: flex;
+  align-items: center;
   cursor: pointer;
 }
-.su-cards > div label {
-  flex-direction: column;
-  transition:
-    border-color var(--motion),
-    box-shadow var(--motion);
-}
-.su-list label {
+.su-list > div label {
   flex-direction: row-reverse;
-  align-items: center;
 }
-.su-list label + label {
+.su-side label {
+  flex-direction: column;
+  align-items: stretch;
+}
+.su-list > div label + label {
   border-top: 1px solid var(--border-2);
 }
-.su-list label:hover {
+.su-side label + label {
+  border-left: 1px solid var(--border-2);
+}
+.su-set > div label:hover {
   background: var(--accent-050);
 }
-.su-cards > div label:hover {
-  border-color: var(--accent);
-  box-shadow: var(--elev-menu);
-}
-.su-cards > div label:has(input:checked) {
-  border-color: var(--accent-ink);
-  box-shadow:
-    0 0 0 1px var(--accent-ink),
-    var(--elev-menu);
-}
-.su-list label:has(input:checked) {
+.su-set > div label:has(input:checked) {
   background: var(--accent-bg);
 }
 .su-set label:has(input:focus-visible) {
   outline: 2px solid var(--accent-ink);
-  outline-offset: 3px;
-}
-.su-list label:has(input:focus-visible) {
   outline-offset: -3px;
 }
-/* the names of the tools: a switch at the right of the layouts' heading */
-.su-cards {
-  position: relative;
-}
+/* the names of the tools: a switch under the layouts */
 .su-set .su-names {
-  position: absolute;
-  top: -36px;
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 9px;
+  gap: 10px;
+  padding: 11px 14px 0;
   font-size: 15px;
   font-weight: 600;
+}
+.su-set .su-names:has(input:focus-visible) {
+  outline: none;
 }
 .su-names input {
   width: 18px;
@@ -763,10 +754,25 @@
   margin: 0;
   accent-color: var(--accent-btn);
 }
-@media (max-width: 760px) {
-  .su-set .su-names {
-    position: static;
-    padding-top: 12px;
+@media (max-width: 900px) {
+  .su-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .su-view {
+    padding: 14px;
+  }
+}
+@media (max-width: 520px) {
+  .su-row .su-side > div {
+    grid-auto-flow: row;
+  }
+  .su-row .su-side label {
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+  .su-row .su-side label + label {
+    border-top: 1px solid var(--border-2);
+    border-left: 0;
   }
 }
 /* (the label takes the click, and shows the hand) */
@@ -775,27 +781,20 @@
   pointer-events: none;
   cursor: auto;
 }
-.su-cards .su-picbox {
-  display: block;
-  padding: 20px 22px 18px;
-  background: linear-gradient(160deg, var(--accent-bg), var(--accent-050) 75%);
-  border-bottom: 1px solid var(--border-2);
-}
-.su-list .su-picbox {
+.su-picbox {
   flex: none;
   display: flex;
   padding: 0 12px 0 0;
+}
+.su-side .su-picbox {
+  padding: 12px 14px 0;
 }
 .su-said {
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 11px;
-  padding: 12px 16px;
-}
-.su-list .su-said {
   gap: 10px;
-  padding: 9px 8px 9px 14px;
+  padding: 9px 10px 9px 14px;
 }
 .su-said input {
   flex: none;
@@ -813,11 +812,8 @@
   line-height: 1.35;
 }
 .su-said b {
-  font-size: 16px;
-  font-weight: 600;
-}
-.su-list .su-said b {
   font-size: 15px;
+  font-weight: 600;
 }
 .su-said small {
   font-size: 14px;
@@ -971,10 +967,6 @@
 .su-mini .m-w {
   fill: var(--accent);
 }
-.su-mini .m-f {
-  fill: var(--accent);
-  opacity: 0.25;
-}
 .su-mini .m-a {
   stroke: var(--accent-ink);
   stroke-width: 1.9;
@@ -994,27 +986,4 @@
   fill: var(--ink);
   font: 700 12px var(--font-head);
   text-anchor: middle;
-}
-/* (each in its own theme's colours, whichever is on) */
-.su-mini .s-w {
-  fill: #fff;
-  stroke: #9aa5ad;
-}
-.su-mini .s-dark .s-w {
-  fill: #131c27;
-  stroke: #5a6b7e;
-}
-.su-mini .s-e,
-.su-mini .s-t {
-  stroke: #c3ccd3;
-}
-.su-mini .s-dark .s-e,
-.su-mini .s-dark .s-t {
-  stroke: #3a4d63;
-}
-.su-mini .s-l {
-  stroke: #0f151b;
-}
-.su-mini .s-dark .s-l {
-  stroke: #e6edf3;
 }

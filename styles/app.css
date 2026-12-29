@@ -838,6 +838,31 @@ code {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
   mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
 }
+/* with the mouse over such a row, an arrow at each edge that has more (src/ui/sideways.js) */
+.row-arrow {
+  position: fixed;
+  z-index: 40;
+  width: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  box-shadow: var(--elev-menu);
+  cursor: pointer;
+}
+.row-arrow[hidden] {
+  display: none;
+}
+.row-arrow:hover {
+  color: var(--accent-ink);
+  background: var(--accent-bg);
+}
+.row-arrow.back svg {
+  transform: scaleX(-1);
+}
 #ribbon.collapsed {
   display: none;
 }

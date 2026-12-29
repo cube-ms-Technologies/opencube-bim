@@ -41,7 +41,7 @@ export const WHATS_NEW: CoreEntry[] = [
     id: '2026-12-29-set-up', date: '2026-12-29', title: 'Set up the interface your way', count: 1, notes: [
       [0, 'A first visit asks how you like to work, and File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new'
         + ' Tool palette (drawing tools at the left, Properties at the right), light or dark, tool names on or off, what the mouse does,'
-        + ' shortcuts of two letters or one, and the command line shown or hidden.'],
+        + ' shortcuts of two letters or one, and the command line shown or hidden. With the mouse over tools wider than the window, arrows scroll them.'],
     ],
   },
   {
