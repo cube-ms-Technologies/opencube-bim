@@ -11,7 +11,7 @@
   grid-template-rows: 46px auto minmax(0, 1fr) 28px;
   background: var(--bg);
   color: var(--ink);
-  font: 13px var(--font);
+  font: var(--text-weight) 13px var(--font);
 }
 .fe-root[hidden] {
   display: none;
@@ -748,7 +748,7 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: var(--elev-menu);
-  font: 13px var(--font);
+  font: var(--text-weight) 13px var(--font);
   max-width: calc(100vw - 32px);
 }
 .fe-chip-main {
