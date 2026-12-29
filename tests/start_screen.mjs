@@ -119,6 +119,15 @@ try {
   const level = () => page.evaluate(() => ['.ss-left', '.ss-right'].map((c) => Math.round(document.querySelector(c).lastElementChild.getBoundingClientRect().bottom)));
   let ends = await level();
   ok(ends[0] === ends[1], `its two columns end level (${ends.join(' and ')})`);
+  // the theme, at its foot, is the app's own and is kept
+  const themed = () => page.evaluate(() => [document.querySelector('#ss-theme').value, document.documentElement.dataset.theme]);
+  is(await themed(), ['system', 'light'], 'the theme is the system\'s to begin with');
+  await page.selectOption('#ss-theme', 'dark');
+  await page.reload();
+  await screenOf(page);
+  is(await themed(), ['dark', 'dark'], 'one picked at its foot is taken at once, and kept');
+  await page.selectOption('#ss-theme', 'system');
+  is(await themed(), ['system', 'light'], 'and it goes back to the system\'s');
   await page.click('.ss-learn-row:has-text("Keyboard shortcuts")');
   await page.waitForSelector('.modal-back');
   await page.keyboard.press('Escape');
@@ -132,7 +141,7 @@ try {
   s = await state(page);
   ok(s.user === 'Sam Lee' && !s.inert && !s.dirty, `the name typed is theirs, and the sample opens (${s.name}, for ${s.user})`);
   await page.waitForTimeout(400);
-  ok(!(await page.$('.wn')), "What's new is not shown to someone new");
+  ok(!(await page.$('.wn')), "What's new is not shown to someone new, though they loaded the screen twice");
   // over the editor
   await rename(page, 'Riverside Clinic');
   await page.click('#file-btn');
