@@ -29,9 +29,6 @@ bundle, and nothing to compile while you work on it.
 
 ## Running it
 
-It is hosted at https://open.cube.ms/bim/ for anyone with a CUBE account, which is free (`hosting/open.cube.ms/README.md`).
-To run it yourself:
-
 ```bash
 python3 serve.py
 ```
@@ -175,8 +172,8 @@ pull request, and may not go down (`node tools/coverage.mjs --run`, `tests/cover
 
 What you make stays on your computer: the app asks its server only for its own files, and keeps your projects,
 settings and autosaves in the browser.
-At https://open.cube.ms/bim/ it also reports its own errors to its makers by itself, with no file names or contents
-(`hosting/open.cube.ms/README.md` says what a report holds). The app you run yourself reports nothing.
+A site that serves it can have it report its own errors, with no file names or contents (`hosting/README.md` says
+what a report holds). The app you run yourself reports nothing.
 The files you save and export carry what Project Details holds, the author (your name, when you start a project)
 and organization among them, also in an IFC file's header and a PDF's properties; clear them there to leave them
 out. The ids of the elements in a file are made afresh each time the app starts, so they do not tie files made in one

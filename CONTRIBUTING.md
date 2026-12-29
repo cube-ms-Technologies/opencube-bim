@@ -130,7 +130,7 @@ declaration file beside the module, so a module imports each by the path it runs
 
 ### Lint
 
-Biome lints the app, its plugins, the tools, what hosts the app at open.cube.ms (`hosting/`), the tests and
+Biome lints the app, its plugins, the tools, the scripts that publish it to a site (`hosting/`), the tests and
 the styles, with its recommended rules (`biome.json`), and fails on a warning as on an error:
 
 ```bash

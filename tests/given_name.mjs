@@ -3,31 +3,32 @@
 
 // The name a site that signs people in gives the app: node tests/given_name.mjs
 //
-//   the cookie   hosting/open.cube.ms/person.mjs reads the person open.cube.ms signed in, with a name in any script; no
-//                cookie, one cut short, one that is not JSON or holds something else gives no name
+//   the cookie   hosting/person.mjs reads the person the site signed in from the cookie it names (USER_COOKIE), with a
+//                name in any script; no cookie, another, one cut short, one that is not JSON or holds something else gives
+//                no name
 //   the app      takes the name (takeGivenName, src/ui/welcome.ts) where it has none, and again when the site gives
 //                another than the one taken last: one typed here stays, and with none given nothing changes
 //   the start    asks first whether anyone was here before (someone new is not shown What's new), then takes the name,
-//                then says who is using the app (src/app.ts); tests/hosting_open_cube_ms_page.mjs opens the page so
+//                then says who is using the app (src/app.ts); tests/hosting_page.mjs opens the page so
 import fs from 'node:fs';
 import '../tools/overlay.mjs';
-import { person, givePageName } from '../hosting/open.cube.ms/person.mjs';
+import { person, givePageName } from '../hosting/person.mjs';
 
 const { takeGivenName } = await import('../src/ui/welcome.js');
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
 
 // ---------------------------------------------------------------- the cookie
-const cookie = (p, app = 'bim') => `__Host-user-${app}=${Buffer.from(typeof p === 'string' ? p : JSON.stringify(p), 'utf8').toString('base64url')}`;
+const cookie = (p, name = 'site-user') => `${name}=${Buffer.from(typeof p === 'string' ? p : JSON.stringify(p), 'utf8').toString('base64url')}`;
 const priya = { email: 'priya@example.com', firstName: 'Priya', lastName: 'Raman' };
-const read = (c) => person(c, 'bim');
+const read = (c) => person(c, 'site-user');
 ok(JSON.stringify(read(`theme=dark; ${cookie(priya)}; other=1`)) === '{"email":"priya@example.com","name":"Priya Raman"}', 'the cookie names the person, among other cookies');
 const names = [['José', 'Núñez Ångström'], ['प्रिया', 'शर्मा'], ['O\'Brien', '<b>"x"</b>'], ['李', '小龍']];
 ok(names.every(([firstName, lastName]) => read(cookie({ firstName, lastName }))?.name === `${firstName} ${lastName}`), 'and so with names in any script, and with quotes and tags in them, as they are');
 ok(read(cookie({ firstName: 'Cher', lastName: '' }))?.name === 'Cher' && read(cookie({ firstName: '', lastName: 'Raman' }))?.name === 'Raman' && read(cookie({ email: 'a@b.c', firstName: '', lastName: '' }))?.name === '',
   'either name may be empty: the other is the name, and two empty ones are none');
-const none = ['', cookie(priya, 'cad'), `x${cookie(priya)}`, '__Host-user-bim=', '__Host-user-bim=%%%', cookie(priya).slice(0, -5), cookie('{"firstName":'), cookie('null'), cookie('7'), cookie('["Priya"]'), cookie({ firstName: 7, lastName: { a: 1 } }), '__Host-user-bim=_w'];
-ok(none.every((c) => !read(c)?.name && !read(c)?.email), 'no cookie, another app\'s, one cut short, one that is not JSON or UTF-8 and one that holds something else name nobody');
+const none = ['', cookie(priya, 'other-user'), `x${cookie(priya)}`, 'site-user=', 'site-user=%%%', cookie(priya).slice(0, -5), cookie('{"firstName":'), cookie('null'), cookie('7'), cookie('["Priya"]'), cookie({ firstName: 7, lastName: { a: 1 } }), 'site-user=_w'];
+ok(none.every((c) => !read(c)?.name && !read(c)?.email), 'no cookie, another one, one cut short, one that is not JSON or UTF-8 and one that holds something else name nobody');
 {
   const head = [];
   const page = { createElement: (tag) => ({ tag }), head: { append: (e) => head.push(e) } };

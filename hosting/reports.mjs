@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// What open.cube.ms reports of an error, and what it never does (hosting/open.cube.ms/README.md).
+// What a site that turns on error reports (hosting/README.md) reports of an error, and what it never does.
 //
 // A report is about the app, never about what someone makes with it. The words of most errors name people's files, views
 // and profiles ("There is no profile 'Tower A'"), so they are not sent: a report says the kind of error and its place in
