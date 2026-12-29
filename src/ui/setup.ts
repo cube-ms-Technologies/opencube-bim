@@ -17,22 +17,22 @@ import type { Prefs } from '../ctx.js';
 
 type Theme = NonNullable<Prefs['theme']>;
 
-/** An answer, with a line about it and a small picture where they help. */
-interface Choice<T extends string> { id: T; label: string; text?: string; picture?: string }
+/** An answer, with a line about it (or that only as its tip) and a small picture where they help. */
+interface Choice<T extends string> { id: T; label: string; text?: string; tip?: string; picture?: string }
 const THEMES: readonly Choice<Theme>[] = [{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'system', label: 'Automatic' }];
 const MICE: readonly Choice<MouseStyle>[] = [
-  { id: 'pan', label: 'Wheel button pans', text: 'Shift orbits', picture: MINI.pan },
-  { id: 'orbit', label: 'Wheel button orbits', text: 'Shift pans', picture: MINI.orbit },
-  { id: 'trackpad', label: 'Trackpad', text: 'Slide to pan', picture: MINI.trackpad },
+  { id: 'pan', label: 'Wheel button pans', tip: 'With Shift it orbits; the wheel zooms', picture: MINI.pan },
+  { id: 'orbit', label: 'Wheel button orbits', tip: 'With Shift it pans; the wheel zooms', picture: MINI.orbit },
+  { id: 'trackpad', label: 'Trackpad', tip: 'Two fingers pan, with Shift they orbit; a pinch zooms', picture: MINI.trackpad },
 ];
 const KEYS: readonly Choice<KeyStyle>[] = [
-  { id: 'typed', label: 'Letters, then Enter', text: 'WA, Enter: a wall', picture: MINI.typed },
-  { id: 'pairs', label: 'Two letters', text: 'WA: a wall', picture: MINI.pairs },
-  { id: 'single', label: 'One letter', text: 'W: a wall', picture: MINI.single },
+  { id: 'typed', label: 'Letters, then Enter', tip: 'WA, then Enter, starts a wall', picture: MINI.typed },
+  { id: 'pairs', label: 'Two letters', tip: 'WA starts a wall at once', picture: MINI.pairs },
+  { id: 'single', label: 'One letter', tip: 'W starts a wall; for the most used tools', picture: MINI.single },
 ];
 const LINE: readonly Choice<'shown' | 'hidden'>[] = [
-  { id: 'shown', label: 'Show it', text: 'To type commands' },
-  { id: 'hidden', label: 'Hide it', text: 'More room to draw' },
+  { id: 'shown', label: 'Show', tip: 'To type commands, points and lengths under the drawing' },
+  { id: 'hidden', label: 'Hide', tip: 'More room to draw; shortcuts run without Enter' },
 ];
 
 /** One question: a group of radio buttons, one under the other or side by side. `now` says what is chosen, again after each choice (sync). */
@@ -42,7 +42,7 @@ function question<T extends string>(name: string, title: string, choices: readon
     for (const r of set.querySelectorAll<HTMLInputElement>('input[type=radio]')) r.checked = r.value === now();
   } }, h('legend', {}, title), h('div', {}, ...choices.map((c) => {
     const radio = h('input', { type: 'radio', name: `su-${name}`, value: c.id, checked: c.id === now(), onchange: () => { pick(c.id); sync(set); } });
-    return h('label', {}, c.picture ? h('span', { class: 'su-picbox', html: c.picture }) : null,
+    return h('label', { title: c.tip }, c.picture ? h('span', { class: 'su-picbox', html: c.picture }) : null,
       h('span', { class: 'su-said' }, radio, h('span', {}, h('b', {}, c.label), c.text ? h('small', {}, c.text) : null)));
   })));
   return set;
