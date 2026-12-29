@@ -115,7 +115,7 @@ export interface FileManager {
   log?: ChangeLog;
   confirmDiscard(): Promise<boolean>;
   newProject(): Promise<void>;
-  openStarter(id: string): Promise<void>;
+  openStarter(id: string, opts?: { quiet?: boolean }): Promise<void>;
   open(): Promise<void>;
   openFile(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
   openProjectJSON(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
@@ -321,8 +321,8 @@ export const files: FileManager = {
     shell().toast(`New project created from the ${APP_NAME} architectural + structural template.`);
   },
 
-  /** Open one of the projects to start from (starters.register in src/kernel/api.js). */
-  async openStarter(id) {
+  /** Open one of the projects to start from (starters.register in src/kernel/api.js). quiet: without the message it opens with. */
+  async openStarter(id, { quiet = false } = {}) {
     const s = starters.get(id);
     if (!s || !(await this.confirmDiscard())) return;
     const doc = await s.build(app.identity);
@@ -330,7 +330,7 @@ export const files: FileManager = {
     this.savedName = null;
     shell().attachDoc(doc, { fresh: true });
     const said = typeof s.opened === 'function' ? s.opened(doc) : s.opened; // (it may depend on what the project holds)
-    if (said) shell().toast(said);
+    if (said && !quiet) shell().toast(said);
   },
 
   /** Open a file of a kind the edition's plugins open (files.opener: an IFC project file or model), or a .zip holding one. */

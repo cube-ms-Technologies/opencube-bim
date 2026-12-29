@@ -19,8 +19,12 @@ Below are the changes users have seen on the way to it, newest first.
 
 ### 2026-12-29: Two samples dense with building services
 
-- There are two more sample projects, a clinic of two storeys and a hospital of seven levels, with their ducts, pipes, medical gases, sprinklers, cable trays and equipment modelled and joined up. Each has services plans for every storey, 3D views, sections and schedules, and everything in them can be changed. The start screen offers the clinic first.
-- The hospital is a large project, of about 17,000 elements: its whole model takes a few seconds to appear, and changes to its ducts and pipes take longer than in the clinic. The sample office is still there: File > Open Sample Office.
+- There are two more sample projects, a clinic of two storeys and a hospital of seven levels, with their ducts, pipes, medical gases, sprinklers, cable trays and equipment modelled and joined up. Each has services plans for every storey, 3D views, sections and schedules, and everything in them can be changed. Open sample model, on the start screen and in the File menu, offers them and the sample office.
+- The hospital is a large project, of about 17,000 elements: its whole model takes a few seconds to appear, and changes to its ducts and pipes take longer than in the clinic.
+
+### 2026-12-29: A tour
+
+- Take the tour, on the start screen and in the File menu, is a few short steps in the sample project: look around, open a view, draw a wall, add a door, change it and save. Each step lights the part of the window it is about, and says so when you have done it. Next goes on either way.
 
 ### 2026-12-29: A start screen
 

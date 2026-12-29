@@ -96,6 +96,7 @@ const FILE_MENU: FileMenuEntry[] = [
   { order: 220, label: 'Project Details...', command: 'projectInfo' },
   { order: 230, label: 'Opening View...', command: 'openingView' },
   { order: 240, label: 'Units...', key: 'UN', command: 'units' },
+  { order: 245, label: 'Take the Tour', command: 'tour' },
   { order: 250, label: 'Keyboard Shortcuts', key: 'KS', command: 'shortcuts' },
   { order: 260, label: `Theme: System / ${themeNames().light} / ${themeNames().dark}`, command: 'theme' },
   { label: "What's new", run: () => whatsNewDialog(), order: 800 },

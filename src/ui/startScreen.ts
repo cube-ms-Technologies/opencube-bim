@@ -21,6 +21,7 @@ import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
 import { applyTheme, THEME_ICONS } from './theme.js';
+import { endTour, takeTour, tourSteps } from './tour.js';
 import { cleanName } from './welcome.js';
 import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
 import { h } from './widgets.js';
@@ -152,14 +153,11 @@ async function once(run: () => unknown) {
   try { await run(); } finally { working = false; busyCursor(false); }
 }
 
-/** The projects to start from, in the order they are offered (as in the dialog for a new project). */
-function startFrom() {
-  const all = starters.entries().map(([id, d]) => ({ id, ...d })).sort((a, b) => (a.order ?? 500) - (b.order ?? 500));
-  const here = all.filter((s) => s.startScreen !== false);
-  return here.length ? here : all;
-}
-const starterButton = (s: { id: string; label: string; about?: string }, label: string, cls: string) => h('button', {
-  type: 'button', class: `btn ${cls}`, 'data-do': `starter:${s.id}`, title: s.about, onclick: () => once(() => app.files.openStarter(s.id)),
+/** The projects to start from, in the order they are offered, the one a first visit is offered first. */
+const startFrom = () => starters.entries().map(([id, d]) => ({ id, ...d }))
+  .sort((a, b) => Number(!!b.startup) - Number(!!a.startup) || (a.order ?? 500) - (b.order ?? 500));
+const starterButton = (s: { id: string; label: string }, label: string, cls: string) => h('button', {
+  type: 'button', class: `btn ${cls}`, 'data-do': `starter:${s.id}`, onclick: () => once(() => app.files.openStarter(s.id)),
 }, icon(uiIcon('model', 20)), label);
 
 /** The kinds of file Open takes, in words: "IFC, IFCZIP or ZIP". */
@@ -177,14 +175,17 @@ function picture(): HTMLElement {
   return box;
 }
 
-/** What someone new is offered first: a sample project. */
+/** What someone new is offered first: the tour in the sample project, or the sample alone. */
 function hero(): HTMLElement | null {
   const [first, ...rest] = startFrom();
   if (!first) return null;
+  const tour = first.startup;
   return card('ss-hero', picture(), h('div', { class: 'ss-pitch' },
     h('h2', {}, `New here? Start with the ${lower(first.label)}`),
-    h('p', {}, `${first.about ? `${first.about}. ` : ''}It is a finished project to look around in and to change as you like.`),
-    starterButton(first, `Open the ${lower(first.label)}`, 'primary ss-big'),
+    h('p', {}, `It is a finished project to look around in and to change as you like.${tour ? ` The tour takes ${tourSteps()}.` : ''}`),
+    tour ? h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: () => once(takeTour) },
+      icon(uiIcon('play', 20)), 'Take the tour') : null,
+    starterButton(first, `${tour ? 'Just open' : 'Open'} the ${lower(first.label)}`, `${tour ? '' : 'primary '}ss-big`),
     ...rest.map((s) => starterButton(s, s.label, 'ss-big'))));
 }
 
@@ -270,8 +271,9 @@ function learnRow(ic: string, title: string, sub: string, to: string | (() => un
 // (the project's page, where the edition says where its source is: the pages of a repository are GitHub's own)
 const repository = () => /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+?(?=(?:\.git)?\/?$)/.exec(branding().sourceUrl)?.[0] ?? '';
 function learn(): HTMLElement {
-  const repo = repository();
+  const repo = repository(), steps = tourSteps();
   return card('ss-learn', h('h2', {}, 'Learn'),
+    steps ? learnRow('play', 'Take the tour', `${upper(steps)} in the sample project`, () => once(takeTour)) : null,
     learnRow('keys', 'Keyboard shortcuts', 'Every command and its letters', () => app.dialogs.shortcuts()),
     ...(repo ? [
       learnRow('book', 'Features and documentation', "On the project's GitHub page", `${repo}#readme`),
@@ -315,6 +317,7 @@ function foot(): HTMLElement {
 // ---------------------------------------------------------------- the screen
 /** Put the screen up, and give the part to fill: what this browser keeps is read after it shows. */
 function show(): HTMLElement {
+  endTour();
   const main = h('main', { class: 'ss-main', 'aria-busy': 'true' });
   el = h('div', { id: 'start-screen', class: 'ss' }, main);
   document.body.insertBefore(el, byId('menus'));
@@ -337,7 +340,7 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
     main.append(h('h1', {}, name ? `Welcome back, ${calledBy(name)}` : 'Welcome back'), h('div', { class: 'ss-cols' },
       h('div', { class: 'ss-left' }, goOn(last, stopped), h('div', { class: 'ss-choices' },
         choice('new', 'plus', 'New project', 'Standard template', make), choice('open', 'folder', 'Open a file', openTakes(), open),
-        ...startFrom().map((s) => choice(`starter:${s.id}`, 'model', s.label, s.about ?? 'To try things out', () => once(() => app.files.openStarter(s.id))))),
+        ...startFrom().map((s) => choice(`starter:${s.id}`, 'model', s.label, 'To try things out', () => once(() => app.files.openStarter(s.id))))),
       projects(rest, kept, discard)),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn(), whatsNew())), foot());
   } else {

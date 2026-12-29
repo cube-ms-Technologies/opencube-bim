@@ -661,3 +661,81 @@
     grid-column: 3;
   }
 }
+
+/* ---------------------------------------------------------------- the tour (src/ui/tour.js) */
+/* over the editor and its windows, under the menus and the dialogs; only the card takes the pointer */
+.tr-dim,
+.tr-rings {
+  position: fixed;
+  inset: 0;
+  z-index: 870;
+  pointer-events: none;
+}
+.tr-dim {
+  background: rgba(14, 30, 51, 0.5);
+}
+.tr-rings div {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid #6bbbe3;
+  border-radius: 3px;
+}
+.tr-card {
+  position: fixed;
+  z-index: 871;
+  width: min(288px, calc(100vw - 28px));
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(14, 30, 51, 0.28);
+  font: var(--text-weight) 15px / 1.45 var(--font);
+}
+.tr-card h2 {
+  margin: 2px 0 6px;
+  font: 700 19px / 1.25 var(--font-head);
+}
+.tr-card :where(p) {
+  margin: 0;
+}
+.tr-n {
+  font-size: 14px;
+  color: var(--muted);
+}
+.tr-did {
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent-btn);
+  font-weight: 600;
+}
+.tr-did:empty {
+  display: none;
+}
+.tr-acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tr-acts .btn {
+  min-width: 66px;
+  height: 38px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tr-acts [hidden] {
+  display: none;
+}
+.tr-end {
+  margin-right: auto;
+  min-height: 40px;
+}
+.tr-card button:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
