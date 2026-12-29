@@ -904,7 +904,9 @@ export const files: FileManager = {
         ${recent.length ? `<div class="recent-list"><div class="recent-h">Recent projects</div>${recent.map((r, i) => `
           <button class="recent-item" data-i="${i}">${fileIcon(18)}<span class="recent-nm">${esc(r.name)}<span class="dw-ext">${esc(this.saveFormat().ext)}</span></span><small>${fmtWhen(r.time)}</small></button>`).join('')}</div>` : ''}
       </div>`;
-    const act: Record<string, () => unknown> = { '3d': () => app.commands.run('view3d'), new: () => this.newProject(), open: () => this.open(), sample: openSample };
+    const act: Record<string, () => unknown> = {
+      '3d': () => app.commands.run('view3d'), new: () => this.newProject(), open: () => this.open(), sample: openSample,
+    };
     for (const b of el.querySelectorAll<HTMLElement>('[data-a]')) {
       b.onclick = () => act[b.dataset.a ?? '']?.();
     }

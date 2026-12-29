@@ -163,7 +163,8 @@ function hero(): HTMLElement | null {
     h('p', {}, `It is a finished building to look around in and to change as you like.${steps ? ` The tour takes ${steps}.` : ''}`),
     steps ? h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: () => once(takeTour) },
       icon(uiIcon('play', 20)), 'Take the tour') : null,
-    h('button', { type: 'button', class: `btn ${steps ? '' : 'primary '}ss-big`, 'data-do': 'samples', onclick: openSample }, icon(uiIcon('model', 20)), 'Open sample model')));
+    h('button', { type: 'button', class: `btn ${steps ? '' : 'primary '}ss-big`, 'data-do': 'samples', onclick: openSample },
+      icon(uiIcon('model', 20)), 'Open sample model')));
 }
 
 /** The project to go on with: the open one, else the one kept last. */
