@@ -25,6 +25,11 @@ Below are the changes users have seen on the way to it, newest first.
 
 - At open.cube.ms, where you sign in with a CUBE account, openCUBE BIM takes your name from the account and does not ask for it. It is on your profile picture, your changes and your projects from the start, and so in the IFC and PDF files you export; Project Details changes or clears it there. A name you type in the app stays. Anywhere else the app asks for your name, as before.
 
+### 2026-12-21: A small IFC file that asks for a great deal is refused at once
+
+- What an IFC file may ask Import IFC to build now depends on its size: 10,000 items and 20,000 triangles for each kilobyte, and at least 100,000 items and 400,000 triangles whatever its size. A file of 9 KB that placed 4.6 million boxes stopped the page for 40 seconds, and is now refused at once, with the element and the limit named. The densest of fifty sample files from other programs asks for one item and 55 triangles a kilobyte.
+- Import IFC builds a solid once where a shape lists many solids made of the same faces in the same style, and says so. A file with 20,000 of them stopped the page for half a minute, and now opens in about a second.
+
 ### 2026-12-21: Long terrains keep their levels at the boundary
 
 - A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model Checks now says so.

@@ -472,6 +472,49 @@ console.log(JSON.stringify({ grids: doc.byCat('grid').length, created: res.creat
   const fine = await lowered({}, 'Limits as they are');
   ok(!fine.message, `with the limits as they are, the sample imports (${fine.message || 'imported'})`);
 
+  // what a file may ask for grows with its size: one of 9 KB whose seventy proxies share 65,536 boxes nested sixteen
+  // deep (40 s in a browser) is refused as it is read, and the largest files may have what any file may
+  const { budgets } = await import('../plugins/io-ifc-import/ifcShapes.js');
+  const fixture = (name) => new Uint8Array(gunzipSync(readFileSync(new URL(`tests/fixtures/fuzz/ifc/${name}.ifc.gz`, ROOT))));
+  const t2 = performance.now();
+  const nested = await refusedWith(fixture('boxes-65536-nested-in-each-of-70-proxies'), 'Nested boxes');
+  const nestedMs = performance.now() - t2;
+  ok(/with IfcBuildingElementProxy 'p' \(#\d+\), the file's shapes list more than 100,000 items, the most a file of its size \(9 KB\) may list/.test(nested.message) && nested.same && nestedMs < 5000,
+    `a file of 9 KB whose shapes place 4,587,520 boxes is refused in ${Math.round(nestedMs)} ms, its size named (${nested.message || 'not refused'})`);
+  const small = budgets(100 * 1024), large = budgets(20.5 * 1024 * 1024);
+  ok(small.items === 1000000 && small.triangles === 2000000 && large.items === LIMITS.modelItems && large.triangles === LIMITS.modelTriangles && budgets().items === LIMITS.modelItems,
+    `a file of 100 KB may list ${small.items} items and have ${small.triangles} triangles, one of 20.5 MB as many as any file`);
+  const denseTri = await lowered({ fewTriangles: 200, trianglesPerKB: 1 }, 'Few triangles a kilobyte');
+  ok(/with Ifc\w+ '.*' \(#\d+\), the file's geometry has more than [\d,]+ triangles, the most a file of its size \([\d,]+ KB\) may have/.test(denseTri.message) && denseTri.same,
+    `with a file allowed one triangle a kilobyte, the sample is refused, its size named, and the project is as it was (${denseTri.message || 'not refused'})`);
+
+  // one closed shell that 20,000 breps share (24 to 29 s in a browser when each was built) is built once
+  const t3 = performance.now();
+  const shared = await importInto(fixture('breps-20000-of-one-closed-shell'), 'Shared shell');
+  const sharedMs = performance.now() - t3;
+  const drum = shared.doc.byCat('generic')[0];
+  ok(drum?.mesh.pos.length / 9 === 2516 && shared.res.warnings.some((w) => /same item more than once \(20,000 items, 1 different\); each is built once/.test(w)) && sharedMs < 10000,
+    `20,000 breps of one closed shell are built once (${(drum?.mesh.pos.length ?? 0) / 9} triangles), and the import says so, in ${Math.round(sharedMs)} ms`);
+
+  // two breps of one shell are one only where they are styled alike: a style of its own keeps its brep
+  const two = (styles) => {
+    const L = [];
+    const n = (t) => `#${L.push(`#${L.length + 1}=${t};`)}`;
+    const p = ['0.,0.,0.', '1.,0.,0.', '0.,1.,0.', '0.,0.,1.'].map((c) => n(`IFCCARTESIANPOINT((${c}))`));
+    const ax = n(`IFCAXIS2PLACEMENT3D(${p[0]},$,$)`), ctx = n(`IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,${ax},$)`);
+    const faces = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]].map((f) => n(`IFCFACE((${n(`IFCFACEOUTERBOUND(${n(`IFCPOLYLOOP((${f.map((i) => p[i]).join(',')}))`)},.T.)`)}))`));
+    const shell = n(`IFCCLOSEDSHELL((${faces.join(',')}))`), breps = [n(`IFCFACETEDBREP(${shell})`), n(`IFCFACETEDBREP(${shell})`)];
+    const looks = ['1.,0.,0.', '0.,0.,1.'].map((c) => n(`IFCSURFACESTYLE($,.BOTH.,(${n(`IFCSURFACESTYLERENDERING(${n(`IFCCOLOURRGB($,${c})`)},0.,$,$,$,$,$,$,.FLAT.)`)}))`));
+    styles.forEach((s, i) => { n(`IFCSTYLEDITEM(${breps[i]},(${looks[s]}),$)`); });
+    n(`IFCBUILDINGELEMENTPROXY('0000000000000000000002',$,'Pair',$,$,${n(`IFCLOCALPLACEMENT($,${ax})`)},${n(`IFCPRODUCTDEFINITIONSHAPE($,$,(${n(`IFCSHAPEREPRESENTATION(${ctx},'Body','Brep',(${breps.join(',')}))`)}))`)},$,$)`);
+    n(`IFCPROJECT('0YvctVUKr0kugbFTf53O9L',$,'x',$,$,$,$,(${ctx}),$)`);
+    return new TextEncoder().encode(`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION((''),'2;1');\nFILE_NAME('x','',(''),(''),'','','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`);
+  };
+  const read = async (styles) => { const r = await importInto(two(styles), 'Two breps'); return { tris: (r.doc.byCat('generic')[0]?.mesh.pos.length ?? 0) / 9, said: r.res.warnings.some((w) => /same item more than once/.test(w)) }; };
+  const alike = await read([0, 0]), unlike = await read([0, 1]), plain = await read([]);
+  ok(alike.tris === 4 && alike.said && plain.tris === 4 && plain.said && unlike.tris === 8 && !unlike.said,
+    `two breps of one shell are built once where both have one style or none, and both where their styles differ (${alike.tris}, ${plain.tris} and ${unlike.tris} triangles)`);
+
   // an element whose geometry is built twice (by a reader, then as an object) counts once toward the file's triangles
   const fake = () => ({ L: () => ({ type: 0, Name: 'Big' }), cls: () => 'IfcBuildingElementProxy', S: (x) => x ?? '' });
   const throws = (fn) => { try { fn(); return ''; } catch (e) { return e.message; } };
