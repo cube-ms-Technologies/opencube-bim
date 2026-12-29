@@ -2,7 +2,10 @@
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
 // The projects this browser keeps, as the start screen lists them: its autosaves and its recent projects
-// (src/ui/files.js writes both) made into one list, newest first, with each project once.
+// (src/ui/files.js writes both) made into one list, newest first, with each project once; and how the recent
+// projects are kept.
+import { listAt } from '../kernel/store.js';
+import type { KeyValueStore } from '../kernel/store.js';
 import type { Doc } from '../model/doc.js';
 
 /** An autosave as their list says it (files.autosaves): its key in the store, and what it is of. */
@@ -10,20 +13,19 @@ export interface AutosaveEntry {
   key: string; title?: string; user?: string; seq?: number; time?: number; elements?: number; unsaved?: boolean;
   /** Which project it is (projectId). An autosave an earlier build wrote has none. */
   project?: string;
+  number?: string; client?: string;
 }
 /**
- * A project of Recent projects, as this browser keeps it: which project it is (projectId), its name and number,
- * when, and its JSON text; and, where this build wrote it, the open document it was kept from (session), whether that
- * held work that is in no file, and how many elements.
+ * A project of Recent projects, as their list says it: which project it is (projectId), its name, number and client, and
+ * when; and, where this build wrote it, the open document it was kept from (session), whether that held work that is
+ * in no file, how many elements, and the length of its text, which stays in storage until it is opened (recentText).
  */
-export interface RecentProject {
-  id?: string; name: string; number?: string; time: number; json: string; session?: string; unsaved?: boolean; elements?: number;
+export interface RecentEntry {
+  id?: string; name: string; number?: string; client?: string; time: number; session?: string; unsaved?: boolean; elements?: number; size?: number;
 }
-/** What is said of a recent project without its text, which stays in storage until it is opened. */
-export type RecentEntry = Omit<RecentProject, 'json'>;
 /** A project the browser keeps, as the start screen lists it: from its autosave, or from the recent projects. */
 export interface KeptProject {
-  name: string; time: number; elements?: number;
+  name: string; time: number; elements?: number; number?: string; client?: string;
   /** It holds work that is in no file. */
   unsaved: boolean;
   project?: string; session?: string; autosave?: AutosaveEntry; recent?: RecentEntry;
@@ -58,10 +60,12 @@ function sameProject(a: KeptProject, b: KeptProject): boolean {
 export function keptProjects(autosaves: readonly AutosaveEntry[], recent: readonly RecentEntry[], open: readonly string[] = []): KeptProject[] {
   const all: KeptProject[] = [
     ...autosaves.map((a) => ({
-      name: a.title || 'Project', time: a.time || 0, elements: a.elements, unsaved: !!a.unsaved, project: a.project, session: sessionOf(a.key), autosave: a,
+      name: a.title || 'Project', number: a.number, client: a.client, time: a.time || 0, elements: a.elements, unsaved: !!a.unsaved,
+      project: a.project, session: sessionOf(a.key), autosave: a,
     })),
     ...recent.map((r) => ({
-      name: r.name || 'Project', time: r.time || 0, elements: r.elements, unsaved: !!r.unsaved, project: r.id, session: r.session, recent: r,
+      name: r.name || 'Project', number: r.number, client: r.client, time: r.time || 0, elements: r.elements, unsaved: !!r.unsaved,
+      project: r.id, session: r.session, recent: r,
     })),
   ].filter((p) => !p.session || !open.includes(p.session));
   all.sort((a, b) => b.time - a.time);
@@ -83,4 +87,53 @@ export function fmtWhen(t: number, now = new Date()): string {
   const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   if (d.toDateString() === before.toDateString()) return `Yesterday, ${time}`;
   return `${d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}, ${time}`;
+}
+
+// ---------------------------------------------------------------- where the recent projects are kept
+// Their list says what each is, and the text of each is under a key of its own: the list is read without them, and
+// one more project kept does not write the others again. (An earlier build kept each text in the list itself: it is
+// read from there too, and gets its own key when the list is next written.)
+const LIST = 'recent';
+const RECENT_MAX = 50;
+const RECENT_ROOM = 192 << 20; // (what all their texts may take together, in characters: beyond it the oldest go)
+interface Listed extends RecentEntry { json?: string }
+const textKey = (r: RecentEntry) => `recent:${r.id ?? `name:${r.name}`}`;
+
+/** Recent projects, newest first. */
+export async function recentEntries(kv: KeyValueStore): Promise<RecentEntry[]> {
+  return (await listAt<Listed>(kv, LIST)).map(({ json, ...r }) => ({ ...r, size: r.size ?? json?.length }));
+}
+
+/** The text one of them was kept as (its project's JSON), or null where it is not kept any more. */
+export async function recentText(kv: KeyValueStore, r: RecentEntry): Promise<string | null> {
+  const kept = (await listAt<Listed>(kv, LIST)).find((x) => sameRecent(x, r));
+  if (!kept) return null;
+  const text = kept.json ?? await kv.get(textKey(kept));
+  return typeof text === 'string' ? text : null;
+}
+
+/** Keep a project at the top of them, in place of its older copy: the oldest beyond the count or the room go. */
+export async function keepRecent(kv: KeyValueStore, entry: RecentEntry, json: string): Promise<void> {
+  await kv.set(textKey(entry), json);
+  const list = await listAt<Listed>(kv, LIST);
+  const keep: RecentEntry[] = [{ ...entry, size: json.length }];
+  let room = RECENT_ROOM - json.length;
+  for (const { json: old, ...r } of list) {
+    if (sameRecent(r, entry)) continue;
+    const size = r.size ?? old?.length ?? 0;
+    room -= size;
+    if (room < 0 || keep.length >= RECENT_MAX) break;
+    if (old !== undefined) await kv.set(textKey(r), old);
+    keep.push({ ...r, size });
+  }
+  await kv.set(LIST, keep);
+  const held = new Set(keep.map(textKey));
+  for (const x of list) if (!held.has(textKey(x))) await kv.delete(textKey(x));
+}
+
+/** Let go of all of them. */
+export async function clearRecent(kv: KeyValueStore): Promise<void> {
+  const list = await listAt<Listed>(kv, LIST);
+  await kv.set(LIST, []);
+  for (const r of list) await kv.delete(textKey(r));
 }

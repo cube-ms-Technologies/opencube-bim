@@ -5,9 +5,11 @@
 //
 //   the list      the browser's autosaves and its recent projects made into one, newest first: each project once,
 //                 work that is in no file always there, and what is open now left out
+//   what is kept  up to 50 recent projects, each one's text under a key of its own; the list an earlier build kept,
+//                 with the texts in it, is still read
 //   a first visit nothing opens by itself: the sample, a new project or a file, and a name that may be left out
 //   coming back   the project left last is one press of Enter away, as it was left, its unsaved work still said to
-//                 be unsaved; the others are listed under it
+//                 be unsaved; the others are listed under it, the newest five, and all of them in a dialog
 //   out of the way  a page loaded again goes straight to its project; the box at the foot, ?nostart and an edition
 //                 that says so turn it off (that edition asks for a name first, as it did)
 //   over the editor  File > Start Screen, with Escape back; what is behind it takes no key and no click, and leaving
@@ -23,7 +25,8 @@ import { fileURLToPath } from 'node:url';
 import '../tools/overlay.mjs';
 import { pageCoverage } from './support.mjs';
 
-const { keptProjects, fmtWhen, sessionOf, autosaveKey } = await import('../src/ui/recent.js');
+const { keptProjects, fmtWhen, sessionOf, autosaveKey, recentEntries, recentText, keepRecent, clearRecent } = await import('../src/ui/recent.js');
+const { memoryKV } = await import('../src/kernel/store.js');
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
 const is = (got, want, m) => ok(JSON.stringify(got) === JSON.stringify(want), `${m} (${JSON.stringify(got)}${JSON.stringify(got) === JSON.stringify(want) ? '' : `, not ${JSON.stringify(want)}`})`);
@@ -53,6 +56,32 @@ is([sessionOf('autosave:s1'), sessionOf('autosave')], ['s1', ''], "an autosave's
   const at = (...d) => fmtWhen(new Date(...d).getTime(), now);
   ok(/^Today, /.test(at(2026, 2, 1, 0, 5)) && /^Yesterday, /.test(at(2026, 1, 28, 23, 59)) && /2026, /.test(at(2026, 1, 27, 9, 0)) && !/day/.test(at(2026, 1, 27, 9, 0)),
     `when it was kept is said by the calendar's days, across a month too (${at(2026, 2, 1, 0, 5)}; ${at(2026, 1, 28, 23, 59)}; ${at(2026, 1, 27, 9, 0)})`);
+}
+
+// ---------------------------------------------------------------- what is kept
+{
+  const kv = memoryKV(), entry = (n, more = {}) => ({ id: `p${n}`, name: `Project ${n}`, time: n, ...more });
+  const names = async () => (await recentEntries(kv)).map((r) => r.id ?? r.name);
+  for (let n = 1; n <= 52; n++) await keepRecent(kv, entry(n), `text ${n}`);
+  let list = await names();
+  is([list.length, list[0], list.at(-1)], [50, 'p52', 'p3'], 'the 50 projects kept last are kept, newest first');
+  is([await recentText(kv, entry(3)), await recentText(kv, entry(2)), await kv.get('recent:p2') ?? null], ['text 3', null, null], 'each with its text, and those of the older ones are gone');
+  ok(!JSON.stringify(await kv.get('recent')).includes('text '), 'their list holds none of the texts');
+  await keepRecent(kv, entry(3, { name: 'Renamed' }), 'newer');
+  list = await recentEntries(kv);
+  is([list.length, list[0].name, list[0].size, await recentText(kv, entry(3))], [50, 'Renamed', 5, 'newer'], 'one kept again takes the place of its older copy');
+  await clearRecent(kv);
+  is([await names(), await recentText(kv, entry(3)), await kv.get('recent:p3') ?? null], [[], null, null], 'cleared, neither they nor their texts are there');
+  // (as an earlier build kept them: the texts in the list, some with no id)
+  await kv.set('recent', [{ name: 'Old', time: 2, json: 'old text' }, { id: 'q', name: 'Older', time: 1, json: 'older text' }]);
+  is([await names(), await recentText(kv, { name: 'Old', time: 2 })], [['Old', 'q'], 'old text'], "an earlier build's list is read as it is");
+  ok((await recentEntries(kv)).every((r) => !('json' in r) && r.size > 7), 'and the start screen is not handed its texts');
+  await keepRecent(kv, entry(9), 'new text');
+  is([await names(), await recentText(kv, { name: 'Old', time: 2 }), await recentText(kv, { id: 'q', name: 'Older', time: 1 })], [['p9', 'Old', 'q'], 'old text', 'older text'], 'one more kept beside them loses none');
+  ok(!JSON.stringify(await kv.get('recent')).includes('text"'), 'and their texts are out of the list then');
+  await kv.set('recent', [entry(1, { size: 150 << 20 }), entry(2, { size: 60 << 20 }), entry(3, { size: 1 })]);
+  await keepRecent(kv, entry(4), 'x');
+  is(await names(), ['p4', 'p1'], 'very large projects push out the oldest before there are 50');
 }
 
 // ---------------------------------------------------------------- in the browser
@@ -211,6 +240,43 @@ try {
   await project(page);
   s = await state(page);
   ok(s.name === 'Riverside Clinic' && s.dirty, 'from where it opens as it was left');
+  // many of them
+  await page.evaluate(async () => {
+    const { keepRecent } = await import('/src/ui/recent.js'), { store } = await import('/src/ui/files.js');
+    const json = JSON.stringify(window.opencubeApp.doc.toJSON());
+    for (let n = 1; n <= 12; n++) {
+      const known = n === 7 ? { number: 'A-107', client: 'Lake Council' } : { number: 'Project Number', client: 'Owner' };
+      await keepRecent(store.kv, { id: `many${n}`, name: `Building ${n}`, time: n * 864e5, elements: 100 + n, unsaved: n === 7, ...known }, json);
+    }
+  });
+  await page.close();
+  page = await sam.visit();
+  await screenOf(page);
+  is([(await page.$$('.ss-row')).length, await page.textContent('.ss-max')], [5, 'Show all 14'], 'of many projects the newest five are listed, and a button says how many there are');
+  ends = await level();
+  ok(ends[0] === ends[1], `with the columns still level (${ends.join(' and ')})`);
+  await page.click('.ss-max');
+  await page.waitForSelector('.ss-all');
+  const listed = () => page.$$eval('.ss-all li:not([hidden]) b', (els) => els.map((e) => e.textContent));
+  const all = await listed();
+  is([all.length, all[0], all.at(-1)], [14, 'Riverside Clinic', 'Building 1'], 'which shows them all, newest first');
+  const [seven, eight] = await page.$$eval('.ss-all li', (els) => [7, 8].map((n) => els.find((e) => e.textContent.includes(`Building ${n}`)).textContent));
+  ok(/A-107, Lake Council.*1970.*107 elements.*Not saved to a file/.test(seven) && /1970.*108 elements.*No unsaved work/.test(eight) && !/Owner|Project Number/.test(eight),
+    `with what is known of each, and nothing that was never filled in (${seven}; ${eight})`);
+  await page.waitForFunction(() => document.activeElement?.type === 'search');
+  await page.keyboard.type('lake 107');
+  is(await listed(), ['Building 7'], 'one is found by its client and number');
+  await page.fill('.dlg-search', 'nowhere');
+  ok(!(await listed()).length && /No project has that/.test(await page.textContent('.ss-all')), 'and where none is, it says so');
+  await page.fill('.dlg-search', '');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.modal-back', { state: 'detached' });
+  ok((await state(page)).shown && await page.evaluate(() => document.activeElement.classList.contains('ss-max')), 'Escape closes it, back on its button');
+  await page.click('.ss-max');
+  await page.click('.ss-all button:has-text("Building 7")');
+  await project(page);
+  s = await state(page);
+  ok(s.dirty && !(await page.$('.modal-back')), `one picked there opens, with its unsaved work still said to be (${s.name})`);
   // turned off
   await page.evaluate(() => { void window.opencubeApp.commands.run('startScreen'); });
   await screenOf(page);
