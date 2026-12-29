@@ -38,29 +38,21 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
-    id: '2026-12-29-set-up', date: '2026-12-29', title: 'Set up the interface your way', count: 1, notes: [
+    id: '2026-12-30-set-up', date: '2026-12-30', title: 'Set up the interface your way', count: 1, notes: [
       [0, 'A first visit asks how you like to work, and File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new'
         + ' Tool palette (drawing tools at the left, Properties at the right), light or dark, tool names on or off, what the mouse does,'
         + ' shortcuts of two letters or one, and the command line shown or hidden. With the mouse over tools wider than the window, arrows scroll them.'],
     ],
   },
   {
-    id: '2026-12-29-tour',
-    date: '2026-12-29',
-    title: 'A tour',
-    count: 1,
-    notes: [
+    id: '2026-12-30-tour', date: '2026-12-30', title: 'A tour', count: 1, notes: [
       [0, 'Take the tour, on the start screen and in the File menu, is a few short steps: draw a wall, add a door, look around, open'
         + ' another view, change something and save. It runs in the project you have open, or in a new one. Each step lights the part'
         + ' of the window it is about, and says so when you have done it. Next goes on either way.'],
     ],
   },
   {
-    id: '2026-12-29-start-screen',
-    date: '2026-12-29',
-    title: 'A start screen',
-    count: 3,
-    notes: [
+    id: '2026-12-30-start-screen', date: '2026-12-30', title: 'A start screen', count: 3, notes: [
       [0, () => `${APP_NAME} opens on a start screen. The project you left is one press of Enter away, with your other recent`
         + ' projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box'
         + ' to find one by name, number or client: this browser now keeps up to 50 of them, not 6. New Project, Open and the'
@@ -69,6 +61,11 @@ export const WHATS_NEW: CoreEntry[] = [
         + ' foot of the screen, where the light and dark themes are too; File > Start Screen shows it at any time.'],
       [2, 'Your name is no longer asked for before you can start. The start screen has a field for it, and in a project the circle at the'
         + ' top right changes it.'],
+    ],
+  },
+  {
+    id: '2026-12-30-draw-in-3d', date: '2026-12-30', title: 'Drawing in the 3D view works again', count: 1, notes: [
+      [0, 'Walls, columns, beams, slabs, roofs, stairs, pipes, ducts and the rest can be drawn in the 3D view again, and snap there as in a plan.'],
     ],
   },
   {
