@@ -252,6 +252,8 @@ try {
   await page.evaluate(() => { void window.opencubeApp.files.openStarter('sample'); });
   await page.click('.dialog-foot .btn.primary');
   await page.waitForFunction(() => window.opencubeApp.doc.info.name !== 'Riverside Clinic');
+  const front = await page.evaluate(() => { const v = window.opencubeApp.ui.activeView.view; return [v.kind, v.name, !!v.sectionBox].join(); });
+  ok(front === '3d,3D View,false', `the sample office comes forward in its 3D view, whole (${front})`);
   await rename(page, 'Hill School');
   const file = await page.evaluate(async () => (await window.opencubeApp.files.projectText()).text); // (as Save writes it)
   await page.close();
