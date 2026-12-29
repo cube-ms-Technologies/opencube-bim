@@ -17,6 +17,21 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-29: A small IFC file that asks for a great deal is refused at once
+
+- What an IFC file may ask Import IFC to build now depends on its size: 10,000 items and 20,000 triangles for each kilobyte, and at least 100,000 items and 400,000 triangles whatever its size. A file of 9 KB that placed 4.6 million boxes stopped the page for 40 seconds, and is now refused at once, with the element and the limit named. The densest of fifty sample files from other programs asks for one item and 55 triangles a kilobyte.
+- Import IFC builds a solid once where a shape lists many solids made of the same faces in the same style, and says so. A file with 20,000 of them stopped the page for half a minute, and now opens in about a second.
+
+### 2026-12-29: Long terrains keep their levels at the boundary
+
+- A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model Checks now says so.
+- A terrain boundary that crosses the triangles of its survey hundreds of thousands of times is not drawn, and Model Checks says why; one given as more than 1,000 shapes is refused as the project is opened. Before, such a file could stop the page for a minute.
+
+### 2026-12-29: Glazed facades with detailed outlines open at once
+
+- A glazed facade with many panels and an outline of thousands of points is worked out in well under a second. Before, it could stop the page for a minute or more each time it was drawn. Its panels are the same as before. An outline whose edges run through more panels than can be worked out is drawn as a plain curtain wall, and Model Checks says why.
+- A glazed facade set in a wall is held to the same limits where its outline is cut from the wall. One that crosses itself more than 1,000 times is not drawn, the wall is drawn without that opening, and Model Checks lists both with the reason. Before, such a file could stop the page for two minutes with no message.
+
 ### 2026-12-28: At open.cube.ms, the app reports its own errors
 
 - At open.cube.ms, when something goes wrong in openCUBE BIM, a report goes to its makers by itself: what kind of error it was, where in the app's code, the version, the browser and the email address of your CUBE account. It never holds a file or its contents, a name you gave anything, or what you typed or clicked. The app you run yourself reports nothing.
@@ -24,21 +39,6 @@ Below are the changes users have seen on the way to it, newest first.
 ### 2026-12-28: At open.cube.ms, the app knows your name
 
 - At open.cube.ms, where you sign in with a CUBE account, openCUBE BIM takes your name from the account and does not ask for it. It is on your profile picture, your changes and your projects from the start, and so in the IFC and PDF files you export; Project Details changes or clears it there. A name you type in the app stays. Anywhere else the app asks for your name, as before.
-
-### 2026-12-21: A small IFC file that asks for a great deal is refused at once
-
-- What an IFC file may ask Import IFC to build now depends on its size: 10,000 items and 20,000 triangles for each kilobyte, and at least 100,000 items and 400,000 triangles whatever its size. A file of 9 KB that placed 4.6 million boxes stopped the page for 40 seconds, and is now refused at once, with the element and the limit named. The densest of fifty sample files from other programs asks for one item and 55 triangles a kilobyte.
-- Import IFC builds a solid once where a shape lists many solids made of the same faces in the same style, and says so. A file with 20,000 of them stopped the page for half a minute, and now opens in about a second.
-
-### 2026-12-21: Long terrains keep their levels at the boundary
-
-- A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model Checks now says so.
-- A terrain boundary that crosses the triangles of its survey hundreds of thousands of times is not drawn, and Model Checks says why; one given as more than 1,000 shapes is refused as the project is opened. Before, such a file could stop the page for a minute.
-
-### 2026-12-21: Glazed facades with detailed outlines open at once
-
-- A glazed facade with many panels and an outline of thousands of points is worked out in well under a second. Before, it could stop the page for a minute or more each time it was drawn. Its panels are the same as before. An outline whose edges run through more panels than can be worked out is drawn as a plain curtain wall, and Model Checks says why.
-- A glazed facade set in a wall is held to the same limits where its outline is cut from the wall. One that crosses itself more than 1,000 times is not drawn, the wall is drawn without that opening, and Model Checks lists both with the reason. Before, such a file could stop the page for two minutes with no message.
 
 ### 2026-12-18: The command line reads 2,5 m as a length
 
