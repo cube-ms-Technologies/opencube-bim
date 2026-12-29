@@ -115,14 +115,15 @@ try {
   let ends = await level();
   ok(ends[0] === ends[1], `its two columns end level (${ends.join(' and ')})`);
   // the theme, at its foot, is the app's own and is kept
-  const themed = () => page.evaluate(() => [document.querySelector('#ss-theme').value, document.documentElement.dataset.theme]);
+  const themed = () => page.evaluate(() => [document.querySelector('.ss-theme input:checked').value, document.documentElement.dataset.theme]);
   is(await themed(), ['system', 'light'], 'the theme is the system\'s to begin with');
-  await page.selectOption('#ss-theme', 'dark');
+  await page.check('.ss-theme [value=dark]');
   await page.reload();
   await screenOf(page);
   is(await themed(), ['dark', 'dark'], 'one picked at its foot is taken at once, and kept');
-  await page.selectOption('#ss-theme', 'system');
-  is(await themed(), ['system', 'light'], 'and it goes back to the system\'s');
+  await page.focus('.ss-theme [value=dark]');
+  await page.keyboard.press('ArrowRight');
+  is(await themed(), ['system', 'light'], 'and the arrow keys go on from it, to the system\'s again');
   await page.click('.ss-learn-row:has-text("Keyboard shortcuts")');
   await page.waitForSelector('.modal-back');
   await page.keyboard.press('Escape');
@@ -181,6 +182,8 @@ try {
   ok(/^Riverside ClinicToday, .*\d+ elementsNot saved to a file/.test(await page.textContent('.ss-on')), `the project left last is there to go on with (${await page.textContent('.ss-on')})`);
   ends = await level();
   ok(ends[0] === ends[1], `the columns end level here too (${ends.join(' and ')})`);
+  const sizes = await page.$$eval('.ss-choice', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round).join(' '); }));
+  ok(sizes.length === 3 && new Set(sizes).size === 1, `a new project, a file and the sample are three equal cards in a row (${sizes.join(', ')})`);
   ok(await page.evaluate((b) => document.activeElement === document.querySelector(b), go), 'Continue has the focus');
   await page.keyboard.press('Enter');
   await project(page);
