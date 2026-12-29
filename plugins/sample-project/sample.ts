@@ -63,11 +63,16 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
     const ext: { [levelId: string]: string[] } = {};
     for (const [base, top] of [[L1, L2], [L2, R]]) {
       ext[base.id] = [];
-      for (let i = 0; i < 4; i++) ext[base.id].push(add({ cat: 'wall', typeId: base === L1 ? 'wt-brickslip' : i === 2 ? 'wt-timber' : 'wt-white', a: ring[i], b: ring[(i + 1) % 4], baseLevel: base.id,
-        baseOffset: 0, topLevel: top.id, topOffset: 0, loc: 'coreCenter', roomBounding: true }));
+      for (let i = 0; i < 4; i++) {
+        const typeId = base === L1 ? 'wt-brickslip' : i === 2 ? 'wt-timber' : 'wt-white';
+        ext[base.id].push(add({ cat: 'wall', typeId, a: ring[i], b: ring[(i + 1) % 4], baseLevel: base.id, baseOffset: 0, topLevel: top.id, topOffset: 0,
+          loc: 'coreCenter', roomBounding: true }));
+      }
     }
     const rim = [[-250, 12250], [18250, 12250], [18250, -250], [-250, -250]];
-    for (let i = 0; i < 4; i++) add({ cat: 'wall', typeId: 'wt-cornice', a: rim[i], b: rim[(i + 1) % 4], baseLevel: R.id, baseOffset: 0, topLevel: null, height: CORNICE, loc: 'center' });
+    for (let i = 0; i < 4; i++) {
+      add({ cat: 'wall', typeId: 'wt-cornice', a: rim[i], b: rim[(i + 1) % 4], baseLevel: R.id, baseOffset: 0, topLevel: null, height: CORNICE, loc: 'center' });
+    }
 
     // Interior partitions, Level 1: lobby, two offices, toilets, stair core
     const W1 = (a: number[], b: number[], t = 'wt-brick115') => add({ cat: 'wall', typeId: t, a, b, baseLevel: L1.id, baseOffset: 0, topLevel: L2.id, topOffset: 0, loc: 'center' });
@@ -101,6 +106,7 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
     for (const host of [n1, n2]) for (const t of [1500, 4500, 7500, 10500, 13500, 16500]) Wn(host, t);
     for (const host of [s2]) for (const t of [1500, 4500, 7500, 10500, 13500, 16500]) Wn(host, t, 'wn-tall2400', 150);
     for (const t of [1500, 4500, 13500, 16500]) Wn(s1, t, 'wn-tall2400', 150);
+    for (const t of [7350, 10650]) Wn(s1, t, 'wn-side1200', 0); // (the glass beside the entrance)
     for (const host of [e1, e2]) for (const t of [3000, 9000]) Wn(host, t, 'wn-tall2400', 150);
     for (const t of [3000]) Wn(w1, t, 'wn-sl1800');
     Wn(w2, 3000, 'wn-sl1800');

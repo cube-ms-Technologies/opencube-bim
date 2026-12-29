@@ -326,7 +326,7 @@ export const files: FileManager = {
   async openStarter(id) {
     const s = starters.get(id);
     if (!s || !(await this.confirmDiscard())) return;
-    const doc = await s.build(app.identity);
+    const doc: Doc = await s.build(app.identity);
     this.handle = null;
     this.savedName = null;
     shell().attachDoc(doc, { fresh: true });

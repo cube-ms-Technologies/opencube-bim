@@ -51,7 +51,7 @@ const thicker = (el, by) => {
   doc.run('Thicker', () => { const nt = doc.add('types', { ...structuredClone(t), id: undefined, name: `${t.name} thicker`, layers: t.layers.map((l) => (l.core ? { ...l, thk: l.thk + by } : l)) }); doc.setEl(el.id, { typeId: nt.id }); });
 };
 
-// the ground storey's wall on x = 0 (230 thick, its faces at u 2385 and 2615) and the one on x = 6000
+// the ground storey's wall on x = 0 (340 thick, its faces at u 2260 and 2600) and the one on x = 6000
 // (its near face at u 8431), and the ground slab (its underside 200 below the storey)
 const L1 = doc.levels()[0];
 const wallA = doc.byCat('wall').find((w) => w.a[0] === 0 && w.b[0] === 0 && w.baseLevel === L1.id);
@@ -60,12 +60,12 @@ const slab = doc.byCat('floor').find((f) => f.levelId === L1.id);
 const z = 1500;
 
 // a wall's two faces and the next wall's face: its thickness and the clear width beside it
-const faces = dimension([[wallA.id, [2385, z]], [wallA.id, [2615, z]], [wallB.id, [8431, z]]], [5000, z + 1000]);
+const faces = dimension([[wallA.id, [2260, z]], [wallA.id, [2600, z]], [wallB.id, [8431, z]]], [5000, z + 1000]);
 const before = values(faces);
 thicker(wallA, 200);
 const after = values(faces);
-ok(before.join() === '230,5816' && after.join() === '430,5716',
-  `a dimension to a wall's faces follows them when the wall is made thicker: ${before.join(' + ')} -> ${after.join(' + ')} (want 230 + 5816 -> 430 + 5716)`);
+ok(before.join() === '340,5831' && after.join() === '540,5731',
+  `a dimension to a wall's faces follows them when the wall is made thicker: ${before.join(' + ')} -> ${after.join(' + ')} (want 340 + 5831 -> 540 + 5731)`);
 
 // a storey to a slab's underside: the slab's thickness, made thicker
 const under1 = dimension([[L1.id, [10000, L1.elevation]], [slab.id, [10000, -200]]], [11000, 0]);
@@ -83,7 +83,7 @@ ok(top0.join() === '3600' && top1.join() === '3300', `a dimension to a wall's to
 
 // moved as a whole, each still moves with it
 doc.run('Move', () => doc.setEl(wallA.id, { a: [-500, wallA.a[1]], b: [-500, wallA.b[1]] }));
-ok(values(faces).join() === '430,6216', `and moved, the wall takes its faces with it: ${values(faces).join(' + ')} (want 430 + 6216)`);
+ok(values(faces).join() === '540,6231', `and moved, the wall takes its faces with it: ${values(faces).join(' + ')} (want 540 + 6231)`);
 
 console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

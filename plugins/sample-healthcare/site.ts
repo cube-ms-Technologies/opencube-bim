@@ -11,7 +11,8 @@ import type { Builder, Storey, XY } from './frame.js';
 /** The ground is this far under the ground floor. */
 const GROUND = -450;
 /** The site, with the road along its south from ROAD to SOUTH; and how far it reaches past the building at each end. */
-export const ROAD = -16500, SITE = { south: -28500, north: DEPTH + 7000, past: 9000 };
+const ROAD = -16500;
+export const SITE = { south: -28500, north: DEPTH + 7000, past: 9000 };
 const box = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
 export function site(b: Builder, st: Storey) {
@@ -63,7 +64,10 @@ export function site(b: Builder, st: Storey) {
   // trees at both ends and behind, and on the lawn in front where nothing else is
   const drive = b.of.ambulances ? b.of.ambulances[1] * BAY : 0;
   const tree = (x: number, y: number, height: number) => { plantTree(b.doc, levelId, [x, y], GROUND, height); };
-  for (const [y, h] of [[-12500, 7600], [-3000, 6400], [6500, 7000], [21500, 8000], [30500, 6800]]) { tree(-5800, y, h); tree(LENGTH + 5800, y + 1200, h * 0.94); }
+  for (const [y, h] of [[-12500, 7600], [-3000, 6400], [6500, 7000], [21500, 8000], [30500, 6800]]) {
+    tree(-5800, y, h);
+    tree(LENGTH + 5800, y + 1200, h * 0.94);
+  }
   for (let x = 6000, i = 0; x < LENGTH; x += 9000, i++) tree(x, DEPTH + 4300, 6400 + (i % 3) * 700);
   for (let x = Math.max(2400, drive + 1200), i = 0; x < w - run - 2500; x += 5200, i++) tree(x, -12600 + (i % 2) * 1800, 5600 + (i % 2) * 900);
   for (let x = sx + 7600, i = 0; x < LENGTH; x += 5600, i++) tree(x, -11800 + (i % 2) * 1700, 6300 - (i % 2) * 800);

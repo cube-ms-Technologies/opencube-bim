@@ -10,7 +10,7 @@ import { kitOf, middle } from './building.js';
 import { CORE_NAMES } from './programme.js';
 import { leaveOut } from '../families-runtime/public.js';
 import { hallOf } from './hall.js';
-import { ROAD, SITE } from './site.js';
+import { SITE } from './site.js';
 import type { ElementRec, ViewRec } from '../../src/plugin/model.js';
 import type { Kind } from './programme.js';
 import type { Builder, Side, Storey } from './frame.js';
@@ -32,7 +32,7 @@ function around([lo, hi]: [lo: P3, hi: P3], from: P3) {
   const right = [-fy / h, fx / h, 0], up = [(-fz * fx) / h, (-fz * fy) / h, h];
   const mid = lo.map((c, i) => (c + hi[i]) / 2000) as P3, half = lo.map((c, i) => (hi[i] - c) / 2000);
   const reach = (axis: number[]) => axis.reduce((sum, c, i) => sum + Math.abs(c) * half[i], 0);
-  return camera(mid, from, Math.max(reach(up), reach(right) / 1.6) * 0.95);
+  return camera(mid, from, Math.max(reach(up), reach(right) / 1.6) * 1.04);
 }
 
 export function drawings(b: Builder, storeys: Storey[]) {
@@ -50,7 +50,8 @@ export function drawings(b: Builder, storeys: Storey[]) {
     const [EAST, HIGH] = [(b.of.bays - 1.4) * BAY, top + (b.of.helipad ? 8000 : 5000)];
     // the whole building, as it stands: what is under the ground's own block (the hospital's piles) is left out
     const piles = ids((el) => el.typeId === 'sc-pile600');
-    const whole = view('Building', { vg: hide('room'), hidden: piles, cam: around([[-SITE.past, SITE.south, low - 1500], [length + SITE.past, SITE.north, top + 2500]], [0.75, -1, 0.45]) });
+    const whole = view('Building', { vg: hide('room'), hidden: piles,
+      cam: around([[-SITE.past, SITE.south, low - 1500], [length + SITE.past, SITE.north, top + 2500]], [0.75, -1, 0.45]) });
     for (const v of [...doc.c.views.values()]) if (v.kind === '3d') doc.patch('views', v.id, { hidden: piles });
     // (concrete and steel alone, with the slabs to be seen through)
     const structural = (el: ElementRec) => (el.cat === 'wall' ? /^wt-rcc/.test(String(el.typeId)) : !!el.structural);
@@ -77,7 +78,7 @@ export function drawings(b: Builder, storeys: Storey[]) {
     });
     // (cut at its east end: its fronts, its frame and its services in one picture)
     view('Cutaway', { hidden: piles, sectionBox: { min: [-SITE.past - 500, SITE.south - 500, low - 1500], max: [EAST, SITE.north + 500, HIGH] },
-      cam: around([[-SITE.past, ROAD, low - 1500], [EAST, SITE.north, top + 2500]], [0.95, -0.85, 0.5]) });
+      cam: around([[-SITE.past, SITE.south, low - 1500], [EAST, SITE.north, top + 2500]], [0.95, -0.85, 0.5]) });
     if (cellar) view('Plant - Basement', { vg: hide('floor', 'beam', 'lightFixture'), sectionBox: cut(low - 100, elev(storeys[1]) - 100),
       cam: camera([20, 14, -3], [-0.6, 0.9, 0.9], 13) });
     view('Plant - Roof', { sectionBox: cut(top - 300, top + 6000), cam: camera([mid, 14, top / 1000 + 1], [-0.8, -0.9, 0.9], 3 + length / 5500) });

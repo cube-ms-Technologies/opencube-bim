@@ -16,13 +16,13 @@ export const MATERIALS: MaterialRec[] = [
   material('m-frame', 'Aluminium, Dark Grey', '#3d4349', 'Metal'),
   material('m-ballast', 'Gravel Ballast', '#b4b1a9', 'Stone', 'sand'),
   material('m-sedum', 'Green Roof - Sedum', '#93a264', 'Earth', 'earth'),
-  material('m-solar', 'Solar Panel', '#2c3e57', 'Glass'),
   material('m-paving', 'Paving - Granite Setts', '#c6c1b6', 'Stone', 'cross'),
   material('m-grass', 'Site - Grass', '#8daa62', 'Earth', 'earth'),
 ];
 
 const layer = (fn: string, mat: string, thk: number, core = false) => ({ fn, mat, thk, ...(core ? { core } : {}) });
-const wall = (id: string, name: string, layers: ReturnType<typeof layer>[]): TypeRec => ({ id, cat: 'wall', family: 'Wall', name, function: 'Exterior', layers });
+const wall = (id: string, name: string, layers: ReturnType<typeof layer>[]): TypeRec => (
+  { id, cat: 'wall', family: 'Wall', name, function: 'Exterior', layers });
 const slab = (id: string, name: string, ...layers: ReturnType<typeof layer>[]): TypeRec => ({ id, cat: 'floor', family: 'Slab', name, layers });
 // (a wall of blocks, insulated outside, with its cladding in front of an air gap: the columns stand behind it)
 const clad = (id: string, name: string, mat: string, gap: number, face: number) => wall(id, `Exterior - ${name}`, [
@@ -34,15 +34,14 @@ export const TYPES: TypeRec[] = [
   wall('wt-cornice', 'Parapet - White Panel 300mm', [layer('structure', 'm-white', 300, true)]),
   wall('wt-frame', 'Balcony End - White Panel 250mm', [layer('structure', 'm-white', 250, true)]),
   wall('wt-batten', 'Timber Fin - 60mm', [layer('structure', 'm-timber', 60, true)]),
-  { id: 'wn-tall2400', cat: 'window', typeMark: 'W7', family: 'Casement 2 Panel', kind: 'casement', name: '2400 x 2550mm', w: 2400, h: 2550, sill: 150, frameW: 60, frameD: 90,
-    frameMat: 'm-frame', glassMat: 'm-glass' },
-  { id: 'wn-side1200', cat: 'window', typeMark: 'W8', family: 'Fixed', kind: 'fixed', name: '1200 x 2550mm', w: 1200, h: 2550, sill: 0, frameW: 60, frameD: 90, frameMat: 'm-frame',
-    glassMat: 'm-glass' },
-  { id: 'dt-entrance', cat: 'door', typeMark: 'D9', family: 'Double Glazed', kind: 'double', name: '1800 x 2550mm', w: 1800, h: 2550, frameW: 60, frameD: 120, leafThk: 40,
-    leafMat: 'm-glass', frameMat: 'm-frame' },
-  { id: 'rt-ballast', cat: 'roof', family: 'Roof', name: 'Concrete Roof 150 + Waterproofing + Ballast', layers: [layer('finish1', 'm-ballast', 50), layer('membrane', 'm-membrane', 6),
-    layer('structure', 'm-concrete', 150, true)] },
-  { id: 'rt-solar', cat: 'roof', family: 'Roof', name: 'Solar Panels 50mm', layers: [layer('structure', 'm-solar', 50, true)] },
+  { id: 'wn-tall2400', cat: 'window', typeMark: 'W7', family: 'Casement 2 Panel', kind: 'casement', name: '2400 x 2550mm', w: 2400, h: 2550, sill: 150,
+    frameW: 60, frameD: 90, frameMat: 'm-frame', glassMat: 'm-glass' },
+  { id: 'wn-side1200', cat: 'window', typeMark: 'W8', family: 'Fixed', kind: 'fixed', name: '1200 x 2550mm', w: 1200, h: 2550, sill: 0,
+    frameW: 60, frameD: 90, frameMat: 'm-frame', glassMat: 'm-glass' },
+  { id: 'dt-entrance', cat: 'door', typeMark: 'D9', family: 'Double Glazed', kind: 'double', name: '1800 x 2550mm', w: 1800, h: 2550,
+    frameW: 60, frameD: 120, leafThk: 40, leafMat: 'm-glass', frameMat: 'm-frame' },
+  { id: 'rt-ballast', cat: 'roof', family: 'Roof', name: 'Concrete Roof 150 + Waterproofing + Ballast',
+    layers: [layer('finish1', 'm-ballast', 50), layer('membrane', 'm-membrane', 6), layer('structure', 'm-concrete', 150, true)] },
   slab('ft-balcony', 'Balcony - Decking on Concrete 320mm', layer('finish1', 'm-timber', 30), layer('structure', 'm-white', 290, true)),
   slab('ft-canopy', 'Canopy - White Panel 250mm', layer('structure', 'm-white', 250, true)),
   slab('ft-sedum', 'Green Roof 120mm', layer('finish1', 'm-sedum', 120, true)),

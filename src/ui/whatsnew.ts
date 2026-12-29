@@ -37,7 +37,10 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
-  { id: '2026-12-29-sample-clinic', date: '2026-12-29', title: 'Two samples dense with building services', count: 2, notes: [] },
+  { id: '2026-12-30-sample-models', date: '2026-12-30', title: 'A sample clinic, a sample hospital and a new sample office', count: 3, notes: [
+    [2, 'The sample office has a new design: a white upper floor with a balcony over dark brick, tall windows, a green roof with solar'
+      + ' panels, and a garden round it. Its foundations are in the ground, out of sight.'],
+  ] },
   {
     id: '2026-12-30-tour', date: '2026-12-30', title: 'A tour', count: 1, notes: [
       [0, 'Take the tour, on the start screen and in the File menu, is a few short steps: draw a wall, add a door, look around, open'
