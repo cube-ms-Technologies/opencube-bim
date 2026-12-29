@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-29: Text is thicker and darker
+
+- The thinnest text of the ribbon, the panels, the menus and the dialogs is drawn a step thicker, and the grey of labels and hints is darker in the light theme; in the dark theme the grey of hints is lighter. What you draw and print is as it was.
+
 ### 2026-12-28: Where the site turns them on, the app reports its own errors
 
 - Where the site that serves openCUBE BIM turns on error reports, the app sends one by itself to the people who run the site when something goes wrong: what kind of error it was, where in the app's code, the version, the browser and the email address the site signed you in with. It never holds a file or its contents, a name you gave anything, or what you typed or clicked. The app you run yourself reports nothing.
