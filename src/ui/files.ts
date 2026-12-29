@@ -115,8 +115,8 @@ export interface FileManager {
   restoredFrom?: { session: string; key: string } | null;
   log?: ChangeLog;
   confirmDiscard(): Promise<boolean>;
-  newProject(): Promise<void>;
-  openStarter(id: string, opts?: { quiet?: boolean }): Promise<void>;
+  newProject(named?: string): Promise<void>;
+  openStarter(id: string): Promise<void>;
   open(): Promise<void>;
   openFile(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
   openProjectJSON(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
@@ -312,18 +312,19 @@ export const files: FileManager = {
     return ok;
   },
 
-  async newProject() {
+  /** A new project from the template: its name is asked for, unless it is given (named). */
+  async newProject(named) {
     if (!(await this.confirmDiscard())) return;
-    const name = await app.dialogs.prompt('New Project', 'Project name:', 'Project Name');
+    const name = named ?? await app.dialogs.prompt('New Project', 'Project name:', 'Project Name');
     if (name == null) return;
     this.handle = null;
     this.savedName = null;
     shell().attachDoc(newProject(app.identity, { name: name || 'Project Name' }), { fresh: true });
-    shell().toast(`New project created from the ${APP_NAME} architectural + structural template.`);
+    if (!named) shell().toast(`New project created from the ${APP_NAME} architectural + structural template.`);
   },
 
-  /** Open one of the projects to start from (starters.register in src/kernel/api.js). quiet: without the message it opens with. */
-  async openStarter(id, { quiet = false } = {}) {
+  /** Open one of the projects to start from (starters.register in src/kernel/api.js). */
+  async openStarter(id) {
     const s = starters.get(id);
     if (!s || !(await this.confirmDiscard())) return;
     const doc = await s.build(app.identity);
@@ -331,7 +332,7 @@ export const files: FileManager = {
     this.savedName = null;
     shell().attachDoc(doc, { fresh: true });
     const said = typeof s.opened === 'function' ? s.opened(doc) : s.opened; // (it may depend on what the project holds)
-    if (said && !quiet) shell().toast(said);
+    if (said) shell().toast(said);
   },
 
   /** Open a file of a kind the edition's plugins open (files.opener: an IFC project file or model), or a .zip holding one. */

@@ -1,25 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The tour: six short steps in the sample project, for someone who has not used the app before. The start screen
-// offers it, and File > Take the Tour starts it at any time.
+// The tour: six short steps for someone who has not used the app before. The start screen offers it, and File > Take
+// the Tour starts it at any time. It needs no project of its own: it runs in the one that is open, whatever is in it,
+// and in a new one where none is. It draws first, so that the steps after have something to show in an empty project.
 //
 // Each step lights the part of the window it is about, with a card beside it that says what to do there. The app
 // works as always meanwhile: what the step says can be done, the card says so once it is, and Next goes on whether
-// it was done or not. A step about a command the edition does not have is left out. The tour ends with its last
-// step, with End Tour, with Escape while the card has the keyboard, or when another project or the start screen
-// opens (src/ui/startScreen.js ends it). Styles: styles/start.css.
+// it was done or not. A step about a command the edition does not have is left out, and so are those that work in a
+// plan where the project has none. What is done in it is the person's own work, and is undone like any other. The tour
+// ends with its last step, with End Tour, with Escape while the card has the keyboard, or when another project or the
+// start screen opens (src/ui/startScreen.js ends it). Styles: styles/start.css.
 import { app, shell } from '../ctx.js';
-import { starters } from '../kernel/api.js';
+import { firstViewId } from '../model/openingView.js';
 import { byId } from './dom.js';
 import { h } from './widgets.js';
-import { keyStyle, keysOf, panHelp } from './controls.js';
+import { keyStyle, keysOf, keyTip, panHelp } from './controls.js';
 
 interface Step {
   title: string;
   text(): string;
   /** The command it is about: without it the step is left out. */
   command?: string;
+  /** It works in a plan: without one it is left out. */
+  plan?: boolean;
   /** Make what it is about show. */
   enter?(): void;
   /** What it lights: the card goes beside the first. */
@@ -46,83 +50,107 @@ const typed = (command: string): string => {
 };
 /** In a narrow window the panels lie over the views: fold them away. */
 const fold = () => { if (shell().win.narrow) shell().win.setDrawer(false); };
-/** A plan to draw in: the one open, else the one the project opened on. */
-function toPlan() {
+const views = () => [...(app.doc?.c.views.values() ?? [])];
+const plans = () => views().filter((v) => v.kind === 'plan');
+/** The view of the whole model, where the project has one. */
+const whole = () => views().find((v) => v.kind === '3d');
+/**
+ * Show the plan to work in: the floor plan that is open (unless `back`: to the one drawn in), else the one the tour was
+ * last in, else the one the project opens on, else its first.
+ */
+function toPlan(back = false) {
   fold();
-  if (view()?.kind === 'plan') return;
-  const plan = app.doc?.view(first) ?? [...(app.doc?.c.views.values() ?? [])].find((v) => v.kind === 'plan');
-  if (plan) shell().openView(plan.id);
+  const all = plans(), floors = all.filter((v) => v.sub === 'floor');
+  const known = [back ? '' : view()?.id, home, app.doc && firstViewId(app.doc)];
+  const plan = known.map((id) => floors.find((v) => v.id === id)).find((v) => v) ?? floors[0] ?? all[0];
+  if (!plan) return;
+  home = plan.id;
+  if (view()?.id !== home) shell().openView(home);
 }
 const drawing = (command: string) => () => { toPlan(); shell().setTool(null); app.ribbon.showCommand(command); };
 
 const STEPS: Step[] = [
   {
-    title: 'Look around the plan',
-    text: () => `This is the ground floor. ${panHelp()}`,
-    enter: toPlan,
-    lit: () => [pane()],
-    done: (was) => (was.look && view()?.id === was.view && look() !== was.look ? 'That is how you move in every drawing.' : ''),
-  },
-  {
-    title: 'Open another view',
-    text: () => 'Every plan, section and 3D view of the project is listed here. Double-click one to open it.',
-    enter: () => shell().win.show('browser'),
-    lit: () => [frameOf('browser'), pane()],
-    done: (was) => { const v = view(); return v?.view && v.id !== was.view ? `You opened ${shell().viewTitle(v.view)}.` : ''; },
-  },
-  {
     title: 'Draw a wall',
     command: 'wall',
+    plan: true,
     text: () => `Choose Wall${typed('wall')}. Then click in the plan where it starts and where it ends.`,
     enter: drawing('wall'),
     lit: () => [button('wall'), pane()],
-    done: (was) => (count('wall') > was.walls ? 'You drew a wall. Escape puts the tool away.' : ''),
+    done: (was) => (count('wall') > was.walls ? `You drew a wall. Escape puts the tool away, and Undo${keyTip('Ctrl+Z')} takes it out again.` : ''),
   },
   {
     title: 'Add a door',
     command: 'door',
-    text: () => `Choose Door${typed('door')}. Then click on a wall: the opening is cut for you.`,
+    plan: true,
+    text: () => (count('wall') ? `Choose Door${typed('door')}. Then click on a wall: the opening is cut for you.`
+      : 'A door goes in a wall, and this project has none yet. Go back to draw one, or go on without.'),
     enter: drawing('door'),
     lit: () => [button('door'), pane()],
     done: (was) => (count('door') > was.doors ? 'You added a door. If the wall moves, the door goes with it.' : ''),
   },
   {
-    title: 'Change what you drew',
-    text: () => 'Click anything in the plan. Its type, sizes and materials appear here, and the model follows what you change.',
-    enter: () => { toPlan(); shell().setTool(null); shell().setSelection([]); shell().win.show('properties'); },
+    title: 'Look around the plan',
+    plan: true,
+    text: panHelp,
+    enter: () => { shell().setTool(null); toPlan(); },
+    lit: () => [pane()],
+    done: (was) => (was.look && view()?.id === was.view && look() !== was.look ? 'That is how you move in every drawing.' : ''),
+  },
+  {
+    title: 'Open another view',
+    text: () => {
+      const all = whole()?.name;
+      return `Every plan, section and 3D view of the project is listed here. Double-click one to open it${all ? `: ${all} shows the whole model` : ''}.`;
+    },
+    enter: () => {
+      shell().setTool(null);
+      shell().win.show('browser');
+      const id = whole()?.id;
+      if (id) byId('browser').querySelector(`[data-view="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }); // (its place in a long list)
+    },
+    lit: () => [frameOf('browser'), pane()],
+    done: (was) => { const v = view(); return v?.view && v.id !== was.view ? `You opened ${shell().viewTitle(v.view)}.` : ''; },
+  },
+  {
+    title: 'Change anything',
+    text: () => 'Click what you drew, or anything else in the view. Its type, sizes and materials appear here, and the model follows what you change.',
+    enter: () => { toPlan(true); shell().setTool(null); shell().setSelection([]); shell().win.show('properties'); },
     lit: () => [frameOf('properties'), pane()],
-    done: () => (app.selection.size ? 'These are its properties. Ctrl+Z undoes any change.' : ''),
+    done: () => (app.selection.size ? `These are its properties. Undo${keyTip('Ctrl+Z')} takes back any change.` : ''),
   },
   {
     title: 'Save your work',
-    text: () => `Your project is kept in this browser as you go. Save writes it to a file (${app.files.saveFormat().ext}) that is yours to keep and to share.`,
+    text: () => `Your project is kept in this browser as you go. Save writes it to a file (${app.files.saveFormat().ext}) that is yours to keep and to share.${
+      own && lastStep() !== before ? ` What you did in the tour is part of it now: Undo${keyTip('Ctrl+Z')} takes it out again, one step at a time.` : ''}`,
     enter: () => { fold(); shell().setTool(null); },
     lit: () => [byId('save-btn')],
     done: () => '',
   },
 ];
 
-/** The project the tour is in: the one to start from that a first visit is offered. */
-const sample = () => starters.entries().map(([id, d]) => ({ id, ...d })).find((s) => s.startup);
-const steps = () => STEPS.filter((s) => !s.command || app.commands.get(s.command));
+const steps = () => STEPS.filter((s) => (!s.command || app.commands.get(s.command)) && (!s.plan || !app.doc || plans().length));
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
-/** How long the tour is, in words ("six short steps"), or '' where there is no project to give it in. */
+/** How long the tour is, in words ("six short steps"): in the open project, or in a new one where none is. */
 export function tourSteps(): string {
   const n = steps().length;
-  return sample() ? `${WORDS[n] ?? n} short steps` : '';
+  return `${WORDS[n] ?? n} short steps`;
 }
 
 let end: (() => void) | null = null;
-let first = ''; // (the view the project opened on)
+let home = ''; // (the plan it was last in)
+let own = false; // (it runs in a project that was open already)
+let before: unknown; // (the last thing done in the project before it)
+const lastStep = () => app.doc?.undoStack.at(-1);
 
-/** Open the sample project and give the tour in it. Unsaved work in the open project is asked about first. */
+/** Give the tour in the open project, which stays as it is, or in a new one where none is open. */
 export async function takeTour(): Promise<void> {
-  const s = sample();
-  if (!s) return;
   endTour();
-  const before = app.doc;
-  await app.files.openStarter(s.id, { quiet: true });
-  if (!app.doc || app.doc === before) return; // (what was open stays)
+  own = !!app.doc;
+  if (!own) await app.files.newProject('Tour project');
+  if (!app.doc) return;
+  home = '';
+  before = lastStep();
   begin();
 }
 export function endTour(): void { end?.(); }
@@ -155,7 +183,6 @@ export function besides(boxes: readonly Box[], w: number, hh: number, W = innerW
 function begin(): void {
   const list = steps();
   let at = 0, was = now(), drawn = '';
-  first = view()?.id ?? '';
   const nth = h('p', { class: 'tr-n' }), title = h('h2', { id: 'tour-title' }), said = h('p', { id: 'tour-text' }), did = h('p', { class: 'tr-did' });
   const leave = h('button', { type: 'button', class: 'ss-more tr-end', onclick: () => endTour() }, 'End tour');
   const back = h('button', { type: 'button', class: 'btn', onclick: () => go(at - 1) }, 'Back');
@@ -173,7 +200,6 @@ function begin(): void {
     was = now();
     nth.textContent = `Step ${at + 1} of ${list.length}`;
     title.textContent = s.title;
-    said.textContent = s.text();
     did.textContent = '';
     back.hidden = !at;
     leave.hidden = at === list.length - 1; // (Done is the same)
@@ -184,7 +210,8 @@ function begin(): void {
   function draw() {
     const s = list[at];
     was.look ||= look(); // (the view zooms to fit a moment after it opens)
-    const done = s.done(was);
+    const text = s.text(), done = s.done(was); // (what it says may depend on what has been drawn)
+    if (said.textContent !== text) said.textContent = text;
     if (did.textContent !== done) did.textContent = done;
     // (what lies under the first, as a view does under a panel in a narrow window, is not lit)
     const boxes = s.lit().map(boxOf).filter((b): b is Box => !!b).filter((b, i, all) => !i || !common(b, all[0]));

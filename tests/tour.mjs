@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The tour (src/ui/tour.ts), six short steps in the sample project: node tests/tour.mjs
+// The tour (src/ui/tour.ts), six short steps in whatever project is open, or in a new one: node tests/tour.mjs
 //
 //   the card      stands beside what its step is about, inside the window, and off the plan where it can
-//   the steps     each is about something the window shows, says so once it is done (zooming, opening a view, a wall,
-//                 a door, a selection), and Next goes on either way; what is behind it works as always
+//   the steps     each is about something the window shows, says so once it is done (a wall, a door, zooming, opening
+//                 a view, a selection), and Next goes on either way; what is behind it works as always
+//   its project   from the start screen a new one, empty; with a project open that one, asking nothing and changing
+//                 nothing of it: work that is not saved, a file someone opened, one with no wall or no plan in it
 //   leaving it    End tour, Done, Escape on its card (not in the plan, where Escape puts a tool away), another project
 //                 or the start screen
-//   before it     work that is not saved is asked about, and Cancel leaves the project as it was, with no tour
-//   an edition    without a command has no step about it, and one without a project to give it in offers no tour
+//   an edition    without a command has no step about it
 // (tests/a11y.mjs checks it for accessibility.) The browser's part needs Playwright with Chromium, and Python 3.
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
@@ -70,8 +71,8 @@ try {
   // from the start screen, step by step
   let page = await opened();
   is(await page.$$eval('.ss-hero button, .ss-learn-row b', (els) => els.map((e) => e.textContent)),
-    ['Take the tour', 'Just open the sample office', 'Take the tour', 'Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'the start screen offers the tour first, and in Learn');
-  ok(/six short steps/.test(await page.textContent('.ss-hero')), 'and says how long it is');
+    ['Take the tour', 'Open the sample office', 'Take the tour', 'Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'the start screen offers the tour first, and in Learn');
+  ok(/Six short steps in a new project/.test(await page.textContent('.ss-hero')) && /Six short steps in a new project/.test(await page.textContent('.ss-learn')), 'and both say how long it is, and where');
 
   // where the card goes
   const places = await page.evaluate(async () => {
@@ -97,58 +98,77 @@ try {
 
   await page.click('.ss-hero [data-do=tour]');
   await onStep(page, 1);
-  let s = await page.evaluate(() => ({ name: window.opencubeApp.doc.info.name, screen: !!document.getElementById('start-screen'), focus: document.activeElement?.textContent, back: document.querySelector('.tr-acts .btn:not(.primary)').hidden, toast: !!document.querySelector('.toast') }));
-  ok(!s.screen && s.focus === 'Next' && s.back && !s.toast, `it opens ${s.name} and begins, with Next in focus and no way back from the first step`);
+  let s = await page.evaluate(() => {
+    const { doc } = window.opencubeApp;
+    return {
+      name: doc.info.name, holds: [...new Set([...doc.c.elements.values()].map((e) => e.cat))], dirty: doc.dirty, screen: !!document.getElementById('start-screen'),
+      focus: document.activeElement?.textContent, back: document.querySelector('.tr-acts .btn:not(.primary)').hidden, said: !!document.querySelector('.toast, .modal-back'),
+    };
+  });
+  is([s.name, s.holds, s.dirty], ['Tour project', ['level'], false], 'it opens a new project, with nothing but its storeys in it');
+  ok(!s.screen && s.focus === 'Next' && s.back && !s.said, 'and begins without a question or a message, with Next in focus and no way back from the first step');
   const pane = await page.$eval('.view-pane', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
   const at = (fx, fy) => [pane[0] + pane[2] * fx, pane[1] + pane[3] * fy];
   const press = async (fx, fy) => { await page.mouse.move(...at(fx, fy), { steps: 3 }); await page.mouse.down(); await page.mouse.up(); };
   let l = await laid(page);
-  ok(l.lit === 1 && !l.over[0] && l.inside, 'the plan is lit, and the card is off it');
+  ok(l.lit === 2 && !l.over[0] && l.inside, 'the first lights the Wall button and the plan, with the card off the button');
   is(await page.textContent('.tr-did'), '', 'nothing is said to be done before it is');
-  await page.mouse.move(...at(0.5, 0.5));
-  await page.mouse.wheel(0, 300);
-  ok(/how you move/.test(await did(page)), 'zooming is the first step done');
-
+  ok(/type WA and press Enter/.test(await page.textContent('#tour-text')), 'it says how to type the command');
   await next(page);
   await onStep(page, 2);
-  l = await laid(page);
-  ok(l.lit === 2 && !l.over[0] && l.inside && !(await page.textContent('.tr-did')), 'the second lights the list of views, with the card off it, and is not done yet');
-  await page.dblclick('#browser >> text="Storey 2"');
-  ok(/You opened .*Storey 2/.test(await did(page)), `a view opened from the list is said (${await page.textContent('.tr-did')})`);
-
-  await next(page);
-  await onStep(page, 3);
-  l = await laid(page);
-  ok(l.lit === 2 && !l.over[0] && l.inside, 'the third lights the Wall button and the plan');
-  ok(/type WA and press Enter/.test(await page.textContent('#tour-text')), 'and says how to type it');
+  ok(/none yet\. Go back to draw one/.test(await page.textContent('#tour-text')), 'without a wall in the project, the door says that it needs one');
+  await page.click('.tr-acts .btn:not(.primary)');
+  await onStep(page, 1);
   await page.keyboard.type('wa');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.opencubeApp.tool.name === 'wall', null, { timeout: 10000 });
-  await press(0.35, 0.85);
-  await press(0.6, 0.85);
+  await press(0.35, 0.5);
+  await press(0.65, 0.5);
   ok(/You drew a wall/.test(await did(page)), 'typed, and drawn with two clicks in the plan, the wall is said');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   ok((await on(page)) && (await page.evaluate(() => window.opencubeApp.tool.name)) === 'select', 'Escape in the plan puts the tool away, and the tour stays');
 
   await next(page);
-  await onStep(page, 4);
+  await onStep(page, 2);
+  ok(/click on a wall/.test(await page.textContent('#tour-text')), 'with a wall there, the door says where it goes');
   await page.click('#ribbon [data-cmd=door]');
-  await press(0.48, 0.85);
+  await press(0.5, 0.5);
   ok(/You added a door/.test(await did(page)), 'a door placed in it is said');
+
+  await next(page);
+  await onStep(page, 3);
+  l = await laid(page);
+  ok(l.lit === 1 && !l.over[0] && l.inside && !(await page.textContent('.tr-did')), 'the third lights the plan, and the card is off it');
+  await page.mouse.move(...at(0.5, 0.6));
+  await page.mouse.wheel(0, 300);
+  ok(/how you move/.test(await did(page)), 'zooming is said');
+
+  await next(page);
+  await onStep(page, 4);
+  l = await laid(page);
+  ok(l.lit === 2 && !l.over[0] && l.inside && !(await page.textContent('.tr-did')), 'the fourth lights the list of views, with the card off it, and is not done yet');
+  s = await page.evaluate(() => {
+    const row = [...document.querySelectorAll('#browser [data-view]')].find((e) => e.textContent === '3D View').getBoundingClientRect(), list = document.querySelector('#browser .dock-body').getBoundingClientRect();
+    return row.top >= list.top && row.bottom <= list.bottom;
+  });
+  ok(s && /3D View shows the whole model/.test(await page.textContent('#tour-text')), 'with the 3D view it names in sight in the list');
+  await page.dblclick('#browser >> text="3D View"');
+  ok(/You opened 3D View/.test(await did(page)), `a view opened from the list is said (${await page.textContent('.tr-did')})`);
 
   await next(page);
   await onStep(page, 5);
   l = await laid(page);
   ok(l.lit === 2 && !l.over[0] && l.inside && !(await page.textContent('.tr-did')), 'the fifth lights the properties, with nothing selected');
-  await press(0.4, 0.85);
-  ok(/its properties/.test(await did(page)), 'and a wall selected is said');
+  ok(await page.evaluate(() => window.opencubeApp.ui.activeView.kind === 'plan'), 'and is back in the plan that was drawn in');
+  await page.evaluate(() => { const { doc, ui } = window.opencubeApp; ui.setSelection([doc.byCat('wall')[0].id]); });
+  ok(/its properties/.test(await did(page)), 'a wall selected is said');
 
   await next(page);
   await onStep(page, 6);
   l = await laid(page);
   s = await page.evaluate(() => ({ text: document.getElementById('tour-text').textContent, acts: [...document.querySelectorAll('.tr-acts button')].filter((b) => !b.hidden).map((b) => b.textContent) }));
-  ok(l.lit === 1 && !l.over[0] && /\(\.ifc\)/.test(s.text), 'the last lights Save, and says what file it writes');
+  ok(l.lit === 1 && !l.over[0] && /\(\.ifc\)/.test(s.text) && !/Ctrl\+Z/.test(s.text), 'the last lights Save, and says what file it writes');
   is(s.acts, ['Back', 'Done'], 'and ends with Done');
   await page.click('.tr-acts .btn:not(.primary)');
   await onStep(page, 5);
@@ -156,18 +176,57 @@ try {
   await next(page);
   await next(page);
   ok(!(await on(page)), 'Done ends it');
-  s = await page.evaluate(() => ({ dirty: window.opencubeApp.doc.dirty, name: window.opencubeApp.doc.info.name }));
-  ok(s.dirty, 'and what was drawn in it is there to go on with');
+  ok(await page.evaluate(() => { const { doc } = window.opencubeApp; return doc.dirty && doc.byCat('wall').length === 1 && doc.byCat('door').length === 1; }), 'and what was drawn in it is there to go on with');
 
-  // work that is not saved
+  // in a project someone is working in, with work in it that is not saved
+  const same = () => page.evaluate(() => window.before === window.opencubeApp.doc && window.was === JSON.stringify(window.opencubeApp.doc.toJSON()));
+  const keep = () => page.evaluate(() => { window.before = window.opencubeApp.doc; window.was = JSON.stringify(window.before.toJSON()); });
+  await keep();
   await run(page, 'tour');
-  await page.waitForSelector('.modal-back');
-  ok(/unsaved changes/.test(await page.textContent('.modal-back')), 'File > Take the Tour asks about the unsaved changes first');
-  await page.evaluate(() => { window.before = window.opencubeApp.doc; });
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('.modal-back', { state: 'detached' });
-  await page.waitForTimeout(200);
-  ok(!(await on(page)) && (await page.evaluate(() => window.before === window.opencubeApp.doc && window.before.dirty)), 'and with Escape the project stays as it was, with no tour');
+  await onStep(page, 1);
+  ok(!(await page.$('.modal-back')) && (await same()), 'File > Take the Tour runs in the open project, with its unsaved work, and asks nothing');
+  for (let i = 1; i <= 5; i++) { await onStep(page, i); await next(page); }
+  await onStep(page, 6);
+  ok(!/Ctrl\+Z/.test(await page.textContent('#tour-text')) && (await same()), 'Next alone changes nothing in it');
+  await page.evaluate(() => { const { doc } = window.opencubeApp; doc.run('Wall', () => { const { id, ...w } = doc.byCat('wall')[0]; doc.add('elements', { ...w }); }); });
+  ok(await page.waitForFunction(() => /part of it now: Undo \(Ctrl\+Z\) takes it out/.test(document.getElementById('tour-text').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'what was drawn in the tour is said to be part of it, and how to take it out');
+  await page.keyboard.press('Control+z');
+  ok(await page.waitForFunction(() => !/Ctrl\+Z/.test(document.getElementById('tour-text').textContent), null, { timeout: 5000 }).then(() => true, () => false) && (await same()), 'and once it is undone the project is as it was');
+  await next(page);
+
+  // from the start screen, over that project
+  await run(page, 'startScreen');
+  await page.waitForSelector('#start-screen .ss-main:not([aria-busy])');
+  ok(/Six short steps in the open project/.test(await page.textContent('.ss-learn')), 'over an open project, the start screen says that the tour is in it');
+  await page.click('.ss-learn-row:has-text("Take the tour")');
+  await onStep(page, 1);
+  ok(!(await page.$('#start-screen, .modal-back')) && (await same()), 'and starts it there');
+  await page.click('.tr-end');
+
+  // a file of someone's own, opened
+  await page.evaluate(async () => {
+    const { files, doc } = window.opencubeApp;
+    const { text } = await files.projectText();
+    doc.markSaved();
+    await files.openFile(new File([text], 'Mine.ifc'));
+  });
+  await page.waitForFunction(() => window.opencubeApp.doc !== window.before && window.opencubeApp.ui.activeView, null, { timeout: 60000 });
+  await keep();
+  await page.evaluate(() => { const { doc, ui } = window.opencubeApp; ui.openView([...doc.c.views.values()].find((v) => v.kind === '3d').id); });
+  await run(page, 'tour');
+  await onStep(page, 1);
+  ok((await same()) && (await page.evaluate(() => window.opencubeApp.ui.activeView.kind === 'plan')), 'in a file that was opened it runs too, and goes to a plan to draw in');
+  await next(page);
+  await onStep(page, 2);
+  ok(/click on a wall/.test(await page.textContent('#tour-text')), 'where the walls there are will do for the door');
+  await page.click('.tr-end');
+
+  // a project with no plan to draw in
+  await page.evaluate(() => { const { doc } = window.opencubeApp; doc.run('No plans', () => { for (const v of [...doc.c.views.values()]) if (v.kind === 'plan') doc.remove('views', v.id); }); });
+  await run(page, 'tour');
+  const titles = [];
+  for (let i = 1; i <= 3; i++) { await onStep(page, i); titles.push(await page.textContent('#tour-title')); await next(page); }
+  is([titles, await on(page)], [['Open another view', 'Change anything', 'Save your work'], false], 'with no plan in the project, the steps that need none are left');
   await page.context().close();
 
   // without doing any of it, and the ways out
@@ -202,18 +261,14 @@ try {
   // what an edition has
   s = await page.evaluate(async () => {
     const { tourSteps } = await import('/src/ui/tour.js');
-    const { starters } = await import('/src/kernel/api.js');
     const { app } = await import('/src/ctx.js');
-    const all = tourSteps(), get = app.commands.get, entries = starters.entries;
+    const all = tourSteps(), get = app.commands.get;
     app.commands.get = (id) => (id === 'door' ? undefined : get.call(app.commands, id));
     const without = tourSteps();
     app.commands.get = get;
-    starters.entries = () => entries.call(starters).map(([id, d]) => [id, { ...d, startup: false }]);
-    const none = tourSteps();
-    starters.entries = entries;
-    return [all, without, none];
+    return [all, without];
   });
-  is(s, ['six short steps', 'five short steps', ''], 'a step about a command the edition does not have is left out, and with no project to give it in there is no tour');
+  is(s, ['six short steps', 'five short steps'], 'a step about a command the edition does not have is left out');
   await page.context().close();
 
   // a narrow window, where the panels lie over the plan
