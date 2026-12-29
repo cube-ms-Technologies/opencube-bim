@@ -38,24 +38,24 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
-    id: '2026-12-28-error-reports-at-open-cube-ms',
+    id: '2026-12-28-error-reports',
     date: '2026-12-28',
-    title: 'At open.cube.ms, the app reports its own errors',
+    title: 'Where the site turns them on, the app reports its own errors',
     count: 1,
     notes: [
-      [0, () => `At open.cube.ms, when something goes wrong in ${APP_NAME}, a report goes to its makers by itself: what kind of`
-        + ' error it was, where in the app\'s code, the version, the browser and the email address of your CUBE account. It never'
-        + ' holds a file or its contents, a name you gave anything, or what you typed or clicked. The app you run yourself reports'
-        + ' nothing.'],
+      [0, () => `Where the site that serves ${APP_NAME} turns on error reports, the app sends one by itself to the people who run`
+        + ' the site when something goes wrong: what kind of error it was, where in the app\'s code, the version, the browser and'
+        + ' the email address the site signed you in with. It never holds a file or its contents, a name you gave anything, or'
+        + ' what you typed or clicked. The app you run yourself reports nothing.'],
     ],
   },
   {
     id: '2026-12-28-name-from-sign-in',
     date: '2026-12-28',
-    title: 'At open.cube.ms, the app knows your name',
+    title: 'The app takes your name from the site that serves it',
     count: 1,
     notes: [
-      [0, () => `At open.cube.ms, where you sign in with a CUBE account, ${APP_NAME} takes your name from the account and does not`
+      [0, () => `Where the site that serves ${APP_NAME} gives your name, the app takes it and does not`
         + ' ask for it. It is on your profile picture, your changes and your projects from the start, and so in the IFC and PDF files'
         + ' you export; Project Details changes or clears it there. A name you type in the app stays. Anywhere else the app asks for'
         + ' your name, as before.'],
@@ -895,7 +895,10 @@ export function unseen(list = entries(), seen = seenId()) {
   if (i >= 0) return list.slice(0, i);
   // (dismissed where it was shown and is not here: what is newer than it)
   const all = heads().map((h) => h.id), at = (all as (string | null)[]).indexOf(seen);
-  return at < 0 ? list.slice() : list.filter((e) => all.indexOf(e.id) < at);
+  if (at >= 0) return list.filter((e) => all.indexOf(e.id) < at);
+  // (an entry that is in no list any more, as one whose id was changed: what is newer than its day, which every id starts with)
+  const day = /^(\d{4}-\d{2}-\d{2})-/.exec(seen ?? '')?.[1];
+  return day ? list.filter((e) => e.date > day) : list.slice();
 }
 
 const notes = (list: ShownEntry[]) => list.map((e) => `<section><h4>${esc(e.title)}<span>${esc(fmt(e.date))}</span></h4><ul>${e.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>`).join('');

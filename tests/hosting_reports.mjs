@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// What open.cube.ms reports of an error (hosting/open.cube.ms/reports.mjs): node tests/hosting_open_cube_ms_reports.mjs
+// What a site that turns on error reports reports of an error (hosting/reports.mjs): node tests/hosting_reports.mjs
 //
 // The errors are real ones: the app's own, from actions and files that cannot be done or read, and the browser's, as this
 // JavaScript engine (Chrome's) words them; Firefox's and Safari's words are written out.
@@ -14,7 +14,7 @@
 //             error with none of the app's scripts in it; each once, and ten at most
 import './harness.mjs';
 import fs from 'node:fs';
-import { browserOf, MOST, MOST_ANSWERS, PRINTED, reporter, wordsOf } from '../hosting/open.cube.ms/reports.mjs';
+import { browserOf, MOST, MOST_ANSWERS, PRINTED, reporter, wordsOf } from '../hosting/reports.mjs';
 
 const { app } = await import('../src/ctx.js');
 const { actions } = await import('../src/kernel/actions.js');
@@ -56,7 +56,7 @@ ok(wordsOf(`Failed to execute 'setItem' on 'Storage': Setting the value of 'open
   'of a refusal, the part before what was refused is kept');
 
 // ---------------------------------------------------------------- reports
-const BASE = 'https://open.cube.ms/bim/', SELF = `${BASE}open-cube-ms.js`;
+const BASE = 'https://editor.example.com/bim/', SELF = `${BASE}site.js`;
 const EMAIL = 'priya@example.com';
 const at = (file, lineno, fn = 'run', colno = 7) => ({ filename: file.includes(':') ? file : `${BASE}${file}`, function: fn, lineno, colno, in_app: true, context_line: `x = '${mine}'`, vars: { mine } });
 const APP = [at('chunks/app-ABCD1234.js', 3, 'HTMLButtonElement.onclick'), at('chunks/commands-Q2W3E4R5.js', 9, 'Object.run'), at('plugins/profiles/index.js', 4, 'profileOf')];

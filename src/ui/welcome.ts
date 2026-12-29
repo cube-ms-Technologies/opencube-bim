@@ -4,7 +4,7 @@
 // The first time someone opens the app in a browser, it asks for their name: the profile picture
 // shows its initials, and the name is recorded on their changes and as the author of new projects
 // and IFC exports. Clicking the profile picture changes it later. Styles: styles/app.css (.wl-*).
-// A site that signs people in can give the app their name instead (takeGivenName), and it does not ask.
+// The site that serves the app can give it the person's name instead (takeGivenName), and it does not ask.
 import { APP_NAME, initials, avatarColor, branding, openCubeMark } from './brand.js';
 import { h } from './widgets.js';
 import type { Prefs } from '../ctx.js';
