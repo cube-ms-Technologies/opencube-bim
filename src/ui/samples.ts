@@ -28,7 +28,7 @@ const sizeOf = (elements: number) => (elements < 1000 ? 'Light' : elements < 100
 type Starter = ReturnType<typeof starterList>[number];
 /** One of them as a card: its picture, what is in it and, where it says how many elements it has, how large it is beside the largest. */
 function sampleCard(s: Starter, largest: number, run: () => unknown): HTMLElement {
-  const bar = h('i', { style: `width:${Math.max(3, 100 * (s.elements ?? 0) / largest)}%` });
+  const bar = h('i', { style: { width: `${Math.max(3, 100 * (s.elements ?? 0) / largest)}%` } });
   return h('button', { type: 'button', class: 'ss-sample', 'data-do': `starter:${s.id}`, onclick: run },
     h('span', { class: 'ss-sample-art' }, s.picture ? h('img', { src: s.picture, alt: '' }) : icon(uiIcon('model', 48))),
     h('span', { class: 'ss-sample-in' },
