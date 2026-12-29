@@ -17,20 +17,24 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
-### 2026-12-29: Two samples dense with building services
-
-- There are two more sample projects, a clinic of two storeys and a hospital of seven levels. Each has a glazed entrance hall under steel trusses, clad fronts, a concrete frame on its foundations and the ground around it, and ducts, pipes, medical gases, sprinklers, cable trays and equipment modelled and joined up. There are plans for every storey, 3D views, sections and schedules, and everything in them can be changed. Open sample model, on the start screen and in the File menu, offers them and the sample office.
-- The hospital is a large project, of about 17,000 elements: its whole model takes a few seconds to appear, and changes to its ducts and pipes take longer than in the clinic.
-
-### 2026-12-29: A tour
+### 2026-12-30: A tour
 
 - Take the tour, on the start screen and in the File menu, is a few short steps: draw a wall, add a door, look around, open another view, change something and save. It runs in the project you have open, or in a new one. Each step lights the part of the window it is about, and says so when you have done it. Next goes on either way.
 
-### 2026-12-29: A start screen
+### 2026-12-30: A start screen
 
 - openCUBE BIM opens on a start screen. The project you left is one press of Enter away, with your other recent projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box to find one by name, number or client: this browser now keeps up to 50 of them, not 6. New Project, Open and the sample are there too, and you can drop a file anywhere on the screen to open it.
 - Loading the page again goes straight back to the project you were in. To always start in a project, clear the box at the foot of the screen, where the light and dark themes are too; File > Start Screen shows it at any time.
 - Your name is no longer asked for before you can start. The start screen has a field for it, and in a project the circle at the top right changes it.
+
+### 2026-12-30: Drawing in the 3D view works again
+
+- Walls, columns, beams, slabs, roofs, stairs, pipes, ducts and the rest can be drawn in the 3D view again, and snap there as in a plan.
+
+### 2026-12-29: Two samples dense with building services
+
+- There are two more sample projects, a clinic of two storeys and a hospital of seven levels. Each has a glazed entrance hall under steel trusses, clad fronts, a concrete frame on its foundations and the ground around it, and ducts, pipes, medical gases, sprinklers, cable trays and equipment modelled and joined up. There are plans for every storey, 3D views, sections and schedules, and everything in them can be changed. Open sample model, on the start screen and in the File menu, offers them and the sample office.
+- The hospital is a large project, of about 17,000 elements: its whole model takes a few seconds to appear, and changes to its ducts and pipes take longer than in the clinic.
 
 ### 2026-12-29: Text is darker in the light theme
 
