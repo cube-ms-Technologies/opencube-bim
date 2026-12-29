@@ -15,13 +15,16 @@ export default {
   optional: [],
   activate(api: PluginApi) {
     api.whatsNew.notes(WHATS_NEW_NOTES);
+    // (the pictures are of each one's 3D view of its services)
     const opened = (what: string) => `${what} opened, in its 3D view of the services. The Project Explorer lists its plans, sections and schedules.`;
     api.starters.register('clinic', {
-      label: 'Sample clinic', about: 'Two storeys, dense with building services', order: 10,
+      label: 'Clinic', about: 'Two storeys, dense with building services', tag: 'Good first look', elements: 3586,
+      picture: new URL('./clinic.png', import.meta.url).href, order: 20,
       build: async (identity) => (await import('./buildings.js')).buildClinic(identity), opened: opened('Sample clinic'),
     });
     api.starters.register('hospital', {
-      label: 'Sample hospital', about: 'Seven levels: a large project, slower to open', order: 11,
+      label: 'Hospital', about: 'Seven levels, with a full plant basement', elements: 17209,
+      picture: new URL('./hospital.png', import.meta.url).href, order: 30,
       build: async (identity) => (await import('./buildings.js')).buildHospital(identity), opened: opened('Sample hospital'),
     });
   },

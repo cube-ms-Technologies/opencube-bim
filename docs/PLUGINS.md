@@ -1178,7 +1178,7 @@ api.views.graphics((doc, view) => ({ hidden: (el) => false, ov: (el) => override
 api.project.location((doc) => ({ lat, lon, elevation, north }) || null);
 api.catalog.library({ family: (type) => family || null, conns: (type) => connectors });
 api.sample.contribute(({ doc, storeys, add, made }) => { doc.run('Sample kiosk', () => { made.kiosk = add({ cat: 'kiosk', ... }); }); }, { order: 250 });
-api.starters.register('kiosk-mall', { label: 'Kiosk mall', about: 'Forty kiosks on two floors', order: 30, build: (identity) => doc, opened: 'Kiosk mall opened.' });
+api.starters.register('kiosk-mall', { label: 'Kiosk mall', about: 'Forty kiosks on two floors', elements: 900, order: 30, build: (identity) => doc, opened: 'Kiosk mall opened.' });
 ```
 
 A plan kind is a kind of plan besides the floor plan (`planView(doc, levelId, 'kiosks')`): its cut

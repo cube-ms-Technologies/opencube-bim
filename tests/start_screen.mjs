@@ -166,7 +166,16 @@ try {
   await page.fill('#ss-name', '  Sam   Lee ');
   await page.click(samples);
   await page.waitForSelector('.dialog');
-  is(await page.$$eval('.dialog .ss-choice b', (els) => els.map((e) => e.textContent)), ['Sample clinic', 'Sample hospital', 'Sample office'], 'Open sample model shows the three there are');
+  await page.waitForFunction(() => [...document.querySelectorAll('.ss-sample img')].every((i) => i.complete));
+  const shown = await page.$$eval('.ss-sample', (els) => els.map((e) => ({ name: e.querySelector('b').textContent, size: e.querySelector('.ss-size').innerText.replace(/\s+/g, ' '), bar: e.querySelector('.ss-bar i').offsetWidth, picture: e.querySelector('img').naturalWidth, top: Math.round(e.getBoundingClientRect().top), high: e.offsetHeight })));
+  is(shown.map((x) => [x.name, x.size]), [['Office', 'Light 258 elements'], ['Clinic', 'Medium 3,586 elements'], ['Hospital', 'Heavy 17,209 elements']], 'Open sample model shows the three there are, light to heavy, and how large each is');
+  ok(shown[0].bar < shown[1].bar && shown[1].bar < shown[2].bar && shown.every((x) => x.picture > 0), `with a picture of each, and bars that grow with them (${shown.map((x) => x.bar).join(', ')} px)`);
+  ok(new Set(shown.map((x) => `${x.top} ${x.high}`)).size === 1, 'as cards of one height in a row');
+  const made = await page.evaluate(async () => {
+    const { starters } = await import('/src/kernel/api.js');
+    return Promise.all(starters.entries().map(async ([, s]) => [s.label, s.elements - (await s.build(window.opencubeApp.identity)).c.elements.size]));
+  });
+  ok(made.length === 3 && made.every(([, off]) => off === 0), `and each has as many elements as it says (${made.map(([n, off]) => `${n}: ${off} off`).join(', ')})`);
   await page.keyboard.press('Escape');
   await page.waitForSelector('.modal-back', { state: 'detached' });
   ok((await state(page)).shown && await page.evaluate((b) => document.activeElement === document.querySelector(b), samples), 'Escape closes them, back on its button');
@@ -312,7 +321,7 @@ try {
   const wide = await page.evaluate(() => { const e = document.getElementById('start-screen'); return [e.scrollWidth, e.clientWidth, [...e.querySelectorAll('button, a, input')].filter((b) => b.getBoundingClientRect().right > innerWidth).length]; });
   ok(wide[0] <= wide[1] && !wide[2], `in a narrow window nothing of it is cut off (${wide[0]} of ${wide[1]} px)`);
   await page.click(samples);
-  const cards = await page.$$eval('.dialog, .dialog .ss-choice', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right].map(Math.round); }));
+  const cards = await page.$$eval('.dialog, .dialog .ss-sample', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right].map(Math.round); }));
   ok(cards.length === 4 && cards.every(([l, r]) => l >= 0 && r <= 390) && new Set(cards.slice(1).map(String)).size === 1, `nor of the sample models, one under the other (${cards.join('; ')})`);
   await page.click('.dialog-foot .btn');
   const drop = (files) => page.evaluate((list) => {
@@ -350,7 +359,7 @@ try {
     const panel = document.createElement('div'), { files } = window.opencubeApp;
     await files.renderStart(panel);
     panel.querySelector('[data-a=sample]').click();
-    return [...document.querySelectorAll('.dialog .ss-choice')].length;
+    return [...document.querySelectorAll('.dialog .ss-sample')].length;
   });
   is(offers, 3, 'the panel shown with no view open offers them too');
   ok(!lee.wrong.length, `and nothing went wrong${lee.wrong.length ? `: ${lee.wrong.slice(0, 3).join(' | ')}` : ''}`);

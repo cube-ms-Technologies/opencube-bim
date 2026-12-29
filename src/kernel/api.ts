@@ -478,8 +478,9 @@ export const sampleParts = listed<SamplePart>('sample');
 //   where its plugin is loaded
 export const whatsNewNotes = listed<WhatsNewNote>('whatsNew.notes');
 export const whatsNewEntries = keyed<WhatsNewEntryInfo>('whatsNew.entries');
-// starters.register(id, { label, about, order, build(identity) -> document, opened, startup }): a
-//   project to start from, offered where projects are opened, lowest order first; `about` says what is in it in a few words,
+// starters.register(id, { label, about, elements, picture, tag, order, build(identity) -> document, opened,
+//   startup }): a project to start from, offered where projects are opened, lowest order first; `about` says what is
+//   in it in a few words, `elements` how many it has (light to heavy), `picture` is an image's address and `tag` why to choose it,
 //   `opened` is said once it is open, and the one with `startup: true` is what the app opens on when there is
 //   nothing to restore and no start screen (src/ui/files.js)
 export const starters = keyed<StarterDef>('starters');

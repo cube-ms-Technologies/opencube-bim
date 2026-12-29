@@ -23,13 +23,28 @@ export const choice = (act: string, ic: string, title: string, sub: string, run:
   type: 'button', class: 'ss-card ss-choice', 'data-do': act, onclick: run,
 }, icon(uiIcon(ic, 24)), h('span', {}, h('b', {}, title), h('small', {}, sub)));
 
+/** How large a project is, in a word: what opening it and working in it ask of the computer. */
+const sizeOf = (elements: number) => (elements < 1000 ? 'Light' : elements < 10000 ? 'Medium' : 'Heavy');
+type Starter = ReturnType<typeof starterList>[number];
+/** One of them as a card: its picture, what is in it and, where it says how many elements it has, how large it is beside the largest. */
+function sampleCard(s: Starter, largest: number, run: () => unknown): HTMLElement {
+  const bar = h('i', { style: `width:${Math.max(3, 100 * (s.elements ?? 0) / largest)}%` });
+  return h('button', { type: 'button', class: 'ss-sample', 'data-do': `starter:${s.id}`, onclick: run },
+    h('span', { class: 'ss-sample-art' }, s.picture ? h('img', { src: s.picture, alt: '' }) : icon(uiIcon('model', 48))),
+    h('span', { class: 'ss-sample-in' },
+      h('span', { class: 'ss-sample-name' }, h('b', {}, s.label), s.tag ? h('span', { class: 'ss-tag' }, s.tag) : null),
+      h('small', {}, s.about ?? 'To try things out'),
+      s.elements ? h('span', { class: 'ss-size' }, h('strong', {}, sizeOf(s.elements)), h('span', {}, `${s.elements.toLocaleString()} elements`)) : null,
+      s.elements ? h('span', { class: 'ss-bar', 'aria-hidden': 'true' }, bar) : null));
+}
+
 /** Choose a sample model, and open it. Where there is one alone, it opens at once. */
 export function openSample(): void {
   const list = starterList(), only = list[0];
   if (!only) return;
   if (list.length === 1) { void once(() => app.files.openStarter(only.id)); return; }
   app.dialogs.modal({
-    title: 'Open a sample model', width: 'min(520px, 94vw)',
+    title: 'Open a sample model', width: `min(${40 + 306 * list.length}px, 94vw)`,
     build: (b, api) => {
       // (a script makes the project as it is opened, which can take a slower computer a few seconds: the card
       // says so, and is given a frame to show it in, as the page draws nothing while the script runs)
@@ -39,8 +54,8 @@ export function openSample(): void {
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
         try { await app.files.openStarter(id); } finally { api.close(); }
       });
-      b.append(h('div', { class: 'ss-choices' },
-        ...list.map((s) => choice(`starter:${s.id}`, 'model', s.label, s.about ?? 'To try things out', () => pick(s.id)))));
+      const largest = Math.max(1, ...list.map((s) => s.elements ?? 0));
+      b.append(h('div', { class: 'ss-samples' }, ...list.map((s) => sampleCard(s, largest, () => pick(s.id)))));
     },
     buttons: [{ label: 'Cancel' }],
   });

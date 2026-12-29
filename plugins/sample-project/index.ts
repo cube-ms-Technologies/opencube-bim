@@ -29,7 +29,7 @@ export default {
     api.sample.contribute(sampleBuilding, { order: 100 });
     api.sample.contribute(sampleDrawings, { order: 300 });
     api.starters.register('sample', {
-      label: 'Sample office', about: 'Two storeys, quick to open', order: 20, startup: true,
+      label: 'Office', about: 'Two storeys, a simple building', elements: 258, picture: new URL('./office.png', import.meta.url).href, order: 10, startup: true,
       build: (identity) => buildSampleProject(identity),
       opened: (doc) => `Sample office opened. Try WA (wall), DR (door), the 3D view${onPaper(doc) ? `, Section 1 and ${onPaper(doc)}` : ' and Section 1'}.`,
     });
