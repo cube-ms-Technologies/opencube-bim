@@ -8,10 +8,7 @@
   inset: 0;
   z-index: 880;
   overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding: 12px 14px 14px;
+  padding: clamp(24px, min(7vh, 5vw), 80px) 14px 14px;
   background: var(--bg);
   color: var(--ink);
   font: var(--text-weight) 15px / 1.45 var(--font);
@@ -71,51 +68,6 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-/* ---------------------------------------------------------------- header */
-.ss-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.ss-brand,
-.ss-tools {
-  display: flex;
-  align-items: center;
-  min-height: 52px;
-  box-sizing: border-box;
-  background: var(--panel);
-  border: 1px solid var(--border-2);
-  border-radius: var(--radius-card);
-}
-.ss-brand {
-  gap: 14px;
-  padding: 0 18px 0 14px;
-}
-.ss-name {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-.ss-brand > * + .ss-name {
-  border-left: 1px solid var(--border-2);
-  padding-left: 14px;
-}
-.ss-name b {
-  font: 700 15px / 1.25 var(--font-head);
-}
-.ss-name span {
-  font-size: 13px;
-  color: var(--muted);
-}
-.ss-tools {
-  gap: 4px;
-  padding: 0 8px;
-}
-.ss-tools .pb-ib {
-  width: 40px;
-  height: 40px;
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -582,9 +534,17 @@
   height: 18px;
   accent-color: var(--accent-btn);
 }
+.ss-foot select {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid #87939c;
+  border-radius: 6px;
+  font-size: 14px;
+}
 .ss-foot div {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px 20px;
 }
 .ss a {

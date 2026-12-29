@@ -15,12 +15,12 @@
 import { app, shell } from '../ctx.js';
 import { fileOpeners, starters } from '../kernel/api.js';
 import { storageKey } from '../kernel/namespace.js';
-import { APP_NAME, branding, COMMIT, fileIcon, openCubeMark, sourceOf, startArt, uiIcon, VERSION } from './brand.js';
+import { APP_NAME, branding, COMMIT, fileIcon, sourceOf, startArt, themeNames, uiIcon, VERSION } from './brand.js';
 import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
-import { cycleTheme, paintThemeButtons } from './theme.js';
-import { askName, cleanName, paintAvatar } from './welcome.js';
+import { applyTheme } from './theme.js';
+import { cleanName } from './welcome.js';
 import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
 import { h } from './widgets.js';
 import type { Kid } from './dialogs.js';
@@ -164,32 +164,6 @@ function openTakes(): string {
   return kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} or ${kinds.at(-1)}` : kinds[0];
 }
 
-function header(): HTMLElement {
-  const brand = h('div', { class: 'ss-brand' });
-  const B = branding();
-  if (B.logo) {
-    const logo = h('img', { src: B.logo.src, alt: '', height: B.logo.height, draggable: 'false' });
-    logo.onerror = () => logo.remove();
-    brand.append(logo);
-  } else if (B.mark === 'opencube') brand.append(icon(openCubeMark(28)));
-  brand.append(h('div', { class: 'ss-name' }, h('b', {}, APP_NAME), h('span', {}, 'Start')));
-  const user = h('button', { type: 'button', class: 'pb-av ss-user' });
-  user.onclick = async () => { host?.setUser(await askName({ current: app.identity.user })); paintUser(); };
-  const help = h('button', { type: 'button', class: 'pb-ib', title: 'Keyboard shortcuts', 'aria-label': 'Keyboard shortcuts' });
-  help.onclick = () => app.dialogs.shortcuts();
-  help.innerHTML = uiIcon('help', 19);
-  return h('header', { class: 'ss-head' }, brand,
-    h('div', { class: 'ss-tools' }, h('button', { type: 'button', class: 'pb-ib theme-btn', onclick: () => cycleTheme() }), help, user));
-}
-function paintUser() {
-  const chip = el?.querySelector<HTMLElement>('.ss-user');
-  if (!chip) return;
-  const n = app.identity.user;
-  paintAvatar(chip, n);
-  chip.title = n ? `${n}: click to change your name` : 'Add your name';
-  chip.setAttribute('aria-label', n ? `${chip.textContent}, ${n}: change your name` : 'Add your name'); // (it begins as it is written)
-}
-
 const card = (cls: string, ...kids: Kid[]) => h('section', { class: `ss-card ${cls}` }, ...kids);
 
 /** What someone new is offered first: the sample project. */
@@ -243,7 +217,7 @@ function projects(list: KeptProject[], discard: () => Promise<boolean>): HTMLEle
 
 function nameCard(): HTMLElement {
   const input = h('input', { type: 'text', id: 'ss-name', autocomplete: 'name', maxlength: '60', placeholder: 'First and last name', spellcheck: 'false' });
-  const take = () => { host?.setUser(cleanName(input.value) || null); paintUser(); };
+  const take = () => host?.setUser(cleanName(input.value) || null);
   input.onchange = take;
   input.onkeydown = (e) => { if (e.key === 'Enter') take(); };
   const label = h('label', { for: 'ss-name' }, 'Your name ', h('span', {}, '(optional)'));
@@ -280,13 +254,22 @@ function whatsNew(): HTMLElement | null {
     h('ul', {}, ...list.map((n) => h('li', {}, n.title, h('small', {}, n.unseen ? `${n.day}, new since your last visit` : n.day)))));
 }
 
+/** The theme, as in the editor: the system's, light or dark. */
+function themeChoice(): HTMLElement {
+  const names = { system: 'Follow system', ...themeNames() }, now = app.prefs.theme ?? 'system';
+  const pick = h('select', { id: 'ss-theme' }, ...(['system', 'light', 'dark'] as const).map((t) => h('option', { value: t, selected: t === now }, names[t])));
+  pick.onchange = () => { applyTheme(pick.value as typeof now); host?.savePrefs(); };
+  return h('label', { for: 'ss-theme' }, 'Theme', pick);
+}
+
 function foot(): HTMLElement {
   const box = h('input', { type: 'checkbox', id: 'ss-again', checked: app.prefs.startScreen !== false });
   box.onchange = () => { app.prefs.startScreen = box.checked; host?.savePrefs(); };
   const B = branding(), repo = repository();
   const link = (url: string, label: string) => h('a', { href: url, target: '_blank', rel: 'noopener' }, label);
-  return h('footer', { class: 'ss-foot' }, h('label', { for: 'ss-again' }, box, 'Show this screen when the app starts'), h('div', {},
-    h('span', {}, `Version ${VERSION}`),
+  const again = h('label', { for: 'ss-again' }, box, 'Show this screen when the app starts');
+  return h('footer', { class: 'ss-foot' }, h('div', {}, again, themeChoice()), h('div', {},
+    h('span', {}, `${APP_NAME} ${VERSION}`),
     B.licence?.url ? link(B.licence.url, B.licence.label) : null,
     B.sourceUrl ? link(sourceOf(B.sourceUrl, COMMIT), 'Source code') : null,
     repo ? link(`${repo}/issues/new/choose`, 'Report a problem') : null,
@@ -294,15 +277,13 @@ function foot(): HTMLElement {
 }
 
 // ---------------------------------------------------------------- the screen
-/** Put the screen up with its header, and give the part to fill: what this browser keeps is read after it shows. */
+/** Put the screen up, and give the part to fill: what this browser keeps is read after it shows. */
 function show(): HTMLElement {
   const main = h('main', { class: 'ss-main', 'aria-busy': 'true' });
-  el = h('div', { id: 'start-screen', class: 'ss' }, header(), main);
+  el = h('div', { id: 'start-screen', class: 'ss' }, main);
   document.body.insertBefore(el, byId('menus'));
   byId('app').inert = true;
   for (const [type, fn] of DROPS) document.addEventListener(type, fn);
-  paintThemeButtons();
-  paintUser();
   return main;
 }
 
