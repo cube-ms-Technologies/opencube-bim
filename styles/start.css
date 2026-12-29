@@ -308,18 +308,18 @@
   --sa-in2: #e0edf5;
 }
 .sa-mid {
-  --sa-left: #a3cde4;
-  --sa-right: #83b8d5;
-  --sa-rim: #dceef8;
-  --sa-in1: #5d9dbf;
-  --sa-in2: #72adcc;
+  --sa-left: #deecf5;
+  --sa-right: #cfe3ef;
+  --sa-rim: #f7fbfd;
+  --sa-in1: #bcd7e7;
+  --sa-in2: #c8dfec;
 }
 .sa-deep {
-  --sa-left: #2f7aa0;
-  --sa-right: #1f5f80;
-  --sa-rim: #a9d7ee;
-  --sa-in1: #14455f;
-  --sa-in2: #1b5674;
+  --sa-left: #c6dfed;
+  --sa-right: #b0d2e4;
+  --sa-rim: #eef7fb;
+  --sa-in1: #98c1d8;
+  --sa-in2: #a7cbdf;
 }
 :root[data-theme="dark"] .ss-hero {
   background: #132335;
@@ -332,18 +332,18 @@
   --sa-in2: #122434;
 }
 :root[data-theme="dark"] .sa-mid {
-  --sa-left: #2c5774;
-  --sa-right: #234861;
-  --sa-rim: #4f86a8;
-  --sa-in1: #183548;
-  --sa-in2: #1d3f56;
+  --sa-left: #1b3449;
+  --sa-right: #182d40;
+  --sa-rim: #264459;
+  --sa-in1: #122535;
+  --sa-in2: #152b3d;
 }
 :root[data-theme="dark"] .sa-deep {
-  --sa-left: #4794ba;
-  --sa-right: #2f7aa0;
-  --sa-rim: #a9d7ee;
-  --sa-in1: #1b4a64;
-  --sa-in2: #235c7b;
+  --sa-left: #21425a;
+  --sa-right: #1c394e;
+  --sa-rim: #315870;
+  --sa-in1: #142e40;
+  --sa-in2: #18364a;
 }
 
 /* ---------------------------------------------------------------- coming back */
