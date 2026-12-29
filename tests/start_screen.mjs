@@ -82,6 +82,9 @@ is([sessionOf('autosave:s1'), sessionOf('autosave')], ['s1', ''], "an autosave's
   await kv.set('recent', [entry(1, { size: 150 << 20 }), entry(2, { size: 60 << 20 }), entry(3, { size: 1 })]);
   await keepRecent(kv, entry(4), 'x');
   is(await names(), ['p4', 'p1'], 'very large projects push out the oldest before there are 50');
+  await clearRecent(kv);
+  await Promise.all([1, 2, 3].map((n) => keepRecent(kv, entry(n), 'x')));
+  is(await names(), ['p3', 'p2', 'p1'], 'of some kept at the same moment none is lost');
 }
 
 // ---------------------------------------------------------------- in the browser
@@ -240,6 +243,14 @@ try {
   await project(page);
   s = await state(page);
   ok(s.name === 'Riverside Clinic' && s.dirty, 'from where it opens as it was left');
+  const lists = await page.evaluate(async () => {
+    const { files, store } = await import('/src/ui/files.js'), { kv } = store, set = kv.set, out = [];
+    kv.set = (key, value) => { if (key === 'autosaves') out.push(value.filter((a) => a.title === 'Riverside Clinic').length); return set.call(kv, key, value); };
+    await files.autosaveNow();
+    kv.set = set;
+    return out;
+  });
+  is(lists, [1], 'its autosave takes the place of the one it came from in one write: a tab closed meanwhile leaves it there once');
   // many of them
   await page.evaluate(async () => {
     const { keepRecent } = await import('/src/ui/recent.js'), { store } = await import('/src/ui/files.js');
