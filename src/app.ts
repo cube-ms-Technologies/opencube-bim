@@ -20,7 +20,7 @@ import { uiIcon } from './ui/brand.js';
 import { askName, cleanName, paintAvatar, takeGivenName } from './ui/welcome.js';
 import { carryLayouts } from './ui/layout/manager.js';
 import { fileMenuItems } from './ui/fileMenu.js';
-import { showWhatsNew } from './ui/whatsnew.js';
+import { newsSeen, showWhatsNew } from './ui/whatsnew.js';
 import { editionStartsOnScreen, initStartScreen, startOnScreen, startsOnScreen } from './ui/startScreen.js';
 import { initViewLinksUI } from './ui/viewLinks.js';
 import { Doc } from './model/doc.js';
@@ -177,13 +177,14 @@ function boot() {
     const e = ev.reason;
     app.ui?.toast?.(e?.message || String(e ?? 'Something went wrong.'), e?.code === 'refused' ? 'warn' : 'err');
   });
+  if (firstRun) newsSeen(); // (now: they may leave the start screen, or load it again, before a project opens)
   initStartScreen({ setUser, savePrefs });
   const named = askNameFirst(); // over the project as it opens; the guide and What's new wait for it
   // the start screen, until a project is opened from it, or a project at once (src/ui/startScreen.js says which)
   (startsOnScreen() ? startOnScreen() : files.startup()).then(async () => {
     await named;
     app.bus.emit('ready', { firstRun }); // a project is open
-    showWhatsNew({ firstRun });
+    showWhatsNew();
   });
 }
 
