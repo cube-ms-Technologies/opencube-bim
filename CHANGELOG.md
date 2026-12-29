@@ -23,6 +23,10 @@ Below are the changes users have seen on the way to it, newest first.
 - Loading the page again goes straight back to the project you were in. To always start in a project, clear the box at the foot of the screen; File > Start Screen shows it at any time.
 - Your name is no longer asked for before you can start. The start screen has a field for it, and so has the circle at the top right.
 
+### 2026-12-29: Text is darker in the light theme
+
+- In the light theme, the text of the ribbon, the panels, the menus and the dialogs is darker, its labels and hints most of all, and its thinnest text a little thicker again. The dark theme is as it was, and so is what you draw and print.
+
 ### 2026-12-29: Text is thicker and darker
 
 - The thinnest text of the ribbon, the panels, the menus and the dialogs is drawn a step thicker, and the grey of labels and hints is darker in the light theme; in the dark theme the grey of hints is lighter. What you draw and print is as it was.

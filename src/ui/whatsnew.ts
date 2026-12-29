@@ -52,6 +52,16 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
+    id: '2026-12-29-darker-light-theme',
+    date: '2026-12-29',
+    title: 'Text is darker in the light theme',
+    count: 1,
+    notes: [
+      [0, 'In the light theme, the text of the ribbon, the panels, the menus and the dialogs is darker, its labels and hints most of'
+        + ' all, and its thinnest text a little thicker again. The dark theme is as it was, and so is what you draw and print.'],
+    ],
+  },
+  {
     id: '2026-12-29-thicker-text',
     date: '2026-12-29',
     title: 'Text is thicker and darker',

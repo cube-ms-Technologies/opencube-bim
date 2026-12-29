@@ -16,15 +16,15 @@
   --border: #c3ccd3; /* field borders */
   --border-2: #d3dae0; /* separators, and the boxes of the ribbon's panels */
   /* text */
-  --ink: #1c2228;
-  --ink-2: #3d474f;
-  --muted: #525c64; /* (6:1 or more on the light surfaces: small text needs 4.5:1) */
+  --ink: #0f151b;
+  --ink-2: #20282f;
+  --muted: #333d45; /* (9:1 or more on the light surfaces: small text needs 4.5:1) */
   --faint: #9aa5ad; /* marks and handles, not text: 2.5:1 on white */
   --inverse: #ffffff;
   /* brand */
   --navy: #0e1e33;
   --accent: #4794ba;
-  --accent-ink: #2f7aa0; /* links, emphasised labels */
+  --accent-ink: #22678a; /* links, emphasised labels */
   --accent-btn: #2f7aa0; /* primary buttons */
   --accent-strong: #1f5f80; /* icons, active text */
   --accent-bg: #e4f1f9;
@@ -83,7 +83,7 @@
   --motion: 120ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --scroll-thumb: #c3ccd3;
   /* type */
-  --text-weight: 500; /* the lightest weight of the app's text: Source Sans 3 at 400 looks washed out at 11 to 13 px */
+  --text-weight: 550; /* the lightest weight of the app's text: at 11 to 13 px lighter text looks washed out, dark on white most of all */
   --font: "Source Sans 3", "Source Sans Pro", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-head: "DM Sans", "Source Sans 3", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
@@ -103,6 +103,7 @@
   --ink: #e6edf3;
   --ink-2: #b5c1cd;
   --muted: #9babbb;
+  --text-weight: 500; /* (light text on dark looks heavier than dark on white) */
   --faint: #5a6b7e;
   --inverse: #131c27;
   --navy: #0e1e33;
@@ -584,7 +585,7 @@ code {
 }
 .dw-ext {
   color: var(--muted);
-  font-weight: 500;
+  font-weight: var(--text-weight);
 }
 .dw-dirty {
   color: var(--warn-ink);
