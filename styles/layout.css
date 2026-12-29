@@ -15,9 +15,9 @@
   --bg-subtle: var(--hover, #eef2f5);
   --border-default: var(--border-2, #d3dae0);
   --border-strong: var(--border, #c3ccd3);
-  --fg-1: var(--ink, #1c2228);
-  --fg-2: var(--ink-2, #3d474f);
-  --fg-3: var(--muted, #525c64);
+  --fg-1: var(--ink, #0f151b);
+  --fg-2: var(--ink-2, #20282f);
+  --fg-3: var(--muted, #333d45);
   --fg-4: var(--faint, #9aa5ad);
   --lay-blue-a35: rgba(71, 148, 186, 0.35);
   --lay-blue-a18: rgba(71, 148, 186, 0.18);
@@ -669,7 +669,7 @@ body.lay-dragging * {
   white-space: nowrap;
 }
 .lp-row.off .lp-name {
-  color: var(--fg-3, #525c64);
+  color: var(--fg-3, #333d45);
 }
 .lp-count {
   flex: none;
