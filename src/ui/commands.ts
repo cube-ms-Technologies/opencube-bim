@@ -14,6 +14,7 @@ import { deleteElements, moveElements, raiseElements } from '../model/ops.js';
 import { view3d } from '../model/views.js';
 import { defaultSectionBox } from './props.js';
 import { catOf } from '../model/categories.js';
+import { openStartScreen } from './startScreen.js';
 import { cycleTheme } from './theme.js';
 import { APP_NAME } from './brand.js';
 import { parseSubRef } from '../model/nested.js';
@@ -48,6 +49,7 @@ const sel = () => [...app.selection].filter((id) => app.doc.el(id));
 
 // ---------------------------------------------------------------- file
 def('new', 'New Project', 'new', () => app.files.newProject(), { path: 'File' });
+def('startScreen', 'Start Screen', 'open', () => openStartScreen(), { path: 'File' });
 def('open', 'Open...', 'open', () => app.files.open(), { path: 'File' });
 def('save', 'Save', 'save', () => app.files.save(), { path: 'File' });
 def('saveAs', 'Save As...', 'save', () => app.files.save(true), { path: 'File' });

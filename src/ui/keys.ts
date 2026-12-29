@@ -3,6 +3,7 @@
 
 // The keyboard, for the whole window: what a key does when no field has it. Shell.onKey hands every
 // key here; the steps run in order, and the first that takes the key ends it.
+import { startScreenKey } from './startScreen.js';
 import { app } from '../ctx.js';
 import type { Shell } from './shell.js';
 
@@ -54,6 +55,7 @@ function notOurKey(e: KeyboardEvent): boolean {
   // (a dialog open: Escape closes the one on top, and the key goes no further, so it closes no other;
   // one pressed in a dialog is the dialog's, whose fields may use it first: src/ui/dialogs.js)
   if (document.querySelector('.modal-back')) { if (e.key === 'Escape' && !t?.closest?.('.modal-back')) { e.stopPropagation(); app.dialogs.closeTop(); } return true; }
+  if (startScreenKey(e)) return true; // (nothing behind the start screen is worked from the keyboard)
   // (the Object Editor takes the keys first while it is in use, and not while it is minimised or another
   // window was clicked last: plugins/object-editor/editor.ts)
   return false;

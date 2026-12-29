@@ -21,6 +21,7 @@ import { setProjectFile } from './io/save.js';
 import { setWalkPeople } from './views/people.js';
 import { settlePending } from './model/ops.js';
 import { whatsNewDialog, setLeftOut } from './ui/whatsnew.js';
+import { setStartScreen } from './ui/startScreen.js';
 import { IFC_PASSES } from './io/ifcPasses.js';
 import { PLAN_PASSES, GENERIC_PLAN } from './views/display.js';
 import { SECTION_PASSES } from './views/sectionPasses.js';
@@ -82,6 +83,7 @@ const CATALOG: CatalogDef = {
 // The File menu, top to bottom.
 const FILE_MENU: FileMenuEntry[] = [
   { order: 10, head: 'File' },
+  { order: 15, label: 'Start Screen', command: 'startScreen' },
   { order: 20, label: 'New', command: 'new' },
   { order: 30, label: 'Open...', key: 'Ctrl+O', command: 'open' },
   { order: 60, label: 'Save', key: 'Ctrl+S', command: 'save' },
@@ -114,11 +116,12 @@ export default {
     // the kernel's own operations on the project, as actions (./model/actions.js)
     for (const [id, def] of Object.entries(KERNEL_ACTIONS)) api.actions.register(id, def);
     // the edition's settings for the kernel: the plugins whose elements have their shapes saved,
-    // the format Save writes, whether Walk has people for third person, and the What's new notes that
-    // are not true of it
+    // the format Save writes, whether Walk has people for third person, whether the app starts on the
+    // start screen, and the What's new notes that are not true of it
     setShapePlugins(api.config?.shapes);
     setProjectFile(api.config?.projectFile as string | undefined);
     setWalkPeople(api.config?.walkPeople); // (false: Walk in first person only, without the people's files)
+    setStartScreen(api.config?.startScreen); // (false: the app opens a project at once, as with ?nostart)
     setLeftOut((api.config?.whatsNew as { leaveOut?: unknown } | undefined)?.leaveOut); // (["<entry id>:<place>"])
     // what was done to an element while its plugin was not loaded is done by its class's own rules as a project opens
     api.project.opening(settlePending as (json: ProjectJson) => void);

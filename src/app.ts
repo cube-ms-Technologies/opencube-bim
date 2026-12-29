@@ -21,6 +21,7 @@ import { askName, cleanName, paintAvatar, takeGivenName } from './ui/welcome.js'
 import { carryLayouts } from './ui/layout/manager.js';
 import { fileMenuItems } from './ui/fileMenu.js';
 import { showWhatsNew } from './ui/whatsnew.js';
+import { editionStartsOnScreen, initStartScreen, startOnScreen, startsOnScreen } from './ui/startScreen.js';
 import { initViewLinksUI } from './ui/viewLinks.js';
 import { Doc } from './model/doc.js';
 import { Presence } from './kernel/presence.js';
@@ -60,7 +61,7 @@ function identity(prefs: { clientId?: string; user?: string }) {
   const a = new Uint8Array(6);
   crypto.getRandomValues(a);
   const clientId = [...a].map((b) => (b % 36).toString(36)).join('');
-  // no made-up default: the welcome asks for a name (doc.js records changes as 'Local user' until then)
+  // no made-up default: the start screen asks for a name (doc.js records changes as 'Local user' until then)
   return { clientId, user: cleanName(prefs.user) };
 }
 
@@ -94,9 +95,12 @@ function setUser(n: string | null | undefined) {
   savePrefs();
 }
 
-/** First visit (or no name kept): ask for one before anything else. Skipped by automated runs (?nostart). */
+/**
+ * First visit (or no name kept), in an edition that does not start on the start screen, which has a field for it:
+ * ask for one before anything else. Skipped by automated runs (?nostart).
+ */
 function askNameFirst() {
-  if (app.identity.user || new URLSearchParams(location.search).has('nostart')) return Promise.resolve();
+  if (app.identity.user || editionStartsOnScreen() || new URLSearchParams(location.search).has('nostart')) return Promise.resolve();
   // (askName gives the name typed, or null when the dialog is cancelled)
   return (askName({ first: true }) as Promise<string | null>).then(setUser);
 }
@@ -173,10 +177,12 @@ function boot() {
     const e = ev.reason;
     app.ui?.toast?.(e?.message || String(e ?? 'Something went wrong.'), e?.code === 'refused' ? 'warn' : 'err');
   });
+  initStartScreen({ setUser, savePrefs });
   const named = askNameFirst(); // over the project as it opens; the guide and What's new wait for it
-  files.startup().then(async () => {
+  // the start screen, until a project is opened from it, or a project at once (src/ui/startScreen.js says which)
+  (startsOnScreen() ? startOnScreen() : files.startup()).then(async () => {
     await named;
-    app.bus.emit('ready', { firstRun }); // the project is open and the user has a name
+    app.bus.emit('ready', { firstRun }); // a project is open
     showWhatsNew({ firstRun });
   });
 }

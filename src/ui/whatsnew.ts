@@ -38,6 +38,20 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-29-start-screen',
+    date: '2026-12-29',
+    title: 'A start screen',
+    count: 3,
+    notes: [
+      [0, () => `${APP_NAME} opens on a start screen. The project you left is one press of Enter away, with the others this browser`
+        + ' keeps under it, each marked where it has work that is in no file. New Project, Open and the sample are there too, and'
+        + ' you can drop a file anywhere on the screen to open it.'],
+      [1, 'Loading the page again goes straight back to the project you were in. To always start in a project, clear the box at the'
+        + ' foot of the screen; File > Start Screen shows it at any time.'],
+      [2, 'Your name is no longer asked for before you can start. The start screen has a field for it, and so has the circle at the top right.'],
+    ],
+  },
+  {
     id: '2026-12-29-thicker-text',
     date: '2026-12-29',
     title: 'Text is thicker and darker',
@@ -940,6 +954,14 @@ export function showWhatsNew({ firstRun = false }: { firstRun?: boolean } = {}):
   document.body.append(el);
   return el;
 }
+
+/** The newest entries, as the start screen lists them: each one's title and day, and whether it is unseen. */
+export function latestNews(n: number): { title: string; day: string; unseen: boolean }[] {
+  const shown = entries(), fresh = unseen(shown);
+  return shown.slice(0, n).map((e) => ({ title: e.title, day: fmt(e.date), unseen: fresh.includes(e) }));
+}
+/** The entries up to now count as seen: the start screen listed them. */
+export function newsSeen() { const latest = entries()[0]; if (latest) markSeen(latest.id); }
 
 /** File > What's new: every entry. */
 export function whatsNewDialog() {

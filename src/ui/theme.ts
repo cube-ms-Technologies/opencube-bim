@@ -27,7 +27,7 @@ export function applyTheme(pref: ThemePref = app.prefs?.theme || 'system') {
   setPaintTheme(t === 'dark');
   app.scene3d?.setTheme(t === 'dark');
   for (const c of app.ui?.controllers?.values() || []) { c.invalidate?.(); c.schedule?.(true); }
-  updateButton(pref);
+  paintThemeButtons();
 }
 
 const NEXT: { [pref: string]: ThemePref } = { system: 'light', light: 'dark', dark: 'system' };
@@ -40,11 +40,13 @@ const ICON: { [pref: string]: string } = {
   dark: svg('<path d="M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z"/>'),
 };
 
-function updateButton(pref: string) {
-  const b = document.getElementById('theme-btn');
-  if (!b) return;
-  b.innerHTML = ICON[pref] || ICON.system;
-  b.title = `${LABEL[pref] || LABEL.system} (click to change)`;
+/** The theme's buttons (the portal bar's, the start screen's) as the theme is. */
+export function paintThemeButtons() {
+  const pref = app.prefs?.theme || 'system';
+  for (const b of document.querySelectorAll<HTMLElement>('#theme-btn, .theme-btn')) {
+    b.innerHTML = ICON[pref] || ICON.system;
+    b.title = `${LABEL[pref] || LABEL.system} (click to change)`;
+  }
 }
 
 export function cycleTheme() {
