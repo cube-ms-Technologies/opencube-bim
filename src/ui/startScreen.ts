@@ -21,6 +21,7 @@ import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
 import { startArt } from './startArt.js';
 import { cycleTheme, paintThemeButtons } from './theme.js';
+import { endTour, takeTour, tourSteps } from './tour.js';
 import { askName, cleanName, paintAvatar } from './welcome.js';
 import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
 import { h } from './widgets.js';
@@ -193,16 +194,19 @@ function paintUser() {
 
 const card = (cls: string, ...kids: Kid[]) => h('section', { class: `ss-card ${cls}` }, ...kids);
 
-/** What someone new is offered first: the sample project. */
+/** What someone new is offered first: the tour in the sample project, or the sample alone. */
 function hero(): HTMLElement | null {
   const [first, ...rest] = startFrom();
   if (!first) return null;
   const art = h('div', { class: 'ss-artbox' });
   art.innerHTML = startArt();
+  const tour = first.startup;
   return card('ss-hero', art, h('div', { class: 'ss-pitch' },
     h('h2', {}, `New here? Start with the ${lower(first.label)}`),
-    h('p', {}, 'It is a finished project to look around in and to change as you like.'),
-    starterButton(first, `Open the ${lower(first.label)}`, 'primary ss-big'),
+    h('p', {}, `It is a finished project to look around in and to change as you like.${tour ? ` The tour takes ${tourSteps()}.` : ''}`),
+    tour ? h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: () => once(takeTour) },
+      icon(uiIcon('play', 20)), 'Take the tour') : null,
+    starterButton(first, `${tour ? 'Just open' : 'Open'} the ${lower(first.label)}`, `${tour ? '' : 'primary '}ss-big`),
     ...rest.map((s) => starterButton(s, s.label, 'ss-big'))));
 }
 
@@ -263,8 +267,9 @@ function learnRow(ic: string, title: string, sub: string, to: string | (() => un
 // (the project's page, where the edition says where its source is: the pages of a repository are GitHub's own)
 const repository = () => /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+?(?=(?:\.git)?\/?$)/.exec(branding().sourceUrl)?.[0] ?? '';
 function learn(): HTMLElement {
-  const repo = repository();
+  const repo = repository(), steps = tourSteps();
   return card('ss-learn', h('h2', {}, 'Learn'),
+    steps ? learnRow('play', 'Take the tour', `${upper(steps)} in the sample project`, () => once(takeTour)) : null,
     learnRow('keys', 'Keyboard shortcuts', 'Every command and its letters', () => app.dialogs.shortcuts()),
     ...(repo ? [
       learnRow('book', 'Features and documentation', "On the project's GitHub page", `${repo}#readme`),
@@ -297,6 +302,7 @@ function foot(): HTMLElement {
 // ---------------------------------------------------------------- the screen
 /** Put the screen up with its header, and give the part to fill: what this browser keeps is read after it shows. */
 function show(): HTMLElement {
+  endTour();
   const main = h('main', { class: 'ss-main', 'aria-busy': 'true' });
   el = h('div', { id: 'start-screen', class: 'ss' }, header(), main);
   document.body.insertBefore(el, byId('menus'));

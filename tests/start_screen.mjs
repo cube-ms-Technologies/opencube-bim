@@ -108,13 +108,13 @@ try {
   ok(s.shown && s.inert && s.name === undefined && !(await page.$('.modal-back')), 'a first visit opens on the start screen: no project behind it, and no dialog over it');
   is(await page.$$eval('#start-screen h1, #start-screen h2', (els) => els.map((e) => e.textContent)), ['Welcome to openCUBE BIM', 'New here? Start with the sample office', 'Learn'], 'it welcomes, offers the sample and says where to learn');
   ok(!(await page.$(go)) && !(await page.$('.ss-recent')), 'with no project to go on with, and no empty list of them');
-  is(await page.$$eval('.ss-learn-row b', (els) => els.map((e) => e.textContent)), ['Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'Learn has what there is to read');
+  is(await page.$$eval('.ss-learn-row b', (els) => els.map((e) => e.textContent)), ['Take the tour', 'Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'Learn has the tour and what there is to read');
   const links = await page.$$eval('#start-screen a', (els) => els.map((a) => ({ url: a.href, blank: a.target === '_blank' && a.rel.includes('noopener') })));
   ok(links.length >= 5 && links.every((a) => a.url.startsWith('https://') && a.blank), `each of its ${links.length} links opens in a tab of its own`);
   const level = () => page.evaluate(() => ['.ss-left', '.ss-right'].map((c) => Math.round(document.querySelector(c).lastElementChild.getBoundingClientRect().bottom)));
   let ends = await level();
   ok(ends[0] === ends[1], `its two columns end level (${ends.join(' and ')})`);
-  await page.click('.ss-learn-row');
+  await page.click('.ss-learn-row:has-text("Keyboard shortcuts")');
   await page.waitForSelector('.modal-back');
   await page.keyboard.press('Escape');
   await page.waitForSelector('.modal-back', { state: 'detached' });

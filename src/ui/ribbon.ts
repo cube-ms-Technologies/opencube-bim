@@ -431,14 +431,24 @@ export class Ribbon {
   where(cmdId: string): string {
     const mode = cmdId.startsWith('mode.') && shownModes().find((m) => `mode.${m.id}` === cmdId);
     if (mode) return `Mode: ${modeHint(mode)}`;
+    const p = this.placeOf(cmdId);
+    return p ? [modeOf(p.tab)?.label, p.label, p.panel].filter(Boolean).join(' > ') : '';
+  }
+  /** Show the tab a command is on. */
+  showCommand(cmdId: string) {
+    const p = this.placeOf(cmdId);
+    if (p) this.setTab(p.tab);
+  }
+  // The first tab, of those shown, with a command on it, and the panel it is in there.
+  placeOf(cmdId: string): { tab: string; label: string; panel: string } | null {
     for (const [id, label, panels] of TABS) {
       if (!COMMON_TABS.includes(id) && !tabHasCommands(id)) continue;
       for (const p of panels) {
         const flat = p[1].flatMap<ButtonSpec>((it) => (typeof it === 'string' ? [it] : Array.isArray(it) ? it : (it as RibbonButton | SplitButton)?.split || []));
-        if (flat.includes(cmdId)) return [modeOf(id)?.label, label, p[0]].filter(Boolean).join(' > ');
+        if (flat.includes(cmdId)) return { tab: id, label, panel: p[0] };
       }
     }
-    return '';
+    return null;
   }
 
   // The mode button: the mode's icon and name (no word "Mode"), opening the list of modes.

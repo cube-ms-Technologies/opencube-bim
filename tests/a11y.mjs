@@ -6,7 +6,7 @@
 // The app is served from this folder (serve.py) and opened in headless Chromium, in the light theme and
 // the dark, and taken through what a user sees most: the window as it opens, each ribbon tab, the File
 // menu, an element selected, the dialogs most used, the Object Editor, and the start screen (a first visit
-// and coming back). In each, what is shown is checked against what Chromium works out for assistive technology (its accessibility tree, the one a
+// and coming back) and the tour. In each, what is shown is checked against what Chromium works out for assistive technology (its accessibility tree, the one a
 // screen reader reads) and against WCAG 2.2 level AA:
 //   names       every control (button, link, field, tab, menu item, tree item, option...) and every
 //               dialog, menu, tab list, tree, list box and image has a name (WCAG 4.1.2, 1.1.1); every
@@ -333,6 +333,16 @@ try {
     ok((await start.page.locator('.ss-row').count()) === 1, T('the start screen lists the other project it keeps'));
     await check(start.page, start.cdp, start.issues, T('the start screen, coming back'));
     await start.context.close();
+    // the tour, at a step with all it can have: two parts lit, each of its buttons, and what has been done said
+    const tour = await opened(scheme, '?nostart');
+    await tour.page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });
+    await tour.page.evaluate(() => { void window.opencubeApp.commands.run('tour'); });
+    await tour.page.waitForSelector('.tr-card');
+    await tour.page.click('.tr-card .primary');
+    await tour.page.dblclick('#browser >> text="Storey 2"');
+    await tour.page.waitForFunction(() => document.querySelector('.tr-did')?.textContent);
+    await check(tour.page, tour.cdp, tour.issues, T('the tour'));
+    await tour.context.close();
   }
 } finally { await browser.close(); }
 if (axeSource) {
