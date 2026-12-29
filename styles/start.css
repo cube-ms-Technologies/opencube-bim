@@ -1,0 +1,659 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 CDBE Technologies Private Limited */
+
+/* The start screen (src/ui/startScreen.js) and its picture (src/ui/brand.js). It covers the editor and its
+   floating windows, and is under the dialogs (.modal-back), which open over it. */
+.ss {
+  position: fixed;
+  inset: 0;
+  z-index: 880;
+  overflow: auto;
+  padding: clamp(24px, min(5vh, 5vw), 80px) 14px 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--text-weight) 15px / 1.45 var(--font);
+}
+.ss h1,
+.ss h2 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 700;
+}
+.ss h1 {
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.ss h2 {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.ss :where(p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ss :where(small),
+.ss-you p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.ss :is(a, button, input):focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.ss.drop::after {
+  content: "Drop the file to open it";
+  position: fixed;
+  inset: 10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--accent-ink);
+  border-radius: var(--radius-modal);
+  background: color-mix(in srgb, var(--accent-bg) 60%, var(--panel));
+  opacity: 0.94;
+  font: 700 26px var(--font-head);
+  pointer-events: none;
+}
+.ss-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ss-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------------------------------------------------------------- layout */
+.ss-main {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ss-hello {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ss-hello p {
+  font-size: 17px;
+  color: var(--ink-2);
+}
+/* two columns that end level: what grows in each is its last card */
+.ss-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: stretch;
+}
+.ss-left,
+.ss-right {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ss-left {
+  flex: 999 1 560px;
+}
+.ss-right {
+  flex: 1 1 340px;
+}
+.ss-card {
+  background: var(--panel);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-card);
+}
+.ss .btn.ss-big {
+  min-height: 44px;
+  height: auto;
+  padding: 8px 18px;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: normal;
+}
+.ss-more {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--accent-ink);
+  font: 600 14px var(--font);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ss-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #fbf0de;
+  color: #6f4410;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+:root[data-theme="dark"] .ss-pill {
+  background: #3a2d17;
+  color: #f1cf9b;
+}
+
+/* ---------------------------------------------------------------- the first card, and the choices under it */
+.ss-hero {
+  position: relative;
+  flex: 1;
+  min-height: 440px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background: #edf4f9;
+}
+.ss-artbox {
+  position: absolute;
+  inset: 0;
+}
+.ss-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ss-pitch {
+  position: relative;
+  width: 340px;
+  padding: 28px 0 28px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.ss-pitch h2 {
+  font-size: 27px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.ss-pitch p {
+  max-width: 300px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.ss-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.ss-choice {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ss-choice:hover {
+  background: var(--accent-050);
+  border-color: var(--press-border);
+}
+.ss-choice b,
+.ss-said b,
+.ss-choice small,
+.ss-said small {
+  display: block;
+  line-height: 1.35;
+}
+.ss-choice b {
+  font: 700 17px / 1.35 var(--font-head);
+}
+.ss-choice small {
+  font-size: 15px;
+}
+.ss-choice .ss-ic,
+.ss-learn-row .ss-ic:first-child {
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+}
+.ss-choice .ss-ic {
+  width: 44px;
+  height: 44px;
+}
+
+/* the picture: open cubes (startArt in src/ui/brand.js), a tone for each side of one and for the two walls seen inside it */
+.sa-left {
+  fill: var(--sa-left);
+  stroke: var(--sa-left);
+}
+.sa-right {
+  fill: var(--sa-right);
+  stroke: var(--sa-right);
+}
+.sa-rim {
+  fill: var(--sa-rim);
+  stroke: var(--sa-rim);
+}
+.sa-in1 {
+  fill: var(--sa-in1);
+  stroke: var(--sa-in1);
+}
+.sa-in2 {
+  fill: var(--sa-in2);
+  stroke: var(--sa-in2);
+}
+.ss-art {
+  stroke-width: 0.6; /* (no gap shows where two sides meet) */
+  stroke-linejoin: round;
+}
+.sa-pale {
+  --sa-left: #f6fafd;
+  --sa-right: #eaf3f9;
+  --sa-rim: #ffffff;
+  --sa-in1: #d5e6f1;
+  --sa-in2: #e0edf5;
+}
+.sa-mid {
+  --sa-left: #deecf5;
+  --sa-right: #cfe3ef;
+  --sa-rim: #f7fbfd;
+  --sa-in1: #bcd7e7;
+  --sa-in2: #c8dfec;
+}
+.sa-deep {
+  --sa-left: #c6dfed;
+  --sa-right: #b0d2e4;
+  --sa-rim: #eef7fb;
+  --sa-in1: #98c1d8;
+  --sa-in2: #a7cbdf;
+}
+:root[data-theme="dark"] .ss-hero {
+  background: #132335;
+}
+:root[data-theme="dark"] .sa-pale {
+  --sa-left: #182c40;
+  --sa-right: #15273a;
+  --sa-rim: #1f384f;
+  --sa-in1: #101f2f;
+  --sa-in2: #122434;
+}
+:root[data-theme="dark"] .sa-mid {
+  --sa-left: #1b3449;
+  --sa-right: #182d40;
+  --sa-rim: #264459;
+  --sa-in1: #122535;
+  --sa-in2: #152b3d;
+}
+:root[data-theme="dark"] .sa-deep {
+  --sa-left: #21425a;
+  --sa-right: #1c394e;
+  --sa-rim: #315870;
+  --sa-in1: #142e40;
+  --sa-in2: #18364a;
+}
+
+/* ---------------------------------------------------------------- coming back */
+.ss-on {
+  flex: none;
+  min-height: 210px;
+}
+.ss-on .ss-artbox {
+  top: calc(50% - 176px); /* (the strongest cube is in the middle of what shows) */
+  bottom: auto;
+  height: 440px;
+}
+.ss-on .ss-pitch {
+  width: min(420px, 100%);
+  box-sizing: border-box;
+}
+.ss-on h2 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ss-on kbd {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.2);
+  color: inherit;
+  font: 600 13px var(--font);
+}
+.ss-recent {
+  flex: 1;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ss-recent-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px 9px 18px;
+}
+.ss .btn.ss-max {
+  height: 32px;
+  padding: 0 12px 0 10px;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ss-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 18px;
+  border: 0;
+  border-top: 1px solid var(--border-2);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ss-row:hover {
+  background: var(--accent-050);
+}
+.ss .ss-row:focus-visible,
+.ss .ss-learn-row:focus-visible {
+  outline-offset: -3px;
+}
+.ss-row b {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ss-when {
+  width: 160px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.ss-state {
+  width: 146px;
+}
+.ss-state:empty {
+  height: 0;
+}
+.ss-none {
+  flex: 1;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border-2);
+  color: var(--muted);
+}
+.ss-note {
+  margin-top: auto;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-2);
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* the dialog with all of them */
+.ss-all {
+  height: min(560px, 60vh); /* (it stays as it is while some are found) */
+  overflow: auto;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.ss-all ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ss-all p:not(:empty) {
+  margin: 0;
+  padding: 16px;
+}
+.ss-all-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 170px 120px 150px;
+  align-items: center;
+  gap: 4px 20px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border-2);
+  background: none;
+  color: var(--ink-2);
+  font: var(--text-weight) 14px / 1.35 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.ss-all-row:hover {
+  background: var(--accent-050);
+}
+.ss-all-row:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -3px;
+}
+.ss-all-name {
+  overflow-wrap: anywhere;
+}
+.ss-all-name b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ss-all-name small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ss-all-n {
+  text-align: right;
+}
+
+/* ---------------------------------------------------------------- the right column, and the foot */
+.ss-you {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 18px;
+}
+.ss-you label {
+  font: 700 17px / 1.3 var(--font-head);
+}
+.ss-you label span {
+  font-weight: var(--text-weight);
+  color: var(--muted);
+}
+.ss-you input {
+  height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #87939c;
+  border-radius: 6px;
+  font-size: 15px;
+}
+.ss-learn {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ss-learn h2 {
+  padding: 16px 18px 8px;
+}
+.ss-learn-row {
+  position: relative;
+  flex: 1 0 66px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 18px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ss-learn-row + .ss-learn-row {
+  border-top: 1px solid var(--border-2);
+}
+.ss-learn-row:hover {
+  background: var(--accent-050);
+}
+.ss-learn-row .ss-ic:first-child {
+  width: 38px;
+  height: 38px;
+}
+.ss-learn-row .ss-ic {
+  color: var(--muted);
+}
+.ss-said {
+  flex: 1;
+  min-width: 0;
+}
+.ss-said b {
+  font-weight: 600;
+}
+.ss-news {
+  padding: 16px 18px 12px;
+}
+.ss-news-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.ss-news li {
+  padding: 7px 0;
+  line-height: 1.4;
+}
+.ss-news small {
+  display: block;
+  font-size: 13px;
+}
+.ss-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 24px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-2);
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.ss-foot label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.ss-foot input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-btn);
+}
+.ss-foot div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+}
+/* the theme: one of three pictures, the picked one filled in */
+.ss-foot .ss-theme {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-2);
+  border-radius: 9px;
+  background: var(--panel);
+}
+.ss-theme span {
+  position: relative;
+}
+.ss-theme .ss-ic {
+  width: 36px;
+  height: 32px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.ss-theme input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 6px;
+  appearance: none;
+  cursor: pointer;
+}
+.ss-theme input:hover {
+  background: var(--accent-050);
+}
+.ss-theme input:checked {
+  background: var(--accent-bg);
+}
+.ss-theme input:checked + .ss-ic {
+  color: var(--accent-strong);
+}
+.ss a {
+  color: var(--accent-ink);
+}
+.ss a.ss-learn-row {
+  color: inherit;
+}
+
+/* a narrow window: the picture goes under the words */
+@media (max-width: 760px) {
+  .ss h1 {
+    font-size: 28px;
+  }
+  .ss-hero {
+    min-height: 480px;
+    align-items: flex-start;
+  }
+  .ss-artbox {
+    top: auto;
+    height: 230px;
+    mask-image: linear-gradient(transparent, #000 18%); /* (no hard edge under the text) */
+  }
+  .ss-on {
+    min-height: 210px;
+  }
+  .ss-on .ss-artbox {
+    top: calc(50% - 176px);
+    height: 440px;
+    mask-image: linear-gradient(90deg, transparent 30%, #000); /* (it is behind the words here) */
+  }
+  .ss-when,
+  .ss-state {
+    width: auto;
+  }
+  .ss-all-row {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+  .ss-all-when,
+  .ss-all-state {
+    grid-column: 2;
+  }
+  .ss-all-n {
+    grid-column: 3;
+  }
+}

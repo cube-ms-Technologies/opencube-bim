@@ -1,0 +1,351 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 CDBE Technologies Private Limited
+
+// The start screen: what the app opens on, before any project. Someone new is welcomed and offered the sample
+// project; someone back finds the project they left, one press of Enter away, and the others this browser keeps.
+// Both can start a project, open a file (or drop one anywhere on the screen), and find help.
+//
+// It is not in the way of work: a page loaded again goes straight back to the project that was open in that tab, a
+// box at its foot turns it off, and nothing on it has to be filled in. File > Start Screen shows it at any time,
+// over the open project, which stays as it is. ?nostart (automated runs) leaves it out, and so may an edition
+// (its manifest's "kernel": { "startScreen": false }: docs/PLUGINS.md).
+//
+// Whatever opens a project closes it: it listens for the project being shown (docattach), so a file, a dialog or a
+// plugin needs to know nothing of it. While it is up the editor behind it is inert. Styles: styles/start.css.
+import { app, shell } from '../ctx.js';
+import { fileOpeners, starters } from '../kernel/api.js';
+import { storageKey } from '../kernel/namespace.js';
+import { UNFILLED } from '../model/template.js';
+import { APP_NAME, branding, COMMIT, fileIcon, sourceOf, startArt, themeNames, uiIcon, VERSION } from './brand.js';
+import { busyCursor } from './busy.js';
+import { byId } from './dom.js';
+import { fmtWhen } from './recent.js';
+import { applyTheme, THEME_ICONS } from './theme.js';
+import { cleanName } from './welcome.js';
+import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
+import { h } from './widgets.js';
+import type { Kid } from './dialogs.js';
+import type { KeptProject } from './recent.js';
+
+/** What the screen asks of the app: to take the name given, and to keep the preferences. */
+export interface StartHost { setUser(name: string | null): void; savePrefs(): void }
+
+// (kept for the tab, not the browser: a page loaded again goes back to its project, a new tab starts here)
+const IN_PROJECT = storageKey('inProject');
+const SHOWN = 5; // (how many of the other projects are listed here: the dialog has them all)
+let host: StartHost | null = null;
+let edition = true;
+let el: HTMLElement | null = null;
+let onOpened: (() => void) | null = null;
+let news = false; // (the screen has listed What's new)
+
+/** Whether the edition starts on the start screen (its manifest's kernel setting startScreen: src/builtin.js). */
+export function setStartScreen(on: unknown): void { edition = on !== false; }
+export const editionStartsOnScreen = () => edition;
+export const startScreenShown = () => !!el;
+
+/** Whether the app starts here: not where the edition or the user turned it off, nor in a tab that had a project open. */
+export function startsOnScreen(): boolean {
+  if (!edition || app.prefs.startScreen === false || new URLSearchParams(location.search).has('nostart')) return false;
+  try { return !sessionStorage.getItem(IN_PROJECT); } catch { return true; } // (storage off: there is no telling)
+}
+
+/** Listen for projects being opened, which close the screen (src/app.js, once). */
+export function initStartScreen(to: StartHost): void {
+  host = to;
+  app.bus.on('docattach', () => {
+    try { sessionStorage.setItem(IN_PROJECT, '1'); } catch { /* storage off */ }
+    closeStartScreen();
+  });
+}
+
+/** Start on the screen: resolves once a project is open. */
+export async function startOnScreen(): Promise<void> {
+  const opened = new Promise<void>((resolve) => { onOpened = resolve; });
+  const main = show();
+  const stopped = await app.files.sayStopped();
+  await fill(main, stopped);
+  await opened;
+  if (news) newsSeen();
+}
+
+/** File > Start Screen: over the open project. */
+export async function openStartScreen(): Promise<void> {
+  if (!el) await fill(show(), new Set());
+}
+
+/** Take the screen away: the editor behind it is worked again. */
+export function closeStartScreen(): void {
+  if (!el) return;
+  el.remove();
+  el = null;
+  byId('app').inert = false;
+  for (const [type, fn] of DROPS) document.removeEventListener(type, fn);
+  onOpened?.();
+  onOpened = null;
+}
+
+/**
+ * A key pressed while the screen is up, which is never the model's: Enter goes on with the project (where no button has
+ * the focus), Escape goes back to the open one, Ctrl+O opens a file, and Ctrl+S has nothing to save. Whether it is up.
+ */
+export function startScreenKey(e: KeyboardEvent): boolean {
+  if (!el) return false;
+  const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+  if (k === 'enter' && document.activeElement === document.body) el.querySelector<HTMLElement>('[data-do=continue]')?.click();
+  if (k === 'escape' && app.doc) { e.preventDefault(); closeStartScreen(); }
+  if (ctrl && (k === 'o' || k === 's')) e.preventDefault();
+  if (ctrl && k === 'o') app.files.open();
+  return true;
+}
+
+// ---------------------------------------------------------------- a file dropped on it
+const dropped = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+const busyWithDialog = () => !!document.querySelector('.modal-back');
+function onDragOver(e: DragEvent) {
+  if (!dropped(e)) return;
+  e.preventDefault(); // (a file dropped elsewhere on the page would take the browser to it)
+  if (e.dataTransfer) e.dataTransfer.dropEffect = busyWithDialog() ? 'none' : 'copy';
+  el?.classList.toggle('drop', !busyWithDialog());
+}
+function onDragLeave(e: DragEvent) { if (!e.relatedTarget) el?.classList.remove('drop'); }
+async function onDrop(e: DragEvent) {
+  if (!dropped(e)) return;
+  e.preventDefault();
+  el?.classList.remove('drop');
+  const list = [...(e.dataTransfer?.files || [])];
+  if (!list.length || busyWithDialog()) return;
+  if (list.length > 1) { shell().toast('Drop one file at a time. File > Import IFC takes several models at once.', 'warn'); return; }
+  // (where the browser gives a handle, Save writes back to the file dropped; it is asked for before anything is awaited)
+  const item = e.dataTransfer?.items[0] as (DataTransferItem & { getAsFileSystemHandle?(): Promise<FileSystemHandle | null> }) | undefined;
+  const handle = await item?.getAsFileSystemHandle?.().catch(() => null);
+  if (handle?.kind === 'directory') { shell().toast('Drop a file, not a folder.', 'warn'); return; }
+  await app.files.openFile(list[0], (handle as FileSystemFileHandle | null | undefined) ?? null);
+}
+const DROPS: [string, EventListener][] = [
+  ['dragover', onDragOver as EventListener], ['dragleave', onDragLeave as EventListener], ['drop', onDrop as unknown as EventListener],
+];
+
+// ---------------------------------------------------------------- its parts
+const icon = (svg: string) => {
+  const i = h('span', { class: 'ss-ic', 'aria-hidden': 'true' });
+  i.innerHTML = svg;
+  return i;
+};
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const count = (n: number) => `${n.toLocaleString()} element${n === 1 ? '' : 's'}`;
+const unsavedPill = () => h('span', { class: 'ss-pill' }, 'Not saved to a file');
+
+/** What the name is greeted by: the first of its words, or all of it where that is an initial or a title ("P. Raman"). */
+export function calledBy(name: string): string {
+  const first = name.split(' ')[0];
+  return /\.$/.test(first) || first.length < 2 ? name : first;
+}
+
+/** Run what a button does once at a time: opening a project takes a moment, and a second click would open it twice. */
+let working = false;
+async function once(run: () => unknown) {
+  if (working) return;
+  working = true;
+  busyCursor(true);
+  try { await run(); } finally { working = false; busyCursor(false); }
+}
+
+/** The projects to start from, in the order they are offered, the one a first visit is offered first. */
+const startFrom = () => starters.entries().map(([id, d]) => ({ id, ...d }))
+  .sort((a, b) => Number(!!b.startup) - Number(!!a.startup) || (a.order ?? 500) - (b.order ?? 500));
+const starterButton = (s: { id: string; label: string }, label: string, cls: string) => h('button', {
+  type: 'button', class: `btn ${cls}`, 'data-do': `starter:${s.id}`, onclick: () => once(() => app.files.openStarter(s.id)),
+}, icon(uiIcon('model', 20)), label);
+
+/** The kinds of file Open takes, in words: "IFC, IFCZIP or ZIP". */
+function openTakes(): string {
+  const kinds = [...new Set([...fileOpeners.keys(), '.zip'])].map((x) => x.replace(/^\./, '').toUpperCase());
+  return kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} or ${kinds.at(-1)}` : kinds[0];
+}
+
+const card = (cls: string, ...kids: Kid[]) => h('section', { class: `ss-card ${cls}` }, ...kids);
+
+/** The picture behind the first card. */
+function picture(): HTMLElement {
+  const box = h('div', { class: 'ss-artbox' });
+  box.innerHTML = startArt();
+  return box;
+}
+
+/** What someone new is offered first: the sample project. */
+function hero(): HTMLElement | null {
+  const [first, ...rest] = startFrom();
+  if (!first) return null;
+  return card('ss-hero', picture(), h('div', { class: 'ss-pitch' },
+    h('h2', {}, `New here? Start with the ${lower(first.label)}`),
+    h('p', {}, 'It is a finished project to look around in and to change as you like.'),
+    starterButton(first, `Open the ${lower(first.label)}`, 'primary ss-big'),
+    ...rest.map((s) => starterButton(s, s.label, 'ss-big'))));
+}
+
+const choice = (act: string, ic: string, title: string, sub: string, run: () => unknown) => h('button', {
+  type: 'button', class: 'ss-card ss-choice', 'data-do': act, onclick: run,
+}, icon(uiIcon(ic, 24)), h('span', {}, h('b', {}, title), h('small', {}, sub)));
+
+/** The project to go on with: the open one, else the one kept last. */
+function goOn(p: KeptProject | null, stopped: ReadonlySet<string>): HTMLElement {
+  const doc = app.doc, { name }: { name?: string } = doc?.info ?? {};
+  const n = doc ? doc.c.elements.size : p?.elements;
+  const lines = [...(doc ? ['Open now'] : [fmtWhen(p?.time ?? 0)]), ...(n === undefined ? [] : [count(n)])];
+  const again = !doc && !!p?.autosave && stopped.has(p.autosave.key); // (the tab stopped as it opened it: it opens the light way)
+  const run = () => (doc || !p ? closeStartScreen() : once(() => app.files.openKept(p, { noViews: again })));
+  return card('ss-hero ss-on', picture(), h('div', { class: 'ss-pitch' },
+    h('h2', {}, doc ? name || 'Project' : p?.name ?? ''),
+    h('p', {}, lines.join(', ')), (doc ? doc.dirty : p?.unsaved) ? unsavedPill() : null,
+    h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'continue', onclick: run },
+      doc ? 'Back to it' : 'Continue', h('kbd', { 'aria-hidden': 'true' }, 'Enter'))));
+}
+
+/** Recent projects: the newest of `list`, and a button for the dialog with `all` there are. */
+function projects(list: KeptProject[], all: KeptProject[], discard: () => Promise<boolean>): HTMLElement {
+  const rows = list.slice(0, SHOWN).map((p) => h('li', {}, h('button', {
+    type: 'button', class: 'ss-row', onclick: async () => { if (await discard()) await once(() => app.files.openKept(p)); },
+  }, icon(fileIcon(20)), h('b', {}, p.name), h('span', { class: 'ss-when' }, fmtWhen(p.time)),
+  h('span', { class: 'ss-state' }, p.unsaved ? unsavedPill() : null))));
+  const max = all.length ? h('button', {
+    type: 'button', class: 'btn ss-max', title: 'Show all recent projects, in detail', 'aria-haspopup': 'dialog', onclick: () => allProjects(all, discard),
+  }, icon(uiIcon('expand', 16)), list.length > SHOWN ? `Show all ${all.length}` : 'Show all') : null;
+  return card('ss-recent', h('div', { class: 'ss-recent-head' }, h('h2', {}, 'Recent projects'), max), h('ul', {}, ...rows),
+    list.length ? null : h('p', { class: 'ss-none' }, 'Other projects you open are listed here.'),
+    h('p', { class: 'ss-note' }, 'These are kept in this browser only. Save a project to a file to back it up or to open it on another computer.'));
+}
+
+/** Every project this browser keeps, in a dialog: what is known of each, and a box to find one by name, number or client. */
+function allProjects(all: KeptProject[], discard: () => Promise<boolean>) {
+  const known = (p: KeptProject) => [p.number === UNFILLED.number ? '' : p.number, p.client === UNFILLED.client ? '' : p.client].filter(Boolean).join(', ');
+  const row = (p: KeptProject, close: () => void) => h('li', {}, h('button', {
+    type: 'button', class: 'ss-all-row', onclick: async () => {
+      if (!(await discard())) return;
+      close();
+      await once(() => app.files.openKept(p));
+    },
+  }, icon(fileIcon(22)), h('span', { class: 'ss-all-name' }, h('b', {}, p.name), known(p) ? h('small', {}, known(p)) : null),
+  h('span', { class: 'ss-all-when' }, fmtWhen(p.time)), h('span', { class: 'ss-all-n' }, p.elements === undefined ? '' : count(p.elements)),
+  h('span', { class: 'ss-all-state' }, p.unsaved ? unsavedPill() : 'No unsaved work')));
+  app.dialogs.modal({
+    title: `Recent projects (${all.length})`, width: 'min(940px, 94vw)',
+    build: (b, api) => {
+      const rows = all.map((p) => ({ el: row(p, api.close), text: `${p.name} ${known(p)}`.toLowerCase() }));
+      const find = h('input', { type: 'search', class: 'dlg-search', placeholder: 'Find by name, number or client', 'aria-label': 'Find a project' });
+      const none = h('p', { role: 'status' });
+      find.oninput = () => {
+        const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+        for (const r of rows) r.el.hidden = !words.every((w) => r.text.includes(w));
+        none.textContent = rows.every((r) => r.el.hidden) ? 'No project has that in its name, number or client.' : '';
+      };
+      b.append(find, h('div', { class: 'ss-all' }, h('ul', {}, ...rows.map((r) => r.el)), none));
+    },
+    buttons: [{ label: 'Close' }],
+  });
+}
+
+function nameCard(): HTMLElement {
+  const input = h('input', { type: 'text', id: 'ss-name', autocomplete: 'name', maxlength: '60', placeholder: 'First and last name', spellcheck: 'false' });
+  const take = () => host?.setUser(cleanName(input.value) || null);
+  input.onchange = take;
+  input.onkeydown = (e) => { if (e.key === 'Enter') take(); };
+  const label = h('label', { for: 'ss-name' }, 'Your name ', h('span', {}, '(optional)'));
+  return card('ss-you', label, input, h('p', {}, 'It goes on your changes and the files you export, and is kept in this browser.'));
+}
+
+/** A row of Learn: a button, or a link that opens in a new tab. */
+function learnRow(ic: string, title: string, sub: string, to: string | (() => unknown)): HTMLElement {
+  const said = h('span', { class: 'ss-said' }, h('b', {}, title), h('small', {}, sub));
+  if (typeof to === 'string') {
+    return h('a', { class: 'ss-learn-row', href: to, target: '_blank', rel: 'noopener' },
+      icon(uiIcon(ic, 20)), said, icon(uiIcon('out', 17)), h('span', { class: 'ss-sr' }, '(opens in a new tab)'));
+  }
+  return h('button', { type: 'button', class: 'ss-learn-row', onclick: to }, icon(uiIcon(ic, 20)), said, icon(uiIcon('next', 17)));
+}
+// (the project's page, where the edition says where its source is: the pages of a repository are GitHub's own)
+const repository = () => /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+?(?=(?:\.git)?\/?$)/.exec(branding().sourceUrl)?.[0] ?? '';
+function learn(): HTMLElement {
+  const repo = repository();
+  return card('ss-learn', h('h2', {}, 'Learn'),
+    learnRow('keys', 'Keyboard shortcuts', 'Every command and its letters', () => app.dialogs.shortcuts()),
+    ...(repo ? [
+      learnRow('book', 'Features and documentation', "On the project's GitHub page", `${repo}#readme`),
+      learnRow('plug', 'Write a plugin', 'Add your own tools and objects', `${repo}/blob/HEAD/docs/PLUGIN-TUTORIAL.md`),
+    ] : []));
+}
+
+function whatsNew(): HTMLElement | null {
+  const list = latestNews(4);
+  if (!list.length) return null;
+  news = true;
+  const all = h('button', { type: 'button', class: 'ss-more', onclick: () => whatsNewDialog() }, 'See all');
+  return card('ss-news', h('div', { class: 'ss-news-head' }, h('h2', {}, "What's new"), all),
+    h('ul', {}, ...list.map((n) => h('li', {}, n.title, h('small', {}, n.unseen ? `${n.day}, new since your last visit` : n.day)))));
+}
+
+/** The theme, as in the editor: the system's, light or dark, each by its picture. */
+function themeChoice(): HTMLElement {
+  const names = { system: 'Follow system', ...themeNames() }, now = app.prefs.theme ?? 'system';
+  return h('div', { class: 'ss-theme', role: 'radiogroup', 'aria-label': 'Theme' }, ...(['system', 'light', 'dark'] as const).map((t) => {
+    const pick = h('input', { type: 'radio', name: 'ss-theme', value: t, checked: t === now, title: names[t], 'aria-label': names[t] });
+    pick.onchange = () => { applyTheme(t); host?.savePrefs(); };
+    return h('span', {}, pick, icon(THEME_ICONS[t]));
+  }));
+}
+
+function foot(): HTMLElement {
+  const box = h('input', { type: 'checkbox', id: 'ss-again', checked: app.prefs.startScreen !== false });
+  box.onchange = () => { app.prefs.startScreen = box.checked; host?.savePrefs(); };
+  const B = branding(), repo = repository();
+  const link = (url: string, label: string) => h('a', { href: url, target: '_blank', rel: 'noopener' }, label);
+  const again = h('label', { for: 'ss-again' }, box, 'Show this screen when the app starts');
+  return h('footer', { class: 'ss-foot' }, again, h('div', {},
+    h('span', {}, `${APP_NAME} ${VERSION}`),
+    B.licence?.url ? link(B.licence.url, B.licence.label) : null,
+    B.sourceUrl ? link(sourceOf(B.sourceUrl, COMMIT), 'Source code') : null,
+    repo ? link(`${repo}/issues/new/choose`, 'Report a problem') : null,
+    ...B.links.map((l) => link(l.url, l.label)), themeChoice()));
+}
+
+// ---------------------------------------------------------------- the screen
+/** Put the screen up, and give the part to fill: what this browser keeps is read after it shows. */
+function show(): HTMLElement {
+  const main = h('main', { class: 'ss-main', 'aria-busy': 'true' });
+  el = h('div', { id: 'start-screen', class: 'ss' }, main);
+  document.body.insertBefore(el, byId('menus'));
+  byId('app').inert = true;
+  for (const [type, fn] of DROPS) document.addEventListener(type, fn);
+  return main;
+}
+
+async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
+  const kept = await app.files.kept().catch((e: unknown) => { console.warn('start screen: the projects kept here could not be read', e); return []; });
+  if (!main.isConnected) return; // (a project opened meanwhile)
+  const back = !!app.doc || kept.length > 0;
+  const name = app.identity.user;
+  // (over an open project, the work in it that is in no file is asked about first, as everywhere)
+  const discard = () => app.files.confirmDiscard();
+  const make = () => app.files.newProject(), open = () => app.files.open();
+  const B = branding();
+  if (back) {
+    const last = app.doc ? null : kept[0], rest = app.doc ? kept : kept.slice(1);
+    main.append(h('h1', {}, name ? `Welcome back, ${calledBy(name)}` : 'Welcome back'), h('div', { class: 'ss-cols' },
+      h('div', { class: 'ss-left' }, goOn(last, stopped), h('div', { class: 'ss-choices' },
+        choice('new', 'plus', 'New project', 'Standard template', make), choice('open', 'folder', 'Open a file', openTakes(), open),
+        ...startFrom().map((s) => choice(`starter:${s.id}`, 'model', s.label, 'To try things out', () => once(() => app.files.openStarter(s.id))))),
+      projects(rest, kept, discard)),
+      h('div', { class: 'ss-right' }, name ? null : nameCard(), learn(), whatsNew())), foot());
+  } else {
+    const about = B.about ? `${upper(B.about)} ` : '';
+    main.append(h('div', { class: 'ss-hello' }, h('h1', {}, `Welcome to ${APP_NAME}`),
+      h('p', {}, `${about}Your projects stay in this browser and in the files you save.`)),
+      h('div', { class: 'ss-cols' }, h('div', { class: 'ss-left' }, hero(), h('div', { class: 'ss-choices' },
+        choice('new', 'plus', 'New project', 'Start from the standard template', make),
+        choice('open', 'folder', 'Open a file', `${openTakes()}. Or drop it anywhere here`, open))),
+      h('div', { class: 'ss-right' }, name ? null : nameCard(), learn())), foot());
+  }
+  main.removeAttribute('aria-busy');
+  if (!busyWithDialog()) main.querySelector<HTMLElement>('[data-do=continue]')?.focus();
+}

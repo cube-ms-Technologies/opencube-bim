@@ -42,6 +42,8 @@ export interface Prefs {
   userGiven?: string;
   /** The theme chosen: 'system' (the default) follows the system's. */
   theme?: 'system' | 'light' | 'dark';
+  /** Whether the app starts on the start screen (it does until its box there is cleared: src/ui/startScreen.js). */
+  startScreen?: boolean;
   /** The ribbon in full, or its tools as small icons on one slim row. */
   uiMode?: 'minimal' | 'full';
   /** The ribbon's mode (src/ui/modes.js), and the tab last used in each: mode id -> tab id. */

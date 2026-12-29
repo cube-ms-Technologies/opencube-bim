@@ -202,6 +202,10 @@
               "type": "boolean",
               "description": "false: Walk is in first person only, without the people's files."
             },
+            "startScreen": {
+              "type": "boolean",
+              "description": "false: the app opens a project at once, not the start screen."
+            },
             "shapes": {
               "type": "array",
               "items": {

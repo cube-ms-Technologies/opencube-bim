@@ -38,11 +38,19 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
-    id: '2026-12-30-draw-in-3d',
-    date: '2026-12-30',
-    title: 'Drawing in the 3D view works again',
-    count: 1,
-    notes: [
+    id: '2026-12-30-start-screen', date: '2026-12-30', title: 'A start screen', count: 3, notes: [
+      [0, () => `${APP_NAME} opens on a start screen. The project you left is one press of Enter away, with your other recent`
+        + ' projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box'
+        + ' to find one by name, number or client: this browser now keeps up to 50 of them, not 6. New Project, Open and the'
+        + ' sample are there too, and you can drop a file anywhere on the screen to open it.'],
+      [1, 'Loading the page again goes straight back to the project you were in. To always start in a project, clear the box at the'
+        + ' foot of the screen, where the light and dark themes are too; File > Start Screen shows it at any time.'],
+      [2, 'Your name is no longer asked for before you can start. The start screen has a field for it, and in a project the circle at the'
+        + ' top right changes it.'],
+    ],
+  },
+  {
+    id: '2026-12-30-draw-in-3d', date: '2026-12-30', title: 'Drawing in the 3D view works again', count: 1, notes: [
       [0, 'Walls, columns, beams, slabs, roofs, stairs, pipes, ducts and the rest can be drawn in the 3D view again, and snap there as in a plan.'],
     ],
   },
@@ -932,15 +940,11 @@ export function unseen(list = entries(), seen = seenId()) {
 
 const notes = (list: ShownEntry[]) => list.map((e) => `<section><h4>${esc(e.title)}<span>${esc(fmt(e.date))}</span></h4><ul>${e.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>`).join('');
 
-/**
- * Show the newest unseen entry as a toast. `firstRun` (nobody has used this browser before):
- * nothing is new to them, so everything up to now counts as seen.
- */
-export function showWhatsNew({ firstRun = false }: { firstRun?: boolean } = {}): HTMLDivElement | null {
+/** Show the newest unseen entry as a toast. */
+export function showWhatsNew(): HTMLDivElement | null {
   const shown = entries();
   const latest = shown[0];
   if (!latest) return null;
-  if (firstRun && !seenId()) { markSeen(latest.id); return null; }
   const list = unseen(shown);
   if (!list.length) return null;
   document.querySelector('.wn')?.remove();
@@ -959,6 +963,14 @@ export function showWhatsNew({ firstRun = false }: { firstRun?: boolean } = {}):
   document.body.append(el);
   return el;
 }
+
+/** The newest entries, as the start screen lists them: each one's title and day, and whether it is unseen. */
+export function latestNews(n: number): { title: string; day: string; unseen: boolean }[] {
+  const shown = entries(), fresh = unseen(shown);
+  return shown.slice(0, n).map((e) => ({ title: e.title, day: fmt(e.date), unseen: fresh.includes(e) }));
+}
+/** The entries up to now count as seen: the start screen listed them, or nobody has used this browser before. */
+export function newsSeen() { const latest = entries()[0]; if (latest) markSeen(latest.id); }
 
 /** File > What's new: every entry. */
 export function whatsNewDialog() {

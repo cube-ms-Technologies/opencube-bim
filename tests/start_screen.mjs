@@ -1,0 +1,327 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 CDBE Technologies Private Limited
+
+// The start screen (src/ui/startScreen.ts) and the projects it lists (src/ui/recent.ts): node tests/start_screen.mjs
+//
+//   the list      the browser's autosaves and its recent projects made into one, newest first: each project once,
+//                 work that is in no file always there, and what is open now left out
+//   what is kept  up to 50 recent projects, each one's text under a key of its own; the list an earlier build kept,
+//                 with the texts in it, is still read
+//   a first visit nothing opens by itself: the sample, a new project or a file, and a name that may be left out
+//   coming back   the project left last is one press of Enter away, as it was left, its unsaved work still said to
+//                 be unsaved; the others are listed under it, the newest five, and all of them in a dialog
+//   out of the way  a page loaded again goes straight to its project; the box at the foot, ?nostart and an edition
+//                 that says so turn it off (that edition asks for a name first, as it did)
+//   over the editor  File > Start Screen, with Escape back; what is behind it takes no key and no click, and leaving
+//                 a project with unsaved work is asked about first
+//   a file        dropped anywhere on it, opens
+//   its layout    its two columns end level, and nothing is cut off in a narrow window
+// (tests/a11y.mjs checks it for accessibility.) The browser's part needs Playwright with Chromium, and Python 3.
+import net from 'node:net';
+import { spawn, spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import '../tools/overlay.mjs';
+import { pageCoverage } from './support.mjs';
+
+const { keptProjects, fmtWhen, sessionOf, autosaveKey, recentEntries, recentText, keepRecent, clearRecent } = await import('../src/ui/recent.js');
+const { memoryKV } = await import('../src/kernel/store.js');
+let fails = 0;
+const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
+const is = (got, want, m) => ok(JSON.stringify(got) === JSON.stringify(want), `${m} (${JSON.stringify(got)}${JSON.stringify(got) === JSON.stringify(want) ? '' : `, not ${JSON.stringify(want)}`})`);
+
+// ---------------------------------------------------------------- the list
+const auto = (session, title, time, more = {}) => ({ key: autosaveKey(session), title, time, elements: 10, unsaved: false, project: `p-${title}`, ...more });
+const rec = (name, time, more = {}) => ({ name, time, id: `p-${name}`, elements: 10, unsaved: false, ...more });
+const said = (list) => list.map((p) => `${p.name} ${p.time}${p.unsaved ? ' unsaved' : ''}${p.autosave ? ' a' : ''}${p.recent ? ' r' : ''}`);
+
+is(said(keptProjects([], [])), [], 'a browser that keeps nothing lists nothing');
+is(said(keptProjects([auto('s1', 'Clinic', 5), auto('s2', 'School', 9)], [rec('House', 7)])), ['School 9 a', 'House 7 r', 'Clinic 5 a'], 'autosaves and recent projects are one list, newest first');
+{
+  const list = keptProjects([auto('s1', 'Clinic', 5, { unsaved: true })], [rec('Clinic', 8, { session: 's1', unsaved: true })]);
+  is(said(list), ['Clinic 8 unsaved a r'], 'the two copies of one open document are one, the newer');
+  ok(list[0].autosave?.key === 'autosave:s1' && !!list[0].recent, 'and it knows the autosave of the older, to go on in');
+}
+is(said(keptProjects([auto('s1', 'Clinic', 9), auto('s2', 'Clinic', 3)], [rec('Clinic', 5)])), ['Clinic 9 a'], "a project's older copies are not listed again");
+is(said(keptProjects([auto('s1', 'Clinic', 9), auto('s2', 'Clinic', 3, { unsaved: true })], [])), ['Clinic 9 a', 'Clinic 3 unsaved a'], 'but for one with work that is in no file, which is');
+is(said(keptProjects([auto('s1', 'Tower', 9), auto('s2', 'Tower B', 3, { project: 'p-Tower' })], [])), ['Tower 9 a', 'Tower B 3 a'], 'a copy under another name is a project of its own');
+is(said(keptProjects([auto('s1', 'Project Name', 9, { project: 'x' }), auto('s2', 'Project Name', 3, { project: 'y', elements: 40 })], [])), ['Project Name 9 a', 'Project Name 3 a'], 'and so are two projects of one name');
+is(said(keptProjects([auto('s1', 'Sample', 9, { project: 'x' }), auto('s2', 'Sample', 3, { project: 'y' })], [])), ['Sample 9 a'], 'the sample opened twice and left as it was is there once');
+is(said(keptProjects([auto('s1', 'Clinic', 9, { project: undefined })], [rec('Clinic', 3)])), ['Clinic 9 a'], "an earlier build's entry, which does not say which project it is, is told by its name");
+is(said(keptProjects([auto('s1', 'Clinic', 9), auto('s2', 'School', 5)], [rec('Clinic', 8, { session: 's1' })], ['s1'])), ['School 5 a'], 'what is open now is left out');
+is([sessionOf('autosave:s1'), sessionOf('autosave')], ['s1', ''], "an autosave's key says which session it is of, but for the one slot of older builds");
+{
+  const now = new Date(2026, 2, 1, 9, 0);
+  const at = (...d) => fmtWhen(new Date(...d).getTime(), now);
+  ok(/^Today, /.test(at(2026, 2, 1, 0, 5)) && /^Yesterday, /.test(at(2026, 1, 28, 23, 59)) && /2026, /.test(at(2026, 1, 27, 9, 0)) && !/day/.test(at(2026, 1, 27, 9, 0)),
+    `when it was kept is said by the calendar's days, across a month too (${at(2026, 2, 1, 0, 5)}; ${at(2026, 1, 28, 23, 59)}; ${at(2026, 1, 27, 9, 0)})`);
+}
+
+// ---------------------------------------------------------------- what is kept
+{
+  const kv = memoryKV(), entry = (n, more = {}) => ({ id: `p${n}`, name: `Project ${n}`, time: n, ...more });
+  const names = async () => (await recentEntries(kv)).map((r) => r.id ?? r.name);
+  for (let n = 1; n <= 52; n++) await keepRecent(kv, entry(n), `text ${n}`);
+  let list = await names();
+  is([list.length, list[0], list.at(-1)], [50, 'p52', 'p3'], 'the 50 projects kept last are kept, newest first');
+  is([await recentText(kv, entry(3)), await recentText(kv, entry(2)), await kv.get('recent:p2') ?? null], ['text 3', null, null], 'each with its text, and those of the older ones are gone');
+  ok(!JSON.stringify(await kv.get('recent')).includes('text '), 'their list holds none of the texts');
+  await keepRecent(kv, entry(3, { name: 'Renamed' }), 'newer');
+  list = await recentEntries(kv);
+  is([list.length, list[0].name, list[0].size, await recentText(kv, entry(3))], [50, 'Renamed', 5, 'newer'], 'one kept again takes the place of its older copy');
+  await clearRecent(kv);
+  is([await names(), await recentText(kv, entry(3)), await kv.get('recent:p3') ?? null], [[], null, null], 'cleared, neither they nor their texts are there');
+  // (as an earlier build kept them: the texts in the list, some with no id)
+  await kv.set('recent', [{ name: 'Old', time: 2, json: 'old text' }, { id: 'q', name: 'Older', time: 1, json: 'older text' }]);
+  is([await names(), await recentText(kv, { name: 'Old', time: 2 })], [['Old', 'q'], 'old text'], "an earlier build's list is read as it is");
+  ok((await recentEntries(kv)).every((r) => !('json' in r) && r.size > 7), 'and the start screen is not handed its texts');
+  await keepRecent(kv, entry(9), 'new text');
+  is([await names(), await recentText(kv, { name: 'Old', time: 2 }), await recentText(kv, { id: 'q', name: 'Older', time: 1 })], [['p9', 'Old', 'q'], 'old text', 'older text'], 'one more kept beside them loses none');
+  ok(!JSON.stringify(await kv.get('recent')).includes('text"'), 'and their texts are out of the list then');
+  await kv.set('recent', [entry(1, { size: 150 << 20 }), entry(2, { size: 60 << 20 }), entry(3, { size: 1 })]);
+  await keepRecent(kv, entry(4), 'x');
+  is(await names(), ['p4', 'p1'], 'very large projects push out the oldest before there are 50');
+}
+
+// ---------------------------------------------------------------- in the browser
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { /* said below */ }
+const python = ['python3', 'python'].find((p) => spawnSync(p, ['--version']).status === 0);
+if (!chromium || !python) {
+  console.log(`SKIP the start screen in a browser: ${chromium ? 'Python 3' : 'Playwright'} is not installed`);
+  process.exit(fails ? 1 : 0);
+}
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const port = await new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port: p } = s.address(); s.close(() => resolve(p)); }); });
+const server = spawn(python, ['serve.py', String(port), '--no-browser'], { cwd: ROOT, stdio: 'ignore' });
+process.on('exit', () => server.kill());
+const base = `http://127.0.0.1:${port}`;
+const up = async () => { try { return (await fetch(`${base}/index.html`)).ok; } catch { return false; } };
+for (let i = 0; i < 100 && !(await up()); i++) await new Promise((r) => setTimeout(r, 100));
+const browser = pageCoverage(await chromium.launch());
+
+/** A browser of someone's own: what it keeps is its alone, and what goes wrong in its pages is in `wrong`. */
+async function visitor({ edit = null, size = { width: 1440, height: 900 } } = {}) {
+  const context = await browser.newContext({ viewport: size });
+  const wrong = [];
+  await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
+  if (edit) {
+    const manifest = JSON.parse(readFileSync(new URL('../editions/open.json', import.meta.url), 'utf8'));
+    edit(manifest);
+    await context.route('**/editions/open.json*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(manifest) }));
+  }
+  const visit = async (query = '') => {
+    const page = await context.newPage();
+    page.on('pageerror', (e) => wrong.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
+    await page.goto(`${base}/index.html${query}`);
+    return page;
+  };
+  return { context, visit, wrong };
+}
+const screenOf = (page) => page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
+const project = (page) => page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView && !document.getElementById('start-screen'), null, { timeout: 60000 });
+const state = (page) => page.evaluate(() => { const app = window.opencubeApp; return { shown: !!document.getElementById('start-screen'), name: app.doc?.info.name, dirty: !!app.doc?.dirty, user: app.identity.user, inert: document.getElementById('app').inert }; });
+/** The project renamed (a change to it), and kept, as the app keeps it a moment after a change. */
+const rename = (page, name) => page.evaluate(async (n) => { const { doc, files } = window.opencubeApp; doc.run('Rename', () => doc.patch('meta', 'info', { name: n })); await files.autosaveNow(); }, name);
+const go = '[data-do=continue]', sample = '[data-do="starter:sample"]';
+
+try {
+  const sam = await visitor();
+  // a first visit
+  let page = await sam.visit();
+  await screenOf(page);
+  let s = await state(page);
+  ok(s.shown && s.inert && s.name === undefined && !(await page.$('.modal-back')), 'a first visit opens on the start screen: no project behind it, and no dialog over it');
+  is(await page.$$eval('#start-screen h1, #start-screen h2', (els) => els.map((e) => e.textContent)), ['Welcome to openCUBE BIM', 'New here? Start with the sample office', 'Learn'], 'it welcomes, offers the sample and says where to learn');
+  ok(!(await page.$(go)) && !(await page.$('.ss-recent')), 'with no project to go on with, and no empty list of them');
+  is(await page.$$eval('.ss-learn-row b', (els) => els.map((e) => e.textContent)), ['Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'Learn has what there is to read');
+  const links = await page.$$eval('#start-screen a', (els) => els.map((a) => ({ url: a.href, blank: a.target === '_blank' && a.rel.includes('noopener') })));
+  ok(links.length >= 5 && links.every((a) => a.url.startsWith('https://') && a.blank), `each of its ${links.length} links opens in a tab of its own`);
+  const level = () => page.evaluate(() => ['.ss-left', '.ss-right'].map((c) => Math.round(document.querySelector(c).lastElementChild.getBoundingClientRect().bottom)));
+  let ends = await level();
+  ok(ends[0] === ends[1], `its two columns end level (${ends.join(' and ')})`);
+  // the theme, at its foot, is the app's own and is kept
+  const themed = () => page.evaluate(() => [document.querySelector('.ss-theme input:checked').value, document.documentElement.dataset.theme]);
+  is(await themed(), ['system', 'light'], 'the theme is the system\'s to begin with');
+  await page.check('.ss-theme [value=dark]');
+  await page.reload();
+  await screenOf(page);
+  is(await themed(), ['dark', 'dark'], 'one picked at its foot is taken at once, and kept');
+  await page.focus('.ss-theme [value=dark]');
+  await page.keyboard.press('ArrowRight');
+  is(await themed(), ['system', 'light'], 'and the arrow keys go on from it, to the system\'s again');
+  await page.click('.ss-learn-row');
+  await page.waitForSelector('.modal-back');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.modal-back', { state: 'detached' });
+  ok((await state(page)).shown, 'the shortcuts open over it, and Escape closes them and leaves the screen');
+  await page.keyboard.press('Escape');
+  ok((await state(page)).shown, 'with no project open, Escape does not take it away');
+  await page.fill('#ss-name', '  Sam   Lee ');
+  await page.click(sample);
+  await project(page);
+  s = await state(page);
+  ok(s.user === 'Sam Lee' && !s.inert && !s.dirty, `the name typed is theirs, and the sample opens (${s.name}, for ${s.user})`);
+  await page.waitForTimeout(400);
+  ok(!(await page.$('.wn')), "What's new is not shown to someone new, though they loaded the screen twice");
+  // over the editor
+  await rename(page, 'Riverside Clinic');
+  await page.click('#file-btn');
+  await page.click('[role=menu] [role=menuitem]:has-text("Start Screen")');
+  await screenOf(page);
+  s = await state(page);
+  ok(s.shown && s.name === 'Riverside Clinic' && s.inert && /Riverside Clinic.*Open now, \d+ elements.*Not saved to a file.*Back to it/s.test(await page.textContent('.ss-on')), 'File > Start Screen shows it over the open project, which it offers to go back to');
+  const typed = async () => { // (with shortcuts that run as they are typed: Enter, here, goes back to the project)
+    await page.evaluate(() => { window.opencubeApp.prefs.cmdlineInstant = true; document.activeElement?.blur(); });
+    await page.keyboard.type('wa');
+    await page.waitForTimeout(150);
+    return page.evaluate(() => window.opencubeApp.tool.name);
+  };
+  const tool = await typed();
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(150);
+  s = await state(page);
+  ok(s.shown && tool === 'select' && s.name === 'Riverside Clinic', `keys pressed on it are not the editor's (tool: ${tool}, project: ${s.name})`);
+  await page.click('[data-do=new]');
+  await page.waitForSelector('.modal-back');
+  ok(/unsaved changes/.test(await page.textContent('.modal-back')), 'a new project asks about the unsaved changes first');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.modal-back', { state: 'detached' }); // (a dialog closes a moment after the key)
+  await page.keyboard.press('Escape');
+  s = await state(page);
+  ok(!s.shown && !s.inert && s.name === 'Riverside Clinic' && s.dirty, 'and Escape goes back to the project, as it was');
+  ok((await typed()) === 'wall', 'where the same keys start a wall');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  // a page loaded again
+  await page.evaluate(() => window.opencubeApp.files.autosaveNow());
+  await page.reload();
+  await project(page);
+  s = await state(page);
+  ok(!s.shown && s.name === 'Riverside Clinic' && s.dirty, 'the page loaded again goes straight back to the project');
+  await page.close();
+
+  // coming back, in a new tab
+  page = await sam.visit();
+  await screenOf(page);
+  ok((await page.textContent('#start-screen h1')) === 'Welcome back, Sam' && !(await page.$('#ss-name')), 'someone back is greeted by name, and not asked for it');
+  ok(/^Riverside ClinicToday, .*\d+ elementsNot saved to a file/.test(await page.textContent('.ss-on')), `the project left last is there to go on with (${await page.textContent('.ss-on')})`);
+  ends = await level();
+  ok(ends[0] === ends[1], `the columns end level here too (${ends.join(' and ')})`);
+  const sizes = await page.$$eval('.ss-choice', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round).join(' '); }));
+  ok(sizes.length === 3 && new Set(sizes).size === 1, `a new project, a file and the sample are three equal cards in a row (${sizes.join(', ')})`);
+  ok(await page.evaluate((b) => document.activeElement === document.querySelector(b), go), 'Continue has the focus');
+  await page.keyboard.press('Enter');
+  await project(page);
+  s = await state(page);
+  ok(s.name === 'Riverside Clinic' && s.dirty, 'so Enter opens it, with its work still said to be unsaved');
+  await page.waitForTimeout(400);
+  ok(!(await page.$('.wn')), "What's new, which the screen lists, is not shown a second time over the project");
+  // a second project, and the first from the list
+  await page.evaluate(() => { void window.opencubeApp.files.openStarter('sample'); });
+  await page.click('.dialog-foot .btn.primary');
+  await page.waitForFunction(() => window.opencubeApp.doc.info.name !== 'Riverside Clinic');
+  await rename(page, 'Hill School');
+  const file = await page.evaluate(async () => (await window.opencubeApp.files.projectText()).text); // (as Save writes it)
+  await page.close();
+  page = await sam.visit();
+  await screenOf(page);
+  ok(/^Hill School/.test(await page.textContent('.ss-on')), 'the last project is the one to go on with');
+  is(await page.$$eval('.ss-row b', (els) => els.map((e) => e.textContent)), ['Riverside Clinic'], 'and the one before it is in Recent projects, once');
+  await page.click('.ss-row');
+  await project(page);
+  s = await state(page);
+  ok(s.name === 'Riverside Clinic' && s.dirty, 'from where it opens as it was left');
+  // many of them
+  await page.evaluate(async () => {
+    const { keepRecent } = await import('/src/ui/recent.js'), { store } = await import('/src/ui/files.js');
+    const json = JSON.stringify(window.opencubeApp.doc.toJSON());
+    for (let n = 1; n <= 12; n++) {
+      const known = n === 7 ? { number: 'A-107', client: 'Lake Council' } : { number: 'Project Number', client: 'Owner' };
+      await keepRecent(store.kv, { id: `many${n}`, name: `Building ${n}`, time: n * 864e5, elements: 100 + n, unsaved: n === 7, ...known }, json);
+    }
+  });
+  await page.close();
+  page = await sam.visit();
+  await screenOf(page);
+  is([(await page.$$('.ss-row')).length, await page.textContent('.ss-max')], [5, 'Show all 14'], 'of many projects the newest five are listed, and a button says how many there are');
+  ends = await level();
+  ok(ends[0] === ends[1], `with the columns still level (${ends.join(' and ')})`);
+  await page.click('.ss-max');
+  await page.waitForSelector('.ss-all');
+  const listed = () => page.$$eval('.ss-all li:not([hidden]) b', (els) => els.map((e) => e.textContent));
+  const all = await listed();
+  is([all.length, all[0], all.at(-1)], [14, 'Riverside Clinic', 'Building 1'], 'which shows them all, newest first');
+  const [seven, eight] = await page.$$eval('.ss-all li', (els) => [7, 8].map((n) => els.find((e) => e.textContent.includes(`Building ${n}`)).textContent));
+  ok(/A-107, Lake Council.*1970.*107 elements.*Not saved to a file/.test(seven) && /1970.*108 elements.*No unsaved work/.test(eight) && !/Owner|Project Number/.test(eight),
+    `with what is known of each, and nothing that was never filled in (${seven}; ${eight})`);
+  await page.waitForFunction(() => document.activeElement?.type === 'search');
+  await page.keyboard.type('lake 107');
+  is(await listed(), ['Building 7'], 'one is found by its client and number');
+  await page.fill('.dlg-search', 'nowhere');
+  ok(!(await listed()).length && /No project has that/.test(await page.textContent('.ss-all')), 'and where none is, it says so');
+  await page.fill('.dlg-search', '');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.modal-back', { state: 'detached' });
+  ok((await state(page)).shown && await page.evaluate(() => document.activeElement.classList.contains('ss-max')), 'Escape closes it, back on its button');
+  await page.click('.ss-max');
+  await page.click('.ss-all button:has-text("Building 7")');
+  await project(page);
+  s = await state(page);
+  ok(s.dirty && !(await page.$('.modal-back')), `one picked there opens, with its unsaved work still said to be (${s.name})`);
+  // turned off
+  await page.evaluate(() => { void window.opencubeApp.commands.run('startScreen'); });
+  await screenOf(page);
+  await page.uncheck('#ss-again');
+  await page.close();
+  page = await sam.visit();
+  await project(page);
+  ok(!(await state(page)).shown, 'with its box cleared, the next visit starts in the project');
+  await page.evaluate(() => { void window.opencubeApp.commands.run('startScreen'); });
+  await screenOf(page);
+  ok(!(await page.isChecked('#ss-again')), 'File > Start Screen still shows it, with the box as it was left');
+  ok(!sam.wrong.length, `nothing went wrong in any of it${sam.wrong.length ? `: ${sam.wrong.slice(0, 3).join(' | ')}` : ''}`);
+  await sam.context.close();
+
+  // a file dropped on it, in a narrow window
+  const kim = await visitor({ size: { width: 390, height: 800 } });
+  page = await kim.visit();
+  await screenOf(page);
+  const wide = await page.evaluate(() => { const e = document.getElementById('start-screen'); return [e.scrollWidth, e.clientWidth, [...e.querySelectorAll('button, a, input')].filter((b) => b.getBoundingClientRect().right > innerWidth).length]; });
+  ok(wide[0] <= wide[1] && !wide[2], `in a narrow window nothing of it is cut off (${wide[0]} of ${wide[1]} px)`);
+  const drop = (files) => page.evaluate((list) => {
+    const dt = new DataTransfer();
+    for (const [name, text] of list) dt.items.add(new File([text], name));
+    const at = document.querySelector('.ss-foot');
+    const told = !at.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    const marked = document.getElementById('start-screen').classList.contains('drop');
+    at.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    return { told, marked };
+  }, files);
+  await drop([['a.ifc', ''], ['b.ifc', '']]);
+  await page.waitForSelector('.toast');
+  ok(/one file at a time/.test(await page.textContent('.toast')) && (await state(page)).shown, 'two files dropped at once are refused, with why');
+  const seen = await drop([['Hill School.ifc', file]]);
+  await project(page);
+  s = await state(page);
+  ok(seen.told && seen.marked && s.name === 'Hill School' && !s.user, `a project file dropped on it opens, with no name given (${s.name})`);
+  ok(!kim.wrong.length, `and nothing went wrong${kim.wrong.length ? `: ${kim.wrong.slice(0, 3).join(' | ')}` : ''}`);
+  await kim.context.close();
+
+  // where it is off
+  const quick = await visitor();
+  page = await quick.visit('?nostart');
+  await project(page);
+  ok(!(await state(page)).shown && !(await page.$('.modal-back')), '?nostart opens a project at once');
+  await quick.context.close();
+  const own = await visitor({ edit: (m) => { m.kernel.startScreen = false; } });
+  page = await own.visit();
+  await project(page);
+  ok(!(await state(page)).shown && (await page.textContent('.wl h2')) === 'Welcome to openCUBE BIM', 'an edition that leaves it out opens a project at once, and asks for a name');
+  await own.context.close();
+} finally { await browser.close(); }
+console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');
+process.exit(fails ? 1 : 0);

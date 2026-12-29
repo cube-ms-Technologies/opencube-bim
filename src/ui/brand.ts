@@ -188,6 +188,12 @@ const UI: { [name: string]: string } = {
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   model: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  keys: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>',
+  book: '<path d="M4 5.5A2 2 0 0 1 6 4h5v15H6a2 2 0 0 0-2 1zM20 5.5A2 2 0 0 0 18 4h-5v15h5a2 2 0 0 1 2 1z"/>',
+  plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+  out: '<path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/>',
+  next: '<path d="M9 6l6 6-6 6"/>',
+  expand: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
 };
 export function uiIcon(name: string, size = 18) {
   return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI[name] || UI.help}</svg>`;
@@ -196,6 +202,29 @@ export function uiIcon(name: string, size = 18) {
 /** A project file's icon (a page with a folded corner and a cube, coloured by type). */
 export function fileIcon(size = 18) {
   return `<svg class="ico ft-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--ft-bim)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10.5l3.5 2v4L12 18.5l-3.5-2v-4z"/><path d="M8.5 12.5l3.5 2 3.5-2M12 14.5v4"/></svg>`;
+}
+
+/** The start screen's picture: rows of open cubes, the mark's own shape, fading in from the left. Three are a shade stronger. */
+export function startArt(): string {
+  const A = 88, WALL = 12, DX = A * Math.cos(Math.PI / 6); // (a cube's side, its wall, and half its width as drawn)
+  const TONES: { [at: string]: string } = { '1 2': 'deep', '0 3': 'mid', '2 3': 'mid' }; // (by row and place in it)
+  const cube = (cx: number, cy: number) => {
+    const at = (x: number, y: number, z: number) => `${(cx + (x - y) * DX / A).toFixed(1)} ${(cy + (x + y) / 2 - z).toFixed(1)}`;
+    const face = (part: string, ...pts: [number, number, number][]) => `<path class="sa-${part}" d="M${pts.map((p) => at(...p)).join('L')}Z"/>`;
+    const i = WALL, o = A - WALL;
+    // (it is as deep as it is wide: all that shows of its inside is the two far walls, each half of the opening)
+    return face('left', [0, A, A], [A, A, A], [A, A, 0], [0, A, 0]) + face('right', [A, 0, A], [A, A, A], [A, A, 0], [A, 0, 0])
+      + face('rim', [0, 0, A], [A, 0, A], [A, A, A], [0, A, A]) + face('in1', [i, i, A], [i, o, A], [o, o, A]) + face('in2', [i, i, A], [o, i, A], [o, o, A]);
+  };
+  let cubes = '';
+  for (let row = -1; row < 4; row++) {
+    for (let n = 0; n < 5; n++) {
+      const x = 348 + (2 * n + Math.abs(row % 2)) * DX, tone = TONES[`${row} ${n}`];
+      const shows = tone ? 1 : Math.min(1, (x - 400) / 230);
+      if (shows > 0.05) cubes += `<g class="sa-${tone ?? 'pale'}" opacity="${shows.toFixed(2)}">${cube(x, 44 + row * A * 1.5)}</g>`;
+    }
+  }
+  return `<svg class="ss-art" viewBox="0 0 880 440" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">${cubes}</svg>`;
 }
 
 /** A sparkle: the mark of What's new. */

@@ -5,8 +5,8 @@
 //
 // The app is served from this folder (serve.py) and opened in headless Chromium, in the light theme and
 // the dark, and taken through what a user sees most: the window as it opens, each ribbon tab, the File
-// menu, an element selected, the dialogs most used, and the Object Editor. In each, what is shown is
-// checked against what Chromium works out for assistive technology (its accessibility tree, the one a
+// menu, an element selected, the dialogs most used, the Object Editor, and the start screen (a first visit
+// and coming back). In each, what is shown is checked against what Chromium works out for assistive technology (its accessibility tree, the one a
 // screen reader reads) and against WCAG 2.2 level AA:
 //   names       every control (button, link, field, tab, menu item, tree item, option...) and every
 //               dialog, menu, tab list, tree, list box and image has a name (WCAG 4.1.2, 1.1.1); every
@@ -157,7 +157,7 @@ function inPage() {
     out.measured++;
     if (ratio < need) out.contrast.push(`${say(e)} ${ratio.toFixed(2)} (needs ${need}): ${s.color} on rgb(${bg.r.toFixed(0)}, ${bg.g.toFixed(0)}, ${bg.b.toFixed(0)})`);
   }
-  out.treeItems = [...document.querySelectorAll('[role=treeitem]')].filter((e) => shown(e) && !e.closest('[aria-hidden=true]')).length;
+  out.treeItems = [...document.querySelectorAll('[role=treeitem]')].filter((e) => shown(e) && !e.closest('[aria-hidden=true], [inert]')).length;
   out.page = { lang: document.documentElement.lang, title: document.title.trim(), main: document.querySelectorAll('main, [role=main]').length };
   return out;
 }
@@ -214,31 +214,37 @@ async function check(page, cdp, issues, state) {
   return r;
 }
 
+/** The app opened in a browser of its own, in the light or the dark theme, with what the checks need of it. */
+async function opened(scheme, query = '') {
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, colorScheme: scheme });
+  // (the elements the page gives a click handler, to find those the keyboard cannot reach)
+  await context.addInitScript(() => {
+    const seen = new WeakSet(), add = EventTarget.prototype.addEventListener;
+    window.__clickable = seen;
+    EventTarget.prototype.addEventListener = function (type, ...rest) {
+      if ((type === 'click' || type === 'dblclick') && this instanceof Element) seen.add(this);
+      return add.call(this, type, ...rest);
+    };
+  });
+  const page = await context.newPage();
+  await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
+  const cdp = await context.newCDPSession(page);
+  const issues = [];
+  cdp.on('Audits.issueAdded', (e) => issues.push(e.issue));
+  await cdp.send('DOM.getDocument', { depth: -1 });
+  await cdp.send('Audits.enable');
+  await page.goto(`${base}/index.html${query}`);
+  return { context, page, cdp, issues };
+}
+
 try {
   for (const scheme of ['light', 'dark']) {
-    const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, colorScheme: scheme });
-    // (the elements the page gives a click handler, to find those the keyboard cannot reach)
-    await context.addInitScript(() => {
-      const seen = new WeakSet(), add = EventTarget.prototype.addEventListener;
-      window.__clickable = seen;
-      EventTarget.prototype.addEventListener = function (type, ...rest) {
-        if ((type === 'click' || type === 'dblclick') && this instanceof Element) seen.add(this);
-        return add.call(this, type, ...rest);
-      };
-    });
-    const page = await context.newPage();
-    await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
-    const cdp = await context.newCDPSession(page);
-    const issues = [];
-    cdp.on('Audits.issueAdded', (e) => issues.push(e.issue));
-    await cdp.send('DOM.getDocument', { depth: -1 });
-    await cdp.send('Audits.enable');
-    await page.goto(`${base}/index.html?nostart`);
+    const T = (s) => `${s} (${scheme})`;
+    const { context, page, cdp, issues } = await opened(scheme, '?nostart');
     await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });
     await page.waitForTimeout(800);
     await page.evaluate(() => { while (document.querySelector('.modal-back')) window.opencubeApp.dialogs.closeTop(); document.querySelectorAll('.wn-toast, .toast').forEach((t) => { t.remove(); }); });
     const closeAll = () => page.evaluate(() => { while (document.querySelector('.modal-back')) window.opencubeApp.dialogs.closeTop(); });
-    const T = (s) => `${s} (${scheme})`;
 
     const first = await check(page, cdp, issues, T('the window as it opens'));
     if (scheme === 'light') {
@@ -311,6 +317,25 @@ try {
     await page.waitForTimeout(500);
     await check(page, cdp, issues, T('the Object Editor'));
     await context.close();
+    // the start screen: a first visit, then over the project it opened, with another kept
+    const start = await opened(scheme);
+    const filled = () => start.page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
+    await filled();
+    await check(start.page, start.cdp, start.issues, T('the start screen at a first visit'));
+    await start.page.fill('#ss-name', 'Sam Lee');
+    for (const last of [false, true]) {
+      await start.page.click('[data-do^=starter]');
+      await start.page.waitForFunction(() => window.opencubeApp?.doc && !document.getElementById('start-screen'), null, { timeout: 60000 });
+      await start.page.evaluate(async (n) => { const { doc, files } = window.opencubeApp; doc.run('Rename', () => doc.patch('meta', 'info', { name: n })); await files.autosaveNow(); if (n === 'Clinic') { await files.remember(doc); doc.markSaved(); } }, last ? 'School' : 'Clinic');
+      await start.page.evaluate(() => { document.querySelectorAll('.toast').forEach((t) => { t.remove(); }); void window.opencubeApp.commands.run('startScreen'); });
+      await filled();
+    }
+    ok((await start.page.locator('.ss-row').count()) === 1, T('the start screen lists the other project it keeps'));
+    await check(start.page, start.cdp, start.issues, T('the start screen, coming back'));
+    await start.page.click('.ss-max');
+    await start.page.waitForSelector('.ss-all');
+    await check(start.page, start.cdp, start.issues, T('all recent projects'));
+    await start.context.close();
   }
 } finally { await browser.close(); }
 if (axeSource) {

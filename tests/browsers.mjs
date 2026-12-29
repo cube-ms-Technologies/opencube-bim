@@ -5,7 +5,7 @@
 //
 // The other browser tests use Chromium. This opens the app, served from this folder (serve.py), in each
 // of Playwright's Firefox and WebKit that is installed, and checks what a first visit does: the sample
-// project opens in a floor plan, the first-start dialog takes a name, the ribbon's modes switch, a 3D
+// project opens in a floor plan, the start screen takes a name, the ribbon's modes switch, a 3D
 // view draws (WebGL 2), the project is saved in the page's storage and comes back after a reload, and
 // nothing fails on the page. README.md (Running it) says which browsers the app is for.
 // The tests on GitHub install both (npx playwright install --with-deps chromium firefox webkit), and
@@ -75,11 +75,12 @@ for (const name of engines) {
     await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
     const B = `${name} ${browser.version()}`;
     await page.goto(`${base}/index.html`);
+    await page.fill('#ss-name', 'Test User', { timeout: 90000 }); // (the start screen)
+    await page.click('[data-do^=starter]');
     await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 90000 });
     const first = await page.evaluate(() => ({ els: window.opencubeApp.doc.byCat('wall').length, kind: window.opencubeApp.ui.activeView.view.kind }));
     ok(first.els > 0 && first.kind === 'plan', `${B}: the sample project opens in a floor plan (${first.els} walls)`);
-    if (await page.$('.wl-back')) { await page.fill('#wl-name', 'Test User'); await page.click('.wl-go'); await page.waitForSelector('.wl-back', { state: 'detached' }); }
-    ok((await page.evaluate(() => window.opencubeApp.identity.user)) === 'Test User', `${B}: the first-start dialog takes a name`);
+    ok((await page.evaluate(() => window.opencubeApp.identity.user)) === 'Test User', `${B}: the start screen takes a name`);
     await page.click('.rmode');
     await page.waitForSelector('.rmode-menu');
     const modes = await page.$$eval('.rmode-item', (els) => els.length);

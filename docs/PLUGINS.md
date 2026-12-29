@@ -425,6 +425,14 @@ format, Save writes the project's JSON (`.json`).
 The third setting is `"walkPeople": false`, for an edition that leaves Walk's people out (models
 this repository does not carry, so the open edition says it): Walk is then in first person only.
 
+The fourth is `"startScreen": false`, for an edition that opens a project at once: the one this
+browser autosaved last, or else the sample. The app otherwise starts on the start screen
+(`src/ui/startScreen.js`), which offers the project left last, the others the browser keeps, a new
+project, a file and the projects to start from (`starters.register`), and says who the edition is from
+its `branding`: its `about` in the welcome, its `links` at the foot, and, where `sourceUrl` is a
+repository on GitHub, that repository's documentation and issues. The event `ready` comes when a
+project is open, not when the screen shows. File > Start Screen shows it in either kind of edition.
+
 ### What an edition's earlier builds kept
 
 The app keeps its settings in the browser under one name, `opencube` (`opencube.prefs`,
