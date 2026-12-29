@@ -68,7 +68,7 @@ const HOSPITAL_FLOORS: Floor[] = [
   {
     name: 'Level 1 - Surgery', height: 4800,
     N: ['theatre', 'theatre', 'theatre', 'theatre', 'theatre', 'theatre', 'recovery', 'recovery'],
-    S: ['recovery', 'recovery', 'consult', 'waiting', 'waiting', 'office', 'lab', 'lab'],
+    S: ['recovery', 'recovery', 'consult', 'waiting', 'waiting', 'waiting', 'lab', 'lab'],
   },
   { name: 'Level 2 - Intensive Care', height: 4200, N: eight('icu'), S: ['icu', 'icu', 'icu', 'icu', 'waiting', 'office', 'office', 'consult'] },
   { name: 'Level 3 - Wards', height: 4200, N: eight('ward'), S: eight('ward') },
@@ -96,20 +96,25 @@ export interface Building {
   core: { N: CoreKind[]; S: CoreKind[] };
   /** The storey with a 3D view of its own services. */
   shown: number;
+  /** The storeys and bays on the south whose rooms have a balcony; the grid line a helipad is over; the bays ambulances stop at. */
+  balconies?: { storey: number; bays: number[] }[];
+  helipad?: number;
+  ambulances?: [from: number, to: number];
 }
 export const HOSPITAL: Building = {
   name: 'Sample Hospital', number: 'S-003', bays: 8, basement: { name: 'Basement - Plant', height: 4800 }, floors: HOSPITAL_FLOORS, shown: 4,
+  balconies: [4, 5].map((storey) => ({ storey, bays: [0, 1, 2] })), helipad: 5, ambulances: [0, 3],
   core: {
     N: ['stair', 'toilets', 'nurse', 'shaft', 'lifts', 'electrical', 'nurse', 'store'],
     S: ['store', 'toilets', 'utility', 'shaft', 'lifts', 'data', 'utility', 'stair'],
   },
 };
 export const CLINIC: Building = {
-  name: 'Sample Clinic', number: 'S-002', bays: 5, shown: 2,
+  name: 'Sample Clinic', number: 'S-002', bays: 5, shown: 2, balconies: [{ storey: 2, bays: [0, 1] }],
   floors: [
     { name: 'Ground Floor', height: 4800, N: ['water', 'imaging', 'lab', 'consult', 'consult'], S: ['gas', 'emergency', 'waiting', 'waiting', 'consult'] },
     { name: 'Level 1 - Day Surgery', height: 4200, N: ['theatre', 'theatre', 'recovery', 'consult', 'office'],
-      S: ['ward', 'ward', 'ward', 'waiting', 'consult'] },
+      S: ['ward', 'ward', 'waiting', 'waiting', 'consult'] },
   ],
   core: {
     N: ['stair', 'electrical', 'shaft', 'nurse', 'store'],

@@ -5,12 +5,15 @@
 // (a building's name after it checks that one alone). Of each:
 //
 //   its size       as large as it is meant to be, and no larger: its elements and the triangles they draw
+//   its building   the fronts, the entrance hall, the frame and foundations and the ground round it are there, and
+//                  the view of the structure shows concrete and steel alone
 //   its services   every connector of the equipment, terminals and fixtures is on a run, each kind of service is
 //                  there, and no run or fitting goes through another, a column, a beam or a piece of equipment
 //   its rooms      every room is enclosed, with a number of its own, and has a tag in its storey's plan
 //   its drawings   the view it opens on, and services plans whose range reaches the services over the ceiling
 //   as a project   made the same each time but for its ids, and the same after it is saved and opened
-//   as IFC         exported and read back, with as many of each class of service
+//   as IFC         exported and read back, with as many of each service and of each class of the building that is read back
+//                  as what it was (glazed walls, ramps and railings come back as plain solids)
 import { ROOT } from './harness.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +31,10 @@ let fails = 0;
 const who = { clientId: 'health', user: 'Sample Test' };
 const counts = (d) => { const n = {}; for (const el of d.elements()) n[el.cat] = (n[el.cat] || 0) + 1; return n; };
 const RUN = new Set(RUN_CATS), SOLID = new Set([...RUN, ...COMP_CATS, 'column', 'beam']);
+/** What a building has: how many at least of each class; the types its fronts and its hall are made of. */
+const BUILDING = { wall: 100, window: 20, door: 60, floor: 10, roof: 3, ceiling: 6, stair: 5, railing: 10, ramp: 1, column: 60, beam: 150, footing: 10, parking: 10, modeltext: 2 };
+const PARTS = ['wt-stone', 'wt-terracotta', 'wt-panel', 'wt-hall', 'wt-tower', 'wt-louvre', 'wt-fin', 'ft-shade', 'rt-zinc', 'bm-tube150', 'bm-tube100', 'sc-tube320', 'st-steel', 'wt-rcc200'];
+const FRAME = new Set(['column', 'beam', 'footing']), BUILT = new Set(['wall', 'floor', 'roof', 'stair']);
 /** The box round a list of positions. */
 function boxOf(pos) {
   const b = [1 / 0, 1 / 0, 1 / 0, -1 / 0, -1 / 0, -1 / 0];
@@ -58,6 +65,16 @@ async function check(name, build, { least, most, draws, rooms: many, plans: sets
   const n = doc.c.elements.size;
   ok(n > least && n < most, `it has ${n} elements, between ${least} and ${most}`);
   ok(triangles < draws * 1e6, `whose 3D view draws no more than ${draws} million triangles (${(triangles / 1e6).toFixed(2)} million)`);
+
+  // ---------------------------------------------------------------- its building
+  const lacks = Object.entries(BUILDING).filter(([c, few]) => !(all[c] >= few)).map(([c]) => c);
+  ok(!lacks.length, `its fronts, rooms, frame, foundations and site are there: ${Object.keys(BUILDING).map((c) => `${c} ${all[c] || 0}`).join(', ')}${lacks.length ? `, but few or no ${lacks.join(', ')}` : ''}`);
+  const used = new Set([...doc.elements()].map((el) => el.typeId)), unused = PARTS.filter((t) => !used.has(t));
+  ok(!unused.length, `with its cladding, glazed hall and stair towers, trusses, sunshades and steel stair${unused.length ? `, but no ${unused.join(', ')}` : ''}`);
+  const bare = doc.c.views.values().find((v) => v.name === 'Structure');
+  const seen = [...doc.elements()].filter((el) => FRAME.has(el.cat) || (bare.vg[el.cat]?.visible !== false && BUILT.has(el.cat) && !bare.hidden.includes(el.id)));
+  const soft = seen.filter((el) => (el.cat === 'wall' ? !/^wt-rcc/.test(el.typeId) : el.cat === 'floor' && !el.structural));
+  ok(seen.length > 300 && !soft.length, `its view of the structure shows ${seen.length} parts, all of concrete or steel${soft.length ? `, but for ${soft.length}, as ${soft[0].typeId}` : ''}`);
 
   // ---------------------------------------------------------------- its services
   const joined = new Set(), nextTo = new Map();
@@ -102,7 +119,7 @@ async function check(name, build, { least, most, draws, rooms: many, plans: sets
   const views = [...doc.c.views.values()], tagged = new Set(doc.byCat('tag').map((t) => t.hostId));
   ok(rooms.every((r) => tagged.has(r.id)), 'each with a tag');
   const { openingViewId } = await import('../src/model/openingView.js');
-  ok(doc.view(openingViewId(doc))?.name === 'Services', 'it opens in the 3D view of its services');
+  ok(doc.view(openingViewId(doc))?.name === 'Building', 'it opens on the whole building, cut open');
   const plans = views.filter((v) => ['Mechanical', 'Plumbing', 'Electrical'].includes(v.discipline));
   const blind = plans.filter((v) => {
     const z = Number(doc.el(v.levelId).elevation) + v.range.top;
@@ -123,8 +140,8 @@ async function check(name, build, { least, most, draws, rooms: many, plans: sets
     await api.Init();
     const text = exportIFC(doc, regen, {}), into = newProject(who);
     await importIFC(new TextEncoder().encode(text), into, { api, W });
-    const read = counts(into), differ = [...RUN_CATS, ...COMP_CATS].filter((c) => (read[c] || 0) !== (all[c] || 0));
-    ok(!differ.length, `exported as IFC (${(text.length / 1e6).toFixed(1)} MB) and read back, it has as many of each service${differ.length ? `, but for ${differ.map((c) => `${c} (${read[c] || 0}, not ${all[c]})`).join(', ')}` : ''}`);
+    const read = counts(into), differ = ['door', 'window', 'floor', 'column', 'footing', 'stair', ...RUN_CATS, ...COMP_CATS].filter((c) => (read[c] || 0) !== (all[c] || 0));
+    ok(!differ.length, `exported as IFC (${(text.length / 1e6).toFixed(1)} MB) and read back, it has as many of each class${differ.length ? `, but for ${differ.map((c) => `${c} (${read[c] || 0}, not ${all[c]})`).join(', ')}` : ''}`);
   }
 }
 

@@ -5,6 +5,9 @@
   "requires": [
     "sample-project",
     "arch-curtain-walls",
+    "arch-ramps",
+    "arch-model-text",
+    "site-parking",
     "mep-core",
     "mep-system-assignment",
     "mep-hvac",
@@ -12,5 +15,5 @@
     "mep-electrical"
   ],
   "optional": [],
-  "description": "The sample clinic and the sample hospital: projects with dense building services, one small and one large, made when they are opened."
+  "description": "The sample clinic and the sample hospital: projects with their architecture, structure and dense building services, one small and one large, made when they are opened."
 }

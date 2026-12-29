@@ -152,7 +152,7 @@ fails where it names one that no plugin here brings (`tests/kernel-classes.json`
 <summary><b>Project</b> (2 plugins)</summary>
 
 - **sample-project**: The sample project: a two-storey office to try the app on, put together from the parts each plugin contributes.
-- **sample-healthcare**: The sample clinic and the sample hospital: projects with dense building services, one small and one large, made when they are opened.
+- **sample-healthcare**: The sample clinic and the sample hospital: projects with their architecture, structure and dense building services, one small and one large, made when they are opened.
 
 </details>
 

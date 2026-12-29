@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The structure, envelope and rooms: grids, columns, beams, slabs and footings; the fronts; the walls,
-// doors and furniture of each storey; stairs, lifts and shafts.
+// The structure and rooms: grids, columns, beams, slabs, footings and piles; the walls, doors and furniture of each
+// storey; stairs, lifts and shafts.
 import { BAY, CEILING, CORE, CORRIDOR, DEPTH, GRID_Y, NORTH, ROOM, SIDES } from './frame.js';
 import { KITS } from './programme.js';
 import type { Builder, Side, Storey, XY } from './frame.js';
@@ -22,6 +22,10 @@ const box = (x0: number, y0: number, x1: number, y1: number): XY[] => [[x0, y0],
 
 /** How deep the footings are under the ground floor of a building with no basement. */
 const FOOTING = 1500;
+/** Beams and walls stop this far under the slab's top: two faces in one plane would show through each other. */
+const UNDER = 20;
+/** How deep the piles under a basement reach. */
+const PILE = 9600;
 
 export function structure(b: Builder, storeys: Storey[]) {
   const { bays, basement } = b.of, LENGTH = b.length, GRID_X = Array.from({ length: bays + 1 }, (_, i) => i * BAY);
@@ -31,55 +35,27 @@ export function structure(b: Builder, storeys: Storey[]) {
     if (!st.next) continue;
     for (const x of GRID_X) for (const y of GRID_Y) b.add({ cat: 'column', typeId: 'sc-600x600', p: [x, y], rot: 0, baseLevel: st.level.id,
       baseOffset: basement || st !== storeys[0] ? 0 : -FOOTING, topLevel: st.next.id, topOffset: 0 });
-    const beam = (p: XY, q: XY) => b.add({ cat: 'beam', typeId: 'bm-300x600', a: p, b: q, levelId: st.next?.id, offA: 0, offB: 0, usage: 'girder' });
+    const beam = (p: XY, q: XY) => b.add({ cat: 'beam', typeId: 'bm-300x600', a: p, b: q, levelId: st.next?.id, offA: -UNDER, offB: -UNDER, usage: 'girder' });
     for (const y of GRID_Y) for (let i = 0; i < bays; i++) beam([GRID_X[i], y], [GRID_X[i + 1], y]);
     for (const x of GRID_X) for (let j = 1; j < GRID_Y.length; j++) beam([x, GRID_Y[j - 1]], [x, GRID_Y[j]]);
   }
   const [base] = storeys, plate = box(-150, -150, LENGTH + 150, DEPTH + 150);
-  if (basement) b.add({ cat: 'footing', typeId: 'fd-raft600', levelId: base.level.id, offset: 0, boundary: box(-900, -900, LENGTH + 900, DEPTH + 900) });
-  else {
+  if (basement) {
+    b.add({ cat: 'footing', typeId: 'fd-raft600', levelId: base.level.id, offset: 0, boundary: box(-900, -900, LENGTH + 900, DEPTH + 900) });
+    for (const x of GRID_X) for (const y of GRID_Y) b.add({ cat: 'column', typeId: 'sc-pile600', p: [x, y], rot: 0, baseLevel: base.level.id, baseOffset: -PILE,
+      topLevel: base.level.id, topOffset: -600 });
+  } else {
     const pad = { cat: 'footing', typeId: 'fd-2400', rot: 0, levelId: base.level.id, offset: -FOOTING };
     for (const x of GRID_X) for (const y of GRID_Y) b.add({ ...pad, p: [x, y] });
+    // (the ground floor's walls stand on beams from pad to pad)
+    const tie = (p: XY, q: XY) => b.add({ cat: 'beam', typeId: 'bm-300x450', a: p, b: q, levelId: base.level.id, offA: -200, offB: -200, usage: 'girder' });
+    for (const y of GRID_Y) for (let i = 0; i < bays; i++) tie([GRID_X[i], y], [GRID_X[i + 1], y]);
+    for (const x of GRID_X) for (let j = 1; j < GRID_Y.length; j++) tie([x, GRID_Y[j - 1]], [x, GRID_Y[j]]);
   }
   for (const st of storeys) {
     if (!st.index) continue;
     if (st.next) b.add({ cat: 'floor', typeId: 'ft-rcc200', levelId: st.level.id, offset: 0, boundary: plate, structural: true });
-    else b.add({ cat: 'roof', typeId: 'rt-rcc', levelId: st.level.id, baseOffset: -156, boundary: plate, slopes: [null, null, null, null] });
-  }
-}
-
-/** The fronts: a wall round each storey with a window to each half bay, glazed where a waiting area is; the basement's retaining walls; the parapet. */
-export function envelope(b: Builder, storeys: Storey[]) {
-  const LENGTH = b.length, BAYS = b.of.bays;
-  const corners: XY[] = [[0, DEPTH], [LENGTH, DEPTH], [LENGTH, 0], [0, 0]]; // (clockwise: the outside is outside)
-  for (const st of storeys) {
-    const wall = (typeId: string, p: XY, q: XY, extra = {}) => b.add({
-      cat: 'wall', typeId, a: p, b: q, baseLevel: st.level.id, baseOffset: 0, topLevel: st.next?.id ?? null,
-        ...(st.next ? { topOffset: 0 } : { height: 1100 }), loc: 'center', roomBounding: true, ...extra,
-    });
-    if (!st.next || !st.index) {
-      for (let i = 0; i < 4; i++) wall(st.index ? 'wt-rcc200' : 'wt-rcc300', corners[i], corners[(i + 1) % 4]);
-      continue;
-    }
-    // each end: the corridors look out through a window, or have a way in on the ground floor
-    for (const [i, x] of [[1, LENGTH], [3, 0]]) {
-      const id = wall('wt-aac200', corners[i], corners[(i + 1) % 4]);
-      for (const side of SIDES) {
-        const t = x ? DEPTH - side.y(-CORRIDOR / 2) : side.y(-CORRIDOR / 2);
-        b.add(st.index === 1 ? { cat: 'door', typeId: 'dt-df1200', hostId: id, t, sill: 0 } : { cat: 'window', typeId: 'wn-sl1800', hostId: id, t, sill: 750 });
-      }
-    }
-    // each front, in stretches of glazing and of wall
-    for (const side of SIDES) {
-      const y = side.y(ROOM), rooms = roomsOf(b, st, side), glazed = (i: number) => kitOf(rooms[i]).open;
-      for (let i = 0, j = 0; i < BAYS; i = j) {
-        while (j < BAYS && glazed(j) === glazed(i)) j++;
-        const [p, q]: XY[] = side.sign > 0 ? [[i * BAY, y], [j * BAY, y]] : [[j * BAY, y], [i * BAY, y]];
-        if (glazed(i)) { wall('wt-cw2', p, q); continue; }
-        const id = wall('wt-aac200', p, q);
-        for (let k = 0; k < (j - i) * 2; k++) b.add({ cat: 'window', typeId: 'wn-sl1800', hostId: id, t: 1800 + k * 3600, sill: 750 });
-      }
-    }
+    else b.add({ cat: 'roof', typeId: 'rt-rcc', levelId: st.level.id, baseOffset: UNDER - 156, boundary: plate, slopes: [null, null, null, null] });
   }
 }
 
@@ -88,7 +64,7 @@ export function interiors(b: Builder, st: Storey) {
   if (!st.next) return;
   const top = st.next.id, LENGTH = b.length;
   const wall = (p: XY, q: XY, typeId = 'wt-gyp100') => b.add({ cat: 'wall', typeId, a: p, b: q, baseLevel: st.level.id, baseOffset: 0, topLevel: top,
-    topOffset: 0, loc: 'center', roomBounding: true });
+    topOffset: -UNDER, loc: 'center', roomBounding: true });
   const door = (hostId: string, t: number, typeId: string) => b.add({ cat: 'door', typeId, hostId, t, sill: 0 });
   if (st.index) for (const side of SIDES) { frontRooms(b, st, side, wall, door); }
   for (const side of SIDES) coreRooms(b, st, side, wall, door);
@@ -143,7 +119,8 @@ function coreRooms(b: Builder, st: Storey, side: Side, wall: AddWall, door: AddD
   const front = wall([0, y0], [LENGTH, y0], 'wt-brick115');
   rooms.forEach((kind, bay) => {
     const x = bay * BAY;
-    if (bay) wall([x, y0], [x, y1], [kind, rooms[bay - 1]].some((k) => k === 'lifts' || k === 'lift') || kind === 'shaft' ? 'wt-rcc200' : 'wt-brick115');
+    if (bay) wall([x, y0], [x, y1], [kind, rooms[bay - 1]].some((k) => k === 'stair' || k === 'lifts' || k === 'lift')
+      || kind === 'shaft' ? 'wt-rcc200' : 'wt-brick115');
     if (kind === 'lifts') {
       for (const k of [1, 2]) wall([x + k * 2400, y0], [x + k * 2400, y1], 'wt-rcc200');
       for (const k of [0, 1, 2]) door(front, x + 1200 + k * 2400, 'dt-df1200');
@@ -186,8 +163,8 @@ export function vertical(b: Builder, storeys: Storey[]) {
     // the head of each stair, on the roof
     const e = [x(200), x(7000)].sort((p, q) => p - q), f = [y(120), y(3400)].sort((p, q) => p - q);
     const ring: XY[] = [[e[0], f[1]], [e[1], f[1]], [e[1], f[0]], [e[0], f[0]]];
-    const walls = ring.map((p, i) => b.add({ cat: 'wall', typeId: 'wt-aac200', a: p, b: ring[(i + 1) % 4], baseLevel: roof.level.id, baseOffset: 0,
-      topLevel: null, height: 2800, loc: 'center', roomBounding: true }));
+    const walls = ring.map((p, i) => b.add({ cat: 'wall', typeId: 'wt-panel', a: p, b: ring[(i + 1) % 4], baseLevel: roof.level.id, baseOffset: 0,
+      topLevel: null, height: 2800, loc: 'coreCenter', roomBounding: true }));
     b.add({ cat: 'door', typeId: 'dt-sf1000', hostId: walls[west ? 1 : 3], t: 1000, sill: 0 });
     b.add({ cat: 'roof', typeId: 'rt-rcc', levelId: roof.level.id, baseOffset: 2800, boundary: box(e[0] - 200, f[0] - 200, e[1] + 200, f[1] + 200),
       slopes: [null, null, null, null] });
