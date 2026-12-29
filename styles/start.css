@@ -186,6 +186,14 @@
   font-size: 16px;
   color: var(--ink-2);
 }
+/* (one under the other, each as wide as the widest) */
+.ss-starts {
+  display: grid;
+  gap: 14px;
+}
+.ss-starts .btn {
+  justify-content: flex-start;
+}
 .ss-choices {
   display: flex;
   flex-wrap: wrap;

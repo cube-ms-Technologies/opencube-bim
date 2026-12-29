@@ -144,6 +144,8 @@ try {
   const level = () => page.evaluate(() => ['.ss-left', '.ss-right'].map((c) => Math.round(document.querySelector(c).lastElementChild.getBoundingClientRect().bottom)));
   let ends = await level();
   ok(ends[0] === ends[1], `its two columns end level (${ends.join(' and ')})`);
+  const two = await page.$$eval('.ss-hero button', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.width, r.height].map(Math.round).join(' '); }));
+  ok(two.length === 2 && two[0] === two[1], `the tour and the sample models have buttons of one size (${two.join(', ')})`);
   // the theme, at its foot, is the app's own and is kept
   const themed = () => page.evaluate(() => [document.querySelector('.ss-theme input:checked').value, document.documentElement.dataset.theme]);
   is(await themed(), ['system', 'light'], 'the theme is the system\'s to begin with');
