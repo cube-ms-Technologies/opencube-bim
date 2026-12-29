@@ -343,7 +343,7 @@ try {
     await tour.page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });
     await tour.page.evaluate(() => { void window.opencubeApp.commands.run('tour'); });
     await tour.page.waitForSelector('.tr-card');
-    await tour.page.click('.tr-card .primary');
+    for (let i = 0; i < 3; i++) await tour.page.click('.tr-card .primary');
     await tour.page.dblclick('#browser >> text="Storey 2"');
     await tour.page.waitForFunction(() => document.querySelector('.tr-did')?.textContent);
     await check(tour.page, tour.cdp, tour.issues, T('the tour'));

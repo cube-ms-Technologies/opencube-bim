@@ -481,7 +481,7 @@ export const whatsNewEntries = keyed<WhatsNewEntryInfo>('whatsNew.entries');
 // starters.register(id, { label, about, order, build(identity) -> document, opened, startup }): a
 //   project to start from, offered where projects are opened, lowest order first; `about` says what is in it in a few words,
 //   `opened` is said once it is open, and the one with `startup: true` is what the app opens on when there is
-//   nothing to restore and no start screen (src/ui/files.js), and what the tour is given in (src/ui/tour.js)
+//   nothing to restore and no start screen (src/ui/files.js)
 export const starters = keyed<StarterDef>('starters');
 
 /** Every dangling reference the plugins know how to find: [{ coll, id, field, ref, message }]. */

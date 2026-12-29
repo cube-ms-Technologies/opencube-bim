@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The start screen: what the app opens on, before any project. Someone new is welcomed and offered the sample
-// project; someone back finds the project they left, one press of Enter away, and the others this browser keeps.
+// The start screen: what the app opens on, before any project. Someone new is welcomed and offered the tour and the
+// sample project; someone back finds the project they left, one press of Enter away, and the others this browser keeps.
 // Both can start a project, open a file (or drop one anywhere on the screen), and find help.
 //
 // It is not in the way of work: a page loaded again goes straight back to the project that was open in that tab, a
@@ -154,17 +154,20 @@ function picture(): HTMLElement {
   return box;
 }
 
-/** What someone new is offered first: the tour and the sample models. */
-function hero(): HTMLElement | null {
-  if (!starterList().length) return null;
-  const steps = tourSteps();
+/** The tour: in the project behind this screen, or in a new one. */
+const tour = () => once(() => {
+  if (app.doc) closeStartScreen();
+  return takeTour();
+});
+
+/** What someone new is offered first: the tour, and the sample models there are to look around in. */
+function hero(): HTMLElement {
+  const some = starterList().length > 0;
   return card('ss-hero', picture(), h('div', { class: 'ss-pitch' },
-    h('h2', {}, 'New here? Start with a sample model'),
-    h('p', {}, `It is a finished building to look around in and to change as you like.${steps ? ` The tour takes ${steps}.` : ''}`),
-    steps ? h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: () => once(takeTour) },
-      icon(uiIcon('play', 20)), 'Take the tour') : null,
-    h('button', { type: 'button', class: `btn ${steps ? '' : 'primary '}ss-big`, 'data-do': 'samples', onclick: openSample },
-      icon(uiIcon('model', 20)), 'Open sample model')));
+    h('h2', {}, 'New here? Take the tour'),
+    h('p', {}, `${upper(tourSteps())} in a new project, from drawing a wall to saving your work.${some ? ' Or look around in a finished building first.' : ''}`),
+    h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: tour }, icon(uiIcon('play', 20)), 'Take the tour'),
+    some ? h('button', { type: 'button', class: 'btn ss-big', 'data-do': 'samples', onclick: openSample }, icon(uiIcon('model', 20)), 'Open sample model') : null));
 }
 
 /** The project to go on with: the open one, else the one kept last. */
@@ -245,9 +248,9 @@ function learnRow(ic: string, title: string, sub: string, to: string | (() => un
 // (the project's page, where the edition says where its source is: the pages of a repository are GitHub's own)
 const repository = () => /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+?(?=(?:\.git)?\/?$)/.exec(branding().sourceUrl)?.[0] ?? '';
 function learn(): HTMLElement {
-  const repo = repository(), steps = tourSteps();
+  const repo = repository();
   return card('ss-learn', h('h2', {}, 'Learn'),
-    steps ? learnRow('play', 'Take the tour', `${upper(steps)} in a sample project`, () => once(takeTour)) : null,
+    learnRow('play', 'Take the tour', `${upper(tourSteps())} in ${app.doc ? 'the open' : 'a new'} project`, tour),
     learnRow('keys', 'Keyboard shortcuts', 'Every command and its letters', () => app.dialogs.shortcuts()),
     ...(repo ? [
       learnRow('book', 'Features and documentation', "On the project's GitHub page", `${repo}#readme`),
