@@ -165,9 +165,11 @@ function hero(): HTMLElement {
   const some = starterList().length > 0;
   return card('ss-hero', picture(), h('div', { class: 'ss-pitch' },
     h('h2', {}, 'New here? Take the tour'),
-    h('p', {}, `${upper(tourSteps())} in a new project, from drawing a wall to saving your work.${some ? ' Or look around in a finished building first.' : ''}`),
+    h('p', {}, `${upper(tourSteps())} in a new project, from drawing a wall to saving your work.`,
+      some ? ' Or look around in a finished building first.' : null),
     h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: tour }, icon(uiIcon('play', 20)), 'Take the tour'),
-    some ? h('button', { type: 'button', class: 'btn ss-big', 'data-do': 'samples', onclick: openSample }, icon(uiIcon('model', 20)), 'Open sample model') : null));
+    some ? h('button', { type: 'button', class: 'btn ss-big', 'data-do': 'samples', onclick: openSample },
+      icon(uiIcon('model', 20)), 'Open sample model') : null));
 }
 
 /** The project to go on with: the open one, else the one kept last. */
