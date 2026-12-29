@@ -38,6 +38,13 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-30-tour', date: '2026-12-30', title: 'A tour', count: 1, notes: [
+      [0, 'Take the tour, on the start screen and in the File menu, is a few short steps: draw a wall, add a door, look around, open'
+        + ' another view, change something and save. It runs in the project you have open, or in a new one. Each step lights the part'
+        + ' of the window it is about, and says so when you have done it. Next goes on either way.'],
+    ],
+  },
+  {
     id: '2026-12-30-start-screen', date: '2026-12-30', title: 'A start screen', count: 3, notes: [
       [0, () => `${APP_NAME} opens on a start screen. The project you left is one press of Enter away, with your other recent`
         + ' projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box'

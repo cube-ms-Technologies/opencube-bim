@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: A tour
+
+- Take the tour, on the start screen and in the File menu, is a few short steps: draw a wall, add a door, look around, open another view, change something and save. It runs in the project you have open, or in a new one. Each step lights the part of the window it is about, and says so when you have done it. Next goes on either way.
+
 ### 2026-12-30: A start screen
 
 - openCUBE BIM opens on a start screen. The project you left is one press of Enter away, with your other recent projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box to find one by name, number or client: this browser now keeps up to 50 of them, not 6. New Project, Open and the sample are there too, and you can drop a file anywhere on the screen to open it.

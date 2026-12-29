@@ -114,7 +114,7 @@ export interface FileManager {
   restoredFrom?: { session: string; key: string } | null;
   log?: ChangeLog;
   confirmDiscard(): Promise<boolean>;
-  newProject(): Promise<void>;
+  newProject(named?: string): Promise<void>;
   openStarter(id: string): Promise<void>;
   open(): Promise<void>;
   openFile(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
@@ -311,14 +311,15 @@ export const files: FileManager = {
     return ok;
   },
 
-  async newProject() {
+  /** A new project from the template: its name is asked for, unless it is given (named). */
+  async newProject(named) {
     if (!(await this.confirmDiscard())) return;
-    const name = await app.dialogs.prompt('New Project', 'Project name:', 'Project Name');
+    const name = named ?? await app.dialogs.prompt('New Project', 'Project name:', 'Project Name');
     if (name == null) return;
     this.handle = null;
     this.savedName = null;
     shell().attachDoc(newProject(app.identity, { name: name || 'Project Name' }), { fresh: true });
-    shell().toast(`New project created from the ${APP_NAME} architectural + structural template.`);
+    if (!named) shell().toast(`New project created from the ${APP_NAME} architectural + structural template.`);
   },
 
   /** Open one of the projects to start from (starters.register in src/kernel/api.js). */

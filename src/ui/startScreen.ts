@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The start screen: what the app opens on, before any project. Someone new is welcomed and offered the sample
-// project; someone back finds the project they left, one press of Enter away, and the others this browser keeps.
+// The start screen: what the app opens on, before any project. Someone new is welcomed and offered the tour and the
+// sample project; someone back finds the project they left, one press of Enter away, and the others this browser keeps.
 // Both can start a project, open a file (or drop one anywhere on the screen), and find help.
 //
 // It is not in the way of work: a page loaded again goes straight back to the project that was open in that tab, a
@@ -21,6 +21,7 @@ import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
 import { applyTheme, THEME_ICONS } from './theme.js';
+import { endTour, takeTour, tourSteps } from './tour.js';
 import { cleanName } from './welcome.js';
 import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
 import { h } from './widgets.js';
@@ -174,15 +175,20 @@ function picture(): HTMLElement {
   return box;
 }
 
-/** What someone new is offered first: the sample project. */
-function hero(): HTMLElement | null {
+/** The tour: in the project behind this screen, or in a new one. */
+const tour = () => once(() => {
+  if (app.doc) closeStartScreen();
+  return takeTour();
+});
+
+/** What someone new is offered first: the tour, and the finished projects there are to look around in. */
+function hero(): HTMLElement {
   const [first, ...rest] = startFrom();
-  if (!first) return null;
   return card('ss-hero', picture(), h('div', { class: 'ss-pitch' },
-    h('h2', {}, `New here? Start with the ${lower(first.label)}`),
-    h('p', {}, 'It is a finished project to look around in and to change as you like.'),
-    starterButton(first, `Open the ${lower(first.label)}`, 'primary ss-big'),
-    ...rest.map((s) => starterButton(s, s.label, 'ss-big'))));
+    h('h2', {}, 'New here? Take the tour'),
+    h('p', {}, `${upper(tourSteps())} in a new project, from drawing a wall to saving your work.${first ? ' Or look around in a finished one first.' : ''}`),
+    h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: tour }, icon(uiIcon('play', 20)), 'Take the tour'),
+    first ? starterButton(first, `Open the ${lower(first.label)}`, 'ss-big') : null, ...rest.map((s) => starterButton(s, s.label, 'ss-big'))));
 }
 
 const choice = (act: string, ic: string, title: string, sub: string, run: () => unknown) => h('button', {
@@ -269,6 +275,7 @@ const repository = () => /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+?(?=(?:\.git)?
 function learn(): HTMLElement {
   const repo = repository();
   return card('ss-learn', h('h2', {}, 'Learn'),
+    learnRow('play', 'Take the tour', `${upper(tourSteps())} in ${app.doc ? 'the open' : 'a new'} project`, tour),
     learnRow('keys', 'Keyboard shortcuts', 'Every command and its letters', () => app.dialogs.shortcuts()),
     ...(repo ? [
       learnRow('book', 'Features and documentation', "On the project's GitHub page", `${repo}#readme`),
@@ -312,6 +319,7 @@ function foot(): HTMLElement {
 // ---------------------------------------------------------------- the screen
 /** Put the screen up, and give the part to fill: what this browser keeps is read after it shows. */
 function show(): HTMLElement {
+  endTour();
   const main = h('main', { class: 'ss-main', 'aria-busy': 'true' });
   el = h('div', { id: 'start-screen', class: 'ss' }, main);
   document.body.insertBefore(el, byId('menus'));
