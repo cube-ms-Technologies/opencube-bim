@@ -152,11 +152,14 @@ async function once(run: () => unknown) {
   try { await run(); } finally { working = false; busyCursor(false); }
 }
 
-/** The projects to start from, in the order they are offered, the one a first visit is offered first. */
-const startFrom = () => starters.entries().map(([id, d]) => ({ id, ...d }))
-  .sort((a, b) => Number(!!b.startup) - Number(!!a.startup) || (a.order ?? 500) - (b.order ?? 500));
-const starterButton = (s: { id: string; label: string }, label: string, cls: string) => h('button', {
-  type: 'button', class: `btn ${cls}`, 'data-do': `starter:${s.id}`, onclick: () => once(() => app.files.openStarter(s.id)),
+/** The projects to start from, in the order they are offered (as in the dialog for a new project). */
+function startFrom() {
+  const all = starters.entries().map(([id, d]) => ({ id, ...d })).sort((a, b) => (a.order ?? 500) - (b.order ?? 500));
+  const here = all.filter((s) => s.startScreen !== false);
+  return here.length ? here : all;
+}
+const starterButton = (s: { id: string; label: string; about?: string }, label: string, cls: string) => h('button', {
+  type: 'button', class: `btn ${cls}`, 'data-do': `starter:${s.id}`, title: s.about, onclick: () => once(() => app.files.openStarter(s.id)),
 }, icon(uiIcon('model', 20)), label);
 
 /** The kinds of file Open takes, in words: "IFC, IFCZIP or ZIP". */
@@ -174,13 +177,13 @@ function picture(): HTMLElement {
   return box;
 }
 
-/** What someone new is offered first: the sample project. */
+/** What someone new is offered first: a sample project. */
 function hero(): HTMLElement | null {
   const [first, ...rest] = startFrom();
   if (!first) return null;
   return card('ss-hero', picture(), h('div', { class: 'ss-pitch' },
     h('h2', {}, `New here? Start with the ${lower(first.label)}`),
-    h('p', {}, 'It is a finished project to look around in and to change as you like.'),
+    h('p', {}, `${first.about ? `${first.about}. ` : ''}It is a finished project to look around in and to change as you like.`),
     starterButton(first, `Open the ${lower(first.label)}`, 'primary ss-big'),
     ...rest.map((s) => starterButton(s, s.label, 'ss-big'))));
 }
@@ -334,7 +337,7 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
     main.append(h('h1', {}, name ? `Welcome back, ${calledBy(name)}` : 'Welcome back'), h('div', { class: 'ss-cols' },
       h('div', { class: 'ss-left' }, goOn(last, stopped), h('div', { class: 'ss-choices' },
         choice('new', 'plus', 'New project', 'Standard template', make), choice('open', 'folder', 'Open a file', openTakes(), open),
-        ...startFrom().map((s) => choice(`starter:${s.id}`, 'model', s.label, 'To try things out', () => once(() => app.files.openStarter(s.id))))),
+        ...startFrom().map((s) => choice(`starter:${s.id}`, 'model', s.label, s.about ?? 'To try things out', () => once(() => app.files.openStarter(s.id))))),
       projects(rest, kept, discard)),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn(), whatsNew())), foot());
   } else {

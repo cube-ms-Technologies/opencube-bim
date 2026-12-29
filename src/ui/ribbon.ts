@@ -853,6 +853,6 @@ export class Ribbon {
 }
 
 function shortLabel(l: string): string {
-  const m: Record<string, string> = { 'Load-bearing Wall': 'Wall', 'Structural Slab': 'Slab', 'Open Sample Project': 'Sample' };
+  const m: Record<string, string> = { 'Load-bearing Wall': 'Wall', 'Structural Slab': 'Slab', 'Open Sample Office': 'Sample' };
   return m[l] || l;
 }

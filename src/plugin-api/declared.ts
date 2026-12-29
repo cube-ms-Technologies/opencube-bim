@@ -686,7 +686,7 @@ export type ActionGuard = (id: string, input: any, ctx: ActionContext) => string
 // ------------------------------------------------------------------------------------------- samples
 
 /** A project to start from, offered where projects are opened: starters.register(id, def). */
-export interface StarterDef { label: string; order?: number; /** The document to open (the app's Doc, or a promise of it), made for who is using the app. */ build(identity: { clientId: string; user: string }): any; /** What is said once it is open (a function is given the document). */ opened?: string | ((doc: Doc) => string); startup?: boolean }
+export interface StarterDef { label: string; order?: number; /** The document to open (the app's Doc, or a promise of it), made for who is using the app. */ build(identity: { clientId: string; user: string }): any; /** What is said once it is open (a function is given the document). */ opened?: string | ((doc: Doc) => string); startup?: boolean; /** false: the start screen leaves it out, where there are others. */ startScreen?: boolean; /** What is in it, in a few words: the start screen says it. */ about?: string }
 /** An entry of the app's What's new: whatsNew.entry(def). */
 export interface WhatsNewEntry { id: string; date: string; title: string; items?: string[] }
 

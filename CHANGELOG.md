@@ -17,6 +17,11 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-29: Two samples dense with building services
+
+- There are two more sample projects, a clinic of two storeys and a hospital of seven levels, with their ducts, pipes, medical gases, sprinklers, cable trays and equipment modelled and joined up. Each has services plans for every storey, 3D views, sections and schedules, and everything in them can be changed. The start screen offers the clinic first.
+- The hospital is a large project, of about 17,000 elements: its whole model takes a few seconds to appear, and changes to its ducts and pipes take longer than in the clinic. The sample office is still there: File > Open Sample Office.
+
 ### 2026-12-29: A start screen
 
 - openCUBE BIM opens on a start screen. The project you left is one press of Enter away, with your other recent projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box to find one by name, number or client: this browser now keeps up to 50 of them, not 6. New Project, Open and the sample are there too, and you can drop a file anywhere on the screen to open it.

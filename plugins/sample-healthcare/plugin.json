@@ -1,0 +1,16 @@
+{
+  "id": "sample-healthcare",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [
+    "sample-project",
+    "arch-curtain-walls",
+    "mep-core",
+    "mep-system-assignment",
+    "mep-hvac",
+    "mep-plumbing",
+    "mep-electrical"
+  ],
+  "optional": [],
+  "description": "The sample clinic and the sample hospital: projects with dense building services, one small and one large, made when they are opened."
+}

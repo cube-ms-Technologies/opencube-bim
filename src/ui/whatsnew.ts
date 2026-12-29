@@ -37,6 +37,7 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-29-sample-clinic', date: '2026-12-29', title: 'Two samples dense with building services', count: 2, notes: [] },
   {
     id: '2026-12-29-start-screen',
     date: '2026-12-29',

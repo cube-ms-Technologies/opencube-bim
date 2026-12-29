@@ -7,7 +7,7 @@
 //                 work that is in no file always there, and what is open now left out
 //   what is kept  up to 50 recent projects, each one's text under a key of its own; the list an earlier build kept,
 //                 with the texts in it, is still read
-//   a first visit nothing opens by itself: the sample, a new project or a file, and a name that may be left out
+//   a first visit nothing opens by itself: a sample, a new project or a file, and a name that may be left out
 //   coming back   the project left last is one press of Enter away, as it was left, its unsaved work still said to
 //                 be unsaved; the others are listed under it, the newest five, and all of them in a dialog
 //   out of the way  a page loaded again goes straight to its project; the box at the foot, ?nostart and an edition
@@ -126,7 +126,7 @@ const project = (page) => page.waitForFunction(() => window.opencubeApp?.doc && 
 const state = (page) => page.evaluate(() => { const app = window.opencubeApp; return { shown: !!document.getElementById('start-screen'), name: app.doc?.info.name, dirty: !!app.doc?.dirty, user: app.identity.user, inert: document.getElementById('app').inert }; });
 /** The project renamed (a change to it), and kept, as the app keeps it a moment after a change. */
 const rename = (page, name) => page.evaluate(async (n) => { const { doc, files } = window.opencubeApp; doc.run('Rename', () => doc.patch('meta', 'info', { name: n })); await files.autosaveNow(); }, name);
-const go = '[data-do=continue]', sample = '[data-do="starter:sample"]';
+const go = '[data-do=continue]', sample = '[data-do="starter:clinic"]';
 
 try {
   const sam = await visitor();
@@ -135,7 +135,7 @@ try {
   await screenOf(page);
   let s = await state(page);
   ok(s.shown && s.inert && s.name === undefined && !(await page.$('.modal-back')), 'a first visit opens on the start screen: no project behind it, and no dialog over it');
-  is(await page.$$eval('#start-screen h1, #start-screen h2', (els) => els.map((e) => e.textContent)), ['Welcome to openCUBE BIM', 'New here? Start with the sample office', 'Learn'], 'it welcomes, offers the sample and says where to learn');
+  is(await page.$$eval('#start-screen h1, #start-screen h2', (els) => els.map((e) => e.textContent)), ['Welcome to openCUBE BIM', 'New here? Start with the sample clinic', 'Learn'], 'it welcomes, offers a sample and says where to learn');
   ok(!(await page.$(go)) && !(await page.$('.ss-recent')), 'with no project to go on with, and no empty list of them');
   is(await page.$$eval('.ss-learn-row b', (els) => els.map((e) => e.textContent)), ['Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'Learn has what there is to read');
   const links = await page.$$eval('#start-screen a', (els) => els.map((a) => ({ url: a.href, blank: a.target === '_blank' && a.rel.includes('noopener') })));
@@ -173,7 +173,7 @@ try {
   await page.click('[role=menu] [role=menuitem]:has-text("Start Screen")');
   await screenOf(page);
   s = await state(page);
-  ok(s.shown && s.name === 'Riverside Clinic' && s.inert && /Riverside Clinic.*Open now, \d+ elements.*Not saved to a file.*Back to it/s.test(await page.textContent('.ss-on')), 'File > Start Screen shows it over the open project, which it offers to go back to');
+  ok(s.shown && s.name === 'Riverside Clinic' && s.inert && /Riverside Clinic.*Open now, [\d,]+ elements.*Not saved to a file.*Back to it/s.test(await page.textContent('.ss-on')), 'File > Start Screen shows it over the open project, which it offers to go back to');
   const typed = async () => { // (with shortcuts that run as they are typed: Enter, here, goes back to the project)
     await page.evaluate(() => { window.opencubeApp.prefs.cmdlineInstant = true; document.activeElement?.blur(); });
     await page.keyboard.type('wa');
@@ -212,7 +212,7 @@ try {
   ends = await level();
   ok(ends[0] === ends[1], `the columns end level here too (${ends.join(' and ')})`);
   const sizes = await page.$$eval('.ss-choice', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round).join(' '); }));
-  ok(sizes.length === 3 && new Set(sizes).size === 1, `a new project, a file and the sample are three equal cards in a row (${sizes.join(', ')})`);
+  ok(sizes.length === 4 && new Set(sizes.map((z) => z.slice(z.indexOf(' ')))).size === 1 && new Set(sizes.map((z) => z.split(' ')[0])).size === 2, `a new project, a file and the two samples are equal cards, in two rows of two (${sizes.join(', ')})`);
   ok(await page.evaluate((b) => document.activeElement === document.querySelector(b), go), 'Continue has the focus');
   await page.keyboard.press('Enter');
   await project(page);

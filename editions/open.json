@@ -38,7 +38,8 @@
     "print-view",
     "families-runtime",
     "object-editor",
-    "sample-project"
+    "sample-project",
+    "sample-healthcare"
   ],
   "branding": {
     "name": "openCUBE BIM",
