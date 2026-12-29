@@ -25,6 +25,8 @@
 //   contrast    text against what is behind it: 4.5 to 1, or 3 to 1 for large text (1.4.3). Text over
 //               a picture or a view's canvas is not measured, nor a control that is turned off, nor text
 //               that shows only while the pointer is over its control (until then it has no opacity)
+//   weight      text in the app's own typefaces is 500 or heavier: at the sizes used here, lighter text looks
+//               washed out whatever its contrast (not a rule of WCAG)
 //   page        the page has a language, a title and one main region (3.1.1, 2.4.2, 1.3.1)
 //   axe         axe-core's rules of WCAG 2.2 A and AA, in each state, but for what AXE_ALLOWED says was
 //               reviewed and left as it is (package.json pins axe-core; without it this part is left out)
@@ -74,7 +76,7 @@ function inPage() {
   const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible';
   const where = (e) => { const p = []; for (let x = e; x && x !== document.body && p.length < 4; x = x.parentElement) p.push(x.tagName.toLowerCase() + (x.id ? `#${x.id}` : '') + (typeof x.className === 'string' && x.className.trim() ? `.${x.className.trim().split(/\s+/)[0]}` : '')); return p.reverse().join('>'); };
   const say = (e) => `${where(e)} "${(e.getAttribute('aria-label') || e.textContent || e.getAttribute('title') || '').trim().slice(0, 30)}"`;
-  const out = { refs: [], keyboard: [], clickOnly: [], hiddenFocus: [], contrast: [], page: {}, measured: 0 };
+  const out = { refs: [], keyboard: [], clickOnly: [], hiddenFocus: [], contrast: [], thin: [], page: {}, measured: 0 };
   // references
   for (const e of document.querySelectorAll('[aria-labelledby], [aria-describedby], [aria-controls], label[for]')) {
     if (!shown(e) && e.tagName !== 'LABEL') continue;
@@ -132,6 +134,8 @@ function inPage() {
     seen.add(e);
     if (!shown(e) || e.closest('[aria-hidden=true], [inert], option, :disabled, [aria-disabled=true]')) continue;
     const s = getComputedStyle(e);
+    // (the app's own typefaces: the monospaced one is the system's, which often has no weight between 400 and 700)
+    if (Number(s.fontWeight) < 500 && /^"?(Source Sans 3|DM Sans)/.test(s.fontFamily)) out.thin.push(`${say(e)} ${s.fontWeight}`);
     let opacity = 1, picture = false;
     const layers = [];
     for (let x = e; x; x = x.parentElement) {
@@ -197,6 +201,7 @@ async function check(page, cdp, issues, state) {
   ok(!r.keyboard.length && !r.hiddenFocus.length, `${state}: every control is reached from the keyboard, and nothing hidden takes the focus${list([...r.keyboard, ...r.hiddenFocus.map((x) => `hidden but focusable: ${x}`)])}`);
   ok(!r.clickOnly.length, `${state}: what is clicked on can take the focus too${list(r.clickOnly)}`);
   ok(!r.contrast.length, `${state}: its text stands out from what is behind it (WCAG AA, ${r.measured} pieces of text)${list(r.contrast)}`);
+  ok(!r.thin.length, `${state}: none of its text is lighter than 500, which looks washed out at these sizes${list(r.thin)}`);
   if (axeSource) {
     if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(axeSource);
     const found = await page.evaluate(async () => {

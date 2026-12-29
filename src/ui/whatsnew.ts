@@ -74,6 +74,16 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
+    id: '2026-12-29-thicker-text',
+    date: '2026-12-29',
+    title: 'Text is thicker and darker',
+    count: 1,
+    notes: [
+      [0, 'The thinnest text of the ribbon, the panels, the menus and the dialogs is drawn a step thicker, and the grey of labels'
+        + ' and hints is darker in the light theme; in the dark theme the grey of hints is lighter. What you draw and print is as it was.'],
+    ],
+  },
+  {
     id: '2026-12-28-error-reports',
     date: '2026-12-28',
     title: 'Where the site turns them on, the app reports its own errors',
