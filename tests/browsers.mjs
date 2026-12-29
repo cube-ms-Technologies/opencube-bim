@@ -75,7 +75,8 @@ for (const name of engines) {
     await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
     const B = `${name} ${browser.version()}`;
     await page.goto(`${base}/index.html`);
-    await page.fill('#ss-name', 'Test User', { timeout: 90000 }); // (the start screen)
+    await page.click('[data-do=setup]', { timeout: 90000 }); // (a first visit begins with setting up)
+    await page.fill('#ss-name', 'Test User'); // (the start screen)
     await page.click('[data-do^=starter]');
     await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 90000 });
     const first = await page.evaluate(() => ({ els: window.opencubeApp.doc.byCat('wall').length, kind: window.opencubeApp.ui.activeView.view.kind }));

@@ -31,6 +31,7 @@ import type { PluginTool, ToolOption } from '../plugin-api/tools.js';
 import type { Bbox, Tool } from '../tools/tool.js';
 import type { DisplayList, SectionGeometry } from '../views/display.js';
 import type { Walk } from '../views/walk.js';
+import { keysOf } from './controls.js';
 
 // (the page's own elements: they are there from the start)
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -190,7 +191,9 @@ export class Shell {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && app.files?.autosavePending?.()) app.files.autosaveNow(); });
     $('search').addEventListener('keydown', (e) => this.onSearchKey(e));
     $('search').addEventListener('input', () => this.showSearch());
-    $('search').addEventListener('blur', () => setTimeout(() => this.closeMenus(), 150));
+    $('search').addEventListener('blur', () => setTimeout(() => {
+      if (!document.activeElement?.closest('.menu')) this.closeMenus(); // (Down goes into its list)
+    }, 150));
     // The shell: portal bar and project window header
     // (the edition's logo where it gives one, else the openCUBE mark where it names it; else the product's
     // name stands alone: showBrand in ui/brand.js)
@@ -705,7 +708,9 @@ export class Shell {
 
   menu(x: number, y: number, items: readonly MenuItem[], cls = '') {
     const opener = document.activeElement;
-    const fromKeyboard = (() => { try { return !!opener?.matches?.(':focus-visible') && opener !== document.body; } catch { return false; } })();
+    // (not the command search, which is still being typed in as its list shows)
+    const fromKeyboard = opener?.id !== 'search'
+      && (() => { try { return !!opener?.matches?.(':focus-visible') && opener !== document.body; } catch { return false; } })();
     this.closeMenus();
     const m = document.createElement('div');
     m.className = `menu ${cls}`;
@@ -864,11 +869,15 @@ export class Shell {
     const hits: Command[] = app.commands.search(q).slice(0, 12);
     const r = $('search').getBoundingClientRect();
     this.searchHits = hits;
-    this.menu(r.left, r.bottom + 2, hits.length ? hits.map((c) => ({ label: c.label, key: c.keys?.[0], run: () => { $<HTMLInputElement>('search').value = ''; app.commands.run(c.id); } })) : [{ label: 'No matching command', disabled: true }]);
+    this.menu(r.left, r.bottom + 2, hits.length ? hits.map((c) => ({ label: c.label, key: keysOf(c.id)[0], run: () => { $<HTMLInputElement>('search').value = ''; app.commands.run(c.id); } })) : [{ label: 'No matching command', disabled: true }]);
   }
   onSearchKey(e: KeyboardEvent) {
     e.stopPropagation();
     if (e.key === 'Enter' && this.searchHits?.length) { const c = this.searchHits[0]; $<HTMLInputElement>('search').value = ''; this.closeMenus(); $('search').blur(); app.commands.run(c.id); }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      document.querySelector<HTMLElement>('.menu [role=menuitem]:not([aria-disabled=true])')?.focus();
+    }
     if (e.key === 'Escape') { $<HTMLInputElement>('search').value = ''; this.closeMenus(); $('search').blur(); }
   }
 

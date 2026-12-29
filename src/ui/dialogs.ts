@@ -25,6 +25,7 @@ import type { Patch } from '../model/ops.js';
 import type { Command } from '../kernel/commands.js';
 import type { GraphicsOpts } from './graphics.js';
 import { byId, part } from './dom.js';
+import { keyStyle, keysOf } from './controls.js';
 
 /** What h() puts into an element: a node, or the text of anything else (null and undefined are left out). */
 export type Child = Node | string | number | boolean | null | undefined;
@@ -754,7 +755,8 @@ export function pickLevels(title = 'Select Storeys'): Promise<string[] | null> {
 
 // ---------------------------------------------------------------- shortcuts and about
 export function shortcuts() {
-  const list = app.commands.all().filter((c: Command) => c.keys?.length).sort((a: Command, b: Command) => a.label.localeCompare(b.label));
+  const style = keyStyle();
+  const list = app.commands.all().filter((c: Command) => keysOf(c.id).length).sort((a: Command, b: Command) => a.label.localeCompare(b.label));
   modal({
     title: 'Keyboard Shortcuts', width: 560,
     build: (b) => {
@@ -763,13 +765,13 @@ export function shortcuts() {
       const draw = () => {
         const q = filt.value.toLowerCase();
         tbl.innerHTML = '<tr><th>Command</th><th>Shortcut</th><th>Ribbon</th></tr>';
-        for (const c of list) if (!q || c.label.toLowerCase().includes(q) || c.keys.join(' ').toLowerCase().includes(q)) tbl.append(h('tr', {}, h('td', {}, c.label), h('td', {}, c.keys.join(', ')), h('td', {}, app.ribbon?.where?.(c.id) || c.path || '')));
+        for (const c of list) if (!q || c.label.toLowerCase().includes(q) || keysOf(c.id).join(' ').toLowerCase().includes(q)) tbl.append(h('tr', {}, h('td', {}, c.label), h('td', {}, keysOf(c.id).join(', ')), h('td', {}, app.ribbon?.where?.(c.id) || c.path || '')));
       };
       filt.oninput = draw;
       filt.onkeydown = (e) => e.stopPropagation();
       // (the list scrolls from the keyboard too: it takes the focus)
       const scroller = h('div', { style: 'max-height:58vh;overflow:auto', tabindex: '0', role: 'region', 'aria-label': 'Shortcuts' }, tbl);
-      b.append(filt, scroller, h('div', { class: 'note' }, 'Type the two letters anywhere in a view (no Enter needed). Esc cancels; Enter repeats the last command; Ctrl+Z / Ctrl+Y undo and redo; Tab cycles selection; Space flips while placing.'));
+      b.append(filt, scroller, h('div', { class: 'note' }, `${style === 'single' ? 'Type the letter anywhere in a view. Ctrl+K finds the other commands.' : `Type the two letters anywhere in a view${style === 'typed' ? ', then Enter' : ' (no Enter needed)'}.`} Esc cancels; Enter repeats the last command; Ctrl+Z / Ctrl+Y undo and redo; Tab cycles selection; Space flips while placing. File > Set Up the Interface changes how shortcuts are typed.`));
       draw();
     },
     buttons: [{ label: 'Close', primary: true }],

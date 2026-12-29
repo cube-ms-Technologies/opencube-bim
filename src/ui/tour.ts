@@ -13,6 +13,7 @@ import { app, shell } from '../ctx.js';
 import { starters } from '../kernel/api.js';
 import { byId } from './dom.js';
 import { h } from './widgets.js';
+import { keyStyle, keysOf, panHelp } from './controls.js';
 
 interface Step {
   title: string;
@@ -32,15 +33,16 @@ interface Was { view: string; look: string; walls: number; doors: number }
 const view = () => shell().activeView;
 const pane = () => view()?.el;
 const frameOf = (id: string) => byId(id).closest('.lf');
-const button = (command: string) => document.querySelector(`#ribbon [data-cmd="${command}"]`);
+/** A command's button, where the layout has it. */
+const button = (command: string) => document.querySelector(['#ribbon', '#palette', '#ribbon-tabs'].map((at) => `${at} [data-cmd="${command}"]`).join());
 const count = (cat: string): number => app.doc?.byCat(cat).length ?? 0;
 /** What a plan looks at: its middle and its scale, once it has been zoomed to fit. */
 const look = () => { const v = view() as { cx?: number; cy?: number; k?: number; fitted?: boolean } | null; return v?.fitted ? [v.cx, v.cy, v.k].join() : ''; };
 const now = (): Was => ({ view: view()?.id ?? '', look: look(), walls: count('wall'), doors: count('door') });
 /** How a command is typed: with the command line on, Enter runs what was typed. */
 const typed = (command: string): string => {
-  const keys = app.commands.get(command)?.keys?.[0];
-  return keys ? `, or type ${keys}${app.prefs.cmdline !== false && !app.prefs.cmdlineInstant ? ' and press Enter' : ''}` : '';
+  const keys = keysOf(command)[0];
+  return keys ? `, or type ${keys}${keyStyle() === 'typed' ? ' and press Enter' : ''}` : '';
 };
 /** In a narrow window the panels lie over the views: fold them away. */
 const fold = () => { if (shell().win.narrow) shell().win.setDrawer(false); };
@@ -56,7 +58,7 @@ const drawing = (command: string) => () => { toPlan(); shell().setTool(null); ap
 const STEPS: Step[] = [
   {
     title: 'Look around the plan',
-    text: () => 'This is the ground floor. Scroll to zoom, and drag with the middle mouse button to move. A double-click of the wheel shows all of it again.',
+    text: () => `This is the ground floor. ${panHelp()}`,
     enter: toPlan,
     lit: () => [pane()],
     done: (was) => (was.look && view()?.id === was.view && look() !== was.look ? 'That is how you move in every drawing.' : ''),

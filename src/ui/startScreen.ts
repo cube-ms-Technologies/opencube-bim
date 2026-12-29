@@ -20,6 +20,7 @@ import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
 import { cycleTheme, paintThemeButtons } from './theme.js';
+import { setupChoices } from './setup.js';
 import { endTour, takeTour, tourSteps } from './tour.js';
 import { askName, cleanName, paintAvatar } from './welcome.js';
 import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
@@ -298,6 +299,21 @@ function foot(): HTMLElement {
     ...B.links.map((l) => link(l.url, l.label))));
 }
 
+/** A first visit, before the screen itself: the theme and where the tools are, each with something chosen already. */
+function setUpFirst(main: HTMLElement, then: () => Promise<void>) {
+  const go = h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'setup', onclick: async () => {
+    app.prefs.setUp = true;
+    host?.savePrefs();
+    main.replaceChildren();
+    await then();
+  } }, 'Continue');
+  main.append(h('div', { class: 'ss-hello' }, h('h1', {}, `Set up ${APP_NAME}`),
+    h('p', {}, 'Make it feel like home. You can change any of this later in File > Set Up the Interface.')),
+  setupChoices(), h('div', { class: 'ss-setup-go' }, go));
+  main.removeAttribute('aria-busy');
+  if (!busyWithDialog()) go.focus();
+}
+
 // ---------------------------------------------------------------- the screen
 /** Put the screen up with its header, and give the part to fill: what this browser keeps is read after it shows. */
 function show(): HTMLElement {
@@ -316,6 +332,7 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
   const kept = await app.files.kept().catch((e: unknown) => { console.warn('start screen: the projects kept here could not be read', e); return []; });
   if (!main.isConnected) return; // (a project opened meanwhile)
   const back = !!app.doc || kept.length > 0;
+  if (!back && !app.prefs.setUp) { setUpFirst(main, () => fill(main, stopped)); return; }
   const name = app.identity.user;
   // (over an open project, the work in it that is in no file is asked about first, as everywhere)
   const discard = () => app.files.confirmDiscard();

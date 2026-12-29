@@ -190,6 +190,11 @@ export class LayoutManager {
   spot(item: string): Spot {
     if (isView(item)) return { doc: true };
     const s: Spot = { ...(this.panels.get(item)?.spot || { dock: 'left' }) };
+    // with the tool palette down the left, Properties is at the right, and the other panels keep the left to themselves
+    if (app.prefs?.uiMode === 'palette') {
+      if (item === 'properties') return { dock: 'right' };
+      if (s.below) s.below = s.below.filter((i) => i !== 'properties');
+    }
     if (s.corner === 'br' && this.G && s.w && s.h) { s.x = Math.max(12, this.G.model.w - s.w - 12); s.y = Math.max(12, this.G.model.h - s.h - 12); }
     return s;
   }
@@ -296,6 +301,17 @@ export class LayoutManager {
     if (!L) return null;
     for (const p of L.pops) p.kind = 'page'; // browser windows cannot reopen by themselves
     return M.separate(L, (item) => this.spot(item)); // older saved layouts may mix panels and views
+  }
+  /** Properties to the side the layout of the tools has it on (Ribbon.setLayout), unless it was put somewhere else. */
+  placeProperties() {
+    if (this.preset !== 'default') return;
+    if (!this.edited && app.doc) { this.applyPreset('default'); return; }
+    const right = app.prefs?.uiMode === 'palette', fid = M.frameOf(this.L, 'properties');
+    if (!fid || this.posOf(fid) !== (right ? 'left' : 'right')) return;
+    const under = M.frameOf(this.L, 'browser');
+    const to: Target = !right && under && this.posOf(under) === 'left' ? { type: 'split', fid: under, dir: 'top' }
+      : { type: 'dock', side: right ? 'right' : 'left' };
+    this.commit(M.move(this.L, ['properties'], 'properties', to));
   }
   startLayout() {
     let L = M.blank();

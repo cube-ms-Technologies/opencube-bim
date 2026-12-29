@@ -17,6 +17,7 @@ import { hasEnds, hasPoint } from '../model/fields.js';
 import type { DisplayList, SnapPt, SnapSeg, Temp } from './display.js';
 import { ctx2d } from '../ui/dom.js';
 import { entryIn } from '../core/lists.js';
+import { wheelMove } from '../ui/controls.js';
 
 /** A pointer event in a 2D view as tools get it: where it is (CSS px in the view, and model mm), the point to use (p: snapped where the tool snaps), and the keys held. */
 export interface ViewEvent {
@@ -529,7 +530,9 @@ export class CanvasView {
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
       const r = el.getBoundingClientRect();
-      this.zoomAt(e.clientX - r.left, e.clientY - r.top, 1.0018 ** -e.deltaY);
+      const m = wheelMove(e);
+      if (m.to === 'zoom') this.zoomAt(e.clientX - r.left, e.clientY - r.top, m.by);
+      else { this.cx -= m.x / this.k; this.cy += m.y / this.k; this.schedule(true); this.saveCamera?.(); } // (nothing to orbit in a drawing)
       // what is under the pointer is looked at once the wheel stops, not on every step of a zoom
       clearTimeout(this.wheelT);
       this.wheelT = setTimeout(() => this.pointerMove(e), 90);

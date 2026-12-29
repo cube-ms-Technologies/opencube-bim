@@ -10,6 +10,7 @@ export { shell } from '../ctx.js';
 export { APP_NAME, BUILD } from '../ui/brand.js';
 export { progressPanel } from '../ui/busy.js';
 export { confirm, modal } from '../ui/dialogs.js';
+export { dragMode, wheelMove } from '../ui/controls.js';
 export { byId, ctx2d, part } from '../ui/dom.js';
 export { describe } from '../ui/hovercard.js';
 export { icon } from '../ui/icons.js';

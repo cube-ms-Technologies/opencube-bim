@@ -299,6 +299,8 @@ const P: Record<string, string> = {
   // Minimal UI: a window with one slim row of tools; the full ribbon: a window with a deep band of them
   uimin: `<rect x="4" y="6" width="24" height="20" rx="2"/><path d="M4 11.5h24"/><path ${A} d="M7.5 8.8h1.5M11 8.8h1.5M14.5 8.8h1.5"/>`,
   uifull: `<rect x="4" y="6" width="24" height="20" rx="2"/><path d="M4 16h24"/><path ${A} d="M8 9h3v4H8zM14 9h3v4h-3zM20 9h4"/>`,
+  uinames: `<rect x="9" y="4" width="14" height="14" rx="3"/><path ${A} d="M5 23h22M9 28h14"/>`,
+  uipalette: `<rect x="4" y="6" width="24" height="20" rx="2"/><path d="M4 11h24M11.5 11v15"/><path ${A} d="M7 14.5h1.5M7 18h1.5M7 21.5h1.5"/>`,
   // the command line: a prompt and a cursor in a window
   cmdline: `<rect x="4" y="7" width="24" height="18" rx="2"/><path ${A} d="M9 13l3.5 3L9 19"/><path d="M15 19.5h7"/>`,
   // the 3D view's overlays: a view with its navigation cube in the corner and a cross in the middle

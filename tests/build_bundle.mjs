@@ -91,6 +91,7 @@ try {
   });
   await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
   await page.goto(`${base}/index.html`);
+  await page.click('[data-do=setup]', { timeout: 120000 }).catch(() => {}); // (a first visit begins with setting up)
   await page.click('[data-do^=starter]', { timeout: 120000 }).catch(() => {}); // (the start screen's sample)
   await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 120000 }).catch(() => {});
   await page.waitForLoadState('networkidle');

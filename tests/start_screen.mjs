@@ -92,7 +92,12 @@ async function visitor({ edit = null, size = { width: 1440, height: 900 } } = {}
   };
   return { context, visit, wrong };
 }
-const screenOf = (page) => page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
+const shown = (page) => page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
+/** The start screen, past the setting up that a first visit begins with (tests/interface_setup.mjs). */
+const screenOf = async (page) => {
+  await shown(page);
+  if (await page.$('[data-do=setup]')) { await page.click('[data-do=setup]'); await page.waitForSelector('#start-screen .ss-foot'); await shown(page); }
+};
 const project = (page) => page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView && !document.getElementById('start-screen'), null, { timeout: 60000 });
 const state = (page) => page.evaluate(() => { const app = window.opencubeApp; return { shown: !!document.getElementById('start-screen'), name: app.doc?.info.name, dirty: !!app.doc?.dirty, user: app.identity.user, inert: document.getElementById('app').inert }; });
 /** The project renamed (a change to it), and kept, as the app keeps it a moment after a change. */

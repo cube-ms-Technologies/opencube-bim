@@ -98,6 +98,7 @@ const FILE_MENU: FileMenuEntry[] = [
   { order: 240, label: 'Units...', key: 'UN', command: 'units' },
   { order: 245, label: 'Take the Tour', command: 'tour' },
   { order: 250, label: 'Keyboard Shortcuts', key: 'KS', command: 'shortcuts' },
+  { order: 255, label: 'Set Up the Interface...', command: 'setupUI' },
   { order: 260, label: `Theme: System / ${themeNames().light} / ${themeNames().dark}`, command: 'theme' },
   { label: "What's new", run: () => whatsNewDialog(), order: 800 },
   { label: `About ${APP_NAME}`, command: 'about', order: 810 },
