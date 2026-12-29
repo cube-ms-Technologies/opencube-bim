@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The editor's page as open.cube.ms serves it (hosting/open.cube.ms): node tests/hosting_open_cube_ms_page.mjs
+// The editor's page as a site serves it (hosting/): node tests/hosting_page.mjs
 //
-//   prepare   hosting/open.cube.ms/prepare.mjs puts the tag of its script before the page's first script and after the
-//             page's Content Security Policy, and lets that ask the host reports go to; the rest is as it was, and with
-//             nowhere for reports to go the policy is too. A page made ready already, one whose policy is not there, comes
-//             after a script, stands in a comment, does not run the page's own files or has no place for the host, a
-//             folder no build wrote, and an address for reports that is none, are refused
-//   the page  the release (npm run build) made ready so, opened in Chromium at https://open.cube.ms/bim/, which the test
-//             itself answers: someone new whom the site signed in is not asked for a name, has theirs and is not shown
+//   prepare   hosting/prepare.mjs puts the tag of its script before the page's first script and after the page's
+//             Content Security Policy, and lets that ask the host reports go to; the rest is as it was, and with nowhere
+//             for reports to go the policy is too. Given neither a cookie's name nor where reports go, it leaves the
+//             release as the build made it. A page made ready already, one whose policy is not there, comes after a
+//             script, stands in a comment, does not run the page's own files or has no place for the host, a folder no
+//             build wrote, an address for reports that is none or comes without the site's address, a site's address
+//             that is none, and a cookie's name that is none, are refused
+//   the page  the release (npm run build) made ready so, opened in Chromium at an address of the test's own, which the
+//             test itself answers: someone new whom the site signed in is not asked for a name, has theirs and is not shown
 //             What's new; a name they type stays at the next visit; with no cookie of the site's the app asks, as
 //             anywhere else; the page asks no other address for anything, and nothing fails
 //   reports   there, a command that fails is reported once: its kind, its place, the version and the email of the account.
-//             What the app tells the person is told by its place alone (tests/hosting_open_cube_ms_reports.mjs has what a
+//             What the app tells the person is told by its place alone (tests/hosting_reports.mjs has what a
 //             report may hold, and which are sent). The same copy served anywhere else reports nothing
 // It needs esbuild (npm ci); its browser part, Playwright with Chromium. Without them it says so and is skipped.
 import fs from 'node:fs';
@@ -22,7 +24,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { prepare, ready, reportsTo, TAG } from '../hosting/open.cube.ms/prepare.mjs';
+import { prepare, ready, reportsTo, siteHost, TAG, userCookie } from '../hosting/prepare.mjs';
 import { skip } from './support.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -33,6 +35,8 @@ const refused = async (f) => { try { await f(); return ''; } catch (e) { return 
 // ---------------------------------------------------------------- prepare
 const PAGE = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const REPORTS = 'https://o1.ingest.example.com', DSN = `https://${'0'.repeat(32)}@o1.ingest.example.com/42`;
+// (the site's address and its cookie, as a site's secrets would give them: names of the test's own)
+const SITE = 'https://editor.example.com/bim/', COOKIE = 'site-user';
 const policyOf = (page) => /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.exec(page)?.[1] ?? '';
 {
   const page = ready(PAGE), tag = page.indexOf(TAG);
@@ -48,6 +52,28 @@ const policyOf = (page) => /<meta http-equiv="Content-Security-Policy" content="
   const none = ['http://x', `${DSN}?a`, 'https://key@o1.example.com/1', `https://${'0'.repeat(32)}@o1.example.com; script-src */1`];
   const said = await Promise.all(none.map((d) => refused(() => reportsTo(d))));
   ok(said.every((m, i) => m && !m.includes(none[i])) && reportsTo('') === '', `and so is an address for reports that is none, which the log does not repeat (${said[0]})`);
+  const places = ['http://editor.example.com/bim/', 'https://editor.example.com/bim', 'https://editor.example.com/bim/?a=1', 'https://editor.example.com/b im/', 'editor.example.com/'];
+  const placed = await Promise.all(places.map((u) => refused(() => siteHost(u))));
+  ok(siteHost(SITE) === 'editor.example.com' && siteHost('https://editor.example.com/') === 'editor.example.com' && siteHost('') === ''
+    && placed.every((m, i) => m && !m.includes(places[i])), `the site's address is an https address of a folder, and another is refused without being repeated (${placed[0]})`);
+  const cookies = ['a b', 'a=b', 'a;b', 'x'.repeat(65), 'é'];
+  const named = await Promise.all(cookies.map((c) => refused(() => userCookie(c))));
+  ok(userCookie(COOKIE) === COOKIE && userCookie('') === '' && named.every((m, i) => m && !m.includes(cookies[i])),
+    `and the cookie's name is one a page's script can read, another refused without being repeated (${named[0]})`);
+}
+
+{
+  // (a folder with what a build writes, enough for prepare to take it as one)
+  const fake = fs.mkdtempSync(path.join(os.tmpdir(), 'site-fake-'));
+  for (const f of ['.opencube-build', 'index.html', 'THIRD-PARTY-NOTICES.md']) fs.writeFileSync(path.join(fake, f), f === 'index.html' ? PAGE : '');
+  const before = fs.readdirSync(fake).map((f) => fs.readFileSync(path.join(fake, f), 'utf8')).join('\0');
+  const left = await prepare(fake);
+  const after = fs.readdirSync(fake).map((f) => fs.readFileSync(path.join(fake, f), 'utf8')).join('\0');
+  ok(/left as the build made it/.test(left) && before === after, `given neither a cookie's name nor where reports go, the release stays as the build made it (${left})`);
+  const alone = await refused(() => prepare(fake, { dsn: DSN }));
+  ok(/needs SITE_URL/.test(alone) && fs.readdirSync(fake).map((f) => fs.readFileSync(path.join(fake, f), 'utf8')).join('\0') === before,
+    `and where reports go without the site's address is refused, with nothing written (${alone})`);
+  fs.rmSync(fake, { recursive: true, force: true });
 }
 
 // ---------------------------------------------------------------- the page, in a browser
@@ -56,14 +82,13 @@ try { require.resolve('esbuild'); } catch { skip('esbuild is not installed (npm 
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { skip('Playwright is not installed'); }
 
-const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'open-cube-ms-'));
+const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'site-release-'));
 ok(/not a build of the app/.test(await refused(() => prepare(dist))) && !fs.readdirSync(dist).length, 'a folder no build wrote is refused, and left as it is');
 const built = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(ROOT, 'tools', 'build.mjs'), dist, '--bundle'], { encoding: 'utf8' });
 ok(built.status === 0, `the release is built (${(built.stdout || built.stderr).trim().split('\n').pop()})`);
-console.log(`     ${await prepare(dist, DSN)}`);
+console.log(`     ${await prepare(dist, { dsn: DSN, url: SITE, cookie: COOKIE })}`);
 ok(/\n## Sentry's browser SDK \d+\.\d+\.\d+\n[\s\S]*\nMIT License\n/.test(fs.readFileSync(path.join(dist, 'THIRD-PARTY-NOTICES.md'), 'utf8')), 'the notices beside the page name the code the script carries of others, with its licence');
 
-const SITE = 'https://open.cube.ms/bim/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const browser = await chromium.launch();
 /** A browser of someone's own, signed in at the site as `who` or not, that is given only what the test answers: the page
@@ -71,7 +96,7 @@ const browser = await chromium.launch();
 async function visitor(who, site = SITE) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   // (as the site sets it: of the whole host, secure, and not hidden from the page's scripts)
-  if (who) await context.addCookies([{ name: '__Host-user-bim', value: Buffer.from(JSON.stringify(who)).toString('base64url'), url: new URL('/', site).href, secure: true, sameSite: 'Lax' }]);
+  if (who) await context.addCookies([{ name: COOKIE, value: Buffer.from(JSON.stringify(who)).toString('base64url'), url: new URL('/', site).href, secure: true, sameSite: 'Lax' }]);
   const wrong = [], reports = [];
   await context.route(() => true, (route) => {
     const url = route.request().url().split(/[?#]/)[0];
@@ -106,6 +131,8 @@ async function fail(page) {
   await page.waitForTimeout(1500);
 }
 const PRIYA = { email: 'priya@example.com', firstName: 'Priya', lastName: 'Raman' };
+/** Whether an address is one of the app's own scripts, as the site serves them. */
+const inApp = (url) => typeof url === 'string' && url.startsWith(SITE) && /^(chunks|plugins|src)\/[^?#]+\.js$/.test(url.slice(SITE.length));
 try {
   const signedIn = await visitor(PRIYA);
   const first = await signedIn.open();
@@ -125,7 +152,7 @@ try {
   const sent = signedIn.reports.map((body) => JSON.parse(body.split('\n')[2]));
   const fault = sent.find((e) => e.level === 'error'), answer = sent.find((e) => e.level === 'info');
   const thrown = fault?.exception.values[0], told = answer?.exception.values[0];
-  ok(sent.length === 2 && thrown?.type === 'TypeError' && thrown.value === "Cannot read properties of undefined (reading 'pos')" && /^https:\/\/open\.cube\.ms\/bim\/(chunks|plugins|src)\/[^?#]+\.js$/.test(thrown.stacktrace.frames.at(-1).filename),
+  ok(sent.length === 2 && thrown?.type === 'TypeError' && thrown.value === "Cannot read properties of undefined (reading 'pos')" && inApp(thrown.stacktrace.frames.at(-1).filename),
     `a command that fails is reported, once, by its kind and its place in the app (${thrown?.type}: ${thrown?.value}, in ${thrown?.stacktrace.frames.at(-1).filename})`);
   ok(fault?.user.email === PRIYA.email && Object.keys(fault.user).join() === 'email' && fault.environment === 'open' && /^open-bim@(dev|[0-9a-f]{7})$/.test(fault.release) && JSON.stringify(fault.tags) === '{"site":"open","app":"bim"}' && !!fault.contexts.browser?.name,
     `with the version, the browser and the email of the account (${fault?.release}, ${fault?.contexts.browser?.name} ${fault?.contexts.browser?.version})`);

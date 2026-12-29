@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// Who open.cube.ms signed in (hosting/open.cube.ms/README.md). Beside its session the site sets a cookie that the page's
-// scripts may read: base64url of the JSON { email, firstName, lastName }. It says whom to greet, never what someone may
-// do: anyone can change their own.
+// Who the site that serves the app signed in (hosting/README.md). Beside its session such a site sets a cookie that the
+// page's scripts may read, whose name it gives as USER_COOKIE: base64url of the JSON { email, firstName, lastName }. It
+// says whom to greet, never what someone may do: anyone can change their own.
 
-/** The person a page's cookies name for the app `app`: { email, name }, each '' where the account has none; null where
- *  there is no such cookie, or one that cannot be read. */
-export function person(cookies, app) {
-  const start = `__Host-user-${app}=`;
+/** The person a page's cookies name in the cookie `cookie`: { email, name }, each '' where the account has none; null
+ *  where there is no such cookie, or one that cannot be read. */
+export function person(cookies, cookie) {
+  const start = `${cookie}=`;
   const held = cookies.split('; ').find((c) => c.startsWith(start));
   if (!held) return null;
   try {

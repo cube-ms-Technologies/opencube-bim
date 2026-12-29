@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The first script of the page at open.cube.ms (hosting/open.cube.ms/prepare.mjs bundles it into open-cube-ms.js): it
-// gives the page the name of the person the site signed in, and reports the app's faults to its makers with Sentry, as
-// reports.mjs says. prepare.mjs puts in SENTRY_DSN, where reports go ('' for nowhere), and RELEASE, the version.
+// The first script of the page where a site serves the app (hosting/prepare.mjs bundles it into site.js): it gives the
+// page the name of the person the site signed in, and reports the app's faults with Sentry, as reports.mjs says.
+// prepare.mjs puts in USER_COOKIE, the cookie that names that person ('' for none), SENTRY_DSN, where reports go ('' for
+// nowhere), SITE_HOST, the one host they may come from, and RELEASE, the version.
 import { init, captureException, captureMessage, globalHandlersIntegration } from '@sentry/browser';
 import { person, givePageName } from './person.mjs';
 import { browserOf, PRINTED, reporter } from './reports.mjs';
 
-const who = person(document.cookie, 'bim');
+const who = USER_COOKIE ? person(document.cookie, USER_COOKIE) : null;
 givePageName(document, who?.name);
 
 // (there alone: a copy served anywhere else reports nothing, whatever it was made ready with)
-if (SENTRY_DSN && location.protocol === 'https:' && location.hostname === 'open.cube.ms') {
+if (SENTRY_DSN && SITE_HOST && location.protocol === 'https:' && location.hostname === SITE_HOST) {
   const self = document.currentScript.src, base = new URL('./', self).href;
   const report = reporter({ base, self, email: who?.email, browser: browserOf(navigator.userAgent), online: () => navigator.onLine });
   init({

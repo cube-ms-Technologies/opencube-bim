@@ -1,7 +1,8 @@
-# The editor at https://open.cube.ms/bim/ (hosting/open.cube.ms/README.md). When the tests of a push to main pass, this
-# builds main's newest commit as the release is built (npm run build), makes it ready for the site
-# (hosting/open.cube.ms/prepare.mjs) and uploads it to the site's private storage on AWS (hosting/open.cube.ms/publish.sh).
-# The site itself signs people in.
+# The editor on the repository's own site (hosting/README.md). When the tests of a push to main pass, this builds main's
+# newest commit as the release is built (npm run build), makes it ready for the site (hosting/prepare.mjs) and uploads it
+# to the site's private storage on AWS (hosting/publish.sh). Where the site is, and what the page is told, come from the
+# repository's Actions secrets (hosting/README.md, "Setting it up"), never from this file: a repository without a
+# DEPLOY_ROLE secret, a fork among them, deploys nothing, and its run says so.
 #
 # Only main's newest commit is deployed, and only once the Tests run of its push has passed. Each run asks GitHub
 # which commit that is, and whether its tests passed, rather than taking the commit of the Tests run that started
@@ -17,13 +18,14 @@
 # upload script of the commit it deploys: it takes the files the build made as they are and runs none of them.
 #
 # No AWS key is kept here. AWS gives the role for a few minutes to a run of this repository's main alone, whatever this
-# file says: not to a branch, a pull request or a fork. The role can add files under bim/ and refresh the site's cache;
-# it cannot delete, and cannot reach the sign-in or another app. The publish job names no GitHub environment: with one,
-# GitHub would present the run to AWS under the environment's name instead of main's, and AWS would refuse it. Three
-# secrets are names, not keys (the role, the storage, the CDN's id). They and the AWS account's number stay out of the
-# public logs. The fourth, SENTRY_DSN, is where the page's error reports go: the one step that writes it into the page
-# is given it, and without it the page reports nothing.
-name: Deploy to open.cube.ms
+# file says: not to a branch, a pull request or a fork. The role can add files under the site's folder and refresh the
+# site's cache; it cannot delete. The publish job names no GitHub environment: with one, GitHub would present the run to
+# AWS under the environment's name instead of main's, and AWS would refuse it. The secrets that say where the site is are
+# names, not keys (the role, the region, the storage and its folder, the CDN's id, the site's address); they and the AWS
+# account's number stay out of the public logs. SENTRY_DSN, where the page's error reports go, and USER_COOKIE, the cookie
+# that names whom the site signed in, are given to the one step that writes them into the page: without them the page
+# reports nothing and asks for a name, as anywhere else.
+name: Deploy
 
 on:
   workflow_run:
@@ -38,7 +40,7 @@ permissions: {}
 concurrency:
   group: >-
     ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push')
-    && 'deploy-open-cube-ms' || format('deploy-open-cube-ms-{0}', github.run_id) }}
+    && 'deploy' || format('deploy-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -60,7 +62,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          # (whether there is a site to deploy to; true or false, never the secret itself)
+          HAS_SITE: ${{ secrets.DEPLOY_ROLE != '' }}
         run: |
+          # (on a push it says so and deploys nothing, as in a fork; started by hand, it fails)
+          if [ "$HAS_SITE" != true ]; then
+            said="This repository has no DEPLOY_ROLE secret, so it has no site to deploy to (hosting/README.md)"
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "::error::$said"; exit 1; fi
+            echo "::warning::$said"
+            exit 0
+          fi
           tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           runs="repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=main&event=push&status=success&head_sha=$tip"
           # (the run that started this one says so of its own commit; of another, GitHub is asked, on a line of its
@@ -108,12 +119,15 @@ jobs:
       # (the same commit builds to the same bytes, so anyone can make the source maps again)
       - name: Leave out the source maps
         run: find dist -name '*.map' -type f -delete
-      - name: Make it ready for open.cube.ms (the script that gives the app the person's name, and reports its errors)
+      - name: Make it ready for its site (the script that gives the app the person's name, and reports its errors)
         env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          USER_COOKIE: ${{ secrets.USER_COOKIE }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           [ -n "$SENTRY_DSN" ] || echo "::warning::There is no secret SENTRY_DSN, so the editor goes up without error reports"
-          node hosting/open.cube.ms/prepare.mjs dist
+          [ -n "$USER_COOKIE" ] || echo "::warning::There is no secret USER_COOKIE, so the page gives the editor no name and it asks for one"
+          node hosting/prepare.mjs dist
       # (a dot-file is not in the artifact: the build's mark stays behind)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -155,17 +169,18 @@ jobs:
         if: steps.newest.outputs.deploy == 'true'
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: ${{ secrets.OPEN_CUBE_MS_ROLE }}
-          aws-region: ap-south-1
+          role-to-assume: ${{ secrets.DEPLOY_ROLE }}
+          aws-region: ${{ secrets.DEPLOY_REGION }}
           role-session-name: deploy-opencube-bim-${{ github.run_id }}
           role-duration-seconds: 900
           mask-aws-account-id: true
-      - name: Upload it under bim/, then clear the CDN's copy
+      - name: Upload it to the site's folder, then clear the CDN's copy
         if: steps.newest.outputs.deploy == 'true'
         env:
-          BUCKET: ${{ secrets.OPEN_CUBE_MS_BUCKET }}
-          DISTRIBUTION: ${{ secrets.OPEN_CUBE_MS_DISTRIBUTION }}
+          BUCKET: ${{ secrets.DEPLOY_BUCKET }}
+          PREFIX: ${{ secrets.DEPLOY_PREFIX }}
+          DISTRIBUTION: ${{ secrets.DEPLOY_DISTRIBUTION }}
           AWS_CONFIG_FILE: ${{ runner.temp }}/aws-config
         run: |
           printf '[default]\ns3 =\n  max_concurrent_requests = 32\n' > "$AWS_CONFIG_FILE"
-          bash hosting/open.cube.ms/publish.sh "$RUNNER_TEMP/site" "$BUCKET" bim/ "$DISTRIBUTION" index.html 'chunks/*'
+          bash hosting/publish.sh "$RUNNER_TEMP/site" "$BUCKET" "$PREFIX" "$DISTRIBUTION" index.html 'chunks/*'
