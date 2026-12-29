@@ -19,7 +19,8 @@ Below are the changes users have seen on the way to it, newest first.
 
 ### 2026-12-29: Choose your own shortcuts
 
-- Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or keys held with Ctrl or Alt. It says when a key is taken, puts one or all of them back, and exports them for another browser.
+- Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or keys held with Ctrl or Alt. It says when a key is taken, and puts one or all of them back.
+- File > Set Up the Interface exports your settings and shortcuts as a file, and imports them in another browser.
 
 ### 2026-12-29: Set up the interface your way
 

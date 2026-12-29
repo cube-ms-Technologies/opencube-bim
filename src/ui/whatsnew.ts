@@ -38,9 +38,10 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
-    id: '2026-12-29-own-shortcuts', date: '2026-12-29', title: 'Choose your own shortcuts', count: 1, notes: [
+    id: '2026-12-29-own-shortcuts', date: '2026-12-29', title: 'Choose your own shortcuts', count: 2, notes: [
       [0, 'Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or'
-        + ' keys held with Ctrl or Alt. It says when a key is taken, puts one or all of them back, and exports them for another browser.'],
+        + ' keys held with Ctrl or Alt. It says when a key is taken, and puts one or all of them back.'],
+      [1, 'File > Set Up the Interface exports your settings and shortcuts as a file, and imports them in another browser.'],
     ],
   },
   {
@@ -58,10 +59,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-12-29-start-screen',
-    date: '2026-12-29',
-    title: 'A start screen',
-    count: 3,
+    id: '2026-12-29-start-screen', date: '2026-12-29', title: 'A start screen', count: 3,
     notes: [
       [0, () => `${APP_NAME} opens on a start screen. The project you left is one press of Enter away, with your other recent`
         + ' projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box'

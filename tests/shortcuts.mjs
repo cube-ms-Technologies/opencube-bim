@@ -7,7 +7,8 @@
 //   the list  a shortcut changed, added, taken from another command, removed and put back, all from the keyboard
 //   in use    the new key runs the command, the old one does not, and tips and menus name the new one
 //   kinds     two letters and one letter keep choices of their own; a plugin's command takes a key as any other does
-//   a file    exported, imported, and refused when it is something else
+//   a file    the shortcuts, or with the interface's settings, exported, imported in another browser, and refused when
+//             it is something else
 // It needs Playwright with Chromium, and Python 3; without them it says so and is skipped.
 import fs from 'node:fs';
 import net from 'node:net';
@@ -180,7 +181,7 @@ try {
   await open();
   const [file] = await Promise.all([page.waitForEvent('download'), page.click('.dialog-foot .btn:has-text("Export")')]);
   const text = fs.readFileSync(await file.path(), 'utf8'), out = JSON.parse(text);
-  ok(file.suggestedFilename() === 'keyboard-shortcuts.json' && out.format === 'keyboard-shortcuts' && out.pairs.wall[0] === 'XW' && out.single.testKiosk[0] === 'J', 'Export writes them all, of every kind');
+  ok(file.suggestedFilename() === 'keyboard-shortcuts.json' && out.format === 'interface-settings' && !out.preferences && out.shortcuts.pairs.wall[0] === 'XW' && out.shortcuts.single.testKiosk[0] === 'J', 'Export writes them all, of every kind');
   await page.click('.dialog-foot .btn:has-text("Reset All")');
   await page.click('.dialog:has-text("Reset All Shortcuts") .btn.primary');
   await page.waitForTimeout(100);
@@ -195,6 +196,46 @@ try {
   await give('keys.json', text);
   is([await keys('wall'), await said()], [['XW', 'Ctrl+Shift+E'], 'Imported shortcuts for 5 commands.'], 'Import brings them back');
   await close();
+
+  // ---------------------------------------------------------------- with the interface's settings
+  const state = (p) => p.evaluate(() => { const a = window.opencubeApp, q = a.prefs; return [a.ribbon.layout, document.documentElement.dataset.theme, q.mouse, !!q.oneLetter, q.cmdline, a.cmdline.on, a.snaps.mid, q.selPinned ?? null, q.shortcuts?.pairs?.wall ?? null]; });
+  await page.evaluate(async () => {
+    const m = await import('/src/ui/controls.js'), t = await import('/src/ui/theme.js'), a = window.opencubeApp;
+    a.prefs.setUp = true; a.prefs.user = 'Asha';
+    a.ribbon.setLayout('palette'); t.applyTheme('dark'); m.setMouseStyle('orbit'); m.setKeyStyle('single'); m.setCommandLine(false);
+    a.snaps.mid = false; a.prefs.snaps = a.snaps; a.prefs.selPinned = false;
+  });
+  const mine = await state(page);
+  is(mine, ['palette', 'dark', 'orbit', true, false, false, false, false, ['XW']], 'an interface set up');
+  await run('setupUI');
+  await page.waitForSelector('.dialog .su');
+  const [all] = await Promise.all([page.waitForEvent('download'), page.click('.dialog-foot .btn:has-text("Export")')]);
+  const whole = fs.readFileSync(await all.path(), 'utf8');
+  ok(all.suggestedFilename() === 'interface-settings.json' && !/Asha|clientId/.test(whole), 'Set Up the Interface exports it, without who the user is');
+
+  const other = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+  await other.route((url) => !url.href.startsWith(base), (route) => route.abort());
+  const there = await other.newPage();
+  there.on('pageerror', (e) => wrong.push(String(e)));
+  await there.goto(`${base}/index.html`);
+  await there.waitForSelector('.dialog .su', { timeout: 60000 });
+  const bring = async (body) => {
+    const [chooser] = await Promise.all([there.waitForEvent('filechooser'), there.click('.dialog-foot .btn:has-text("Import")')]);
+    await chooser.setFiles({ name: 'interface-settings.json', mimeType: 'application/json', buffer: Buffer.from(body) });
+    await there.waitForTimeout(300);
+  };
+  await bring(whole);
+  is(await there.$$eval('.su input[type=radio]:checked', (els) => els.map((e) => e.value)), ['palette', 'dark', 'hidden', 'orbit', 'single'], 'a first visit in another browser imports it, and the questions show it');
+  await there.click('[data-do=setup]');
+  await there.goto(`${base}/index.html?nostart`);
+  await there.waitForFunction(() => window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });
+  is(await state(there), mine, 'and the next visit has it all, the shortcuts too');
+  await there.evaluate(() => { void window.opencubeApp.commands.run('setupUI'); });
+  await there.waitForSelector('.dialog .su');
+  await bring('{"format":"interface-settings","version":2,"preferences":{"theme":"light"}}');
+  is(await state(there), mine, 'a file of a newer version changes nothing');
+  await bring('{"format":"interface-settings","version":1,"preferences":{"theme":"light","uiMode":"<b>","user":"X","mouse":5,"snaps":{"end":"no"},"__proto__":{"a":1}}}');
+  is([await state(there), await there.evaluate(() => window.opencubeApp.prefs.user ?? null)], [['full', 'light', null, false, true, true, true, null, ['XW']], null], 'only what a setting can be is taken; the rest is as the app comes, and shortcuts it does not name stay');
   is(wrong, [], 'nothing went wrong in the page');
 } finally { await browser.close(); }
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASS');

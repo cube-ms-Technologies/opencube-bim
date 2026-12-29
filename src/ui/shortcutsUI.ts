@@ -5,25 +5,21 @@
 // key may be and keeps them). It shows the letters of the way of typing in use (two letters, or one) and the keys
 // held with Ctrl or Alt. Pressing a key's button asks for another in its place, + asks for one more; a key that is
 // another command's is taken from it only by a button that says so. Styles: styles/app.css (.sc-*).
-import { app, shell } from '../ctx.js';
-import { caution, chordOf, chosenKeys, clash, KEY_KINDS, kindOf, readShortcuts, refusal, type KeyKind } from '../kernel/keymap.js';
+import { app } from '../ctx.js';
+import { caution, chordOf, clash, kindOf, refusal, type KeyKind } from '../kernel/keymap.js';
 import { keysOf, keyStyle, letterKind, setKeys, setShortcuts } from './controls.js';
 import { confirm, modal } from './dialogs.js';
-import { download, h, pickFile } from './widgets.js';
+import { anyShortcuts, exportSettings, importSettings } from './settingsFile.js';
+import { h } from './widgets.js';
 import type { Command } from '../kernel/commands.js';
 
 /** The key being chosen: for a command, in place of one of its keys or ('') as one more. */
 interface Asking { id: string; old: string }
 
-/** What a file of shortcuts says it is. */
-const FORMAT = 'keyboard-shortcuts';
-const LARGEST = 1 << 20;
-
 const C = () => app.commands;
 const kinds = (): KeyKind[] => [letterKind(), 'chords'];
 const nameOf = (id: string) => C().get(id)?.label ?? id;
 const changed = (id: string) => kinds().some((k) => C().keysOf(id, k).join() !== C().defaultKeysOf(id, k).join());
-const anyChosen = () => KEY_KINDS.some((k) => Object.keys(chosenKeys()[k] ?? {}).length);
 /** The other commands that would lose a key of their own if `id` had this one. */
 const losers = (key: string, id: string): string[] => {
   const kind = kindOf(key);
@@ -103,22 +99,6 @@ function remove({ id, old }: Asking): string {
   return `${old} no longer runs ${nameOf(id)}.`;
 }
 
-/** The shortcuts chosen, as a file: to keep, or to use in another browser. */
-function save(): void {
-  void download('keyboard-shortcuts.json', `${JSON.stringify({ format: FORMAT, version: 1, ...chosenKeys() }, null, 2)}\n`, 'application/json');
-}
-/** Takes the shortcuts of a file in place of the ones chosen here. Says what came of it, or '' when nothing did. */
-export async function takeFile(file: File): Promise<string> {
-  let raw: unknown = null;
-  if (file.size <= LARGEST) { try { raw = JSON.parse(await file.text()); } catch { /* (not JSON: said below) */ } }
-  if ((raw as { format?: unknown } | null)?.format !== FORMAT) { shell().toast(`"${file.name}" is not a file of keyboard shortcuts.`, 'warn'); return ''; }
-  const { shortcuts, left } = readShortcuts(raw);
-  if (anyChosen() && !(await confirm('The shortcuts you chose here will be replaced by those of the file.', 'Import Shortcuts'))) return '';
-  setShortcuts(shortcuts);
-  const n = new Set(KEY_KINDS.flatMap((k) => Object.keys(shortcuts[k] ?? {}))).size;
-  return `Imported shortcuts for ${n} command${n === 1 ? '' : 's'}.${left ? ` ${left} could not be used and ${left === 1 ? 'was' : 'were'} left out.` : ''}`;
-}
-
 /** How shortcuts are typed, under the list. */
 function howTyped(): string {
   const style = keyStyle();
@@ -184,15 +164,15 @@ export function shortcutsDialog(): void {
     },
     buttons: [
       { label: 'Reset All', left: true, run: () => { void resetAll().then(over); return false; } },
-      { label: 'Import...', left: true, run: () => { void pickFile('.json').then((f) => (f ? takeFile(f) : '')).then(over); return false; } },
-      { label: 'Export...', left: true, run: () => { save(); return false; } },
+      { label: 'Import...', left: true, run: () => { void importSettings(true).then(over); return false; } },
+      { label: 'Export...', left: true, run: () => { exportSettings(true); return false; } },
       { label: 'Close', primary: true },
     ],
   });
 }
 
 async function resetAll(): Promise<string> {
-  if (!anyChosen()) return 'Every shortcut is as it came.';
+  if (!anyShortcuts()) return 'Every shortcut is as it came.';
   if (!(await confirm('Every shortcut you chose will go back to the one it came with, however shortcuts are typed.', 'Reset All Shortcuts'))) return '';
   setShortcuts({});
   return 'Every shortcut is as it came.';
