@@ -103,7 +103,9 @@ const round = (n, radius) => Array.from({ length: n }, (_, i) => { const a = (i 
   const m = timed(many[0]);
   ok(m.ms < 2000 && net(m.g) === 60 && /have more than 25,000 points in all/.test(why(many[0])), `three facades of 9,000 points each in one wall are not cut from it, and it says why (${m.ms} ms: ${why(many[0])})`);
   const d = timed(dense);
-  ok(d.ms < 2000 && d.g && !d.g.facade && /drawn as a plain curtain wall \(its outline has too many points for the panels its edges are in/.test(why(dense)),
+  // (5,000,000 points are looked at before it says so: under a second here, and two on a slower computer that measures
+  // coverage meanwhile, as CI does. 10 s tells it from the 16 it took here to lay such a facade out)
+  ok(d.ms < 10000 && d.g && !d.g.facade && /drawn as a plain curtain wall \(its outline has too many points for the panels its edges are in/.test(why(dense)),
     `a facade whose outline's edges are in too many of its panels is drawn as a plain curtain wall, and says why (${d.ms} ms: ${why(dense)})`);
 }
 
