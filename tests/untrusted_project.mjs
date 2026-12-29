@@ -752,11 +752,13 @@ for (const [i, kind] of BUDGET.entries()) {
       made = () => T.buildTIN(grid, { boundary: nearly });
     }
     // (a terrain is graded on its own outline, with every point it was laid out with: one whose boundary crosses
-    // its survey has a point on each edge it crosses too, past those put between its corners)
+    // its survey has a point on each edge it crosses too, past those put between its corners. The survey has 2,500
+    // points, so that its boundary may be laid out with 5,000 and its outline has more: a larger one may have two
+    // for each of its points)
     if (name === 'regraded') {
       let s = 3;
       const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-      const dense = Array.from({ length: 6000 }, () => [rnd() * 20000, rnd() * 20000, rnd() * 1000]);
+      const dense = Array.from({ length: 2500 }, () => [rnd() * 20000, rnd() * 20000, rnd() * 1000]);
       const across = T.buildTIN(dense, { boundary: [[10000, 10000], [700000, 10000], [700000, 700000], [10000, 700000]] });
       outline = across.boundary.length;
       made = () => T.buildTIN(dense, { boundary: across.boundary });
