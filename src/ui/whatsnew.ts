@@ -65,7 +65,7 @@ export const WHATS_NEW: CoreEntry[] = [
         + ' keeps under it, each marked where it has work that is in no file. New Project, Open and the sample are there too, and'
         + ' you can drop a file anywhere on the screen to open it.'],
       [1, 'Loading the page again goes straight back to the project you were in. To always start in a project, clear the box at the'
-        + ' foot of the screen, beside the light and dark themes; File > Start Screen shows it at any time.'],
+        + ' foot of the screen, where the light and dark themes are too; File > Start Screen shows it at any time.'],
       [2, 'Your name is no longer asked for before you can start. The start screen has a field for it, and in a project the circle at the'
         + ' top right changes it.'],
     ],

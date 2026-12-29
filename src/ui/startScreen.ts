@@ -20,7 +20,7 @@ import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
 import { FAMILIAR, setupChoices } from './setup.js';
-import { applyTheme } from './theme.js';
+import { applyTheme, THEME_ICONS } from './theme.js';
 import { endTour, takeTour, tourSteps } from './tour.js';
 import { cleanName } from './welcome.js';
 import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
@@ -168,14 +168,19 @@ function openTakes(): string {
 
 const card = (cls: string, ...kids: Kid[]) => h('section', { class: `ss-card ${cls}` }, ...kids);
 
+/** The picture behind the first card. */
+function picture(): HTMLElement {
+  const box = h('div', { class: 'ss-artbox' });
+  box.innerHTML = startArt();
+  return box;
+}
+
 /** What someone new is offered first: the tour in the sample project, or the sample alone. */
 function hero(): HTMLElement | null {
   const [first, ...rest] = startFrom();
   if (!first) return null;
-  const art = h('div', { class: 'ss-artbox' });
-  art.innerHTML = startArt();
   const tour = first.startup;
-  return card('ss-hero', art, h('div', { class: 'ss-pitch' },
+  return card('ss-hero', picture(), h('div', { class: 'ss-pitch' },
     h('h2', {}, `New here? Start with the ${lower(first.label)}`),
     h('p', {}, `It is a finished project to look around in and to change as you like.${tour ? ` The tour takes ${tourSteps()}.` : ''}`),
     tour ? h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: () => once(takeTour) },
@@ -195,11 +200,11 @@ function goOn(p: KeptProject | null, stopped: ReadonlySet<string>): HTMLElement 
   const lines = [...(doc ? ['Open now'] : [fmtWhen(p?.time ?? 0)]), ...(n === undefined ? [] : [count(n)])];
   const again = !doc && !!p?.autosave && stopped.has(p.autosave.key); // (the tab stopped as it opened it: it opens the light way)
   const run = () => (doc || !p ? closeStartScreen() : once(() => app.files.openKept(p, { noViews: again })));
-  return card('ss-on', h('div', { class: 'ss-on-what' },
+  return card('ss-hero ss-on', picture(), h('div', { class: 'ss-pitch' },
     h('h2', {}, doc ? name || 'Project' : p?.name ?? ''),
-    h('p', {}, lines.join(', ')), (doc ? doc.dirty : p?.unsaved) ? unsavedPill() : null),
-  h('button', { type: 'button', class: 'ss-go', 'data-do': 'continue', onclick: run },
-    doc ? 'Back to it' : 'Continue', h('kbd', { 'aria-hidden': 'true' }, 'Enter')));
+    h('p', {}, lines.join(', ')), (doc ? doc.dirty : p?.unsaved) ? unsavedPill() : null,
+    h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'continue', onclick: run },
+      doc ? 'Back to it' : 'Continue', h('kbd', { 'aria-hidden': 'true' }, 'Enter'))));
 }
 
 function projects(list: KeptProject[], discard: () => Promise<boolean>): HTMLElement {
@@ -260,12 +265,14 @@ function whatsNew(): HTMLElement | null {
     h('ul', {}, ...list.map((n) => h('li', {}, n.title, h('small', {}, n.unseen ? `${n.day}, new since your last visit` : n.day)))));
 }
 
-/** The theme, as in the editor: the system's, light or dark. */
+/** The theme, as in the editor: the system's, light or dark, each by its picture. */
 function themeChoice(): HTMLElement {
   const names = { system: 'Follow system', ...themeNames() }, now = app.prefs.theme ?? 'system';
-  const pick = h('select', { id: 'ss-theme' }, ...(['system', 'light', 'dark'] as const).map((t) => h('option', { value: t, selected: t === now }, names[t])));
-  pick.onchange = () => { applyTheme(pick.value as typeof now); host?.savePrefs(); };
-  return h('label', { for: 'ss-theme' }, 'Theme', pick);
+  return h('div', { class: 'ss-theme', role: 'radiogroup', 'aria-label': 'Theme' }, ...(['system', 'light', 'dark'] as const).map((t) => {
+    const pick = h('input', { type: 'radio', name: 'ss-theme', value: t, checked: t === now, title: names[t], 'aria-label': names[t] });
+    pick.onchange = () => { applyTheme(t); host?.savePrefs(); };
+    return h('span', {}, pick, icon(THEME_ICONS[t]));
+  }));
 }
 
 function foot(): HTMLElement {
@@ -274,12 +281,12 @@ function foot(): HTMLElement {
   const B = branding(), repo = repository();
   const link = (url: string, label: string) => h('a', { href: url, target: '_blank', rel: 'noopener' }, label);
   const again = h('label', { for: 'ss-again' }, box, 'Show this screen when the app starts');
-  return h('footer', { class: 'ss-foot' }, h('div', {}, again, themeChoice()), h('div', {},
+  return h('footer', { class: 'ss-foot' }, again, h('div', {},
     h('span', {}, `${APP_NAME} ${VERSION}`),
     B.licence?.url ? link(B.licence.url, B.licence.label) : null,
     B.sourceUrl ? link(sourceOf(B.sourceUrl, COMMIT), 'Source code') : null,
     repo ? link(`${repo}/issues/new/choose`, 'Report a problem') : null,
-    ...B.links.map((l) => link(l.url, l.label))));
+    ...B.links.map((l) => link(l.url, l.label)), themeChoice()));
 }
 
 /** A first visit, before the screen itself: the theme and where the tools are, each with something chosen already. */
@@ -322,10 +329,10 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
   if (back) {
     const last = app.doc ? null : kept[0], rest = app.doc ? kept : kept.slice(1);
     main.append(h('h1', {}, name ? `Welcome back, ${calledBy(name)}` : 'Welcome back'), h('div', { class: 'ss-cols' },
-      h('div', { class: 'ss-left' }, goOn(last, stopped), h('div', { class: 'ss-acts' },
-        h('button', { type: 'button', class: 'btn ss-big', 'data-do': 'new', onclick: make }, icon(uiIcon('plus', 20)), 'New project'),
-        h('button', { type: 'button', class: 'btn ss-big', 'data-do': 'open', onclick: open }, icon(uiIcon('folder', 20)), 'Open a file'),
-        ...startFrom().map((s) => starterButton(s, s.label, 'ss-big'))), projects(rest, discard)),
+      h('div', { class: 'ss-left' }, goOn(last, stopped), h('div', { class: 'ss-choices' },
+        choice('new', 'plus', 'New project', 'Standard template', make), choice('open', 'folder', 'Open a file', openTakes(), open),
+        ...startFrom().map((s) => choice(`starter:${s.id}`, 'model', s.label, 'To try things out', () => once(() => app.files.openStarter(s.id))))),
+      projects(rest, discard)),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn(), whatsNew())), foot());
   } else {
     const about = B.about ? `${upper(B.about)} ` : '';
