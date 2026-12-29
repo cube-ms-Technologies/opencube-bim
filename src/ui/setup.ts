@@ -3,10 +3,9 @@
 
 // Setting up the interface: where the tools are (src/ui/ribbon.js LAYOUTS), light or dark, whether the command line
 // shows, and how the mouse and the keyboard work (src/ui/controls.js). One picture of the window shows the first
-// three as they are chosen, beside it. A first visit is
-// offered it before the start screen (src/ui/startScreen.js), with something chosen already, so that Continue is
-// all it takes; File > Set Up the Interface shows the same choices in a dialog. A choice takes effect as it is
-// made. Styles: styles/start.css (.su-*).
+// three as they are chosen, beside it. The dialog opens by itself over the start screen of a first visit
+// (src/ui/startScreen.js), with something chosen already, so that Done is all it takes, and from File > Set Up the
+// Interface after that. A choice takes effect as it is made. Styles: styles/start.css (.su-*).
 import { app } from '../ctx.js';
 import { keyStyle, mouseStyle, setKeyStyle, setCommandLine, setMouseStyle, type KeyStyle, type MouseStyle } from './controls.js';
 import { modal } from './dialogs.js';
@@ -22,18 +21,18 @@ type Theme = NonNullable<Prefs['theme']>;
 interface Choice<T extends string> { id: T; label: string; text?: string; picture?: string }
 const THEMES: readonly Choice<Theme>[] = [{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'system', label: 'Automatic' }];
 const MICE: readonly Choice<MouseStyle>[] = [
-  { id: 'pan', label: 'Wheel button pans', text: 'Shift orbits, scroll zooms', picture: MINI.pan },
-  { id: 'orbit', label: 'Wheel button orbits', text: 'Shift pans, scroll zooms', picture: MINI.orbit },
-  { id: 'trackpad', label: 'Trackpad', text: 'Slide pans, pinch zooms', picture: MINI.trackpad },
+  { id: 'pan', label: 'Wheel button pans', text: 'Shift orbits', picture: MINI.pan },
+  { id: 'orbit', label: 'Wheel button orbits', text: 'Shift pans', picture: MINI.orbit },
+  { id: 'trackpad', label: 'Trackpad', text: 'Slide to pan', picture: MINI.trackpad },
 ];
 const KEYS: readonly Choice<KeyStyle>[] = [
-  { id: 'typed', label: 'Letters, then Enter', text: 'WA, Enter starts a wall', picture: MINI.typed },
-  { id: 'pairs', label: 'Two letters', text: 'WA starts a wall at once', picture: MINI.pairs },
-  { id: 'single', label: 'One letter', text: 'W starts a wall', picture: MINI.single },
+  { id: 'typed', label: 'Letters, then Enter', text: 'WA, Enter: a wall', picture: MINI.typed },
+  { id: 'pairs', label: 'Two letters', text: 'WA: a wall', picture: MINI.pairs },
+  { id: 'single', label: 'One letter', text: 'W: a wall', picture: MINI.single },
 ];
 const LINE: readonly Choice<'shown' | 'hidden'>[] = [
-  { id: 'shown', label: 'Show it', text: 'Type commands and lengths' },
-  { id: 'hidden', label: 'Hide it', text: 'Shortcuts run without Enter' },
+  { id: 'shown', label: 'Show it', text: 'To type commands' },
+  { id: 'hidden', label: 'Hide it', text: 'More room to draw' },
 ];
 
 /** One question: a group of radio buttons, one under the other or side by side. `now` says what is chosen, again after each choice (sync). */
@@ -76,11 +75,8 @@ function view(): HTMLElement {
 }
 const lineNow = () => (app.prefs.cmdline === false ? 'hidden' : 'shown');
 
-/** What a layout is chosen by, said over the choices. */
-export const FAMILIAR = 'Coming from another application? Choose the layout that looks most familiar';
-
 /** The questions, as things are now: those the picture shows beside it, the others under it. */
-export function setupChoices(): HTMLElement {
+function setupChoices(): HTMLElement {
   return h('div', { class: 'su' },
     h('div', { class: 'su-main' }, view(), h('div', { class: 'su-beside' },
       layouts(),
@@ -91,10 +87,17 @@ export function setupChoices(): HTMLElement {
       question<KeyStyle>('keys', 'Shortcuts', KEYS, keyStyle, setKeyStyle)));
 }
 
-/** File > Set Up the Interface: the choices over the open project, which shows them as they are made. */
+/**
+ * The choices, over the open project, which shows them as they are made, or over the start screen of a
+ * first visit. Closed in any way, they are made. */
 export function setupDialog(): void {
-  modal({ title: 'Set up the interface', width: 'min(1160px, 94vw)', build: (b) => {
-    b.append(h('p', { class: 'su-hint' }, `${FAMILIAR}.`), setupChoices());
-    setTimeout(() => b.querySelector<HTMLElement>('input:checked')?.focus()); // (the first choice there is, not the first button)
-  }, buttons: [{ label: 'Done', primary: true }] });
+  const { dlg, body } = modal({ title: 'Set up the interface', width: 'min(1200px, 94vw)', build: (b) => {
+    b.append(h('p', { class: 'su-hint' },
+      'Coming from another application? Choose the layout that looks most familiar. You can change it all later in File > Set Up the Interface.'),
+    setupChoices());
+  }, buttons: [{ label: 'Done', primary: true }], onClose: () => { app.prefs.setUp = true; keep(); } });
+  const done = dlg.querySelector<HTMLElement>('.dialog-foot .primary');
+  if (done) done.dataset.do = 'setup';
+  // (the choice there is, not the first there could be: Enter on it is Done)
+  setTimeout(() => body.querySelector<HTMLElement>('input:checked')?.focus(), 40);
 }

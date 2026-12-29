@@ -4,7 +4,7 @@
 // Setting up the interface (src/ui/setup.ts), the tool palette (src/ui/ribbon.ts) and how the mouse and the
 // keyboard work (src/ui/controls.ts): node tests/interface_setup.mjs
 //
-//   a first visit  begins with the choices, made already: Continue goes on, and they are not asked again
+//   a first visit  begins with the choices in a dialog, made already: Done goes on, and they are not asked again
 //   later          File > Set Up the Interface shows them as they are, and each takes effect as it is made
 //   the palette    the tools of the tab at the left, a plugin's tab too, and the editing tools above; the arrows move in it
 //   the mouse      which way the wheel button, Shift and the wheel go, in a plan and in 3D
@@ -56,7 +56,8 @@ try {
     let page = await visit('');
     await page.waitForSelector('.su', { timeout: 60000 });
     is(await chosen(page), ['full', 'system', 'shown', 'pan', 'typed'], 'a first visit asks, with today\'s ways chosen already');
-    ok(await page.evaluate(() => document.activeElement?.dataset.do === 'setup'), 'and Continue has the focus: one press of Enter goes on');
+    await page.waitForTimeout(100);
+    ok(await page.evaluate(() => document.activeElement?.value === 'full' && !!document.querySelector('.dialog .su') && !!document.querySelector('.ss-learn-row')), 'in a dialog over the start screen, with the focus on what is chosen');
     is(await page.$$eval('.su legend', (els) => els.map((e) => e.firstChild.textContent)), ['Layout', 'Light or dark', 'Command line', 'Mouse', 'Shortcuts'], 'five questions');
     const picture = () => page.$eval('.su-view', (v) => v.innerHTML);
     const seen = new Set([await picture()]);
@@ -69,7 +70,7 @@ try {
     await page.check('.su input[value=single]');
     await page.click('[data-do=setup]');
     await page.waitForSelector('.ss-learn-row');
-    ok(!(await page.$('.su')), 'Continue goes to the start screen');
+    ok(!(await page.$('.su')), 'Done goes to the start screen');
     await page.close();
     page = await visit('');
     await page.waitForSelector('.ss-learn-row', { timeout: 60000 });
@@ -309,7 +310,7 @@ try {
   {
     const small = await (await visitor({ width: 390, height: 740 }))('');
     await small.waitForSelector('.su', { timeout: 60000 });
-    ok(await small.evaluate(() => { const m = document.getElementById('start-screen'); return m.scrollWidth <= m.clientWidth && [...document.querySelectorAll('.su label')].every((l) => { const r = l.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && l.scrollWidth <= l.clientWidth + 1; }); }), 'in a narrow window nothing is cut off');
+    ok(await small.evaluate(() => { const m = document.querySelector('.dialog-body'); return m.scrollWidth <= m.clientWidth && [...document.querySelectorAll('.su label')].every((l) => { const r = l.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && l.scrollWidth <= l.clientWidth + 1; }); }), 'in a narrow window nothing is cut off');
   }
   is(wrong, [], 'nothing went wrong in the pages');
 } finally { await browser.close(); }

@@ -19,7 +19,7 @@ import { APP_NAME, branding, COMMIT, fileIcon, sourceOf, startArt, themeNames, u
 import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
-import { FAMILIAR, setupChoices } from './setup.js';
+import { setupDialog } from './setup.js';
 import { applyTheme, THEME_ICONS } from './theme.js';
 import { endTour, takeTour, tourSteps } from './tour.js';
 import { cleanName } from './welcome.js';
@@ -289,21 +289,6 @@ function foot(): HTMLElement {
     ...B.links.map((l) => link(l.url, l.label)), themeChoice()));
 }
 
-/** A first visit, before the screen itself: the theme and where the tools are, each with something chosen already. */
-function setUpFirst(main: HTMLElement, then: () => Promise<void>) {
-  const go = h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'setup', onclick: async () => {
-    app.prefs.setUp = true;
-    host?.savePrefs();
-    main.replaceChildren();
-    await then();
-  } }, 'Continue');
-  main.append(h('div', { class: 'ss-hello' }, h('h1', {}, `Set up ${APP_NAME}`),
-    h('p', {}, `${FAMILIAR}. You can change it all later in File > Set Up the Interface.`)),
-  setupChoices(), h('div', { class: 'ss-setup-go' }, go));
-  main.removeAttribute('aria-busy');
-  if (!busyWithDialog()) go.focus();
-}
-
 // ---------------------------------------------------------------- the screen
 /** Put the screen up, and give the part to fill: what this browser keeps is read after it shows. */
 function show(): HTMLElement {
@@ -320,7 +305,6 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
   const kept = await app.files.kept().catch((e: unknown) => { console.warn('start screen: the projects kept here could not be read', e); return []; });
   if (!main.isConnected) return; // (a project opened meanwhile)
   const back = !!app.doc || kept.length > 0;
-  if (!back && !app.prefs.setUp) { setUpFirst(main, () => fill(main, stopped)); return; }
   const name = app.identity.user;
   // (over an open project, the work in it that is in no file is asked about first, as everywhere)
   const discard = () => app.files.confirmDiscard();
@@ -343,6 +327,7 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
         choice('open', 'folder', 'Open a file', `${openTakes()}. Or drop it anywhere here`, open))),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn())), foot());
   }
+  if (!back && !app.prefs.setUp && !busyWithDialog()) setupDialog();
   main.removeAttribute('aria-busy');
   if (!busyWithDialog()) main.querySelector<HTMLElement>('[data-do=continue]')?.focus();
 }
