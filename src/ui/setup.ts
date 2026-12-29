@@ -91,5 +91,5 @@ export function setupDialog(): void {
   modal({ title: 'Set up the interface', width: 'min(1160px, 94vw)', build: (b) => {
     b.append(setupChoices());
     setTimeout(() => b.querySelector<HTMLElement>('input:checked')?.focus()); // (the first choice there is, not the first button)
-  }, buttons: [{ label: 'Done', primary: true }] });
+  }, buttons: [{ label: 'Choose Shortcuts...', left: true, run: () => { void app.dialogs.shortcuts(); return false; } }, { label: 'Done', primary: true }] });
 }

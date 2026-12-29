@@ -15,6 +15,7 @@ import { starters, categories, fileOpeners, projectFormats, projectExtras } from
 import { catLabel } from '../model/categories.js';
 import { browserCaches } from '../kernel/api.js'; // what plugins keep in this browser (files.browserCache)
 import { app, shell } from '../ctx.js';
+import { keyTip } from './controls.js';
 import * as G from '../core/geom.js';
 import { isProjectJSON } from '../model/doc.js';
 import { newProject } from '../model/template.js';
@@ -675,7 +676,7 @@ export const files: FileManager = {
       if (!doc || this.autosaveFailed === doc) return;
       this.autosaveFailed = doc;
       const full = e?.name === 'QuotaExceededError' || /space|disk|full|quota/i.test(e?.message || '');
-      shell().toast(`This browser could not keep the autosave of "${doc.info.name}"${full ? ': its storage is full' : ` (${e?.message || e})`}. Your work is still open: save it to a file (Ctrl+S) to keep it. File > Browser Storage shows what this browser keeps, to free room.`, 'warn');
+      shell().toast(`This browser could not keep the autosave of "${doc.info.name}"${full ? ': its storage is full' : ` (${e?.message || e})`}. Your work is still open: save it to a file${keyTip('Ctrl+S')} to keep it. File > Browser Storage shows what this browser keeps, to free room.`, 'warn');
     });
     this.autosaving = run;
     return run;
@@ -729,7 +730,7 @@ export const files: FileManager = {
   cannotKeep(doc, e = null) {
     this.copyRefused = doc;
     if (e) console.warn('autosave: the project could not be kept in this browser', e);
-    shell().toast(`"${doc.info.name}" is too large for this browser to keep a copy of. Your work is still open: save it to a file (Ctrl+S) to keep it. File > Browser Storage shows what this browser keeps.`, 'warn');
+    shell().toast(`"${doc.info.name}" is too large for this browser to keep a copy of. Your work is still open: save it to a file${keyTip('Ctrl+S')} to keep it. File > Browser Storage shows what this browser keeps.`, 'warn');
   },
 
   /**

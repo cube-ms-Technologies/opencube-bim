@@ -6,6 +6,7 @@
 // Project Explorer's Groups node. The model side is src/model/groups.js.
 import * as G from '../core/geom.js';
 import { app, shell } from '../ctx.js';
+import { keyTip } from './controls.js';
 import { Tool, opt } from '../tools/tool.js';
 import * as M from '../model/groups.js';
 import { icon } from './icons.js';
@@ -31,7 +32,7 @@ const typeName = (id: string | undefined): string => app.doc.type(id)?.name || '
 // ---------------------------------------------------------------- commands
 export async function createGroupCommand() {
   const ids = sel();
-  if (!ids.length) { shell().toast('Select the elements to group first, then Create Group (GP).', 'warn'); return; }
+  if (!ids.length) { shell().toast(`Select the elements to group first, then Create Group${keyTip('GP')}.`, 'warn'); return; }
   const { ids: members, left } = M.groupableSet(ids);
   if (!members.length) { shell().toast('Those cannot go into a group: storeys, grids, annotation and links stay out.', 'warn'); return; }
   const name = await app.dialogs.prompt('Create Group', 'Name:', M.nextGroupName());
@@ -42,7 +43,7 @@ export async function createGroupCommand() {
   app.doc.run('Create Group', () => { res = M.createGroup(ids, { name, levelId: v?.kind === 'plan' ? v.view?.levelId ?? null : null }); });
   if (!res) return;
   shell().setSelection([res.group.id]);
-  shell().setPrompt(`Group "${name}" created with ${members.length} element${members.length === 1 ? '' : 's'}. Copy it to make more copies; Edit Group (EG) changes them all.`);
+  shell().setPrompt(`Group "${name}" created with ${members.length} element${members.length === 1 ? '' : 's'}. Copy it to make more copies; Edit Group${keyTip('EG')} changes them all.`);
   if (left.length) shell().toast(`${left.length} element${left.length === 1 ? ' was' : 's were'} left out: annotation, storeys, grids, links, and doors or windows without their wall cannot go into a group.`, 'warn');
 }
 
@@ -120,7 +121,7 @@ export function groupRemoveCommand() {
 
 export function placeGroupCommand(typeId?: string) {
   typeId = typeId || app.doc.el(M.selectedGroup([...app.selection]))?.typeId || M.groupTypes()[0]?.id;
-  if (!typeId) { shell().toast('There is no group to place yet: select elements and Create Group (GP).', 'warn'); return; }
+  if (!typeId) { shell().toast(`There is no group to place yet: select elements and Create Group${keyTip('GP')}.`, 'warn'); return; }
   shell().setTool(new GroupPlaceTool(typeId));
 }
 

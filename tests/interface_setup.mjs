@@ -259,7 +259,7 @@ try {
   await page.keyboard.press('Escape');
   await run('shortcuts');
   await page.waitForSelector('.dialog table.grid');
-  ok(await page.$$eval('.dialog table.grid tr td:nth-child(2)', (els) => els.length > 15 && els.every((e) => /^([A-Z]|F\d+)$/.test(e.textContent))), 'Keyboard Shortcuts lists the letters');
+  ok(await page.$$eval('.dialog table.grid tr td:nth-child(2)', (els) => els.length > 15 && els.every((e) => /^(([A-Z]|F\d+|Ctrl\+(Shift\+)?[A-Z])\+?)+$/.test(e.textContent)) && els.some((e) => e.textContent === 'W+')), 'Keyboard Shortcuts lists the letters, each with a + to add one');
   await page.keyboard.press('Escape');
   await choose('typed');
   ok(/\(WA\)/.test(await tip()), 'and typed again, the tips name two');

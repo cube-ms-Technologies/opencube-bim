@@ -5,6 +5,7 @@
 // Join Corner / Trim or Extend, Split, Offset, Match Type and Paste.
 import * as G from '../core/geom.js';
 import { app, shell } from '../ctx.js';
+import { keyTip } from '../ui/controls.js';
 import { categories, clips } from '../kernel/api.js';
 import { Tool, opt } from './tool.js';
 import { fmtLen, fmtAngle, parseAngle } from '../core/units.js';
@@ -67,7 +68,7 @@ class SelectionTool extends Tool {
     if (v?.kind !== 'plan' && v?.kind !== '3d' && !(this.inSections && v?.kind === 'section')) { shell().toast(`${this.label} works in plan views${this.inSections ? ', sections and elevations' : ''}.`, 'warn'); this.exit(); return; }
     // a member of a model group selected on its own (Tab) is read-only: Edit Group changes it
     const locked = new Set(lockedMembers([...app.selection]));
-    if (locked.size && locked.size === [...app.selection].filter((id) => app.doc.el(id)).length) { shell().toast(`That belongs to a group: Edit Group (EG) changes it, or select the whole group.`, 'warn'); this.exit(); return; }
+    if (locked.size && locked.size === [...app.selection].filter((id) => app.doc.el(id)).length) { shell().toast(`That belongs to a group: Edit Group${keyTip('EG')} changes it, or select the whole group.`, 'warn'); this.exit(); return; }
     const ids = [...app.selection].filter((id) => app.doc.el(id) && !isPinned(id) && !locked.has(id)); // (and what a pinned group holds)
     // everything selected is pinned (a link is, when placed): say so, rather than ask for a selection
     if (!ids.length && [...app.selection].some((id) => app.doc.el(id))) { shell().toast(`${app.selection.size === 1 ? 'It is' : 'They are'} pinned, so ${this.label} leaves ${app.selection.size === 1 ? 'it' : 'them'}. Unpin first: UP, or the pin on the selection.`, 'warn'); this.exit(); return; }

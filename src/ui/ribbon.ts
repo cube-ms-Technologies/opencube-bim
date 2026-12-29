@@ -21,7 +21,7 @@ import type { ContextualPanels, RibbonItem, RibbonPanel, RibbonTab } from '../pl
 import type { Doc, ElementRecord, TypeRecord } from '../plugin-api/declared.js';
 import { commands, type Command } from '../kernel/commands.js';
 import { entryIn } from '../core/lists.js';
-import { keysOf } from './controls.js';
+import { keysOf, keyTip } from './controls.js';
 
 /** A button the ribbon makes itself, on a tool's or a selection's tab: it runs a function rather than a command. */
 export interface RibbonButton {
@@ -935,8 +935,8 @@ export class Ribbon {
     }
     if (q) {
       const u = q.querySelector<HTMLButtonElement>('[data-cmd="undo"]'), r = q.querySelector<HTMLButtonElement>('[data-cmd="redo"]');
-      if (u) { u.disabled = !app.doc?.canUndo(); u.title = app.doc?.canUndo() ? `Undo ${app.doc.undoStack[app.doc.undoStack.length - 1].name} (Ctrl+Z)` : 'Undo'; }
-      if (r) { r.disabled = !app.doc?.canRedo(); r.title = app.doc?.canRedo() ? `Redo ${app.doc.redoStack[app.doc.redoStack.length - 1].name} (Ctrl+Y)` : 'Redo'; }
+      if (u) { u.disabled = !app.doc?.canUndo(); u.title = app.doc?.canUndo() ? `Undo ${app.doc.undoStack[app.doc.undoStack.length - 1].name}${keyTip('Ctrl+Z')}` : 'Undo'; }
+      if (r) { r.disabled = !app.doc?.canRedo(); r.title = app.doc?.canRedo() ? `Redo ${app.doc.redoStack[app.doc.redoStack.length - 1].name}${keyTip('Ctrl+Y')}` : 'Redo'; }
       refreshHistoryArrows(q);
     }
     // highlight the running tool, and the panels that are open

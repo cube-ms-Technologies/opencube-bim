@@ -31,7 +31,7 @@ import type { PluginTool, ToolOption } from '../plugin-api/tools.js';
 import type { Bbox, Tool } from '../tools/tool.js';
 import type { DisplayList, SectionGeometry } from '../views/display.js';
 import type { Walk } from '../views/walk.js';
-import { keysOf } from './controls.js';
+import { keyNow, keysOf, keyTip } from './controls.js';
 
 // (the page's own elements: they are there from the start)
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -295,7 +295,7 @@ export class Shell {
     const ver = $('dw-ver');
     const saved = app.files?.savedName;
     ver.textContent = dirty ? 'Unsaved changes' : saved ? `Saved to ${saved}` : 'No unsaved changes';
-    ver.title = 'Changes are kept in this browser as you work. Save (Ctrl+S) writes the project file.';
+    ver.title = `Changes are kept in this browser as you work. Save${keyTip('Ctrl+S')} writes the project file.`;
     ver.classList.toggle('dirty', dirty);
     document.title = `${name}${dirty ? ' *' : ''}${v ? ` · ${viewTitle(v)}` : ''} · ${APP_NAME}`;
   }
@@ -824,7 +824,7 @@ export class Shell {
     // what is added to the menu (contextMenu.add in src/kernel/api.js): Walk from Here in a plan, and what plugins add
     for (const add of contextMenus.all()) { const more = add({ view: v, event: e, selection: sel }); if (more?.length) items.push(...more as MenuItem[]); } // ('-' the only text: a separator)
     items.push('-', { label: 'Properties', run: () => { return this.win.show('properties'); } });
-    this.menu(e.clientX, e.clientY, items);
+    this.menu(e.clientX, e.clientY, items.map((it) => (typeof it === 'object' && it.key ? { ...it, key: keyNow(it.key) } : it)));
     void v;
   }
 
@@ -846,7 +846,7 @@ export class Shell {
   shortcutKey(k: string, allow: ((id: string) => unknown) | null = null) {
     clearTimeout(this.keyTimer);
     this.keyBuf = (this.keyBuf + k.toUpperCase()).slice(-3);
-    const sc = app.commands.shortcutMap();
+    const sc = app.commands.shortcutMap(['pairs']);
     if (allow) for (const [s, id] of [...sc]) if (!allow(id)) sc.delete(s);
     const hit = [this.keyBuf, this.keyBuf.slice(-2)].find((b) => b.length >= 2 && sc.has(b));
     const id = hit && sc.get(hit);

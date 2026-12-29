@@ -7,6 +7,7 @@
 import { Emitter } from './core/events.js';
 import type { commands } from './kernel/commands.js';
 import type { ChangeLog } from './kernel/changelog.js';
+import type { Shortcuts } from './kernel/keymap.js';
 import type { Presence } from './kernel/presence.js';
 import type { LocalDocumentStore } from './kernel/store.js';
 import type { Regen } from './geometry/regen.js';
@@ -59,6 +60,8 @@ export interface Prefs {
   /** How the mouse moves a view, and whether one letter starts a tool (src/ui/controls.js). */
   mouse?: 'pan' | 'orbit' | 'trackpad';
   oneLetter?: boolean;
+  /** The keyboard shortcuts chosen in place of the ones commands come with (src/kernel/keymap.js). */
+  shortcuts?: Shortcuts;
   /** Resting the pointer on an element shows its quick properties, and outlines it (both on by default). */
   hoverCard?: boolean;
   hoverHighlight?: boolean;

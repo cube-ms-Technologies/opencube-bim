@@ -38,6 +38,12 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-29-own-shortcuts', date: '2026-12-29', title: 'Choose your own shortcuts', count: 1, notes: [
+      [0, 'Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or'
+        + ' keys held with Ctrl or Alt. It says when a key is taken, puts one or all of them back, and exports them for another browser.'],
+    ],
+  },
+  {
     id: '2026-12-29-set-up', date: '2026-12-29', title: 'Set up the interface your way', count: 1, notes: [
       [0, 'A first visit asks how you like to work, and File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new'
         + ' Tool palette (drawing tools at the left, Properties at the right), light or dark, tool names on or off, what the mouse does,'
@@ -45,11 +51,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-12-29-tour',
-    date: '2026-12-29',
-    title: 'A tour',
-    count: 1,
-    notes: [
+    id: '2026-12-29-tour', date: '2026-12-29', title: 'A tour', count: 1, notes: [
       [0, 'Take the tour, on the start screen and in the File menu, is a few short steps in the sample project: look around, open a'
         + ' view, draw a wall, add a door, change it and save. Each step lights the part of the window it is about, and says so when'
         + ' you have done it. Next goes on either way.'],
