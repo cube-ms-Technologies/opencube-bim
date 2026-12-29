@@ -170,9 +170,16 @@ try {
   ok((await state(page)).shown && await page.evaluate((b) => document.activeElement === document.querySelector(b), samples), 'Escape closes them, back on its button');
   await page.keyboard.press('Enter');
   await page.waitForSelector('.dialog');
+  await page.waitForFunction(() => document.activeElement?.closest('.dialog')); // (a dialog takes the focus a moment after it opens)
   for (let n = 0; n < 9 && !(await page.evaluate((b) => document.activeElement === document.querySelector(b), clinic)); n++) await page.keyboard.press('Tab');
+  // (what is on the screen as the script that makes the project begins)
+  await page.evaluate(async (b) => {
+    const { starters } = await import('/src/kernel/api.js'), s = starters.get('clinic'), { build } = s;
+    s.build = (who) => { window.asMade = document.querySelector(b)?.textContent; s.build = build; return build(who); };
+  }, clinic);
   await page.keyboard.press('Enter');
   await project(page);
+  ok(/Opening/.test(await page.evaluate(() => window.asMade)) && !(await page.$('.modal-back')), 'the one picked says it is being opened while it is made, and the dialog goes once it is there');
   s = await state(page);
   ok(s.user === 'Sam Lee' && !s.inert && !s.dirty, `the name typed is theirs, and the one picked with the keyboard opens (${s.name}, for ${s.user})`);
   await page.waitForTimeout(400);

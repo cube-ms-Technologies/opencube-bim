@@ -25,13 +25,23 @@ export const choice = (act: string, ic: string, title: string, sub: string, run:
 
 /** Choose a sample model, and open it. Where there is one alone, it opens at once. */
 export function openSample(): void {
-  const list = starterList();
-  const open = (id: string) => once(() => app.files.openStarter(id));
-  if (list.length < 2) { if (list.length) void open(list[0].id); return; }
+  const list = starterList(), only = list[0];
+  if (!only) return;
+  if (list.length === 1) { void once(() => app.files.openStarter(only.id)); return; }
   app.dialogs.modal({
     title: 'Open a sample model', width: 'min(520px, 94vw)',
-    build: (b, api) => b.append(h('div', { class: 'ss-choices' },
-      ...list.map((s) => choice(`starter:${s.id}`, 'model', s.label, s.about ?? 'To try things out', () => { api.close(); void open(s.id); })))),
+    build: (b, api) => {
+      // (a script makes the project as it is opened, which can take a slower computer a few seconds: the card
+      // says so, and is given a frame to show it in, as the page draws nothing while the script runs)
+      const pick = (id: string) => once(async () => {
+        const said = b.querySelector(`[data-do="starter:${id}"] small`);
+        if (said) said.textContent = 'Opening...';
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+        try { await app.files.openStarter(id); } finally { api.close(); }
+      });
+      b.append(h('div', { class: 'ss-choices' },
+        ...list.map((s) => choice(`starter:${s.id}`, 'model', s.label, s.about ?? 'To try things out', () => pick(s.id)))));
+    },
     buttons: [{ label: 'Cancel' }],
   });
 }
