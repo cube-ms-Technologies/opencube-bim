@@ -28,8 +28,8 @@ import { applyOp } from '../kernel/changes.js';
 import { packProject, readProject, zipEntries, ZIP_JSON, MB } from '../io/projectFile.js';
 import { OpenStopped, buildProject, sizeUp, fitOf, estimateNeed, staged, openingMark, yieldToPage, fmtMB } from '../io/openProject.js';
 import { busyCursor, statusProgress, progressPanel } from './busy.js';
-import { autosaveKey, fmtWhen, keptProjects, projectId, sameRecent, sessionOf } from './recent.js';
-import type { AutosaveEntry, KeptProject, RecentEntry, RecentProject } from './recent.js';
+import { autosaveKey, clearRecent, fmtWhen, keepRecent, keptProjects, projectId, recentEntries, recentText, sessionOf } from './recent.js';
+import type { AutosaveEntry, KeptProject, RecentEntry } from './recent.js';
 import type { Doc } from '../model/doc.js';
 import type { Regen } from '../geometry/regen.js';
 import type { ChangeSet, Op } from '../kernel/changes.js';
@@ -162,8 +162,6 @@ export interface FileManager {
 // ---------------------------------------------------------------- where projects are kept in this browser
 // (an edition whose earlier builds kept projects under another name reads them from there: src/kernel/namespace.js)
 const kv = idbKV(DATABASE, { legacy: formerDatabase() });
-const recentList = () => listAt<RecentProject>(kv, 'recent');
-const kvSet = (key: string, val: unknown) => kv.set(key, val);
 // The projects to start from, in the order they are offered.
 const starterList = () => starters.entries().map(([id, x]) => ({ id, ...x })).sort((p, q) => (p.order ?? 500) - (q.order ?? 500));
 
@@ -202,7 +200,7 @@ const openTypes = (): PickerType[] => {
   return [{ description: fileOpeners.entries().map(([, def]) => def.label).join(' or ') || 'Project', accept }];
 };
 const openAccept = () => [...fileOpeners.keys(), '.zip'].join(',');
-const RECENT_MAX = 6;
+const RECENT_SHOWN = 6; // (in the panel shown when no view is open: the start screen lists them all)
 
 /**
  * The project an autosave holds: its snapshot, with the change sets written after it (a large
@@ -686,7 +684,7 @@ export const files: FileManager = {
     clearTimeout(this.autosaveTimer);
     if (this.copyRefused === doc) return; // (too large for this browser to keep: said once)
     const key = autosaveKey(doc.session);
-    const info = { title: doc.info.name, user: doc.user, seq: doc.seq, time: Date.now(), elements: doc.c.elements.size, unsaved: doc.dirty, project: projectId(doc) };
+    const info = { title: doc.info.name, user: doc.user, seq: doc.seq, time: Date.now(), elements: doc.c.elements.size, unsaved: doc.dirty, project: projectId(doc), number: doc.info.number, client: doc.info.client };
     const log = this.changeLog(doc);
     const ops = log.sets.reduce((n, s) => n + s.ops.length, 0);
     if (log.key === key && log.large && !log.broken && log.sets.length <= LOG_MAX && ops <= LOG_OPS_MAX && !log.sets.some((s) => s.ops.some((op) => op.coll === 'assets'))) {
@@ -744,7 +742,7 @@ export const files: FileManager = {
     const render = async () => {
       const est = await globalThis.navigator?.storage?.estimate?.().catch(() => null);
       const persisted = await globalThis.navigator?.storage?.persisted?.().catch(() => false);
-      const [list, recent] = await Promise.all([this.autosaves(), recentList()]);
+      const [list, recent] = await Promise.all([this.autosaves(), recentEntries(kv)]);
       const kept = await Promise.all(caches().map(async ([id, def]) => [id, def, await Promise.resolve(def.info?.()).catch(() => null)] as const));
       if (!body) return;
       body.innerHTML = '';
@@ -762,11 +760,11 @@ export const files: FileManager = {
       }
       if (!list.length) tbl.append(h('tr', {}, h('td', { colspan: '4' }, 'No projects are autosaved in this browser.')));
       body.append(tbl);
-      const recentBytes = (recent || []).reduce((n: number, r: RecentProject | null) => n + (r?.json?.length || 0) * 2, 0);
-      if (recent?.length) {
+      const recentBytes = recent.reduce((n, r) => n + (r.size || 0) * 2, 0);
+      if (recent.length) {
         body.append(h('div', { class: 'row', style: 'gap:8px;align-items:center;margin-top:10px' },
           h('span', { style: 'flex:1' }, `Recent projects: ${recent.length} (${MB(recentBytes)})`),
-          h('button', { class: 'btn sm', onclick: async () => { await kvSet('recent', []); render(); } }, 'Clear Recent Projects')));
+          h('button', { class: 'btn sm', onclick: async () => { await clearRecent(kv); render(); } }, 'Clear Recent Projects')));
       }
       for (const [id, def, info] of kept) {
         if (!info?.count) continue;
@@ -822,7 +820,7 @@ export const files: FileManager = {
   },
   /** Open one of Recent projects, as it was kept: one with work that is in no file still has it. adopt: the autosave it is a newer copy of. */
   async openRecent(r, { fresh = true, adopt } = {}) {
-    const text = (await recentList()).find((x) => sameRecent(x, r))?.json;
+    const text = await recentText(kv, r);
     if (!text) { shell().toast(`${r.name} is no longer kept among the recent projects.`, 'err'); return null; }
     this.handle = null;
     return this.openStaged({
@@ -834,8 +832,8 @@ export const files: FileManager = {
   async kept() {
     const from = this.restoredFrom, doc: Doc | null = app.doc;
     const open = doc ? [doc.session, ...(from?.session === doc.session ? [sessionOf(from.key)] : [])] : [];
-    const [autosaves, recent] = await Promise.all([this.autosaves(), recentList()]);
-    return keptProjects(autosaves, recent.map(({ json: _, ...r }) => r), open);
+    const [autosaves, recent] = await Promise.all([this.autosaves(), recentEntries(kv)]);
+    return keptProjects(autosaves, recent, open);
   },
   /** Open one of them where it was left: with the views it had, where they are still known. */
   openKept(p, { noViews = false } = {}) {
@@ -877,21 +875,18 @@ export const files: FileManager = {
     if (doc.approxBytes?.() > RECENT_MAX_BYTES) return;
     let json: string;
     try { json = JSON.stringify(doc.toJSON()); } catch { return; }
-    const list = await recentList();
     // (opened from an autosave and not changed since, it is still that autosave's)
     const from = this.restoredFrom, session = (from?.session === doc.session && sessionOf(from.key)) || doc.session;
-    const entry: RecentProject = {
-      id: projectId(doc), name: doc.info.name, number: doc.info.number, time: Date.now(), json, session, unsaved: doc.dirty, elements: doc.c.elements.size,
-    };
-    const next = [entry, ...list.filter((x) => !sameRecent(x, entry))].slice(0, RECENT_MAX);
-    try { await kvSet('recent', next); } catch (e) { console.warn('recent projects: not kept', e); } // (a convenience: what was asked goes on)
+    const { name, number, client } = doc.info;
+    const entry: RecentEntry = { id: projectId(doc), name, number, client, time: Date.now(), session, unsaved: doc.dirty, elements: doc.c.elements.size };
+    try { await keepRecent(kv, entry, json); } catch (e) { console.warn('recent projects: not kept', e); } // (a convenience: what was asked goes on)
   },
 
   // ---------------------------------------------------------------- no view open: start panel
   // (the panel keeps each recent project's id, name and time alone, as it stays while hidden: its text is
   // read from storage when it is clicked)
   async renderStart(el) {
-    const recent = (await recentList()).map(({ json: _, ...r }): RecentEntry => r);
+    const recent = (await recentEntries(kv)).slice(0, RECENT_SHOWN);
     el.innerHTML = `
       <div class="start-card">
         <div class="start-ic">${uiIcon('model', 24)}</div>
