@@ -204,7 +204,7 @@ export function fileIcon(size = 18) {
   return `<svg class="ico ft-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--ft-bim)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10.5l3.5 2v4L12 18.5l-3.5-2v-4z"/><path d="M8.5 12.5l3.5 2 3.5-2M12 14.5v4"/></svg>`;
 }
 
-/** The start screen's picture: rows of open cubes, the mark's own shape, fading in from the left. Three have a colour. */
+/** The start screen's picture: rows of open cubes, the mark's own shape, fading in from the left. Three are a shade stronger. */
 export function startArt(): string {
   const A = 88, WALL = 12, DX = A * Math.cos(Math.PI / 6); // (a cube's side, its wall, and half its width as drawn)
   const TONES: { [at: string]: string } = { '1 2': 'deep', '0 3': 'mid', '2 3': 'mid' }; // (by row and place in it)
