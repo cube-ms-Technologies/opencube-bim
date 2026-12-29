@@ -12,7 +12,8 @@ import { app, shell } from '../ctx.js';
 import { ribbonTabs, ribbonPanels, ribbonContextual, ribbonQuick, settingsDialogs, categories, selectedKind } from '../kernel/api.js';
 import { icon } from './icons.js';
 import { catLabel, catOf } from '../model/categories.js';
-import { esc, whenResized } from './widgets.js';
+import { markOverflow, sideways } from './sideways.js';
+import { esc } from './widgets.js';
 import { topUnits, lockedMembers } from '../model/groups.js';
 import { groupEditContext } from './groups.js';
 import { MODES, COMMON_TABS, DEFAULT_MODE } from './modes.js';
@@ -339,9 +340,9 @@ refillRibbon();
 export type UiLayout = 'full' | 'palette' | 'minimal';
 /** The layouts to choose from, as the menu and the setup (src/ui/setup.js) list them. */
 export const LAYOUTS: readonly { id: UiLayout; label: string; icon: string; text: string }[] = [
-  { id: 'palette', label: 'Tool palette', icon: 'uipalette', text: 'Drawing tools down the left, editing tools along the top. Properties are on the right.' },
-  { id: 'full', label: 'Ribbon', icon: 'uifull', text: 'Tools in named groups, in tabs along the top. The easiest to learn.' },
-  { id: 'minimal', label: 'Minimal', icon: 'uimin', text: 'One slim row of icons. The most room for the drawing.' },
+  { id: 'palette', label: 'Tool palette', icon: 'uipalette', text: 'Tools down the left, Properties at the right' },
+  { id: 'full', label: 'Ribbon', icon: 'uifull', text: 'Tools in named groups, in tabs along the top' },
+  { id: 'minimal', label: 'Minimal', icon: 'uimin', text: 'One slim row, and the most room to draw' },
 ];
 
 export class Ribbon {
@@ -357,6 +358,8 @@ export class Ribbon {
   /** The mode (src/ui/modes.js). */
   declare mode: string;
   declare tabsEl: HTMLElement;
+  drawn = ''; // the layout and the tab last drawn
+  along = new Map<string, number>(); // how far each was scrolled
   /** The strip at the left of the views, in the layout that has one. */
   declare paletteEl: HTMLElement | null;
   /** The layout Minimal UI goes back to. */
@@ -377,18 +380,8 @@ export class Ribbon {
     this.markLayout();
     this.paletteEl?.addEventListener('keydown', (e) => this.paletteKey(e));
     this.tabsEl.addEventListener('dblclick', () => this.bodyEl.classList.toggle('collapsed'));
-    this.sideways(this.bodyEl);
-  }
-  // Tools wider than the window (the ribbon, or the slim row's) scroll sideways without a scrollbar, which would
-  // take their height: the wheel scrolls them, and their edges fade where more are hidden.
-  sideways(el: HTMLElement) {
-    el.addEventListener('wheel', (e) => {
-      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      el.scrollLeft += e.deltaY;
-      e.preventDefault();
-    }, { passive: false });
-    el.addEventListener('scroll', () => this.markOverflow(el), { passive: true });
-    if (typeof ResizeObserver !== 'undefined') whenResized(() => this.markOverflow(el)).observe(el);
+    sideways(this.tabsEl);
+    sideways(this.bodyEl);
   }
 
   // ---------------------------------------------------------------- where the tools are
@@ -563,14 +556,18 @@ export class Ribbon {
     (items.find((x) => x.classList.contains('on')) || items[0]).focus();
   }
 
-  markOverflow(el = this.bodyEl) {
-    const max = el.scrollWidth - el.clientWidth;
-    el.classList.toggle('more-left', max > 1 && el.scrollLeft > 1);
-    el.classList.toggle('more-right', max > 1 && el.scrollLeft < max - 1);
+  /** Draw the tools anew. Each tab stays scrolled as it was: a tool reached by scrolling is there again once it has run. */
+  render() {
+    const row = () => (this.layout === 'full' ? this.bodyEl : this.tabsEl.querySelector<HTMLElement>('.rmin-tools'));
+    const shown = `${this.layout} ${this.contextActive && this.context ? this.context.title : this.active}`;
+    this.along.set(this.drawn, row()?.scrollLeft ?? 0);
+    if (this.layout === 'full') this.renderFull(); else this.renderSlim();
+    this.drawn = shown;
+    const now = row();
+    if (now) now.scrollLeft = this.along.get(shown) ?? 0;
   }
 
-  render() {
-    if (this.layout !== 'full') { this.renderSlim(); return; }
+  renderFull() {
     this.paletteEl?.replaceChildren();
     this.tabsEl.innerHTML = '';
     this.tabsEl.removeAttribute('role'); this.tabsEl.removeAttribute('aria-label'); // (the minimal UI's toolbar)
@@ -641,7 +638,7 @@ export class Ribbon {
     const panels = this.contextActive && this.context ? this.context.panels : tabOf(this.active)[2];
     for (const p of panels) this.bodyEl.append(this.panel(p));
     this.refreshState();
-    this.markOverflow();
+    markOverflow(this.bodyEl);
   }
 
   // Minimal UI and the tool palette: one row. Where you are (mode and tab, or the selection) opens a
@@ -679,7 +676,7 @@ export class Ribbon {
     }
     const tools = document.createElement('div');
     tools.className = 'rmin-tools';
-    this.sideways(tools);
+    sideways(tools);
     tools.append(...this.iconGroups(shownCtx ? shownCtx.panels : rowTab[2], !!palette));
     T.append(tools, this.uiToggle(false));
     if (palette) {

@@ -47,7 +47,7 @@ export const WHATS_NEW: CoreEntry[] = [
     id: '2026-12-29-set-up', date: '2026-12-29', title: 'Set up the interface your way', count: 1, notes: [
       [0, 'A first visit asks how you like to work, and File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new'
         + ' Tool palette (drawing tools at the left, Properties at the right), light or dark, tool names on or off, what the mouse does,'
-        + ' shortcuts of two letters or one, and the command line shown or hidden.'],
+        + ' shortcuts of two letters or one, and the command line shown or hidden. With the mouse over tools wider than the window, arrows scroll them.'],
     ],
   },
   {
@@ -63,11 +63,12 @@ export const WHATS_NEW: CoreEntry[] = [
     title: 'A start screen',
     count: 3,
     notes: [
-      [0, () => `${APP_NAME} opens on a start screen. The project you left is one press of Enter away, with the others this browser`
-        + ' keeps under it, each marked where it has work that is in no file. New Project, Open and the sample are there too, and'
-        + ' you can drop a file anywhere on the screen to open it.'],
+      [0, () => `${APP_NAME} opens on a start screen. The project you left is one press of Enter away, with your other recent`
+        + ' projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box'
+        + ' to find one by name, number or client: this browser now keeps up to 50 of them, not 6. New Project, Open and the'
+        + ' sample are there too, and you can drop a file anywhere on the screen to open it.'],
       [1, 'Loading the page again goes straight back to the project you were in. To always start in a project, clear the box at the'
-        + ' foot of the screen, beside the light and dark themes; File > Start Screen shows it at any time.'],
+        + ' foot of the screen, where the light and dark themes are too; File > Start Screen shows it at any time.'],
       [2, 'Your name is no longer asked for before you can start. The start screen has a field for it, and in a project the circle at the'
         + ' top right changes it.'],
     ],

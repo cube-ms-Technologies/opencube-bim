@@ -10,6 +10,9 @@ import type { Doc as PluginDoc } from '../plugin-api/declared.js';
 import { catalog, viewKinds } from '../kernel/api.js';
 import { planView, view3d } from './views.js';
 
+/** What a new project says of itself until someone fills it in. */
+export const UNFILLED = { number: 'Project Number', client: 'Owner' };
+
 export function newProject(identity?: Identity, opts: { name?: string; levels?: [name: string, elevation: number][] } = {}): Doc {
   const doc = new Doc(null, identity);
   const parts = catalog.all().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); // catalog.register({ ..., order })
@@ -18,7 +21,7 @@ export function newProject(identity?: Identity, opts: { name?: string; levels?: 
   for (const p of parts) for (const t of p.types || []) if (!doc.c.types.has(t.id)) doc.add('types', { ...t });
   const today = new Date().toISOString().slice(0, 10);
   doc.add('meta', {
-    id: 'info', name: opts.name || 'Project Name', number: 'Project Number', client: 'Owner', address: '',
+    id: 'info', name: opts.name || 'Project Name', ...UNFILLED, address: '',
     author: identity?.user || '', status: 'Project Status', issueDate: today, organization: '',
   });
   doc.add('meta', {

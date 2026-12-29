@@ -21,6 +21,7 @@ import { HoverCard } from './hovercard.js';
 import { SEL_TOGGLES, selOn, setSel } from './selectable.js';
 import { viewMenuItems } from './viewLinks.js';
 import { APP_NAME, showBrand, uiIcon, WIN_MAX, WIN_RESTORE } from './brand.js';
+import { sideways } from './sideways.js';
 import { esc } from './widgets.js';
 import { shellKey } from './keys.js';
 import type { ChangeEvent, Doc, LevelRec, ViewRec } from '../model/doc.js';
@@ -507,6 +508,7 @@ export class Shell {
     const av = this.activeView;
     const grid = document.createElement('div');
     grid.className = 'ob-grid';
+    sideways(grid);
     if (tool?.drawsIn3d && av?.kind === '3d') {
       // drawing in 3D: the storey of the working plane
       grid.appendChild(this.optionControl({ kind: 'select', label: 'Storey:', value: av.drawLevelId?.() || '', options: app.doc.levels().map((l: LevelRec) => [l.id, l.name]), onChange: (id) => av.setDrawLevel?.(id) }));

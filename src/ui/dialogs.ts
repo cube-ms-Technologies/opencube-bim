@@ -13,7 +13,7 @@ import { LAYER_FUNCTIONS, PATTERNS } from '../model/catalog.js';
 import { uniqueName } from '../model/ops.js';
 import { esc, h, listbox } from './widgets.js';
 import { cssColor } from '../core/css.js';
-import { BUILD, COMMIT, branding, sourceOf, APP_NAME, NOTICES_PAGE, openCubeMark } from './brand.js';
+import { BUILD, COMMIT, branding, sourceOf, APP_NAME, NOTICES_PAGE, openCubeMark, uiIcon } from './brand.js';
 import { projectFormat } from '../io/save.js';
 import { openingViewId, setOpeningView } from '../model/openingView.js';
 import { propSheet, idCard } from './propsheet.js';
@@ -98,7 +98,8 @@ export function modal({ title, width, build, buttons = [{ label: 'OK', primary: 
     closed = true; back.remove(); const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1); onClose?.();
     if (opener?.isConnected && opener !== document.body) { try { opener.focus({ preventScroll: true }); } catch { /* gone */ } }
   };
-  const head = h('div', { class: 'dialog-head' }, h('span', { id: titleId }, title), h('button', { onclick: close, title: 'Close', 'aria-label': 'Close' }, '×'));
+  const head = h('div', { class: 'dialog-head' }, h('span', { id: titleId }, title),
+    h('button', { onclick: close, title: 'Close', 'aria-label': 'Close', html: uiIcon('cross', 20) }));
   const body = h('div', { class: 'dialog-body' });
   const foot = h('div', { class: 'dialog-foot' });
   const api = { close, body, dlg };

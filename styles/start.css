@@ -8,7 +8,7 @@
   inset: 0;
   z-index: 880;
   overflow: auto;
-  padding: clamp(24px, min(7vh, 5vw), 80px) 14px 14px;
+  padding: clamp(24px, min(5vh, 5vw), 80px) 14px 14px;
   background: var(--bg);
   color: var(--ink);
   font: var(--text-weight) 15px / 1.45 var(--font);
@@ -143,7 +143,12 @@
   white-space: nowrap;
 }
 
-/* ---------------------------------------------------------------- a first visit */
+:root[data-theme="dark"] .ss-pill {
+  background: #3a2d17;
+  color: #f1cf9b;
+}
+
+/* ---------------------------------------------------------------- the first card, and the choices under it */
 .ss-hero {
   position: relative;
   flex: 1;
@@ -171,8 +176,7 @@
   align-items: flex-start;
   gap: 14px;
 }
-.ss-pitch h2,
-.ss-on h2 {
+.ss-pitch h2 {
   font-size: 27px;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -300,71 +304,50 @@
 
 /* ---------------------------------------------------------------- coming back */
 .ss-on {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px 28px;
-  padding: 26px 28px;
-  background: var(--navy);
-  color: #fff;
+  flex: none;
+  min-height: 210px;
 }
-.ss-on-what {
-  flex: 1 1 300px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
+.ss-on .ss-artbox {
+  top: calc(50% - 176px); /* (the strongest cube is in the middle of what shows) */
+  bottom: auto;
+  height: 440px;
+}
+.ss-on .ss-pitch {
+  width: min(420px, 100%);
+  box-sizing: border-box;
 }
 .ss-on h2 {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.ss-on p {
-  font-size: 16px;
-  color: #c9d6e3;
-}
-.ss-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 0 24px;
-  border: 0;
-  border-radius: 8px;
-  background: #fff;
-  color: #0e1e33;
-  font: 600 17px var(--font);
-  cursor: pointer;
-}
-.ss-go:hover {
-  background: #e4f1f9;
-}
-.ss .ss-go:focus-visible {
-  outline-color: #6bbbe3;
-  outline-offset: 3px;
-}
-.ss-go kbd {
+.ss-on kbd {
   padding: 2px 8px;
   border: 0;
   border-radius: 5px;
-  background: #e4f1f9;
-  color: #1f5f80;
+  background: rgba(0, 0, 0, 0.2);
+  color: inherit;
   font: 600 13px var(--font);
-}
-.ss-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
 }
 .ss-recent {
   flex: 1;
+  min-height: 300px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-.ss-recent h2 {
-  padding: 16px 18px 10px;
+.ss-recent-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px 9px 18px;
+}
+.ss .btn.ss-max {
+  height: 32px;
+  padding: 0 12px 0 10px;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .ss-row {
   display: flex;
@@ -372,8 +355,8 @@
   align-items: center;
   gap: 6px 14px;
   width: 100%;
-  min-height: 54px;
-  padding: 8px 18px;
+  min-height: 48px;
+  padding: 6px 18px;
   border: 0;
   border-top: 1px solid var(--border-2);
   background: none;
@@ -406,10 +389,6 @@
 .ss-state:empty {
   height: 0;
 }
-.ss-recent .ss-more {
-  align-self: flex-start;
-  margin: 4px 18px 10px;
-}
 .ss-none {
   flex: 1;
   padding: 14px 18px;
@@ -423,6 +402,63 @@
   background: var(--panel-2);
   color: var(--ink-2);
   font-size: 14px;
+}
+
+/* the dialog with all of them */
+.ss-all {
+  height: min(560px, 60vh); /* (it stays as it is while some are found) */
+  overflow: auto;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.ss-all ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ss-all p:not(:empty) {
+  margin: 0;
+  padding: 16px;
+}
+.ss-all-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 170px 120px 150px;
+  align-items: center;
+  gap: 4px 20px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border-2);
+  background: none;
+  color: var(--ink-2);
+  font: var(--text-weight) 14px / 1.35 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.ss-all-row:hover {
+  background: var(--accent-050);
+}
+.ss-all-row:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -3px;
+}
+.ss-all-name {
+  overflow-wrap: anywhere;
+}
+.ss-all-name b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ss-all-name small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ss-all-n {
+  text-align: right;
 }
 
 /* ---------------------------------------------------------------- the right column, and the foot */
@@ -534,18 +570,48 @@
   height: 18px;
   accent-color: var(--accent-btn);
 }
-.ss-foot select {
-  height: 34px;
-  padding: 0 8px;
-  border: 1px solid #87939c;
-  border-radius: 6px;
-  font-size: 14px;
-}
 .ss-foot div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 20px;
+}
+/* the theme: one of three pictures, the picked one filled in */
+.ss-foot .ss-theme {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-2);
+  border-radius: 9px;
+  background: var(--panel);
+}
+.ss-theme span {
+  position: relative;
+}
+.ss-theme .ss-ic {
+  width: 36px;
+  height: 32px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.ss-theme input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 6px;
+  appearance: none;
+  cursor: pointer;
+}
+.ss-theme input:hover {
+  background: var(--accent-050);
+}
+.ss-theme input:checked {
+  background: var(--accent-bg);
+}
+.ss-theme input:checked + .ss-ic {
+  color: var(--accent-strong);
 }
 .ss a {
   color: var(--accent-ink);
@@ -568,9 +634,27 @@
     height: 230px;
     mask-image: linear-gradient(transparent, #000 18%); /* (no hard edge under the text) */
   }
+  .ss-on {
+    min-height: 210px;
+  }
+  .ss-on .ss-artbox {
+    top: calc(50% - 176px);
+    height: 440px;
+    mask-image: linear-gradient(90deg, transparent 30%, #000); /* (it is behind the words here) */
+  }
   .ss-when,
   .ss-state {
     width: auto;
+  }
+  .ss-all-row {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+  .ss-all-when,
+  .ss-all-state {
+    grid-column: 2;
+  }
+  .ss-all-n {
+    grid-column: 3;
   }
 }
 
@@ -656,7 +740,7 @@
 .su {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 28px;
 }
 .su-set {
   min-width: 0;
@@ -665,97 +749,91 @@
   border: 0;
 }
 .su-set legend {
-  padding: 0 0 10px;
+  padding: 0 0 8px;
   font: 700 16px / 1.3 var(--font-head);
 }
-.su-cards legend {
-  font-size: 19px;
+.dialog .su {
+  padding-bottom: 10px;
 }
-.su-set legend small {
-  display: block;
-  padding-top: 2px;
-  font: var(--text-weight) 15px / 1.4 var(--font);
+.dialog .su-hint {
+  margin: 4px 0 20px;
+  font-size: 15px;
   color: var(--ink-2);
 }
-.su-cards > div {
+/* the picture, and beside it what it shows */
+.su-main {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
-  gap: 18px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(330px, 1fr);
+  gap: 32px;
+  align-items: stretch;
+}
+.su-view {
+  display: flex;
+  align-items: center;
+  padding: 24px 44px;
+  background: linear-gradient(160deg, var(--accent-bg), var(--accent-050) 75%);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-card);
+}
+.su-beside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
 }
 .su-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 32px;
 }
-.su-list > div,
-.su-cards > div label {
+.su-set > div {
+  display: grid;
   overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--border-2);
   border-radius: var(--radius-card);
 }
-.su-list {
-  display: flex;
-  flex-direction: column;
-}
-.su-list > div {
-  flex: 1;
-  display: grid;
-  grid-auto-rows: 1fr;
+.su-side > div {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
 }
 .su-set label {
   display: flex;
+  align-items: center;
   cursor: pointer;
 }
-.su-cards > div label {
-  flex-direction: column;
-  transition:
-    border-color var(--motion),
-    box-shadow var(--motion);
-}
-.su-list label {
+.su-list > div label {
   flex-direction: row-reverse;
-  align-items: center;
 }
-.su-list label + label {
+.su-side label {
+  flex-direction: column;
+  align-items: stretch;
+}
+.su-list > div label + label {
   border-top: 1px solid var(--border-2);
 }
-.su-list label:hover {
+.su-side label + label {
+  border-left: 1px solid var(--border-2);
+}
+.su-set > div label:hover {
   background: var(--accent-050);
 }
-.su-cards > div label:hover {
-  border-color: var(--accent);
-  box-shadow: var(--elev-menu);
-}
-.su-cards > div label:has(input:checked) {
-  border-color: var(--accent-ink);
-  box-shadow:
-    0 0 0 1px var(--accent-ink),
-    var(--elev-menu);
-}
-.su-list label:has(input:checked) {
+.su-set > div label:has(input:checked) {
   background: var(--accent-bg);
 }
 .su-set label:has(input:focus-visible) {
   outline: 2px solid var(--accent-ink);
-  outline-offset: 3px;
-}
-.su-list label:has(input:focus-visible) {
   outline-offset: -3px;
 }
-/* the names of the tools: a switch at the right of the layouts' heading */
-.su-cards {
-  position: relative;
-}
+/* the names of the tools: a switch under the layouts */
 .su-set .su-names {
-  position: absolute;
-  top: -36px;
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 9px;
+  gap: 10px;
+  padding: 11px 14px 0;
   font-size: 15px;
   font-weight: 600;
+}
+.su-set .su-names:has(input:focus-visible) {
+  outline: none;
 }
 .su-names input {
   width: 18px;
@@ -763,10 +841,25 @@
   margin: 0;
   accent-color: var(--accent-btn);
 }
-@media (max-width: 760px) {
-  .su-set .su-names {
-    position: static;
-    padding-top: 12px;
+@media (max-width: 900px) {
+  .su-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .su-view {
+    padding: 14px;
+  }
+}
+@media (max-width: 520px) {
+  .su-row .su-side > div {
+    grid-auto-flow: row;
+  }
+  .su-row .su-side label {
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+  .su-row .su-side label + label {
+    border-top: 1px solid var(--border-2);
+    border-left: 0;
   }
 }
 /* (the label takes the click, and shows the hand) */
@@ -775,27 +868,20 @@
   pointer-events: none;
   cursor: auto;
 }
-.su-cards .su-picbox {
-  display: block;
-  padding: 20px 22px 18px;
-  background: linear-gradient(160deg, var(--accent-bg), var(--accent-050) 75%);
-  border-bottom: 1px solid var(--border-2);
-}
-.su-list .su-picbox {
+.su-picbox {
   flex: none;
   display: flex;
   padding: 0 12px 0 0;
+}
+.su-side .su-picbox {
+  padding: 8px 14px 0;
 }
 .su-said {
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 11px;
-  padding: 12px 16px;
-}
-.su-list .su-said {
   gap: 10px;
-  padding: 9px 8px 9px 14px;
+  padding: 9px 10px 9px 14px;
 }
 .su-said input {
   flex: none;
@@ -813,26 +899,13 @@
   line-height: 1.35;
 }
 .su-said b {
-  font-size: 16px;
-  font-weight: 600;
-}
-.su-list .su-said b {
   font-size: 15px;
+  font-weight: 600;
 }
 .su-said small {
   font-size: 14px;
   color: var(--ink-2);
 }
-.ss-setup-go {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  justify-content: flex-end;
-}
-.ss-setup-go .btn {
-  min-width: 180px;
-}
-
 /* their pictures (src/ui/setupArt.js) */
 .su-pic {
   display: block;
@@ -971,10 +1044,6 @@
 .su-mini .m-w {
   fill: var(--accent);
 }
-.su-mini .m-f {
-  fill: var(--accent);
-  opacity: 0.25;
-}
 .su-mini .m-a {
   stroke: var(--accent-ink);
   stroke-width: 1.9;
@@ -994,27 +1063,4 @@
   fill: var(--ink);
   font: 700 12px var(--font-head);
   text-anchor: middle;
-}
-/* (each in its own theme's colours, whichever is on) */
-.su-mini .s-w {
-  fill: #fff;
-  stroke: #9aa5ad;
-}
-.su-mini .s-dark .s-w {
-  fill: #131c27;
-  stroke: #5a6b7e;
-}
-.su-mini .s-e,
-.su-mini .s-t {
-  stroke: #c3ccd3;
-}
-.su-mini .s-dark .s-e,
-.su-mini .s-dark .s-t {
-  stroke: #3a4d63;
-}
-.su-mini .s-l {
-  stroke: #0f151b;
-}
-.su-mini .s-dark .s-l {
-  stroke: #e6edf3;
 }

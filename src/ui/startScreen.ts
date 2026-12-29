@@ -15,12 +15,13 @@
 import { app, shell } from '../ctx.js';
 import { fileOpeners, starters } from '../kernel/api.js';
 import { storageKey } from '../kernel/namespace.js';
+import { UNFILLED } from '../model/template.js';
 import { APP_NAME, branding, COMMIT, fileIcon, sourceOf, startArt, themeNames, uiIcon, VERSION } from './brand.js';
 import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
-import { setupChoices } from './setup.js';
-import { applyTheme } from './theme.js';
+import { setupDialog } from './setup.js';
+import { applyTheme, THEME_ICONS } from './theme.js';
 import { endTour, takeTour, tourSteps } from './tour.js';
 import { cleanName } from './welcome.js';
 import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
@@ -33,7 +34,7 @@ export interface StartHost { setUser(name: string | null): void; savePrefs(): vo
 
 // (kept for the tab, not the browser: a page loaded again goes back to its project, a new tab starts here)
 const IN_PROJECT = storageKey('inProject');
-const SHOWN = 6; // (how many of the other projects are listed until all are asked for)
+const SHOWN = 5; // (how many of the other projects are listed here: the dialog has them all)
 let host: StartHost | null = null;
 let edition = true;
 let el: HTMLElement | null = null;
@@ -168,14 +169,19 @@ function openTakes(): string {
 
 const card = (cls: string, ...kids: Kid[]) => h('section', { class: `ss-card ${cls}` }, ...kids);
 
+/** The picture behind the first card. */
+function picture(): HTMLElement {
+  const box = h('div', { class: 'ss-artbox' });
+  box.innerHTML = startArt();
+  return box;
+}
+
 /** What someone new is offered first: the tour in the sample project, or the sample alone. */
 function hero(): HTMLElement | null {
   const [first, ...rest] = startFrom();
   if (!first) return null;
-  const art = h('div', { class: 'ss-artbox' });
-  art.innerHTML = startArt();
   const tour = first.startup;
-  return card('ss-hero', art, h('div', { class: 'ss-pitch' },
+  return card('ss-hero', picture(), h('div', { class: 'ss-pitch' },
     h('h2', {}, `New here? Start with the ${lower(first.label)}`),
     h('p', {}, `It is a finished project to look around in and to change as you like.${tour ? ` The tour takes ${tourSteps()}.` : ''}`),
     tour ? h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: () => once(takeTour) },
@@ -195,29 +201,54 @@ function goOn(p: KeptProject | null, stopped: ReadonlySet<string>): HTMLElement 
   const lines = [...(doc ? ['Open now'] : [fmtWhen(p?.time ?? 0)]), ...(n === undefined ? [] : [count(n)])];
   const again = !doc && !!p?.autosave && stopped.has(p.autosave.key); // (the tab stopped as it opened it: it opens the light way)
   const run = () => (doc || !p ? closeStartScreen() : once(() => app.files.openKept(p, { noViews: again })));
-  return card('ss-on', h('div', { class: 'ss-on-what' },
+  return card('ss-hero ss-on', picture(), h('div', { class: 'ss-pitch' },
     h('h2', {}, doc ? name || 'Project' : p?.name ?? ''),
-    h('p', {}, lines.join(', ')), (doc ? doc.dirty : p?.unsaved) ? unsavedPill() : null),
-  h('button', { type: 'button', class: 'ss-go', 'data-do': 'continue', onclick: run },
-    doc ? 'Back to it' : 'Continue', h('kbd', { 'aria-hidden': 'true' }, 'Enter')));
+    h('p', {}, lines.join(', ')), (doc ? doc.dirty : p?.unsaved) ? unsavedPill() : null,
+    h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'continue', onclick: run },
+      doc ? 'Back to it' : 'Continue', h('kbd', { 'aria-hidden': 'true' }, 'Enter'))));
 }
 
-function projects(list: KeptProject[], discard: () => Promise<boolean>): HTMLElement {
-  const rows = h('ul', { class: 'ss-list' });
-  const add = (some: KeptProject[]) => rows.append(...some.map((p) => h('li', {}, h('button', {
+/** Recent projects: the newest of `list`, and a button for the dialog with `all` there are. */
+function projects(list: KeptProject[], all: KeptProject[], discard: () => Promise<boolean>): HTMLElement {
+  const rows = list.slice(0, SHOWN).map((p) => h('li', {}, h('button', {
     type: 'button', class: 'ss-row', onclick: async () => { if (await discard()) await once(() => app.files.openKept(p)); },
   }, icon(fileIcon(20)), h('b', {}, p.name), h('span', { class: 'ss-when' }, fmtWhen(p.time)),
-  h('span', { class: 'ss-state' }, p.unsaved ? unsavedPill() : null)))));
-  add(list.slice(0, SHOWN));
-  const more = list.length > SHOWN ? h('button', { type: 'button', class: 'ss-more', onclick: () => {
-    const from = rows.children.length;
-    more?.remove();
-    add(list.slice(SHOWN));
-    rows.children[from]?.querySelector('button')?.focus();
-  } }, `Show all ${list.length}`) : null;
-  return card('ss-recent', h('h2', {}, 'Recent projects'), rows, more,
+  h('span', { class: 'ss-state' }, p.unsaved ? unsavedPill() : null))));
+  const max = all.length ? h('button', {
+    type: 'button', class: 'btn ss-max', title: 'Show all recent projects, in detail', 'aria-haspopup': 'dialog', onclick: () => allProjects(all, discard),
+  }, icon(uiIcon('expand', 16)), list.length > SHOWN ? `Show all ${all.length}` : 'Show all') : null;
+  return card('ss-recent', h('div', { class: 'ss-recent-head' }, h('h2', {}, 'Recent projects'), max), h('ul', {}, ...rows),
     list.length ? null : h('p', { class: 'ss-none' }, 'Other projects you open are listed here.'),
     h('p', { class: 'ss-note' }, 'These are kept in this browser only. Save a project to a file to back it up or to open it on another computer.'));
+}
+
+/** Every project this browser keeps, in a dialog: what is known of each, and a box to find one by name, number or client. */
+function allProjects(all: KeptProject[], discard: () => Promise<boolean>) {
+  const known = (p: KeptProject) => [p.number === UNFILLED.number ? '' : p.number, p.client === UNFILLED.client ? '' : p.client].filter(Boolean).join(', ');
+  const row = (p: KeptProject, close: () => void) => h('li', {}, h('button', {
+    type: 'button', class: 'ss-all-row', onclick: async () => {
+      if (!(await discard())) return;
+      close();
+      await once(() => app.files.openKept(p));
+    },
+  }, icon(fileIcon(22)), h('span', { class: 'ss-all-name' }, h('b', {}, p.name), known(p) ? h('small', {}, known(p)) : null),
+  h('span', { class: 'ss-all-when' }, fmtWhen(p.time)), h('span', { class: 'ss-all-n' }, p.elements === undefined ? '' : count(p.elements)),
+  h('span', { class: 'ss-all-state' }, p.unsaved ? unsavedPill() : 'No unsaved work')));
+  app.dialogs.modal({
+    title: `Recent projects (${all.length})`, width: 'min(940px, 94vw)',
+    build: (b, api) => {
+      const rows = all.map((p) => ({ el: row(p, api.close), text: `${p.name} ${known(p)}`.toLowerCase() }));
+      const find = h('input', { type: 'search', class: 'dlg-search', placeholder: 'Find by name, number or client', 'aria-label': 'Find a project' });
+      const none = h('p', { role: 'status' });
+      find.oninput = () => {
+        const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+        for (const r of rows) r.el.hidden = !words.every((w) => r.text.includes(w));
+        none.textContent = rows.every((r) => r.el.hidden) ? 'No project has that in its name, number or client.' : '';
+      };
+      b.append(find, h('div', { class: 'ss-all' }, h('ul', {}, ...rows.map((r) => r.el)), none));
+    },
+    buttons: [{ label: 'Close' }],
+  });
 }
 
 function nameCard(): HTMLElement {
@@ -252,7 +283,7 @@ function learn(): HTMLElement {
 }
 
 function whatsNew(): HTMLElement | null {
-  const list = latestNews(2);
+  const list = latestNews(4);
   if (!list.length) return null;
   news = true;
   const all = h('button', { type: 'button', class: 'ss-more', onclick: () => whatsNewDialog() }, 'See all');
@@ -260,12 +291,14 @@ function whatsNew(): HTMLElement | null {
     h('ul', {}, ...list.map((n) => h('li', {}, n.title, h('small', {}, n.unseen ? `${n.day}, new since your last visit` : n.day)))));
 }
 
-/** The theme, as in the editor: the system's, light or dark. */
+/** The theme, as in the editor: the system's, light or dark, each by its picture. */
 function themeChoice(): HTMLElement {
   const names = { system: 'Follow system', ...themeNames() }, now = app.prefs.theme ?? 'system';
-  const pick = h('select', { id: 'ss-theme' }, ...(['system', 'light', 'dark'] as const).map((t) => h('option', { value: t, selected: t === now }, names[t])));
-  pick.onchange = () => { applyTheme(pick.value as typeof now); host?.savePrefs(); };
-  return h('label', { for: 'ss-theme' }, 'Theme', pick);
+  return h('div', { class: 'ss-theme', role: 'radiogroup', 'aria-label': 'Theme' }, ...(['system', 'light', 'dark'] as const).map((t) => {
+    const pick = h('input', { type: 'radio', name: 'ss-theme', value: t, checked: t === now, title: names[t], 'aria-label': names[t] });
+    pick.onchange = () => { applyTheme(t); host?.savePrefs(); };
+    return h('span', {}, pick, icon(THEME_ICONS[t]));
+  }));
 }
 
 function foot(): HTMLElement {
@@ -274,27 +307,12 @@ function foot(): HTMLElement {
   const B = branding(), repo = repository();
   const link = (url: string, label: string) => h('a', { href: url, target: '_blank', rel: 'noopener' }, label);
   const again = h('label', { for: 'ss-again' }, box, 'Show this screen when the app starts');
-  return h('footer', { class: 'ss-foot' }, h('div', {}, again, themeChoice()), h('div', {},
+  return h('footer', { class: 'ss-foot' }, again, h('div', {},
     h('span', {}, `${APP_NAME} ${VERSION}`),
     B.licence?.url ? link(B.licence.url, B.licence.label) : null,
     B.sourceUrl ? link(sourceOf(B.sourceUrl, COMMIT), 'Source code') : null,
     repo ? link(`${repo}/issues/new/choose`, 'Report a problem') : null,
-    ...B.links.map((l) => link(l.url, l.label))));
-}
-
-/** A first visit, before the screen itself: the theme and where the tools are, each with something chosen already. */
-function setUpFirst(main: HTMLElement, then: () => Promise<void>) {
-  const go = h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'setup', onclick: async () => {
-    app.prefs.setUp = true;
-    host?.savePrefs();
-    main.replaceChildren();
-    await then();
-  } }, 'Continue');
-  main.append(h('div', { class: 'ss-hello' }, h('h1', {}, `Set up ${APP_NAME}`),
-    h('p', {}, 'Make it feel like home. You can change any of this later in File > Set Up the Interface.')),
-  setupChoices(), h('div', { class: 'ss-setup-go' }, go));
-  main.removeAttribute('aria-busy');
-  if (!busyWithDialog()) go.focus();
+    ...B.links.map((l) => link(l.url, l.label)), themeChoice()));
 }
 
 // ---------------------------------------------------------------- the screen
@@ -313,7 +331,6 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
   const kept = await app.files.kept().catch((e: unknown) => { console.warn('start screen: the projects kept here could not be read', e); return []; });
   if (!main.isConnected) return; // (a project opened meanwhile)
   const back = !!app.doc || kept.length > 0;
-  if (!back && !app.prefs.setUp) { setUpFirst(main, () => fill(main, stopped)); return; }
   const name = app.identity.user;
   // (over an open project, the work in it that is in no file is asked about first, as everywhere)
   const discard = () => app.files.confirmDiscard();
@@ -322,10 +339,10 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
   if (back) {
     const last = app.doc ? null : kept[0], rest = app.doc ? kept : kept.slice(1);
     main.append(h('h1', {}, name ? `Welcome back, ${calledBy(name)}` : 'Welcome back'), h('div', { class: 'ss-cols' },
-      h('div', { class: 'ss-left' }, goOn(last, stopped), h('div', { class: 'ss-acts' },
-        h('button', { type: 'button', class: 'btn ss-big', 'data-do': 'new', onclick: make }, icon(uiIcon('plus', 20)), 'New project'),
-        h('button', { type: 'button', class: 'btn ss-big', 'data-do': 'open', onclick: open }, icon(uiIcon('folder', 20)), 'Open a file'),
-        ...startFrom().map((s) => starterButton(s, s.label, 'ss-big'))), projects(rest, discard)),
+      h('div', { class: 'ss-left' }, goOn(last, stopped), h('div', { class: 'ss-choices' },
+        choice('new', 'plus', 'New project', 'Standard template', make), choice('open', 'folder', 'Open a file', openTakes(), open),
+        ...startFrom().map((s) => choice(`starter:${s.id}`, 'model', s.label, 'To try things out', () => once(() => app.files.openStarter(s.id))))),
+      projects(rest, kept, discard)),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn(), whatsNew())), foot());
   } else {
     const about = B.about ? `${upper(B.about)} ` : '';
@@ -336,6 +353,7 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
         choice('open', 'folder', 'Open a file', `${openTakes()}. Or drop it anywhere here`, open))),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn())), foot());
   }
+  if (!back && !app.prefs.setUp && !busyWithDialog()) setupDialog();
   main.removeAttribute('aria-busy');
   if (!busyWithDialog()) main.querySelector<HTMLElement>('[data-do=continue]')?.focus();
 }

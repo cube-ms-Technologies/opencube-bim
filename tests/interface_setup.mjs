@@ -4,7 +4,7 @@
 // Setting up the interface (src/ui/setup.ts), the tool palette (src/ui/ribbon.ts) and how the mouse and the
 // keyboard work (src/ui/controls.ts): node tests/interface_setup.mjs
 //
-//   a first visit  begins with the choices, made already: Continue goes on, and they are not asked again
+//   a first visit  begins with the choices in a dialog, made already: Done goes on, and they are not asked again
 //   later          File > Set Up the Interface shows them as they are, and each takes effect as it is made
 //   the palette    the tools of the tab at the left, a plugin's tab too, and the editing tools above; the arrows move in it
 //   the mouse      which way the wheel button, Shift and the wheel go, in a plan and in 3D
@@ -55,9 +55,14 @@ try {
     const visit = await visitor();
     let page = await visit('');
     await page.waitForSelector('.su', { timeout: 60000 });
-    is(await chosen(page), ['full', 'system', 'pan', 'typed', 'shown'], 'a first visit asks, with today\'s ways chosen already');
-    is(await page.$$eval('.su legend', (els) => els.map((e) => e.firstChild.textContent)), ['Choose the layout you know best', 'Light or dark', 'Mouse', 'Shortcuts', 'Command line'], 'five questions');
-    ok(await page.evaluate(() => document.activeElement?.dataset.do === 'setup'), 'and Continue has the focus: one press of Enter goes on');
+    is(await chosen(page), ['full', 'system', 'shown', 'pan', 'typed'], 'a first visit asks, with today\'s ways chosen already');
+    await page.waitForTimeout(100);
+    ok(await page.evaluate(() => document.activeElement?.value === 'full' && !!document.querySelector('.dialog .su') && !!document.querySelector('.ss-learn-row')), 'in a dialog over the start screen, with the focus on what is chosen');
+    is(await page.$$eval('.su legend', (els) => els.map((e) => e.firstChild.textContent)), ['Layout', 'Light or dark', 'Command line', 'Mouse', 'Shortcuts'], 'five questions');
+    const picture = () => page.$eval('.su-view', (v) => v.innerHTML);
+    const seen = new Set([await picture()]);
+    for (const press of ['input[value=minimal]', '[name=su-names]', 'input[value=hidden]', 'input[value=shown]', '[name=su-names]', 'input[value=full]']) { await page.click(`.su ${press}`); seen.add(await picture()); }
+    is([await page.$$eval('.su-pic', (els) => els.length), seen.size], [1, 4], 'and one picture, which shows the layout, the names and the command line as they are chosen');
     await page.check('.su input[value=dark]');
     ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' || document.body.dataset.theme === 'dark' || document.documentElement.classList.contains('dark')), 'a choice shows as it is made');
     await page.check('.su input[value=palette]');
@@ -65,7 +70,7 @@ try {
     await page.check('.su input[value=single]');
     await page.click('[data-do=setup]');
     await page.waitForSelector('.ss-learn-row');
-    ok(!(await page.$('.su')), 'Continue goes to the start screen');
+    ok(!(await page.$('.su')), 'Done goes to the start screen');
     await page.close();
     page = await visit('');
     await page.waitForSelector('.ss-learn-row', { timeout: 60000 });
@@ -90,7 +95,7 @@ try {
   await page.click('#file-btn');
   await page.click('[role=menu] [role=menuitem]:has-text("Set Up the Interface")');
   await page.waitForSelector('.dialog .su');
-  is(await chosen(page), ['full', 'system', 'pan', 'typed', 'shown'], 'File > Set Up the Interface shows the choices as they are');
+  is(await chosen(page), ['full', 'system', 'shown', 'pan', 'typed'], 'File > Set Up the Interface shows the choices as they are');
   await page.keyboard.press('Escape');
 
   // ---------------------------------------------------------------- the tool palette
@@ -174,6 +179,31 @@ try {
   await page.mouse.wheel(0, 300);
   await page.waitForTimeout(200);
   ok(await page.$eval('.rmin-tools', (t) => t.scrollLeft > 0 && t.classList.contains('more-left')), 'where the row is wider than the window, the wheel scrolls it and its edges say there is more');
+  const arrows = () => page.$$eval('.row-arrow', (els) => els.map((e) => !e.hidden));
+  const along = (at) => page.$eval(at, (t) => Math.round(t.scrollLeft));
+  await page.$eval('.rmin-tools', (t) => { t.scrollLeft = 0; });
+  await page.hover('.rmin-tools');
+  await page.waitForTimeout(100);
+  is(await arrows(), [false, true], 'with the mouse over it, an arrow is at the edge that has more');
+  await page.click('.row-arrow.on');
+  await page.waitForTimeout(700);
+  const gone = await along('.rmin-tools');
+  ok(gone > 100 && (await arrows())[0], `a press on it scrolls the row on (${gone}), and there is one to go back`);
+  const last = await page.evaluate(() => { const t = document.querySelector('.rmin-tools').getBoundingClientRect(); return [...document.querySelectorAll('.rmin-tools [data-cmd]')].find((b) => { const r = b.getBoundingClientRect(); return r.left > t.left + 60 && r.right < t.right - 60; }).dataset.cmd; });
+  await page.click(`.rmin-tools [data-cmd=${last}]`);
+  await page.waitForTimeout(200);
+  await page.evaluate(() => window.opencubeApp.ui.setTool(null));
+  await page.waitForTimeout(200);
+  is([await tool(page), await along('.rmin-tools')], ['select', gone], `after a tool reached so (${last}), the row is where it was`);
+  await page.mouse.move(450, 600);
+  await page.waitForTimeout(100);
+  is(await arrows(), [false, false], 'away from the row the arrows go');
+  await choose('full');
+  await page.hover('#ribbon');
+  await page.waitForTimeout(100);
+  await page.click('.row-arrow.on');
+  await page.waitForTimeout(700);
+  ok(await along('#ribbon') > 100, 'the ribbon has them too');
   await page.setViewportSize({ width: 1440, height: 900 });
   await names('minimal', false);
   await choose('full');
@@ -270,9 +300,9 @@ try {
   ok(!(await page.isVisible('#cmdline')), 'the command line can be hidden');
   await run('setupUI');
   await page.waitForSelector('.dialog .su');
-  is((await chosen(page)).slice(3), ['pairs', 'hidden'], 'shortcuts then run at two letters');
+  is((await chosen(page)).filter((_, i) => i === 2 || i === 4), ['hidden', 'pairs'], 'shortcuts then run at two letters');
   await page.check('.su input[value=typed]');
-  is((await chosen(page)).slice(3), ['typed', 'shown'], 'and typing them with Enter brings it back');
+  is((await chosen(page)).filter((_, i) => i === 2 || i === 4), ['shown', 'typed'], 'and typing them with Enter brings it back');
   await page.keyboard.press('Escape');
   ok(await page.isVisible('#cmdline'), 'under the views');
 
@@ -280,7 +310,7 @@ try {
   {
     const small = await (await visitor({ width: 390, height: 740 }))('');
     await small.waitForSelector('.su', { timeout: 60000 });
-    ok(await small.evaluate(() => { const m = document.getElementById('start-screen'); return m.scrollWidth <= m.clientWidth && [...document.querySelectorAll('.su label')].every((l) => { const r = l.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && l.scrollWidth <= l.clientWidth + 1; }); }), 'in a narrow window nothing is cut off');
+    ok(await small.evaluate(() => { const m = document.querySelector('.dialog-body'); return m.scrollWidth <= m.clientWidth && [...document.querySelectorAll('.su label')].every((l) => { const r = l.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && l.scrollWidth <= l.clientWidth + 1; }); }), 'in a narrow window nothing is cut off');
   }
   is(wrong, [], 'nothing went wrong in the pages');
 } finally { await browser.close(); }
