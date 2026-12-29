@@ -204,9 +204,28 @@ export function fileIcon(size = 18) {
   return `<svg class="ico ft-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--ft-bim)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10.5l3.5 2v4L12 18.5l-3.5-2v-4z"/><path d="M8.5 12.5l3.5 2 3.5-2M12 14.5v4"/></svg>`;
 }
 
-/** The start screen's picture: a door in a wall and its swing, as a plan draws them, in one line that runs off its right side. */
-export const START_ART = '<svg class="ss-art" viewBox="0 0 880 440" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor"'
-  + ' stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M480 330H590V110A220 220 0 0 1 810 330H890"/></svg>';
+/** The start screen's picture: rows of open cubes, the mark's own shape, fading in from the left. Three have a colour. */
+export function startArt(): string {
+  const A = 88, WALL = 12, DX = A * Math.cos(Math.PI / 6); // (a cube's side, its wall, and half its width as drawn)
+  const TONES: { [at: string]: string } = { '1 2': 'deep', '0 3': 'mid', '2 3': 'mid' }; // (by row and place in it)
+  const cube = (cx: number, cy: number) => {
+    const at = (x: number, y: number, z: number) => `${(cx + (x - y) * DX / A).toFixed(1)} ${(cy + (x + y) / 2 - z).toFixed(1)}`;
+    const face = (part: string, ...pts: [number, number, number][]) => `<path class="sa-${part}" d="M${pts.map((p) => at(...p)).join('L')}Z"/>`;
+    const i = WALL, o = A - WALL;
+    // (it is as deep as it is wide: all that shows of its inside is the two far walls, each half of the opening)
+    return face('left', [0, A, A], [A, A, A], [A, A, 0], [0, A, 0]) + face('right', [A, 0, A], [A, A, A], [A, A, 0], [A, 0, 0])
+      + face('rim', [0, 0, A], [A, 0, A], [A, A, A], [0, A, A]) + face('in1', [i, i, A], [i, o, A], [o, o, A]) + face('in2', [i, i, A], [o, i, A], [o, o, A]);
+  };
+  let cubes = '';
+  for (let row = -1; row < 4; row++) {
+    for (let n = 0; n < 5; n++) {
+      const x = 348 + (2 * n + Math.abs(row % 2)) * DX, tone = TONES[`${row} ${n}`];
+      const shows = tone ? 1 : Math.min(1, (x - 400) / 230);
+      if (shows > 0.05) cubes += `<g class="sa-${tone ?? 'pale'}" opacity="${shows.toFixed(2)}">${cube(x, 44 + row * A * 1.5)}</g>`;
+    }
+  }
+  return `<svg class="ss-art" viewBox="0 0 880 440" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">${cubes}</svg>`;
+}
 
 /** A sparkle: the mark of What's new. */
 export const SPARKLE = '<svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.6 4.6 4.6 1.6-4.6 1.6L12 15.9l-1.6-4.6-4.6-1.6 4.6-1.6z"/><path d="M18.5 14.5l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg>';
