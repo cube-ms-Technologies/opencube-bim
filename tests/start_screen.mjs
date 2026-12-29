@@ -135,12 +135,17 @@ try {
   await screenOf(page);
   s = await state(page);
   ok(s.shown && s.name === 'Riverside Clinic' && s.inert && /Riverside Clinic.*Open now, \d+ elements.*Not saved to a file.*Back to it/s.test(await page.textContent('.ss-on')), 'File > Start Screen shows it over the open project, which it offers to go back to');
-  await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.type('wa');
+  const typed = async () => { // (with shortcuts that run as they are typed: Enter, here, goes back to the project)
+    await page.evaluate(() => { window.opencubeApp.prefs.cmdlineInstant = true; document.activeElement?.blur(); });
+    await page.keyboard.type('wa');
+    await page.waitForTimeout(150);
+    return page.evaluate(() => window.opencubeApp.tool.name);
+  };
+  const tool = await typed();
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(150);
-  s = await page.evaluate(() => ({ tool: window.opencubeApp.ui.tool?.id ?? null, name: window.opencubeApp.doc.info.name }));
-  ok(!s.tool && s.name === 'Riverside Clinic', `keys pressed on it are not the editor's (tool: ${s.tool}, project: ${s.name})`);
+  s = await state(page);
+  ok(s.shown && tool === 'select' && s.name === 'Riverside Clinic', `keys pressed on it are not the editor's (tool: ${tool}, project: ${s.name})`);
   await page.click('[data-do=new]');
   await page.waitForSelector('.modal-back');
   ok(/unsaved changes/.test(await page.textContent('.modal-back')), 'a new project asks about the unsaved changes first');
@@ -148,6 +153,9 @@ try {
   await page.keyboard.press('Escape');
   s = await state(page);
   ok(!s.shown && !s.inert && s.name === 'Riverside Clinic' && s.dirty, 'and Escape goes back to the project, as it was');
+  ok((await typed()) === 'wall', 'where the same keys start a wall');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   // a page loaded again
   await page.evaluate(() => window.opencubeApp.files.autosaveNow());
   await page.reload();
