@@ -15,11 +15,10 @@
 import { app, shell } from '../ctx.js';
 import { fileOpeners, starters } from '../kernel/api.js';
 import { storageKey } from '../kernel/namespace.js';
-import { APP_NAME, COMMIT, VERSION, branding, fileIcon, openCubeMark, sourceOf, uiIcon } from './brand.js';
+import { APP_NAME, branding, COMMIT, fileIcon, openCubeMark, sourceOf, START_ART, uiIcon, VERSION } from './brand.js';
 import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
-import { startArt } from './startArt.js';
 import { cycleTheme, paintThemeButtons } from './theme.js';
 import { askName, cleanName, paintAvatar } from './welcome.js';
 import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
@@ -198,7 +197,7 @@ function hero(): HTMLElement | null {
   const [first, ...rest] = startFrom();
   if (!first) return null;
   const art = h('div', { class: 'ss-artbox' });
-  art.innerHTML = startArt();
+  art.innerHTML = START_ART;
   return card('ss-hero', art, h('div', { class: 'ss-pitch' },
     h('h2', {}, `New here? Start with the ${lower(first.label)}`),
     h('p', {}, 'It is a finished project to look around in and to change as you like.'),
