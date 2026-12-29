@@ -332,6 +332,9 @@ try {
     }
     ok((await start.page.locator('.ss-row').count()) === 1, T('the start screen lists the other project it keeps'));
     await check(start.page, start.cdp, start.issues, T('the start screen, coming back'));
+    await start.page.click('.ss-max');
+    await start.page.waitForSelector('.ss-all');
+    await check(start.page, start.cdp, start.issues, T('all recent projects'));
     await start.context.close();
     // the tour, at a step with all it can have: two parts lit, each of its buttons, and what has been done said
     const tour = await opened(scheme, '?nostart');

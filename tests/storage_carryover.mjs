@@ -78,6 +78,9 @@ async function startWith(formerly) {
     if (Array.isArray(recent) && recent[0]) {
       await window.opencubeApp.files.loadText(recent[0].json, recent[0].name);
       opened = { name: window.opencubeApp.doc.info.name, format: window.opencubeApp.doc.toJSON().format };
+      const { recentEntries, recentText } = await import('/src/ui/recent.js'); // (kept again as it opened, in this build's way)
+      const now = await recentEntries(files.store.kv);
+      opened.again = [now.length, now[0]?.name, typeof (now[0] && await recentText(files.store.kv, now[0])), 'json' in ((await files.store.kv.get('recent'))[0] ?? {})];
     }
     await files.store.kv.delete('scratch');
     const scratch = await files.store.kv.get('scratch');
@@ -95,6 +98,7 @@ try {
     `but not the id it kept: this start has one of its own (${carried.clientId}), and the settings keep none`);
   ok(JSON.parse(carried.prefs || '{}').user === 'Asha' && carried.whatsnew === '{"seen":"x"}' && JSON.parse(carried.oldPrefs || '{}').user === 'Asha', 'copied to opencube.* keys, the old keys left as they were');
   ok(carried.recent?.[0] === 'Carried Project' && carried.opened?.name === 'Carried Project' && carried.opened?.format === 'opencube-bim', `its recent project is read from the old database and opens, saved as opencube-bim (${JSON.stringify(carried.opened)})`);
+  ok(JSON.stringify(carried.opened?.again) === '[1,"Carried Project","string",false]', `and is kept in the new one, its text beside the list (${JSON.stringify(carried.opened?.again)})`);
   ok(carried.scratch === null, 'a key deleted from the new database stays deleted: the old value does not show through');
   const plain = await startWith(null);
   ok(plain.theme !== 'dark' && plain.user !== 'Asha' && plain.whatsnew !== '{"seen":"x"}' && plain.recent == null && plain.opened === null,

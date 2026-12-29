@@ -15,6 +15,7 @@
 import { app, shell } from '../ctx.js';
 import { fileOpeners, starters } from '../kernel/api.js';
 import { storageKey } from '../kernel/namespace.js';
+import { UNFILLED } from '../model/template.js';
 import { APP_NAME, branding, COMMIT, fileIcon, sourceOf, startArt, themeNames, uiIcon, VERSION } from './brand.js';
 import { busyCursor } from './busy.js';
 import { byId } from './dom.js';
@@ -32,7 +33,7 @@ export interface StartHost { setUser(name: string | null): void; savePrefs(): vo
 
 // (kept for the tab, not the browser: a page loaded again goes back to its project, a new tab starts here)
 const IN_PROJECT = storageKey('inProject');
-const SHOWN = 6; // (how many of the other projects are listed until all are asked for)
+const SHOWN = 5; // (how many of the other projects are listed here: the dialog has them all)
 let host: StartHost | null = null;
 let edition = true;
 let el: HTMLElement | null = null;
@@ -206,22 +207,47 @@ function goOn(p: KeptProject | null, stopped: ReadonlySet<string>): HTMLElement 
       doc ? 'Back to it' : 'Continue', h('kbd', { 'aria-hidden': 'true' }, 'Enter'))));
 }
 
-function projects(list: KeptProject[], discard: () => Promise<boolean>): HTMLElement {
-  const rows = h('ul', { class: 'ss-list' });
-  const add = (some: KeptProject[]) => rows.append(...some.map((p) => h('li', {}, h('button', {
+/** Recent projects: the newest of `list`, and a button for the dialog with `all` there are. */
+function projects(list: KeptProject[], all: KeptProject[], discard: () => Promise<boolean>): HTMLElement {
+  const rows = list.slice(0, SHOWN).map((p) => h('li', {}, h('button', {
     type: 'button', class: 'ss-row', onclick: async () => { if (await discard()) await once(() => app.files.openKept(p)); },
   }, icon(fileIcon(20)), h('b', {}, p.name), h('span', { class: 'ss-when' }, fmtWhen(p.time)),
-  h('span', { class: 'ss-state' }, p.unsaved ? unsavedPill() : null)))));
-  add(list.slice(0, SHOWN));
-  const more = list.length > SHOWN ? h('button', { type: 'button', class: 'ss-more', onclick: () => {
-    const from = rows.children.length;
-    more?.remove();
-    add(list.slice(SHOWN));
-    rows.children[from]?.querySelector('button')?.focus();
-  } }, `Show all ${list.length}`) : null;
-  return card('ss-recent', h('h2', {}, 'Recent projects'), rows, more,
+  h('span', { class: 'ss-state' }, p.unsaved ? unsavedPill() : null))));
+  const max = all.length ? h('button', {
+    type: 'button', class: 'btn ss-max', title: 'Show all recent projects, in detail', 'aria-haspopup': 'dialog', onclick: () => allProjects(all, discard),
+  }, icon(uiIcon('expand', 16)), list.length > SHOWN ? `Show all ${all.length}` : 'Show all') : null;
+  return card('ss-recent', h('div', { class: 'ss-recent-head' }, h('h2', {}, 'Recent projects'), max), h('ul', {}, ...rows),
     list.length ? null : h('p', { class: 'ss-none' }, 'Other projects you open are listed here.'),
     h('p', { class: 'ss-note' }, 'These are kept in this browser only. Save a project to a file to back it up or to open it on another computer.'));
+}
+
+/** Every project this browser keeps, in a dialog: what is known of each, and a box to find one by name, number or client. */
+function allProjects(all: KeptProject[], discard: () => Promise<boolean>) {
+  const known = (p: KeptProject) => [p.number === UNFILLED.number ? '' : p.number, p.client === UNFILLED.client ? '' : p.client].filter(Boolean).join(', ');
+  const row = (p: KeptProject, close: () => void) => h('li', {}, h('button', {
+    type: 'button', class: 'ss-all-row', onclick: async () => {
+      if (!(await discard())) return;
+      close();
+      await once(() => app.files.openKept(p));
+    },
+  }, icon(fileIcon(22)), h('span', { class: 'ss-all-name' }, h('b', {}, p.name), known(p) ? h('small', {}, known(p)) : null),
+  h('span', { class: 'ss-all-when' }, fmtWhen(p.time)), h('span', { class: 'ss-all-n' }, p.elements === undefined ? '' : count(p.elements)),
+  h('span', { class: 'ss-all-state' }, p.unsaved ? unsavedPill() : 'No unsaved work')));
+  app.dialogs.modal({
+    title: `Recent projects (${all.length})`, width: 'min(940px, 94vw)',
+    build: (b, api) => {
+      const rows = all.map((p) => ({ el: row(p, api.close), text: `${p.name} ${known(p)}`.toLowerCase() }));
+      const find = h('input', { type: 'search', class: 'dlg-search', placeholder: 'Find by name, number or client', 'aria-label': 'Find a project' });
+      const none = h('p', { role: 'status' });
+      find.oninput = () => {
+        const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+        for (const r of rows) r.el.hidden = !words.every((w) => r.text.includes(w));
+        none.textContent = rows.every((r) => r.el.hidden) ? 'No project has that in its name, number or client.' : '';
+      };
+      b.append(find, h('div', { class: 'ss-all' }, h('ul', {}, ...rows.map((r) => r.el)), none));
+    },
+    buttons: [{ label: 'Close' }],
+  });
 }
 
 function nameCard(): HTMLElement {
@@ -256,7 +282,7 @@ function learn(): HTMLElement {
 }
 
 function whatsNew(): HTMLElement | null {
-  const list = latestNews(2);
+  const list = latestNews(4);
   if (!list.length) return null;
   news = true;
   const all = h('button', { type: 'button', class: 'ss-more', onclick: () => whatsNewDialog() }, 'See all');
@@ -315,7 +341,7 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
       h('div', { class: 'ss-left' }, goOn(last, stopped), h('div', { class: 'ss-choices' },
         choice('new', 'plus', 'New project', 'Standard template', make), choice('open', 'folder', 'Open a file', openTakes(), open),
         ...startFrom().map((s) => choice(`starter:${s.id}`, 'model', s.label, 'To try things out', () => once(() => app.files.openStarter(s.id))))),
-      projects(rest, discard)),
+      projects(rest, kept, discard)),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn(), whatsNew())), foot());
   } else {
     const about = B.about ? `${upper(B.about)} ` : '';

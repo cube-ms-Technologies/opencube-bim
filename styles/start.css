@@ -8,7 +8,7 @@
   inset: 0;
   z-index: 880;
   overflow: auto;
-  padding: clamp(24px, min(7vh, 5vw), 80px) 14px 14px;
+  padding: clamp(24px, min(5vh, 5vw), 80px) 14px 14px;
   background: var(--bg);
   color: var(--ink);
   font: var(--text-weight) 15px / 1.45 var(--font);
@@ -330,12 +330,24 @@
 }
 .ss-recent {
   flex: 1;
+  min-height: 300px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-.ss-recent h2 {
-  padding: 16px 18px 10px;
+.ss-recent-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px 9px 18px;
+}
+.ss .btn.ss-max {
+  height: 32px;
+  padding: 0 12px 0 10px;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .ss-row {
   display: flex;
@@ -343,8 +355,8 @@
   align-items: center;
   gap: 6px 14px;
   width: 100%;
-  min-height: 54px;
-  padding: 8px 18px;
+  min-height: 48px;
+  padding: 6px 18px;
   border: 0;
   border-top: 1px solid var(--border-2);
   background: none;
@@ -377,10 +389,6 @@
 .ss-state:empty {
   height: 0;
 }
-.ss-recent .ss-more {
-  align-self: flex-start;
-  margin: 4px 18px 10px;
-}
 .ss-none {
   flex: 1;
   padding: 14px 18px;
@@ -394,6 +402,63 @@
   background: var(--panel-2);
   color: var(--ink-2);
   font-size: 14px;
+}
+
+/* the dialog with all of them */
+.ss-all {
+  height: min(560px, 60vh); /* (it stays as it is while some are found) */
+  overflow: auto;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.ss-all ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ss-all p:not(:empty) {
+  margin: 0;
+  padding: 16px;
+}
+.ss-all-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 170px 120px 150px;
+  align-items: center;
+  gap: 4px 20px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border-2);
+  background: none;
+  color: var(--ink-2);
+  font: var(--text-weight) 14px / 1.35 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.ss-all-row:hover {
+  background: var(--accent-050);
+}
+.ss-all-row:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -3px;
+}
+.ss-all-name {
+  overflow-wrap: anywhere;
+}
+.ss-all-name b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ss-all-name small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ss-all-n {
+  text-align: right;
 }
 
 /* ---------------------------------------------------------------- the right column, and the foot */
@@ -580,6 +645,16 @@
   .ss-when,
   .ss-state {
     width: auto;
+  }
+  .ss-all-row {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+  .ss-all-when,
+  .ss-all-state {
+    grid-column: 2;
+  }
+  .ss-all-n {
+    grid-column: 3;
   }
 }
 
