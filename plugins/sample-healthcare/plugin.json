@@ -4,6 +4,7 @@
   "schemaVersion": 1,
   "requires": [
     "sample-project",
+    "families-runtime",
     "arch-curtain-walls",
     "arch-ramps",
     "arch-model-text",

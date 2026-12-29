@@ -43,7 +43,13 @@ const tube = (id: string, b: number, t: number): TypeRec => (
   { id, cat: 'beam', family: 'Steel SHS - Painted', shape: 'hss', name: `SHS ${b}x${b}x${t}`, b, h: b, t, mat: 'm-paint' });
 const post = (id: string, family: string, name: string, d: number, mat: string): TypeRec => ({ id, cat: 'column', family, shape: 'round', name, d, mat });
 
+/** The ground: grass and road on a block of earth as deep as the foundations, so that they stay out of sight. */
+const ground = (id: string, name: string, top: string, thk: number, deep: number) => slab(id, `Ground - ${name}, ${deep / 1000} m deep`,
+  [layer('finish1', top, thk), layer('structure', 'm-earth', deep - thk, true)]);
+
 export const TYPES: TypeRec[] = [
+  ground('ft-ground', 'Grass on Earth', 'm-grass', 60, 1800), ground('ft-ground-deep', 'Grass on Earth', 'm-grass', 60, 5100),
+  ground('ft-roadway', 'Asphalt on Earth', 'm-asphalt', 60, 1800), ground('ft-roadway-deep', 'Asphalt on Earth', 'm-asphalt', 60, 5100),
   clad('wt-stone', 'Limestone', 'm-limestone'), clad('wt-terracotta', 'Terracotta', 'm-terracotta'), clad('wt-panel', 'Metal Panel', 'm-panel'),
   wall('wt-fin', 'Vertical Fin - 80mm', 'm-alum', 80), wall('wt-portal', 'Metal Panel Portal - 150mm', 'm-panel', 150),
   wall('wt-plinth', 'Limestone Plinth - 300mm', 'm-limestone', 300), wall('wt-sign', 'Sign - 300mm', 'm-sign', 300),

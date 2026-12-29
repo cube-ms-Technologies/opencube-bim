@@ -119,7 +119,8 @@ async function check(name, build, { least, most, draws, rooms: many, plans: sets
   const views = [...doc.c.views.values()], tagged = new Set(doc.byCat('tag').map((t) => t.hostId));
   ok(rooms.every((r) => tagged.has(r.id)), 'each with a tag');
   const { openingViewId } = await import('../src/model/openingView.js');
-  ok(doc.view(openingViewId(doc))?.name === 'Building', 'it opens on the whole building, cut open');
+  const first = doc.view(openingViewId(doc));
+  ok(first?.name === 'Building' && !first.sectionBox, 'it opens on the whole building, not cut');
   const plans = views.filter((v) => ['Mechanical', 'Plumbing', 'Electrical'].includes(v.discipline));
   const blind = plans.filter((v) => {
     const z = Number(doc.el(v.levelId).elevation) + v.range.top;

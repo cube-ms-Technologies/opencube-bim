@@ -330,6 +330,8 @@ export const files: FileManager = {
     this.handle = null;
     this.savedName = null;
     shell().attachDoc(doc, { fresh: true });
+    const view = s.view && [...doc.c.views.values()].find((v) => v.name === s.view);
+    if (view) shell().openView(view.id);
     const said = typeof s.opened === 'function' ? s.opened(doc) : s.opened; // (it may depend on what the project holds)
     if (said) shell().toast(said);
   },

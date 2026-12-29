@@ -11,13 +11,13 @@ export default {
   id: 'sample-healthcare',
   version: '1.0.0',
   schemaVersion: 1,
-  requires: ['sample-project', 'arch-curtain-walls', 'arch-ramps', 'arch-model-text', 'site-parking', 'mep-core', 'mep-system-assignment', 'mep-hvac',
+  requires: ['sample-project', 'families-runtime', 'arch-curtain-walls', 'arch-ramps', 'arch-model-text', 'site-parking', 'mep-core', 'mep-system-assignment', 'mep-hvac',
     'mep-plumbing', 'mep-electrical'],
   optional: [],
   activate(api: PluginApi) {
     api.whatsNew.notes(WHATS_NEW_NOTES);
-    // (the pictures are of the view each one opens on: the building, cut open)
-    const opened = (what: string) => `${what} opened, cut open to show its rooms, structure and services. The Project Explorer lists its other views.`;
+    // (the pictures are of the view each one opens on: the whole building)
+    const opened = (what: string) => `${what} opened. The Project Explorer lists its other views: its structure, its services, plans, sections and schedules.`;
     api.starters.register('clinic', {
       label: 'Clinic', about: 'Two storeys with a glazed hall and dense services', tag: 'Good first look', elements: 3738,
       picture: new URL('./clinic.png', import.meta.url).href, order: 20,
