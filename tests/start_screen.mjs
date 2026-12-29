@@ -150,6 +150,7 @@ try {
   await page.waitForSelector('.modal-back');
   ok(/unsaved changes/.test(await page.textContent('.modal-back')), 'a new project asks about the unsaved changes first');
   await page.keyboard.press('Escape');
+  await page.waitForSelector('.modal-back', { state: 'detached' }); // (a dialog closes a moment after the key)
   await page.keyboard.press('Escape');
   s = await state(page);
   ok(!s.shown && !s.inert && s.name === 'Riverside Clinic' && s.dirty, 'and Escape goes back to the project, as it was');
