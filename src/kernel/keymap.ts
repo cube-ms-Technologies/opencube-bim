@@ -49,7 +49,7 @@ export function chordOf(e: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'met
 
 /** Keys a browser or the system keeps for itself: the page is not told of them, or cannot stop what they do. */
 const KEPT = new Set([
-  'Ctrl+N', 'Ctrl+T', 'Ctrl+W', 'Ctrl+Q', 'Ctrl+Shift+N', 'Ctrl+Shift+T', 
+  'Ctrl+N', 'Ctrl+T', 'Ctrl+W', 'Ctrl+Q', 'Ctrl+Shift+N', 'Ctrl+Shift+T',
   'Ctrl+Shift+W', 'Ctrl+Shift+Q', 'Ctrl+Shift+P', 'Ctrl+F4', 'Alt+F4', 'F11',
 ]);
 /** What a browser does with a key when the app does not take it. */
