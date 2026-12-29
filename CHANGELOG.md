@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-29: Text is darker in the light theme
+
+- In the light theme, the text of the ribbon, the panels, the menus and the dialogs is darker, its labels and hints most of all, and its thinnest text a little thicker again. The dark theme is as it was, and so is what you draw and print.
+
 ### 2026-12-29: Text is thicker and darker
 
 - The thinnest text of the ribbon, the panels, the menus and the dialogs is drawn a step thicker, and the grey of labels and hints is darker in the light theme; in the dark theme the grey of hints is lighter. What you draw and print is as it was.
