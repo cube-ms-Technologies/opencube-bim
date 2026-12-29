@@ -17,11 +17,15 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
-### 2026-12-29: A start screen
+### 2026-12-30: A start screen
 
 - openCUBE BIM opens on a start screen. The project you left is one press of Enter away, with your other recent projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box to find one by name, number or client: this browser now keeps up to 50 of them, not 6. New Project, Open and the sample are there too, and you can drop a file anywhere on the screen to open it.
 - Loading the page again goes straight back to the project you were in. To always start in a project, clear the box at the foot of the screen, where the light and dark themes are too; File > Start Screen shows it at any time.
 - Your name is no longer asked for before you can start. The start screen has a field for it, and in a project the circle at the top right changes it.
+
+### 2026-12-30: Drawing in the 3D view works again
+
+- Walls, columns, beams, slabs, roofs, stairs, pipes, ducts and the rest can be drawn in the 3D view again, and snap there as in a plan.
 
 ### 2026-12-29: Text is darker in the light theme
 

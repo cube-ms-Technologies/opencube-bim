@@ -202,6 +202,9 @@ export class View3D {
     const flat = CanvasView.prototype.snap.call(this, sx, sy, ref, opts);
     return app.tool?.drawsIn3d ? snap3d(this, sx, sy, flat, opts) : flat;
   }
+  // (what CanvasView's snap calls on the view it is called on)
+  objectSnap(...a: Parameters<CanvasView['objectSnap']>) { return CanvasView.prototype.objectSnap.apply(this, a); }
+  angleSnap(...a: Parameters<CanvasView['angleSnap']>) { return CanvasView.prototype.angleSnap.apply(this, a); }
   rememberPt(p: PointLike) { return CanvasView.prototype.rememberPt.call(this, p); }
   withSnap(ev: PlanEvent) { return CanvasView.prototype.withSnap.call(this, ev as unknown as ViewEvent); } // (it reads the pointer and Alt, and sets p and snap)
   overlayGfx(ctx: CanvasRenderingContext2D) { return CanvasView.prototype.overlayGfx.call(this, ctx); }
