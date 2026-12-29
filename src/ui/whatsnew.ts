@@ -38,6 +38,15 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-30-draw-in-3d',
+    date: '2026-12-30',
+    title: 'Drawing in the 3D view works again',
+    count: 1,
+    notes: [
+      [0, 'Walls, columns, beams, slabs, roofs, stairs, pipes, ducts and the rest can be drawn in the 3D view again, and snap there as in a plan.'],
+    ],
+  },
+  {
     id: '2026-12-29-darker-light-theme',
     date: '2026-12-29',
     title: 'Text is darker in the light theme',

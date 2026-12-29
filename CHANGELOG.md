@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: Drawing in the 3D view works again
+
+- Walls, columns, beams, slabs, roofs, stairs, pipes, ducts and the rest can be drawn in the 3D view again, and snap there as in a plan.
+
 ### 2026-12-29: Text is darker in the light theme
 
 - In the light theme, the text of the ribbon, the panels, the menus and the dialogs is darker, its labels and hints most of all, and its thinnest text a little thicker again. The dark theme is as it was, and so is what you draw and print.

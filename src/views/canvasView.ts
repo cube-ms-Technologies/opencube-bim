@@ -85,6 +85,9 @@ const blue = () => (isDarkCanvas() ? '#5aa0ff' : '#1f6fe5');
 // by: what the class says (pickPriority in categories.register), lowest first, 5 when not said.
 export const pickPriority = (cat: string) => categories.get(cat)?.pickPriority ?? 5;
 
+/** What snap reads and calls of its view: a 3D view, which is no CanvasView, snaps with it too, and has to have them all. */
+type Snapping = Pick<CanvasView, 'k' | 'recentPts' | 'toModel' | 'objectSnap' | 'angleSnap' | 'rememberPt'>;
+
 export class CanvasView {
   /** The canvas the view is drawn on, and the one over it (selection, tools, snaps). */
   declare base: HTMLCanvasElement;
@@ -689,7 +692,7 @@ export class CanvasView {
   }
 
   // ---------------------------------------------------------------- snapping
-  snap(sx: number, sy: number, ref?: PointLike | null, opts: SnapOpts = {}): Snap {
+  snap(this: Snapping, sx: number, sy: number, ref?: PointLike | null, opts: SnapOpts = {}): Snap {
     const raw = this.toModel(sx, sy);
     const snapsOn = app.snaps.enabled !== false && app.snapOverride !== 'off';
     const best = this.objectSnap(raw, ref, opts, snapsOn);
