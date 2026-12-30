@@ -9,6 +9,7 @@
 // are blocked; they run on this page's JavaScript and model, so edits show everywhere at once.
 import { panels } from '../../kernel/api.js';
 import { app } from '../../ctx.js';
+import { keyNow } from '../controls.js';
 import * as M from './model.js';
 import { icon } from '../icons.js';
 import { viewIcon, blockNativeMenu } from '../shell.js';
@@ -836,7 +837,7 @@ export class LayoutManager {
       { label: 'Float', run: () => { this.commit(M.move(this.L, [item], item, { type: 'float', x: 60, y: 40 }), { edit: true }); this.afterMove(item); } },
       { label: 'Close', run: () => this.close(item) },
     ];
-    if (isView(item)) items.push({ label: 'Close other views', run: () => this.shell.closeInactive() }, '-', { label: 'Tile views', key: 'WT', run: () => this.tile() }, { label: 'Tab views', key: 'TW', run: () => this.tabs() });
+    if (isView(item)) items.push({ label: 'Close other views', run: () => this.shell.closeInactive() }, '-', { label: 'Tile views', key: keyNow('WT'), run: () => this.tile() }, { label: 'Tab views', key: keyNow('TW'), run: () => this.tabs() });
     this.shell.menu(e.clientX, e.clientY, items);
   }
 

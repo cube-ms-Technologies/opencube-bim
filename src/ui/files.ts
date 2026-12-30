@@ -15,6 +15,7 @@ import { starters, categories, fileOpeners, projectFormats, projectExtras } from
 import { catLabel } from '../model/categories.js';
 import { browserCaches } from '../kernel/api.js'; // what plugins keep in this browser (files.browserCache)
 import { app, shell } from '../ctx.js';
+import { keyTip } from './controls.js';
 import * as G from '../core/geom.js';
 import { isProjectJSON } from '../model/doc.js';
 import { newProject } from '../model/template.js';
@@ -147,7 +148,7 @@ export interface FileManager {
   storageDialog(): Promise<void>;
   adoptAutosave(doc: Doc, a: AutosaveEntry): void;
   autosavePending(): boolean;
-  listAutosave(key: string, info: Omit<AutosaveEntry, 'key'> | null): Promise<AutosaveEntry[]>;
+  listAutosave(key: string, info: Omit<AutosaveEntry, 'key'> | null, over?: string | null): Promise<AutosaveEntry[]>;
   autosaves(): Promise<AutosaveEntry[]>;
   openAutosave(a: AutosaveEntry, opts?: { noViews?: boolean; fresh?: boolean }): Promise<Doc | null>;
   openRecent(r: RecentEntry, opts?: { fresh?: boolean; adopt?: AutosaveEntry }): Promise<Doc | null>;
@@ -679,7 +680,7 @@ export const files: FileManager = {
       if (!doc || this.autosaveFailed === doc) return;
       this.autosaveFailed = doc;
       const full = e?.name === 'QuotaExceededError' || /space|disk|full|quota/i.test(e?.message || '');
-      shell().toast(`This browser could not keep the autosave of "${doc.info.name}"${full ? ': its storage is full' : ` (${e?.message || e})`}. Your work is still open: save it to a file (Ctrl+S) to keep it. File > Browser Storage shows what this browser keeps, to free room.`, 'warn');
+      shell().toast(`This browser could not keep the autosave of "${doc.info.name}"${full ? ': its storage is full' : ` (${e?.message || e})`}. Your work is still open: save it to a file${keyTip('Ctrl+S')} to keep it. File > Browser Storage shows what this browser keeps, to free room.`, 'warn');
     });
     this.autosaving = run;
     return run;
@@ -709,12 +710,13 @@ export const files: FileManager = {
       log.key = key;
       if (log.large && !this.persistAsked) { this.persistAsked = true; globalThis.navigator?.storage?.persist?.().catch(() => {}); } // (asked to keep this site's storage when the disk runs low)
     }
-    await this.listAutosave(key, info);
+    // a project opened from an autosave writes its own; the one it came from is let go once this holds it (so two tabs
+    // that both opened it each keep theirs), in one write of the list: a tab closed meanwhile leaves the project there once
+    const from = this.restoredFrom?.session === doc.session ? this.restoredFrom : null, over = from && from.key !== key ? from.key : null;
+    await this.listAutosave(key, info, over);
+    if (from && this.restoredFrom === from) this.restoredFrom = null;
+    if (over) await dropSlot(over);
     this.autosaved = { session: doc.session, epoch: doc.epoch };
-    // a project opened from an autosave writes its own; the one it came from is let go once this holds it
-    // (so two tabs that both opened it each keep theirs)
-    const from = this.restoredFrom;
-    if (from?.session === doc.session) { this.restoredFrom = null; if (from.key !== key) { await dropSlot(from.key); await this.listAutosave(from.key, null); } }
   },
   // The change sets committed in the open project since its autosave's snapshot (one project at a time):
   // { doc, sets, seq, key, large, broken }. A change that did not come from this tab's edits (another
@@ -733,7 +735,7 @@ export const files: FileManager = {
   cannotKeep(doc, e = null) {
     this.copyRefused = doc;
     if (e) console.warn('autosave: the project could not be kept in this browser', e);
-    shell().toast(`"${doc.info.name}" is too large for this browser to keep a copy of. Your work is still open: save it to a file (Ctrl+S) to keep it. File > Browser Storage shows what this browser keeps.`, 'warn');
+    shell().toast(`"${doc.info.name}" is too large for this browser to keep a copy of. Your work is still open: save it to a file${keyTip('Ctrl+S')} to keep it. File > Browser Storage shows what this browser keeps.`, 'warn');
   },
 
   /**
@@ -796,9 +798,9 @@ export const files: FileManager = {
   /** Whether what is open has changes its autosave does not have yet. */
   autosavePending() { const doc: Doc | null = app.doc; return !!doc && !(this.autosaved?.session === doc.session && this.autosaved.epoch === doc.epoch); },
   // the list of autosaves, newest first: this one at the top; the oldest beyond the count kept, or older
-  // than the days kept, go (their snapshots with them)
-  async listAutosave(key, info) {
-    const list = (await listAt<AutosaveEntry>(store.kv, AUTOSAVES)).filter((a) => a.key !== key);
+  // than the days kept, go (their snapshots with them). over: the one it takes the place of
+  async listAutosave(key, info, over = null) {
+    const list = (await listAt<AutosaveEntry>(store.kv, AUTOSAVES)).filter((a) => a.key !== key && a.key !== over);
     if (info) list.unshift({ key, ...info });
     const cutoff = Date.now() - AUTOSAVE_DAYS * 864e5;
     const keep = list.filter((a) => (a.time || 0) >= cutoff).slice(0, AUTOSAVE_KEEP);

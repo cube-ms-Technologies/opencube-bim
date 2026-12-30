@@ -189,7 +189,7 @@ try {
   await onStep(page, 6);
   ok(!/Ctrl\+Z/.test(await page.textContent('#tour-text')) && (await same()), 'Next alone changes nothing in it');
   await page.evaluate(() => { const { doc } = window.opencubeApp; doc.run('Wall', () => { const { id, ...w } = doc.byCat('wall')[0]; doc.add('elements', { ...w }); }); });
-  ok(await page.waitForFunction(() => /part of it now: Ctrl\+Z takes it out/.test(document.getElementById('tour-text').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'what was drawn in the tour is said to be part of it, and how to take it out');
+  ok(await page.waitForFunction(() => /part of it now: Undo \(Ctrl\+Z\) takes it out/.test(document.getElementById('tour-text').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'what was drawn in the tour is said to be part of it, and how to take it out');
   await page.keyboard.press('Control+z');
   ok(await page.waitForFunction(() => !/Ctrl\+Z/.test(document.getElementById('tour-text').textContent), null, { timeout: 5000 }).then(() => true, () => false) && (await same()), 'and once it is undone the project is as it was');
   await next(page);

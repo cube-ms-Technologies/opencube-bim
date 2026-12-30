@@ -6,6 +6,8 @@
 // goes, and the keyboard (src/ui/keys.js) which tool a letter starts.
 import { app } from '../ctx.js';
 import { PREFS_KEY } from './theme.js';
+import { chordOf, chosenKeys, kindOf, withKeys, type KeyKind, type Shortcuts } from '../kernel/keymap.js';
+export { LETTERS } from '../kernel/keymap.js';
 
 /** What the wheel button does when dragged (the other with Shift), or fingers on a trackpad. */
 export type MouseStyle = 'pan' | 'orbit' | 'trackpad';
@@ -13,12 +15,6 @@ export type MouseStyle = 'pan' | 'orbit' | 'trackpad';
 export type KeyStyle = 'typed' | 'pairs' | 'single';
 /** What a turn of the wheel asks of a view: to zoom by a factor, or to pan or orbit as a drag by x and y would. */
 export type WheelMove = { to: 'zoom'; by: number } | { to: 'pan' | 'orbit'; x: number; y: number };
-
-/** The tool each letter starts in the one-letter style. A command that an edition leaves out leaves its letter free. */
-export const LETTERS: { readonly [letter: string]: string } = {
-  A: 'align', B: 'beam', C: 'column', D: 'door', F: 'floor', G: 'grid', I: 'dim', K: 'copy', L: 'dline', M: 'move', N: 'window',
-  O: 'offset', Q: 'rotate', R: 'room', S: 'stair', T: 'text', U: 'roof', W: 'wall', X: 'trim', Z: 'zoomFit',
-};
 
 function keep() {
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(app.prefs)); } catch { /* storage off */ }
@@ -66,11 +62,44 @@ export function wheelMove(e: WheelEvent, speed = 1.0018): WheelMove {
   return { to: e.shiftKey ? 'orbit' : 'pan', x: -e.deltaX * unit, y: -e.deltaY * unit };
 }
 
+/** The kind of letters that run a command from a view, as chosen. */
+export const letterKind = (): KeyKind => (keyStyle() === 'single' ? 'single' : 'pairs');
 /** The keys that start a command from a view, as chosen: what a tooltip, a menu or the tour names. */
 export function keysOf(id: string): string[] {
-  const keys = app.commands?.get(id)?.keys ?? [];
-  if (keyStyle() !== 'single') return [...keys];
-  return [...Object.keys(LETTERS).filter((l) => LETTERS[l] === id), ...keys.filter((k) => /^F\d/.test(k))];
+  const C = app.commands;
+  return C ? [...C.keysOf(id, letterKind()), ...C.keysOf(id, 'chords')] : [];
+}
+/** A function key, or a key held with Ctrl or Alt, that runs a command (F8: the 3D views' overlays; Ctrl+S: Save). */
+export function runChord(e: KeyboardEvent): boolean {
+  const key = chordOf(e), id = key && app.commands.shortcutMap(['chords']).get(key);
+  if (!id) return false;
+  e.preventDefault();
+  app.commands.run(id);
+  return true;
+}
+/** What is typed now for the command that comes with a key, for a menu that names it so: undefined where nothing is. */
+export function keyNow(key: string | undefined): string | undefined {
+  const kind = key ? kindOf(key) : null;
+  if (!key || !kind || kind === 'single') return key;
+  const c = app.commands?.all().find((x) => app.commands.defaultKeysOf(x.id, kind).includes(key));
+  if (!c) return key;
+  const now = keysOf(c.id);
+  return now.includes(key) ? key : now[0];
+}
+/** The same after a command's name in a sentence: ' (EG)', or nothing. */
+export function keyTip(key: string): string { const now = keyNow(key); return now ? ` (${now})` : ''; }
+
+/** Keeps the shortcuts chosen; every tip and menu names them from then on. */
+export function setShortcuts(s: Shortcuts): void {
+  app.prefs.shortcuts = s;
+  keep();
+  app.ribbon?.render?.();
+  app.viewbar?.refresh?.();
+}
+/** Gives a command other keys of a kind (null: the ones it comes with). A command that had one of them gives it up. */
+export function setKeys(id: string, kind: KeyKind, keys: readonly string[] | null): void {
+  const own = app.commands.defaultKeysOf(id, kind);
+  setShortcuts(withKeys(chosenKeys(), kind, id, keys ?? own, own));
 }
 
 /** How to move about a drawing, in words. */

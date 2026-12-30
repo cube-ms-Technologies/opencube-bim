@@ -10,6 +10,7 @@
 // Enter or Space on an empty line ends the tool, or repeats the last command. F2 opens the history.
 import { app, shell } from '../ctx.js';
 import { fmtLen, parseLen, lengthProblem } from '../core/units.js';
+import { runChord } from './controls.js';
 import { icon } from './icons.js';
 import { esc } from './widgets.js';
 import type { Command } from '../kernel/commands.js';
@@ -66,16 +67,18 @@ export const ALIASES: Record<string, string> = {
  * shortcut or CAD name; 1 starts with it; 2 has a word starting with it; 3 has it inside the name;
  * 4 has it in where the command is (its mode, tab and panel).
  */
-export function rankCommands(q: unknown, cmds: Iterable<Command>, where: (id: string) => string = () => ''): RankedCommand[] {
+export function rankCommands(q: unknown, cmds: Iterable<Command>, where: (id: string) => string = () => '',
+  keysOf: (cmd: Command) => readonly string[] = (cmd) => cmd.keys || []): RankedCommand[] {
   const c = compact(q);
   if (!c) return [];
   const aliases: Map<string, string[]> = new Map();
   for (const [a, id] of Object.entries(ALIASES)) { entryIn(aliases, id, () => []).push(a); }
+  const list = [...cmds], taken = list.some((cmd) => keysOf(cmd).some((k) => compact(k) === c)); // (a shortcut someone chose goes before a CAD name)
   const out: RankedCommand[] = [];
-  for (const cmd of cmds) {
+  for (const cmd of list) {
     if (cmd.typed === false) continue; // (it needs something picked first: a view, a sheet, a place)
     const label = compact(cmd.label), id = compact(cmd.id);
-    const keys = (cmd.keys || []).map(compact);
+    const keys = keysOf(cmd).map(compact);
     const al = aliases.get(cmd.id) || [];
     const alc = al.map(compact);
     // other names of the command (Dash Patterns is also "Line Patterns"), matched as its name is
@@ -83,7 +86,7 @@ export function rankCommands(q: unknown, cmds: Iterable<Command>, where: (id: st
     let tier = 9, via = '';
     const ai = alc.indexOf(c);
     if (keys.includes(c) || label === c || id === c || also.includes(c)) tier = 0;
-    else if (ai >= 0) { tier = 0; via = al[ai]; }
+    else if (ai >= 0 && !taken) { tier = 0; via = al[ai]; }
     else if (label.startsWith(c) || keys.some((k) => k.startsWith(c)) || id.startsWith(c) || also.some((a) => a.startsWith(c))) tier = 1;
     else if (alc.some((a) => a.startsWith(c))) { tier = 1; via = al[alc.findIndex((a) => a.startsWith(c))]; }
     else if ([cmd.label, ...(cmd.also || [])].some((n) => String(n).toLowerCase().split(/[^a-z0-9]+/).some((w) => w?.startsWith(c)))) tier = 2;
@@ -457,8 +460,8 @@ export class CommandLine {
     if (k === 'Tab' && this.hits.length && !this.ac.hidden) { e.preventDefault(); this.hi = (this.hi + (e.shiftKey ? -1 : 1) + this.hits.length) % this.hits.length; this.renderAc(); return; }
     if (k === 'Enter' || (k === ' ' && this.spaceIsEnter())) { e.preventDefault(); this.submit(); return; }
     if (k === 'F2') { e.preventDefault(); this.toggleHistory(); return; }
-    // Undo and Redo still reach the model from an empty line
-    if ((e.ctrlKey || e.metaKey) && !inp.value && /^[zy]$/i.test(k)) { e.preventDefault(); app.commands.run(k.toLowerCase() === 'z' && !e.shiftKey ? 'undo' : 'redo'); }
+    // Undo, Save and the other keys held with Ctrl or Alt still reach the app from an empty line, but for the ones that edit text
+    if (!inp.value && !((e.ctrlKey || e.metaKey) && /^[acvx]$/i.test(k))) runChord(e);
   }
 
   // Space runs what is typed, except inside text and lengths (5' 6")
@@ -473,7 +476,7 @@ export class CommandLine {
     const v = this.input.value;
     // Shortcuts run as soon as they are typed (Settings > Command line): WA, DR, ... as with the line off
     if (app.prefs?.cmdlineInstant && !this.sub && /^[a-z0-9]{2,3}$/i.test(v)) {
-      const sc = app.commands.shortcutMap();
+      const sc = app.commands.shortcutMap(['pairs']);
       const K = v.toUpperCase(), cmd = sc.get(K);
       if (cmd && ![...sc.keys()].some((s) => s.length > K.length && s.startsWith(K))) {
         this.input.value = '';
@@ -495,7 +498,8 @@ export class CommandLine {
     else {
       const kw = this.busy ? rankWords(s, this.keywords).map((h): Hit => ({ kind: 'kw', ...h })) : [];
       const where = (id: string) => app.ribbon?.where?.(id) || '';
-      const cmds = rankCommands(s, app.commands.all(), where).slice(0, 9 - Math.min(kw.length, 4)).map((h): Hit => ({ kind: 'cmd', ...h }));
+      const keys = (c: Command) => app.commands.keysOf(c.id, 'pairs');
+      const cmds = rankCommands(s, app.commands.all(), where, keys).slice(0, 9 - Math.min(kw.length, 4)).map((h): Hit => ({ kind: 'cmd', ...h }));
       this.hits = [...kw.slice(0, 4), ...cmds].sort((a, b) => a.tier - b.tier);
     }
     // a close match is ready for Enter; loose ones wait to be picked
@@ -510,7 +514,7 @@ export class CommandLine {
       if (h.kind === 'kw') return `<div class="cl-ac-item${i === this.hi ? ' on' : ''}" data-i="${i}" role="option"><span class="cl-ac-ic cl-ac-opt">&hellip;</span><span class="cl-ac-name">${markKey(h.k.name, h.k.key)}</span><span class="cl-ac-where">${this.sub ? 'Choice' : 'Option'}</span></div>`;
       const c = h.cmd;
       const where = app.ribbon?.where?.(c.id) || c.path || '';
-      const keys = [...(h.via ? [h.via] : []), ...(c.keys || []).slice(0, 1)];
+      const keys = [...(h.via ? [h.via] : []), ...app.commands.keysOf(c.id, 'pairs').slice(0, 1)];
       return `<div class="cl-ac-item${i === this.hi ? ' on' : ''}" data-i="${i}" role="option"><span class="cl-ac-ic">${icon(c.icon, 16)}</span><span class="cl-ac-name">${esc(c.label)}</span><span class="cl-ac-where">${esc(where)}</span>${keys.map((k) => `<kbd>${esc(k)}</kbd>`).join('')}</div>`;
     }).join('');
     // over the typing, kept inside the window (nothing may scroll the window sideways)

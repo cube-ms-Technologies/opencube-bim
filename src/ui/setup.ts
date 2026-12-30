@@ -6,7 +6,7 @@
 // three as they are chosen, beside it. The dialog opens by itself over the start screen of a first visit
 // (src/ui/startScreen.js), with something chosen already, so that Done is all it takes, and from File > Set Up the
 // Interface after that. A choice takes effect as it is made. Styles: styles/start.css (.su-*).
-import { app } from '../ctx.js';
+import { app, shell } from '../ctx.js';
 import { keyStyle, mouseStyle, setKeyStyle, setCommandLine, setMouseStyle, type KeyStyle, type MouseStyle } from './controls.js';
 import { modal } from './dialogs.js';
 import { LAYOUTS, type UiLayout } from './ribbon.js';
@@ -67,6 +67,8 @@ function layouts(): HTMLElement {
   return set;
 }
 
+const file = () => import('./settingsFile.js');
+
 /** The window as it is set up now. */
 function view(): HTMLElement {
   const picture = () => windowPicture(app.ribbon.layout, app.ribbon.namesIn(app.ribbon.layout), lineNow() === 'shown');
@@ -91,11 +93,23 @@ function setupChoices(): HTMLElement {
  * The choices, over the open project, which shows them as they are made, or over the start screen of a
  * first visit. Closed in any way, they are made. */
 export function setupDialog(): void {
+  // (choosing each key can wait until the app has been used)
+  const more = [
+    { label: 'Choose Shortcuts...', left: true, run: () => { void app.dialogs.shortcuts(); return false; } },
+    { label: 'Export...', left: true, run: () => { void file().then((f) => f.exportSettings()); return false; } },
+  ];
+  // (a first visit may bring the settings of another browser)
+  const bring = { label: 'Import...', left: true, run: () => { void file().then((f) => f.importSettings()).then(brought); return false; } };
+  const brought = (said: string) => {
+    if (!said) return;
+    body.querySelectorAll('.su-set, .su-view').forEach((q) => { q.dispatchEvent(new Event('sync')); });
+    shell().toast(said);
+  };
   const { dlg, body } = modal({ title: 'Set up the interface', width: 'min(1200px, 94vw)', build: (b) => {
     b.append(h('p', { class: 'su-hint' },
       'Coming from another application? Choose the layout that looks most familiar. You can change it all later in File > Set Up the Interface.'),
     setupChoices());
-  }, buttons: [{ label: 'Done', primary: true }], onClose: () => { app.prefs.setUp = true; keep(); } });
+  }, buttons: [...(app.prefs.setUp ? more : []), bring, { label: 'Done', primary: true }], onClose: () => { app.prefs.setUp = true; keep(); } });
   const done = dlg.querySelector<HTMLElement>('.dialog-foot .primary');
   if (done) done.dataset.do = 'setup';
   // (the choice there is, not the first there could be: Enter on it is Done)

@@ -112,8 +112,16 @@ export async function recentText(kv: KeyValueStore, r: RecentEntry): Promise<str
   return typeof text === 'string' ? text : null;
 }
 
+// (their list is read, changed and written again: one at a time, or of two at once the second would lose the first)
+let writing: Promise<unknown> = Promise.resolve();
+function inTurn(write: () => Promise<void>): Promise<void> {
+  const run = writing.then(write);
+  writing = run.catch(() => {});
+  return run;
+}
+
 /** Keep a project at the top of them, in place of its older copy: the oldest beyond the count or the room go. */
-export async function keepRecent(kv: KeyValueStore, entry: RecentEntry, json: string): Promise<void> {
+export const keepRecent = (kv: KeyValueStore, entry: RecentEntry, json: string): Promise<void> => inTurn(async () => {
   await kv.set(textKey(entry), json);
   const list = await listAt<Listed>(kv, LIST);
   const keep: RecentEntry[] = [{ ...entry, size: json.length }];
@@ -129,11 +137,11 @@ export async function keepRecent(kv: KeyValueStore, entry: RecentEntry, json: st
   await kv.set(LIST, keep);
   const held = new Set(keep.map(textKey));
   for (const x of list) if (!held.has(textKey(x))) await kv.delete(textKey(x));
-}
+});
 
 /** Let go of all of them. */
-export async function clearRecent(kv: KeyValueStore): Promise<void> {
+export const clearRecent = (kv: KeyValueStore): Promise<void> => inTurn(async () => {
   const list = await listAt<Listed>(kv, LIST);
   await kv.set(LIST, []);
   for (const r of list) await kv.delete(textKey(r));
-}
+});

@@ -974,6 +974,10 @@ lines between them; at the end without one). `views.explorerItem` adds an entry 
 Explorer's menu of a view of a kind, which runs its command with the view's id (or with
 `arg(view)`); entries go by `order` around the kernel's own (Export PDF at 20, Export to CSV for a
 schedule), and a sheet's end with a line.
+A command's `keys`, and those of `shortcuts.register`, are what it comes with: two or three letters or digits
+(`'KI'`), a function key (`'F9'`) or a key with Ctrl or Alt (`'Ctrl+Shift+E'`, `'Alt+K'`; Ctrl is also a Mac's
+Command). Whoever uses the app may choose others in Keyboard Shortcuts, and a key they chose for another command is
+that command's, so a plugin's text should not promise a key.
 `commands.setState` is how anything hides or switches off a command; the ribbon, shortcuts, the
 command line and command search all follow it. A panel is a part of the window that docks, tabs
 and floats with the others; `spot` says where it opens the first time, and `app.ui.win.toggle(id)`

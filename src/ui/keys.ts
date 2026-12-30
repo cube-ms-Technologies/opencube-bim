@@ -5,7 +5,7 @@
 // key here; the steps run in order, and the first that takes the key ends it.
 import { startScreenKey } from './startScreen.js';
 import { app } from '../ctx.js';
-import { keyStyle, LETTERS } from './controls.js';
+import { keyStyle, runChord } from './controls.js';
 import type { Shell } from './shell.js';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -16,7 +16,7 @@ export function shellKey(ui: Shell, e: KeyboardEvent) {
   const k = e.key;
   if (ctrl && k.toLowerCase() === 'k') { e.preventDefault(); $('search').focus(); $<HTMLInputElement>('search').select(); return; }
   if (k === 'Escape') { e.preventDefault(); ui.closeMenus(); ui.keyBuf = ''; ui.escape(); return; }
-  if (functionKey(e, k, ctrl)) return;
+  if (!ctrl && runChord(e)) return;
   if (app.tool?.onKey?.(e)) { ui.activeView?.schedule?.(); return; }
   if (ctrl) { ctrlKey(ui, e, k); return; }
   // walking: the letters that reach here (src/views/walk.js keeps its own) run only the shortcuts
@@ -62,15 +62,6 @@ function notOurKey(e: KeyboardEvent): boolean {
   return false;
 }
 
-/** A function key with a command of its own (F8: the 3D views' overlays). */
-function functionKey(e: KeyboardEvent, k: string, ctrl: boolean): boolean {
-  if (/^F\d{1,2}$/.test(k) && !ctrl && !e.altKey && !e.shiftKey) {
-    const id = app.commands.shortcutMap().get(k);
-    if (id) { e.preventDefault(); app.commands.run(id); return true; }
-  }
-  return false;
-}
-
 /** Ctrl (or Cmd) with a key: Ctrl+Up and Down raise and lower what is selected in 3D; the rest run a command. */
 function ctrlKey(ui: Shell, e: KeyboardEvent, k: string) {
   if ((k === 'ArrowUp' || k === 'ArrowDown') && app.selection.size && ui.activeView?.kind === '3d' && app.tool?.name === 'select') {
@@ -79,11 +70,8 @@ function ctrlKey(ui: Shell, e: KeyboardEvent, k: string) {
     app.commands.nudgeUp(k === 'ArrowUp' ? inc : -inc);
     return;
   }
-  const lk = k.toLowerCase();
-  const map: { [key: string]: string } = { z: 'undo', y: 'redo', s: e.shiftKey ? 'saveAs' : 'save', o: 'open', c: 'copyClipboard', x: 'cutClipboard', v: 'paste', p: 'print', a: 'selectAllVisible' };
-  if (lk === 'z' && e.shiftKey) { e.preventDefault(); app.commands.run('redo'); return; }
   if (k === 'Tab') { e.preventDefault(); ui.cycleView(e.shiftKey ? -1 : 1); return; }
-  if (map[lk] && app.commands.get(map[lk])) { e.preventDefault(); app.commands.run(map[lk]); }
+  runChord(e);
 }
 
 /** Delete, and Enter: the last command again, or the end of the tool with the command line on. */
@@ -122,8 +110,8 @@ function typedKey(ui: Shell, e: KeyboardEvent, k: string): boolean {
   // one letter starts a tool, where that was chosen (File > Set Up the Interface), unless the command line is asking something
   if (keyStyle() === 'single' && !app.cmdline?.sub && /^[a-zA-Z]$/.test(k) && !e.altKey) {
     e.preventDefault();
-    const id = LETTERS[k.toUpperCase()];
-    if (!id || !app.commands.get(id)) ui.setPrompt(`${k.toUpperCase()} starts no tool. Ctrl+K finds any command.`);
+    const id = app.commands.shortcutMap(['single']).get(k.toUpperCase());
+    if (!id) ui.setPrompt(`${k.toUpperCase()} starts no tool. Ctrl+K finds any command.`);
     else if (!e.repeat) app.commands.run(id);
     return true;
   }

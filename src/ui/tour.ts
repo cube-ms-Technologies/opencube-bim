@@ -15,7 +15,7 @@ import { app, shell } from '../ctx.js';
 import { firstViewId } from '../model/openingView.js';
 import { byId } from './dom.js';
 import { h } from './widgets.js';
-import { keyStyle, keysOf, panHelp } from './controls.js';
+import { keyStyle, keysOf, keyTip, panHelp } from './controls.js';
 
 interface Step {
   title: string;
@@ -77,7 +77,7 @@ const STEPS: Step[] = [
     text: () => `Choose Wall${typed('wall')}. Then click in the plan where it starts and where it ends.`,
     enter: drawing('wall'),
     lit: () => [button('wall'), pane()],
-    done: (was) => (count('wall') > was.walls ? 'You drew a wall. Escape puts the tool away, and Ctrl+Z takes the wall out again.' : ''),
+    done: (was) => (count('wall') > was.walls ? `You drew a wall. Escape puts the tool away, and Undo${keyTip('Ctrl+Z')} takes it out again.` : ''),
   },
   {
     title: 'Add a door',
@@ -117,12 +117,12 @@ const STEPS: Step[] = [
     text: () => 'Click what you drew, or anything else in the view. Its type, sizes and materials appear here, and the model follows what you change.',
     enter: () => { toPlan(true); shell().setTool(null); shell().setSelection([]); shell().win.show('properties'); },
     lit: () => [frameOf('properties'), pane()],
-    done: () => (app.selection.size ? 'These are its properties. Ctrl+Z undoes any change.' : ''),
+    done: () => (app.selection.size ? `These are its properties. Undo${keyTip('Ctrl+Z')} takes back any change.` : ''),
   },
   {
     title: 'Save your work',
     text: () => `Your project is kept in this browser as you go. Save writes it to a file (${app.files.saveFormat().ext}) that is yours to keep and to share.${
-      own && lastStep() !== before ? ' What you did in the tour is part of it now: Ctrl+Z takes it out again, one step at a time.' : ''}`,
+      own && lastStep() !== before ? ` What you did in the tour is part of it now: Undo${keyTip('Ctrl+Z')} takes it out again, one step at a time.` : ''}`,
     enter: () => { fold(); shell().setTool(null); },
     lit: () => [byId('save-btn')],
     done: () => '',

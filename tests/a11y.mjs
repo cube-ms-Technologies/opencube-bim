@@ -288,6 +288,10 @@ try {
       await page.evaluate((c) => { window.opencubeApp.commands.run(c); }, cmd); // (not waiting for a dialog that answers when it closes)
       await page.waitForTimeout(300);
       await check(page, cdp, issues, T(`${what}`));
+      if (cmd === 'shortcuts') {
+        await page.locator('.sc-key').first().click();
+        await check(page, cdp, issues, T('Keyboard Shortcuts, choosing one'));
+      }
       // its list from the keyboard: Tab reaches the row picked, Down moves to the next, Enter picks it
       if (scheme === 'light' && LISTS.includes(cmd)) {
         const box = page.locator('.dialog [role=listbox]').first();

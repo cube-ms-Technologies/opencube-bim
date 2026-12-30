@@ -25,7 +25,7 @@ import type { Patch } from '../model/ops.js';
 import type { Command } from '../kernel/commands.js';
 import type { GraphicsOpts } from './graphics.js';
 import { byId, part } from './dom.js';
-import { keyStyle, keysOf } from './controls.js';
+import { lazy } from '../kernel/commands.js';
 
 /** What h() puts into an element: a node, or the text of anything else (null and undefined are left out). */
 export type Child = Node | string | number | boolean | null | undefined;
@@ -755,29 +755,8 @@ export function pickLevels(title = 'Select Storeys'): Promise<string[] | null> {
 }
 
 // ---------------------------------------------------------------- shortcuts and about
-export function shortcuts() {
-  const style = keyStyle();
-  const list = app.commands.all().filter((c: Command) => keysOf(c.id).length).sort((a: Command, b: Command) => a.label.localeCompare(b.label));
-  modal({
-    title: 'Keyboard Shortcuts', width: 560,
-    build: (b) => {
-      const filt = h('input', { type: 'text', placeholder: 'Filter', style: 'width:100%;margin-bottom:8px' });
-      const tbl = h('table', { class: 'grid' });
-      const draw = () => {
-        const q = filt.value.toLowerCase();
-        tbl.innerHTML = '<tr><th>Command</th><th>Shortcut</th><th>Ribbon</th></tr>';
-        for (const c of list) if (!q || c.label.toLowerCase().includes(q) || keysOf(c.id).join(' ').toLowerCase().includes(q)) tbl.append(h('tr', {}, h('td', {}, c.label), h('td', {}, keysOf(c.id).join(', ')), h('td', {}, app.ribbon?.where?.(c.id) || c.path || '')));
-      };
-      filt.oninput = draw;
-      filt.onkeydown = (e) => e.stopPropagation();
-      // (the list scrolls from the keyboard too: it takes the focus)
-      const scroller = h('div', { style: 'max-height:58vh;overflow:auto', tabindex: '0', role: 'region', 'aria-label': 'Shortcuts' }, tbl);
-      b.append(filt, scroller, h('div', { class: 'note' }, `${style === 'single' ? 'Type the letter anywhere in a view. Ctrl+K finds the other commands.' : `Type the two letters anywhere in a view${style === 'typed' ? ', then Enter' : ' (no Enter needed)'}.`} Esc cancels; Enter repeats the last command; Ctrl+Z / Ctrl+Y undo and redo; Tab cycles selection; Space flips while placing. File > Set Up the Interface changes how shortcuts are typed.`));
-      draw();
-    },
-    buttons: [{ label: 'Close', primary: true }],
-  });
-}
+/** Keyboard Shortcuts (its module loads when it is first opened). */
+export const shortcuts = lazy(() => import('./shortcutsUI.js'), 'shortcutsDialog');
 
 // What About says the build opens and exports, from what its plugins registered (a command's `exports`
 // names the format it writes; in the order the commands were registered).

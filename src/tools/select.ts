@@ -6,6 +6,7 @@
 import { nested, categories } from '../kernel/api.js';
 import * as G from '../core/geom.js';
 import { app, shell } from '../ctx.js';
+import { keyTip } from '../ui/controls.js';
 import { Tool } from './tool.js';
 import { paintItem, HIGHLIGHT } from '../views/painter.js';
 import { moveElements, moveInView, setWallEnds, sameHeights, topPatch, basePatch } from '../model/ops.js';
@@ -81,7 +82,7 @@ export class SelectTool extends Tool {
       this.press = null;
       const locked = new Set(lockedMembers([...app.selection])); // a group member picked with Tab stays put
       const ids = [...app.selection].filter((id) => !isPinned(id) && !locked.has(id)); // (and what a pinned group holds)
-      if (pr.hit && app.selection.has(pr.hit.id) && !ids.length) shell().setPrompt(locked.size ? 'It belongs to a group: Edit Group (EG) moves it on its own.' : 'Pinned, so it cannot be moved. Click its pin (or UP) to unpin it.');
+      if (pr.hit && app.selection.has(pr.hit.id) && !ids.length) shell().setPrompt(locked.size ? `It belongs to a group: Edit Group${keyTip('EG')} moves it on its own.` : 'Pinned, so it cannot be moved. Click its pin (or UP) to unpin it.');
       if (pr.hit && app.selection.has(pr.hit.id) && ids.length && (v.kind === 'plan' || v.kind === 'section')) {
         const ignore = new Set(ids);
         this.drag = { kind: 'move', start: pr.snapP || pr.p, ids, ignore, delta: [0, 0] };

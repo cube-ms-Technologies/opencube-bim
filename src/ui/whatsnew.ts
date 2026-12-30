@@ -38,6 +38,13 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
   {
+    id: '2026-12-30-own-shortcuts', date: '2026-12-30', title: 'Choose your own shortcuts', count: 2, notes: [
+      [0, 'Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or'
+        + ' keys held with Ctrl or Alt. It says when a key is taken, and puts one or all of them back.'],
+      [1, 'File > Set Up the Interface exports your settings and shortcuts as a file, and imports them in another browser.'],
+    ],
+  },
+  {
     id: '2026-12-30-set-up', date: '2026-12-30', title: 'Set up the interface your way', count: 1, notes: [[0, 'A first visit asks how you like to work, and'
       + ' File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new Tool palette (drawing tools at the left, Properties at the'
       + ' right), light or dark, tool names on or off, what the mouse does, shortcuts of two letters or one, and the command line shown or hidden.'
@@ -831,11 +838,7 @@ export const WHATS_NEW: CoreEntry[] = [
     notes: [],
   },
   {
-    id: '2026-11-04-tester-feedback',
-    date: '2026-11-04',
-    title: 'Quicker to look around, check and edit',
-    count: 9,
-    notes: [
+    id: '2026-11-04-tester-feedback', date: '2026-11-04', title: 'Quicker to look around, check and edit', count: 9, notes: [
       [0, 'Double-click the scroll wheel to zoom the view to fit the whole model or plan.'],
       [1, 'Rest the pointer on an element, in a plan, section or 3D view, to see its layer, object and type, materials and main sizes, without selecting it. 3D views now outline the element under the pointer too.'],
       [2, 'Settings has a Pointer hover section: turn the highlight or the quick properties card off there.'],
@@ -846,11 +849,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-11-04-cube-and-status-line',
-    date: '2026-11-04',
-    title: 'A lighter navigation cube, and one status line',
-    count: 8,
-    notes: [
+    id: '2026-11-04-cube-and-status-line', date: '2026-11-04', title: 'A lighter navigation cube, and one status line', count: 8, notes: [
       [0, 'The navigation cube is see-through until you point at it, then turns solid.'],
       [1, 'Click N, E, S or W on the compass under the cube to turn the view to that side. Clicking a face, edge or corner of the cube now turns the view smoothly.'],
       [2, 'The compass is a flat band on the ground, and the home button is quieter.'],
@@ -862,11 +861,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-11-03-panels-and-views',
-    date: '2026-11-03',
-    title: 'Panels and views you can arrange',
-    count: 6,
-    notes: [
+    id: '2026-11-03-panels-and-views', date: '2026-11-03', title: 'Panels and views you can arrange', count: 6, notes: [
       [0, () => `Drag a panel tab or its grip onto the compass that appears to dock it on any side, split it, tab it with another panel or float it. Views do the same within the views area, so a plan, a 3D view and ${sheets() ? 'a sheet' : 'a schedule'} can sit side by side.`],
       [1, 'Each frame has Position (dock, float, pop out into its own window), Maximise and Close. Narrow frames fold their tabs into "+N".'],
       [2, 'Views > Panels opens Properties, Project Explorer, Model Tree, Layers, Types, Settings and the panels its plugins add. The Layout button picks Default Layout, Plan and 3D or Coordination.'],
