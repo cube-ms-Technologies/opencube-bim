@@ -35,6 +35,10 @@ const text = (t: Text): string => (typeof t === 'function' ? t() : t);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]. Those of November 2026 are in whatsnewOlder.ts.
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-30-tab-close', date: '2026-12-30', title: 'Close any tab from the tab itself', count: 1, notes: [
+    [0, 'Where views or panels share a space as tabs, each tab shows a cross while the mouse is over it, which closes that tab and leaves'
+      + ' the one in front where it is. It takes the place of the cross at the far right, which stays where there is one tab.'
+      + ' On a touch screen the tab in front shows its cross. From the keyboard, Delete closes the tab that has the focus.']] },
   { id: '2026-12-30-main-menu', date: '2026-12-30', title: 'A main menu in groups, and a logo that leads to the start screen', count: 2, notes: [
     [0, 'The menu under the file badge shows all of its entries at once, in groups with pictures: files, export and import, objects, the project,'
       + ' the interface and help. The theme is chosen in it.'],
@@ -92,21 +96,13 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-12-29-darker-light-theme',
-    date: '2026-12-29',
-    title: 'Text is darker in the light theme',
-    count: 1,
-    notes: [
+    id: '2026-12-29-darker-light-theme', date: '2026-12-29', title: 'Text is darker in the light theme', count: 1, notes: [
       [0, 'In the light theme, the text of the ribbon, the panels, the menus and the dialogs is darker, its labels and hints most of'
         + ' all, and its thinnest text a little thicker again. The dark theme is as it was, and so is what you draw and print.'],
     ],
   },
   {
-    id: '2026-12-29-thicker-text',
-    date: '2026-12-29',
-    title: 'Text is thicker and darker',
-    count: 1,
-    notes: [
+    id: '2026-12-29-thicker-text', date: '2026-12-29', title: 'Text is thicker and darker', count: 1, notes: [
       [0, 'The thinnest text of the ribbon, the panels, the menus and the dialogs is drawn a step thicker, and the grey of labels'
         + ' and hints is darker in the light theme; in the dark theme the grey of hints is lighter. What you draw and print is as it was.'],
     ],
