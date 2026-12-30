@@ -103,7 +103,9 @@ const holes = () => regen.get(w.id).openings;
   type('wt-cavity', P.wrapOpenings.set('exterior'));
   ok(P.wrapOpenings.get(doc.type('wt-cavity')) === 'exterior' && P.wrapEnds.get(doc.type('wt-cavity')) === 'none' && P.wrapOpenings.options().length === 4, 'Properties of the type has both, and sets them');
   const text = exportIFC(doc, regen, {});
-  ok(/IFCWALL/.test(text) && !/NaN|undefined/.test(text), 'and the walls go to IFC');
+  // (what is not text: an id the export makes up, of 22 letters and digits, can have NaN in it)
+  const values = text.replace(/'(?:[^']|'')*'/g, "''");
+  ok(/IFCWALL/.test(values) && !/NaN|undefined/.test(values), 'and the walls go to IFC');
 }
 
 // ---------------------------------------------------------------- windows in a row
