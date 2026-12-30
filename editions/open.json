@@ -39,7 +39,8 @@
     "families-runtime",
     "object-editor",
     "sample-project",
-    "sample-healthcare"
+    "sample-healthcare",
+    "feedback"
   ],
   "branding": {
     "name": "openCUBE BIM",
@@ -57,7 +58,8 @@
       "label": "AGPL-3.0-only",
       "url": "https://www.gnu.org/licenses/agpl-3.0.html"
     },
-    "sourceUrl": "https://github.com/cube-ms-Technologies/opencube-bim"
+    "sourceUrl": "https://github.com/cube-ms-Technologies/opencube-bim",
+    "email": "open@cube.ms"
   },
   "kernel": {
     "projectFile": "ifc",

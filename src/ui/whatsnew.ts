@@ -48,6 +48,7 @@ export const WHATS_NEW: CoreEntry[] = [
         + ' or a file, anything you type or make, or who you are. The app you run yourself counts nothing.'],
     ],
   },
+  { id: '2026-12-30-feedback', date: '2026-12-30', title: 'Tell us what you think', count: 1, notes: [] },
   { id: '2026-12-30-long-terrains-and-detailed-facades', date: '2026-12-30',
     title: 'Long terrains keep their levels, and glazed facades with detailed outlines open at once', count: 6, notes: [] },
   {
