@@ -176,6 +176,8 @@ What you make stays on your computer: the app asks its server only for its own f
 settings and autosaves in the browser.
 A site that serves it can have it report its own errors, with no file names or contents (`hosting/README.md` says
 what a report holds). The app you run yourself reports nothing.
+Such a site can also have its page count visits with Google Analytics, without the name of any project or file
+(`hosting/README.md` says what Google is told); the app you run yourself counts none.
 The Feedback button sends nothing by itself: you see what goes, and send it yourself, on GitHub or by email.
 The files you save and export carry what Project Details holds, the author (your name, when you start a project)
 and organization among them, also in an IFC file's header and a PDF's properties; clear them there to leave them
