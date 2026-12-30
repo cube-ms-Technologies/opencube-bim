@@ -5,8 +5,8 @@
 # version of the agreement), so the Company holds its own record of them.
 #
 # It runs once the repository variable CLA_IN_FORCE is 'true' and the secret CLA_SIGNATURES_TOKEN is a
-# token that can write to the signatures repository; "cla" and "opener" are then both required status checks
-# on main (they are reported separately: a pull request with only "cla" green has not passed).
+# token that can write to the signatures repository; "cla" and "opener" are then both reported on every pull
+# request (separately: one with only "cla" green has not passed).
 # A new version of the agreement takes a new path-to-signatures (and a new sentence naming that
 # version), so everyone signs it again.
 #

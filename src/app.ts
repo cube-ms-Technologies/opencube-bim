@@ -19,7 +19,7 @@ import { initTheme, PREFS_KEY } from './ui/theme.js';
 import { uiIcon } from './ui/brand.js';
 import { askName, cleanName, paintAvatar, takeGivenName } from './ui/welcome.js';
 import { carryLayouts } from './ui/layout/manager.js';
-import { fileMenuItems } from './ui/fileMenu.js';
+import { initMainMenu } from './ui/mainMenu.js';
 import { newsSeen, showWhatsNew } from './ui/whatsnew.js';
 import { editionStartsOnScreen, initStartScreen, startOnScreen, startsOnScreen } from './ui/startScreen.js';
 import { initViewLinksUI } from './ui/viewLinks.js';
@@ -30,7 +30,6 @@ import { plugins } from './kernel/plugins.js';
 import { loadEdition } from './kernel/editions.js';
 import kernelOwn from './builtin.js';
 import type { EditionManifest } from './kernel/editions.js';
-import type { MenuItem } from './ui/shell.js';
 import type { CommandHelpers } from './ctx.js';
 import { byId } from './ui/dom.js';
 
@@ -64,14 +63,6 @@ function identity(prefs: { clientId?: string; user?: string }) {
   // no made-up default: the start screen asks for a name (doc.js records changes as 'Local user' until then)
   return { clientId, user: cleanName(prefs.user) };
 }
-
-// drops down from the badge at the project window's top left, listing what is registered (src/ui/fileMenu.js)
-function fileMenu() {
-  const r = byId('file-btn').getBoundingClientRect();
-  shell().menu(r.left, r.bottom + 4, fileMenuItems() as MenuItem[], 'file-menu');
-}
-
-
 
 function showUser() {
   const chip = byId('user-chip');
@@ -161,7 +152,7 @@ function boot() {
   app.cmdline = new CommandLine();
   app.cmdline.init();
   // project window header and portal bar
-  byId('file-btn').onclick = fileMenu;
+  initMainMenu(byId('file-btn'));
   byId('save-btn').innerHTML = `${uiIcon('save', 16)}<span>Save</span>`;
   byId('save-btn').onclick = () => commands.run('save');
   byId('help-btn').innerHTML = uiIcon('help', 19);

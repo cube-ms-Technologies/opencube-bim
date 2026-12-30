@@ -17,6 +17,23 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: Close any tab from the tab itself
+
+- Where views or panels share a space as tabs, each tab shows a cross while the mouse is over it, which closes that tab and leaves the one in front where it is. It takes the place of the cross at the far right, which stays where there is one tab. On a touch screen the tab in front shows its cross. From the keyboard, Delete closes the tab that has the focus.
+
+### 2026-12-30: A main menu in groups, and a logo that leads to the start screen
+
+- The menu under the file badge shows all of its entries at once, in groups with pictures: files, export and import, objects, the project, the interface and help. The theme is chosen in it.
+- The openCUBE BIM logo at the top left opens the start screen. Your project stays open behind it: Back to it, or Escape, returns to it.
+
+### 2026-12-30: A start screen for large monitors
+
+- The start screen fills a large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown by a picture of its model, taken while it is open, so one you have not opened since this update shows a cube.
+
+### 2026-12-30: Where the site turns it on, its page counts visits
+
+- Where the site that serves openCUBE BIM turns on Google Analytics, its page counts visits: when, for how long, the site you came from, your browser, device and rough place. It is never told the name of a project or a file, what you type or make, or who you are. The app you run yourself counts nothing.
+
 ### 2026-12-30: Tell us what you think
 
 - Feedback, at the top right, opens a report on GitHub, or an email, about a problem or an idea. You see everything before it goes, and your project and a picture of the view go only if you add them.

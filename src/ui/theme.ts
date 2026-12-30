@@ -48,10 +48,15 @@ function updateButton(pref: string) {
   b.title = `${LABEL[pref] || LABEL.system} (click to change)`;
 }
 
+/** Show a theme and keep it. */
+export function chooseTheme(pref: ThemePref) {
+  applyTheme(pref);
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(app.prefs)); } catch { /* private mode */ }
+}
+
 export function cycleTheme() {
   const cur = app.prefs?.theme || 'system';
-  applyTheme(NEXT[cur] || 'light');
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(app.prefs)); } catch { /* private mode */ }
+  chooseTheme(NEXT[cur] || 'light');
   app.ui?.toast?.(LABEL[app.prefs.theme ?? 'system']);
 }
 

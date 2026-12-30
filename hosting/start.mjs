@@ -2,10 +2,13 @@
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
 // The first script of the page where a site serves the app (hosting/prepare.mjs bundles it into site.js): it gives the
-// page the name of the person the site signed in, and reports the app's faults with Sentry, as reports.mjs says.
+// page the name of the person the site signed in, reports the app's faults with Sentry, as reports.mjs says, and counts
+// the page's visits with Google Analytics, as measure.mjs says.
 // prepare.mjs puts in USER_COOKIE, the cookie that names that person ('' for none), SENTRY_DSN, where reports go ('' for
-// nowhere), SITE_HOST, the one host they may come from, and RELEASE, the version.
+// nowhere), SITE_HOST, the one host they may come from and visits are counted at, GA_MEASUREMENT_ID, the data stream
+// that counts them ('' for none), and RELEASE, the version.
 import { init, captureException, captureMessage, globalHandlersIntegration } from '@sentry/browser';
+import { measure } from './measure.mjs';
 import { person, givePageName } from './person.mjs';
 import { browserOf, PRINTED, reporter } from './reports.mjs';
 
@@ -37,3 +40,6 @@ if (SENTRY_DSN && SITE_HOST && location.protocol === 'https:' && location.hostna
   console.error = (...said) => { error.apply(console, said); if (!hear(said, said.length === 1)) captureMessage(PRINTED, 'error'); };
   console.warn = (...said) => { warn.apply(console, said); hear(said, true); };
 }
+
+// (there alone, as reports: a copy served anywhere else counts no visits, whatever it was made ready with)
+if (GA_MEASUREMENT_ID && SITE_HOST && location.protocol === 'https:' && location.hostname === SITE_HOST) measure(window, GA_MEASUREMENT_ID);

@@ -16,7 +16,10 @@
 //   over the editor  File > Start Screen, with Escape back; what is behind it takes no key and no click, and leaving
 //                 a project with unsaved work is asked about first
 //   a file        dropped anywhere on it, opens
-//   its layout    its two columns end level, and nothing is cut off in a narrow window
+//   its layout    its two columns end level, and nothing is cut off in a narrow window; a large one is filled, with more
+//                 of the projects, as cards, or with the sample models where there are few
+//   pictures      (src/ui/pictures.ts) each project is shown by its model, as it was last open here, or by an open cube;
+//                 a picture goes with the last copy of its project
 // (tests/a11y.mjs checks it for accessibility.) The browser's part needs Playwright with Chromium, and Python 3.
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
@@ -28,6 +31,7 @@ import { pageCoverage } from './support.mjs';
 
 const { keptProjects, fmtWhen, sessionOf, autosaveKey, recentEntries, recentText, keepRecent, clearRecent } = await import('../src/ui/recent.js');
 const { memoryKV } = await import('../src/kernel/store.js');
+const { pictureOf, keepPicture, prunePictures } = await import('../src/ui/pictures.js');
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'} ${m}`); if (!c) fails++; };
 const is = (got, want, m) => ok(JSON.stringify(got) === JSON.stringify(want), `${m} (${JSON.stringify(got)}${JSON.stringify(got) === JSON.stringify(want) ? '' : `, not ${JSON.stringify(want)}`})`);
@@ -88,6 +92,17 @@ is([sessionOf('autosave:s1'), sessionOf('autosave')], ['s1', ''], "an autosave's
   is(await names(), ['p3', 'p2', 'p1'], 'of some kept at the same moment none is lost');
 }
 
+{
+  const kv = memoryKV(), of = (...ids) => Promise.all(ids.map((id) => pictureOf(kv, id)));
+  await Promise.all(['a', 'b', 'c'].map((id) => keepPicture(kv, id, `data:image/webp;base64,${id}`)));
+  await keepPicture(kv, 'a', 'data:image/webp;base64,newer');
+  is([await of('a', 'b', 'd', undefined), (await kv.get('pictures')).length], [['data:image/webp;base64,newer', 'data:image/webp;base64,b', null, null], 3], "a project's newest picture is the one kept, and one with none has none");
+  await prunePictures(kv, ['c', undefined, 'd']);
+  is([await of('a', 'b', 'c'), await kv.get('picture:a') ?? null, await kv.get('pictures')], [[null, null, 'data:image/webp;base64,c'], null, ['c']], 'those of projects that are kept no more go');
+  await kv.set('picture:e', 'https://example.org/a.png');
+  is(await of('e'), [null], 'and nothing but a picture itself is ever shown as one');
+}
+
 // ---------------------------------------------------------------- in the browser
 const require = createRequire(import.meta.url);
 let chromium;
@@ -144,7 +159,7 @@ try {
   is(await page.$$eval('.ss-learn-row b', (els) => els.map((e) => e.textContent)), ['Take the tour', 'Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'Learn has the tour and what there is to read');
   const links = await page.$$eval('#start-screen a', (els) => els.map((a) => ({ url: a.href, blank: a.target === '_blank' && a.rel.includes('noopener') })));
   ok(links.length >= 5 && links.every((a) => a.url.startsWith('https://') && a.blank), `each of its ${links.length} links opens in a tab of its own`);
-  const level = () => page.evaluate(() => ['.ss-left', '.ss-right'].map((c) => Math.round(document.querySelector(c).lastElementChild.getBoundingClientRect().bottom)));
+  const level = () => page.evaluate(() => ['.ss-left', '.ss-right'].map((c) => Math.round([...document.querySelector(c).children].filter((e) => !e.hidden).at(-1).getBoundingClientRect().bottom)));
   let ends = await level();
   ok(ends[0] === ends[1], `its two columns end level (${ends.join(' and ')})`);
   const two = await page.$$eval('.ss-hero button', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.width, r.height].map(Math.round).join(' '); }));
@@ -359,6 +374,98 @@ try {
   ok(seen.told && seen.marked && s.name === 'Hill School' && !s.user, `a project file dropped on it opens, with no name given (${s.name})`);
   ok(!kim.wrong.length, `and nothing went wrong${kim.wrong.length ? `: ${kim.wrong.slice(0, 3).join(' | ')}` : ''}`);
   await kim.context.close();
+
+  // a large screen
+  const ada = await visitor({ size: { width: 1920, height: 1080 } });
+  page = await ada.visit();
+  await screenOf(page);
+  /** How the page fills its window: what is out of sight below and beside, and how much is left empty at each side and at the foot. */
+  const filled = () => page.evaluate(() => {
+    const e = document.getElementById('start-screen'), m = e.querySelector('.ss-main').getBoundingClientRect(), f = e.querySelector('.ss-foot').getBoundingClientRect();
+    return { below: e.scrollHeight - e.clientHeight, beside: e.scrollWidth - e.clientWidth, side: Math.round((innerWidth - m.width) / 2), foot: Math.round(innerHeight - f.bottom) };
+  });
+  const fits = (f, side) => f.below <= 0 && f.beside <= 0 && f.side <= side && f.foot >= 0 && f.foot < 40;
+  let full = await filled();
+  ok(fits(full, 100), `on a large screen a first visit fills the window, and all of it is in sight (${JSON.stringify(full)})`);
+  is(await page.$$eval('.ss-gallery .ss-sample b', (els) => els.map((e) => e.textContent)), ['Office', 'Clinic', 'Hospital'], 'with the sample models on it, each to open at once');
+  const pair = await page.$$eval('.ss-hero button', (els) => els.map((e) => [e.offsetWidth, e.offsetHeight].join(' ')));
+  ok(pair.length === 2 && pair[0] === pair[1], `and the tour and the sample models still have buttons of one size (${pair.join(', ')})`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForFunction(() => document.querySelector('.ss-gallery').hidden);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForSelector('.ss-gallery .ss-sample');
+  ok(true, 'they go as the window gets smaller, and are back as it grows');
+  await page.click('.ss-gallery [data-do="starter:sample"]');
+  await project(page);
+  // (taken by itself, a moment after the project is left alone)
+  /** Wait for the open project to have a picture, or for that of project `gone` to be no more: whether it came to be in time. */
+  const within = (ms, gone) => page.evaluate(async ([limit, other]) => {
+    const [{ pictureOf }, { projectId }] = [await import('/src/ui/pictures.js'), await import('/src/ui/recent.js')], { store, doc } = window.opencubeApp;
+    const id = other ?? projectId(doc), end = Date.now() + limit;
+    while (!!(await pictureOf(store.kv, id)) === !!other) { if (Date.now() > end) return false; await new Promise((then) => { setTimeout(then, 100); }); }
+    return true;
+  }, [ms, gone]);
+  ok(await within(60000), 'a project opened has its picture taken by itself');
+  await rename(page, 'Hill School');
+  await page.evaluate(async () => {
+    const { keepRecent, projectId } = await import('/src/ui/recent.js'), { keepPicture, pictureOf } = await import('/src/ui/pictures.js');
+    const { store, doc } = window.opencubeApp, json = JSON.stringify(doc.toJSON()), taken = await pictureOf(store.kv, projectId(doc));
+    for (let n = 1; n <= 3; n++) {
+      await keepRecent(store.kv, { id: `ada${n}`, name: `Building ${n}`, time: n * 864e5, elements: 100 + n, unsaved: n === 2 }, json);
+      if (n !== 2) await keepPicture(store.kv, `ada${n}`, taken);
+    }
+    await keepPicture(store.kv, 'gone', taken);
+  });
+  await page.close();
+  page = await ada.visit();
+  await screenOf(page);
+  await page.waitForSelector('.ss-on > .ss-shot.there img');
+  const drawn = await page.evaluate(async () => {
+    const img = document.querySelector('.ss-on > .ss-shot img');
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const { data } = g.getImageData(0, 0, c.width, c.height), colours = new Set();
+    let there = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) { there++; colours.add(`${data[i] >> 5} ${data[i + 1] >> 5} ${data[i + 2] >> 5}`); }
+    return { size: [c.width, c.height], part: Math.round((there / (c.width * c.height)) * 100), colours: colours.size, corner: data[3] };
+  });
+  ok(drawn.size.join() === '960,600' && drawn.part > 15 && drawn.part < 90 && drawn.colours > 12 && drawn.corner === 0, `the project to go on with is shown by its model, on nothing (${JSON.stringify(drawn)})`);
+  await page.waitForFunction(() => document.querySelectorAll('.ss-row .ss-shot.there').length === 2);
+  is(await page.$$eval('.ss-row', (els) => els.map((e) => [e.querySelector('b').textContent, e.querySelector('.ss-shot img') ? 'picture' : e.querySelector('.ss-shot svg') ? 'cube' : 'nothing'])),
+    [['Building 3', 'picture'], ['Building 2', 'cube'], ['Building 1', 'picture']], 'the others by theirs, or by an open cube where there is none');
+  full = await filled();
+  ok(fits(full, 100) && (await page.$$('.ss-gallery .ss-sample')).length === 3, `with few projects the sample models fill the rest (${JSON.stringify(full)})`);
+  ends = await level();
+  ok(ends[0] === ends[1], `and the columns end level (${ends.join(' and ')})`);
+  ok(await within(20000, 'gone'), 'the picture of a project that is not kept is let go');
+  await page.evaluate(async () => {
+    const { keepRecent } = await import('/src/ui/recent.js'), { store } = window.opencubeApp;
+    for (let n = 4; n <= 24; n++) await keepRecent(store.kv, { id: `ada${n}`, name: `Building ${n}`, time: n * 864e5, elements: 100 + n, unsaved: n % 2 === 0 }, '{}');
+  });
+  await page.close();
+  page = await ada.visit();
+  await screenOf(page);
+  const many = [];
+  for (const [width, height, want, across] of [[1920, 1080, 8, 4], [2560, 1440, 10, 5], [3440, 1440, 12, 6], [3840, 2160, 18, 6], [1600, 820, 4, 4], [1440, 900, 5, 1]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction((n) => document.querySelectorAll('.ss-row').length === n, want, { timeout: 5000 }).catch(() => {});
+    const tops = await page.$$eval('.ss-row', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    // (parts of a card that reach out of it)
+    const over = await page.$$eval('.ss-row > *, .ss-row .ss-pill', (els) => els.filter((e) => {
+      const r = e.getBoundingClientRect(), c = e.closest('.ss-row').getBoundingClientRect();
+      return r.right > c.right + 1 || r.bottom > c.bottom + 1;
+    }).length);
+    const f = await filled(), bottoms = await level();
+    const good = tops.length === want && tops.filter((t) => t === tops[0]).length === across && !over && bottoms[0] === bottoms[1]
+      && f.beside <= 0 && (across === 1 || (f.below <= 1 && f.side <= width * 0.09));
+    if (!good) many.push(`${width} x ${height}: ${JSON.stringify({ tops, over, bottoms, ...f })}`);
+  }
+  is(many, [], 'with many projects, a larger window lists more of them, as cards in rows with nothing cut off, and a laptop its five');
+  ok(!ada.wrong.length, `and nothing went wrong${ada.wrong.length ? `: ${ada.wrong.slice(0, 3).join(' | ')}` : ''}`);
+  await ada.context.close();
 
   // the sample models elsewhere, and in an edition that has one alone, or none
   const lee = await visitor();

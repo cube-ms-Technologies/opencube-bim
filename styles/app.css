@@ -277,6 +277,17 @@ code {
   flex: 0 1 auto;
   gap: 12px;
   padding: 0 18px 0 10px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pb-portal:hover {
+  background: var(--hover);
+  border-color: var(--hover-border);
+}
+.pb-portal:focus-visible {
+  outline-offset: 2px;
 }
 .pb-home {
   display: grid;
@@ -3479,8 +3490,127 @@ code {
   content: "▸";
   color: var(--muted);
 }
-.file-menu {
-  width: 340px;
+/* the main menu (src/ui/mainMenu.js): File in a column of its own, the other groups in two columns beside it */
+.main-menu {
+  display: flex;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100vh - 12px);
+  padding: 0;
+  border-radius: var(--radius-modal);
+}
+.main-menu .mm-first {
+  flex: none;
+  width: 256px;
+  padding: 10px 8px 12px;
+  border-right: 1px solid var(--border-2);
+  background: var(--panel-2);
+}
+.main-menu .mm-rest {
+  display: grid;
+  grid: repeat(var(--rows), auto) / auto-flow 236px;
+  align-content: start;
+  gap: 8px 12px;
+  padding: 10px 12px 12px;
+}
+.main-menu .mi {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 34px;
+  padding: 3px 8px 3px 5px;
+}
+.main-menu .mi:hover,
+.main-menu .mi:focus-visible {
+  background: var(--accent-bg);
+}
+.main-menu .mm-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--tile);
+}
+.main-menu .mi:hover .mm-ic,
+.main-menu .mi:focus-visible .mm-ic {
+  background: var(--panel);
+}
+.main-menu .mm-ic:empty {
+  background: none;
+}
+.main-menu .mm-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.main-menu .mi kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+}
+.main-menu .mhead {
+  padding: 5px 8px 6px;
+  color: var(--ink-2);
+  font: 700 13px var(--font-head);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.main-menu .msep {
+  margin: 7px 8px;
+}
+/* the theme: three pictures, the one in use marked */
+.mm-themes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 3px 4px 3px 5px;
+}
+.mm-choice {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+}
+.mm-theme {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.mm-theme svg {
+  width: 16px;
+  height: 16px;
+}
+.mm-theme:hover {
+  background: var(--hover);
+}
+.mm-theme[aria-checked="true"] {
+  background: var(--accent-bg);
+}
+.mm-theme[aria-checked="true"] svg {
+  color: var(--accent-ink);
+}
+/* narrow windows: one column under another, and the whole of it scrolls */
+@media (max-width: 800px) {
+  .main-menu {
+    display: block;
+    width: 320px;
+  }
+  .main-menu .mm-first {
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-2);
+  }
+  .main-menu .mm-rest {
+    display: block;
+    padding: 6px 8px 10px;
+  }
 }
 
 .modal-back {

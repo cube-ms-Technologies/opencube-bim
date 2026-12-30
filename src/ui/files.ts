@@ -29,6 +29,7 @@ import { applyOp } from '../kernel/changes.js';
 import { packProject, readProject, zipEntries, ZIP_JSON, MB } from '../io/projectFile.js';
 import { OpenStopped, buildProject, sizeUp, fitOf, estimateNeed, staged, openingMark, yieldToPage, fmtMB } from '../io/openProject.js';
 import { busyCursor, statusProgress, progressPanel } from './busy.js';
+import { tidyPictures } from './pictures.js';
 import { autosaveKey, clearRecent, fmtWhen, keepRecent, keptProjects, projectId, recentEntries, recentText, sessionOf } from './recent.js';
 import type { AutosaveEntry, KeptProject, RecentEntry } from './recent.js';
 import { openSample, starterList } from './samples.js';
@@ -320,11 +321,10 @@ export const files: FileManager = {
     if (name == null) return;
     this.handle = null;
     this.savedName = null;
-    const was = app.doc;
     shell().attachDoc(newProject(app.identity, { name: name || 'Project Name' }), { fresh: true });
     if (named) return; // (the tour's)
     shell().toast(`New project created from the ${APP_NAME} architectural + structural template.`);
-    setUpOnFirst(was);
+    setUpOnFirst(null);
   },
 
   /** Open one of the projects to start from (starters.register in src/kernel/api.js). */
@@ -334,13 +334,12 @@ export const files: FileManager = {
     const doc: Doc = await s.build(app.identity);
     this.handle = null;
     this.savedName = null;
-    const was = app.doc;
     shell().attachDoc(doc, { fresh: true });
     const view = s.view && [...doc.c.views.values()].find((v) => v.name === s.view);
     if (view) shell().openView(view.id);
     const said = typeof s.opened === 'function' ? s.opened(doc) : s.opened; // (it may depend on what the project holds)
     if (said) shell().toast(said);
-    setUpOnFirst(was);
+    setUpOnFirst(null);
   },
 
   /** Choose one of them, and open it. */
@@ -760,6 +759,7 @@ export const files: FileManager = {
       const persisted = await globalThis.navigator?.storage?.persisted?.().catch(() => false);
       const [list, recent] = await Promise.all([this.autosaves(), recentEntries(kv)]);
       const kept = await Promise.all(caches().map(async ([id, def]) => [id, def, await Promise.resolve(def.info?.()).catch(() => null)] as const));
+      void tidyPictures(); // (those of what was removed here)
       if (!body) return;
       body.innerHTML = '';
       body.append(h('p', {}, est?.quota

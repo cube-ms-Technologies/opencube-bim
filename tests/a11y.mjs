@@ -330,7 +330,7 @@ try {
     for (const last of [false, true]) {
       await start.page.click('[data-do=samples]');
       if (!last) await check(start.page, start.cdp, start.issues, T('the sample models'));
-      await start.page.click('[data-do^=starter]');
+      await start.page.click('.dialog [data-do^=starter]');
       await start.page.waitForFunction(() => window.opencubeApp?.doc && !document.getElementById('start-screen'), null, { timeout: 60000 });
       if (!last) {
         await start.page.waitForSelector('[data-do=setup]');
@@ -343,6 +343,8 @@ try {
     }
     ok((await start.page.locator('.ss-row').count()) === 1, T('the start screen lists the other project it keeps'));
     await check(start.page, start.cdp, start.issues, T('the start screen, coming back'));
+    await start.page.setViewportSize({ width: 1280, height: 800 });
+    await check(start.page, start.cdp, start.issues, T('the start screen, coming back, in a smaller window'));
     await start.page.click('.ss-max');
     await start.page.waitForSelector('.ss-all');
     await check(start.page, start.cdp, start.issues, T('all recent projects'));

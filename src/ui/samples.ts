@@ -38,6 +38,21 @@ function sampleCard(s: Starter, largest: number, run: () => unknown): HTMLElemen
       s.elements ? h('span', { class: 'ss-bar', 'aria-hidden': 'true' }, bar) : null));
 }
 
+/** All of them, side by side, light to heavy: each opens as it is clicked. `done`: what follows, whether it opened or not. */
+export function sampleCards(done?: () => void): HTMLElement {
+  const list = starterList(), largest = Math.max(1, ...list.map((s) => s.elements ?? 0));
+  // (a script makes the project as it is opened, which can take a slower computer a few seconds: the card
+  // says so, and is given a frame to show it in, as the page draws nothing while the script runs)
+  const pick = (id: string) => once(async () => {
+    const said = box.querySelector(`[data-do="starter:${id}"] small`), was = said?.textContent ?? '';
+    if (said) said.textContent = 'Opening...';
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+    try { await app.files.openStarter(id); } finally { if (said) said.textContent = was; done?.(); }
+  });
+  const box = h('div', { class: 'ss-samples' }, ...list.map((s) => sampleCard(s, largest, () => pick(s.id))));
+  return box;
+}
+
 /** Choose a sample model, and open it. Where there is one alone, it opens at once. */
 export function openSample(): void {
   const list = starterList(), only = list[0];
@@ -45,18 +60,7 @@ export function openSample(): void {
   if (list.length === 1) { void once(() => app.files.openStarter(only.id)); return; }
   app.dialogs.modal({
     title: 'Open a sample model', width: `min(${40 + 306 * list.length}px, 94vw)`,
-    build: (b, api) => {
-      // (a script makes the project as it is opened, which can take a slower computer a few seconds: the card
-      // says so, and is given a frame to show it in, as the page draws nothing while the script runs)
-      const pick = (id: string) => once(async () => {
-        const said = b.querySelector(`[data-do="starter:${id}"] small`);
-        if (said) said.textContent = 'Opening...';
-        await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
-        try { await app.files.openStarter(id); } finally { api.close(); }
-      });
-      const largest = Math.max(1, ...list.map((s) => s.elements ?? 0));
-      b.append(h('div', { class: 'ss-samples' }, ...list.map((s) => sampleCard(s, largest, () => pick(s.id)))));
-    },
+    build: (b, api) => { b.append(sampleCards(() => api.close())); },
     buttons: [{ label: 'Cancel' }],
   });
 }
