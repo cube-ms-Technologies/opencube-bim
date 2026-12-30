@@ -37,9 +37,10 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
-  { id: '2026-12-30-large-screens', date: '2026-12-30', title: 'A start screen for large monitors', count: 1, notes: [
-    [0, 'The start screen fills a large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown'
-      + ' by a picture of its model, taken while it is open, so one you have not opened since this update shows a cube.']] },
+  { id: '2026-12-30-large-screens', date: '2026-12-30', title: 'A start screen for large monitors', count: 1, notes: [[0, 'The start screen fills a'
+    + ' large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown by a picture of its model, taken'
+    + ' while it is open, so one you have not opened since this update shows a cube.']] },
+  { id: '2026-12-30-feedback', date: '2026-12-30', title: 'Tell us what you think', count: 1, notes: [] },
   { id: '2026-12-30-long-terrains-and-detailed-facades', date: '2026-12-30',
     title: 'Long terrains keep their levels, and glazed facades with detailed outlines open at once', count: 6, notes: [] },
   {
