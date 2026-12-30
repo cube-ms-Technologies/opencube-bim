@@ -1,0 +1,8 @@
+{
+  "id": "feedback",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "requires": [],
+  "optional": [],
+  "description": "The Feedback button: the site's feedback form where it gives one, else an email or a public report, with details and a picture people can add. It sends nothing by itself."
+}

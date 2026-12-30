@@ -17,6 +17,8 @@ let mark = '';
 let copyright = '';
 let licence: BrandLicence | null = null;
 let sourceUrl = '';
+// where people can write to its makers ('' for none)
+let email = '';
 // the edition's own logo, drawn in the portal bar in place of the mark (null for none), and its page icon ('' for none)
 let logo: BrandLogo | null = null;
 let icon = '';
@@ -30,7 +32,7 @@ export interface BrandLogo { src: string; alt: string; height: number; aspect: n
 /** An edition's branding as its manifest gives it: each field is checked before it is taken. */
 export interface BrandingIn {
   name?: unknown; about?: unknown; links?: unknown; maker?: unknown; mark?: unknown;
-  copyright?: unknown; licence?: { label?: unknown; url?: unknown } | null; sourceUrl?: unknown;
+  copyright?: unknown; licence?: { label?: unknown; url?: unknown } | null; sourceUrl?: unknown; email?: unknown;
   logo?: { src?: unknown; alt?: unknown; height?: unknown; aspect?: unknown } | null; icon?: unknown;
 }
 
@@ -62,7 +64,7 @@ function takeLogo(l: BrandingIn['logo']): BrandLogo | null {
 /** The app's name with "a" or "an" before it, as a sentence needs ("an openCUBE BIM project"). */
 export const aApp = () => `${/^[aeiou]/i.test(APP_NAME) ? 'an' : 'a'} ${APP_NAME}`;
 
-/** Take an edition's branding: { name, about, links: [{ label, url }], maker, mark, copyright, licence: { label, url }, sourceUrl, logo: { src, alt, height, aspect }, icon }. What it leaves out stays as it is. */
+/** Take an edition's branding: { name, about, links: [{ label, url }], maker, mark, copyright, licence: { label, url }, sourceUrl, email, logo: { src, alt, height, aspect }, icon }. What it leaves out stays as it is. */
 export function setBranding(b: BrandingIn | null = {}) {
   if (typeof b?.name === 'string' && b.name.trim()) APP_NAME = b.name.trim();
   if (typeof b?.about === 'string') about = b.about;
@@ -73,13 +75,14 @@ export function setBranding(b: BrandingIn | null = {}) {
   if (b?.licence === null) licence = null;
   else if (typeof b?.licence?.label === 'string' && b.licence.label.trim()) licence = { label: b.licence.label.trim(), url: isUrl(b.licence.url) ? b.licence.url : '' };
   if (typeof b?.sourceUrl === 'string') sourceUrl = isUrl(b.sourceUrl) ? b.sourceUrl : '';
+  if (typeof b?.email === 'string') email = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(b.email.trim()) ? b.email.trim() : '';
   if (b && 'logo' in b) logo = takeLogo(b.logo);
   if (b && 'icon' in b) { icon = ownFile(b.icon); if (!icon && b.icon) refused('icon', b.icon); }
 }
 /** The edition's logo as it is drawn: its alt text the maker's name or the product's where it gives none. */
 const logoNow = (): BrandLogo | null => logo && { ...logo, alt: logo.alt || maker || APP_NAME };
-/** The branding taken: what About shows of the product ({ name, about, links, maker, mark, copyright, licence, sourceUrl }), and the edition's logo and page icon. */
-export const branding = () => ({ name: APP_NAME, about, links, maker, mark, copyright, licence, sourceUrl, logo: logoNow(), icon });
+/** The branding taken: what About shows of the product ({ name, about, links, maker, mark, copyright, licence, sourceUrl, email }), and the edition's logo and page icon. */
+export const branding = () => ({ name: APP_NAME, about, links, maker, mark, copyright, licence, sourceUrl, email, logo: logoNow(), icon });
 /** The third-party notices, beside the page in every build (tools/notices.mjs writes them). */
 export const NOTICES_PAGE = 'THIRD-PARTY-NOTICES.md';
 /** The names of the light and dark themes: the maker's ("Acme Light"), or plain where there is none. */

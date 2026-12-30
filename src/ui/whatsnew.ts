@@ -37,6 +37,7 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-30-feedback', date: '2026-12-30', title: 'Tell us what you think', count: 1, notes: [] },
   { id: '2026-12-30-long-terrains-and-detailed-facades', date: '2026-12-30',
     title: 'Long terrains keep their levels, and glazed facades with detailed outlines open at once', count: 6, notes: [] },
   {

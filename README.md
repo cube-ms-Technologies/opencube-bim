@@ -6,7 +6,7 @@
   <a href="https://github.com/cube-ms-Technologies/opencube-bim/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/cube-ms-Technologies/opencube-bim/actions/workflows/tests.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licence: AGPL-3.0-only" src="https://img.shields.io/badge/licence-AGPL--3.0--only-4794ba?style=flat-square"></a>
   <a href="docs/IFC-PROJECT-FILE.md"><img alt="openBIM: IFC4" src="https://img.shields.io/badge/openBIM-IFC4-2f7aa0?style=flat-square"></a>
-  <a href="#what-it-has"><img alt="Plugins: 39" src="https://img.shields.io/badge/plugins-39-1f5f80?style=flat-square"></a>
+  <a href="#what-it-has"><img alt="Plugins: 40" src="https://img.shields.io/badge/plugins-40-1f5f80?style=flat-square"></a>
   <a href="#running-it"><img alt="Written in TypeScript" src="https://img.shields.io/badge/written%20in-TypeScript-0e1e33?style=flat-square"></a>
 </p>
 
@@ -153,6 +153,13 @@ fails where it names one that no plugin here brings (`tests/kernel-classes.json`
 
 - **sample-project**: The sample project: a two-storey office to try the app on, put together from the parts each plugin contributes.
 - **sample-healthcare**: The sample clinic and the sample hospital: projects with their architecture, structure and dense building services, one small and one large, made when they are opened.
+
+</details>
+
+<details>
+<summary><b>Other</b> (1 plugin)</summary>
+
+- **feedback**: The Feedback button: the site's feedback form where it gives one, else an email or a public report, with details and a picture people can add. It sends nothing by itself.
 
 </details>
 

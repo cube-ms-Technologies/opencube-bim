@@ -4,7 +4,7 @@
 // The release made ready for the site that serves it: node hosting/prepare.mjs [dist]   (default: dist/)
 //
 // .github/workflows/deploy.yml runs this on the release it builds (npm run build), with what the repository's secrets
-// say of the site (hosting/README.md); anyone may run it the same way. Each of the two is optional, and with neither the
+// say of the site (hosting/README.md); anyone may run it the same way. Each of the three is optional, and with none the
 // release stays as the build made it:
 //   USER_COOKIE  the name of a cookie the site sets for the page's scripts after it signs someone in: base64url of the
 //                JSON { email, firstName, lastName }. The page then gives the app that person's name (person.mjs).
@@ -12,11 +12,15 @@
 //                app at (https://<host>/<path>/): a copy of the page served from any other host reports nothing. The
 //                reports' host is then the one address besides its own that the page's Content Security Policy lets it
 //                ask, and THIRD-PARTY-NOTICES.md there names Sentry's code. Without SENTRY_DSN the page reports nothing.
-// With either, it adds one script to the folder, site.js (start.mjs and what that imports, in one file), and its tag
+//   FEEDBACK_FORM  the https address of a feedback form that lets other sites show it. The Feedback button then opens it
+//                inside the app (plugins/feedback): the page says where it is, in <meta name="opencube-feedback">, and its
+//                policy lets it show pages of that host in a frame, and of no other. Without it the button offers the
+//                edition's email address and public list.
+// With one of the first two, it adds one script to the folder, site.js (start.mjs and what that imports, in one file), and its tag
 // before the page's first script, so that it runs before anything of the app.
 // The app itself is the one anybody builds: nothing here is part of `npm run build`. Each of these is refused, with
 // nothing written: a folder no build wrote, a page made ready already, a USER_COOKIE that is no cookie's name, a
-// SENTRY_DSN of another form or without a SITE_URL, a SITE_URL that is no https address, and a Content Security Policy
+// SENTRY_DSN of another form or without a SITE_URL, a SITE_URL or FEEDBACK_FORM that is no https address, and a Content Security Policy
 // that comes after the page's first script, does not run the page's own files or has no place for the reports' host.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,6 +60,24 @@ export function userCookie(name) {
   return name;
 }
 
+/** FEEDBACK_FORM as an address the page can hold as it is: { url, host }, or null for none. Throws on one that is no https
+ *  address, without repeating it. */
+export function feedbackForm(url) {
+  if (!url) return null;
+  const host = /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)\/[A-Za-z0-9._~/?=%-]*$/.exec(url)?.[1];
+  if (!host) throw new Error('FEEDBACK_FORM is not https://<host>/<path>');
+  return { url, host: `https://${host}` };
+}
+
+/** The page with the form's address in it, and its host let into the page's frames; or throws, saying why. */
+export function withForm(page, form) {
+  const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]*)">\n/.exec(page.replace(/<!--[\s\S]*?-->/g, (c) => ' '.repeat(c.length)));
+  if (!policy) throw new Error('index.html has no Content Security Policy for the form to go in');
+  if (/(?:^|; )frame-src /.test(policy[1])) throw new Error('the policy of index.html says already what the page may show in a frame');
+  const end = policy.index + policy[0].length;
+  return `${page.slice(0, end - '">\n'.length)}; frame-src ${form.host}">\n<meta name="opencube-feedback" content="${form.url}">\n${page.slice(end)}`;
+}
+
 /** The page with the script's tag before its first script and, for reports, their host in its policy, and the rest as it
  *  was; or throws, saying why. */
 export function ready(page, host = '') {
@@ -73,17 +95,22 @@ export function ready(page, host = '') {
   return `${head}${TAG}\n${page.slice(first)}`;
 }
 
-/** Makes the build in the folder `dist` ready for its site, `site` ({ dsn, url, cookie }, each optional), and says what it
+/** Makes the build in the folder `dist` ready for its site, `site` ({ dsn, url, cookie, form }, each optional), and says what it
  *  did; or throws, having written nothing. */
-export async function prepare(dist, { dsn = '', url = '', cookie = '' } = {}) {
+export async function prepare(dist, { dsn = '', url = '', cookie = '', form = '' } = {}) {
   const at = (f) => path.join(dist, f);
   const missing = ['.opencube-build', 'index.html', 'THIRD-PARTY-NOTICES.md'].filter((f) => !fs.existsSync(at(f)));
   if (missing.length) throw new Error(`not a build of the app (no ${missing.join(', ')}): npm run build writes one`);
-  const reports = reportsTo(dsn), host = siteHost(url), name = userCookie(cookie);
+  const reports = reportsTo(dsn), host = siteHost(url), name = userCookie(cookie), feedback = feedbackForm(form);
   if (reports && !host) throw new Error('SENTRY_DSN needs SITE_URL, the address the site serves the app at: a copy served anywhere else reports nothing');
-  if (!reports && !name) return 'left as the build made it (no USER_COOKIE or SENTRY_DSN)';
+  if (!reports && !name && !feedback) return 'left as the build made it (no USER_COOKIE, SENTRY_DSN or FEEDBACK_FORM)';
   const built = fs.readFileSync(at('index.html'), 'utf8');
-  const page = ready(built, reports);
+  const shows = feedback ? 'shows the feedback form' : 'shows no feedback form (no FEEDBACK_FORM)';
+  if (!reports && !name) {
+    fs.writeFileSync(at('index.html'), withForm(built, feedback));
+    return `ready for its site: the page ${shows}, and loads no ${SCRIPT} (no USER_COOKIE or SENTRY_DSN)`;
+  }
+  const own = ready(built, reports), page = feedback ? withForm(own, feedback) : own;
   // (the version reports name: the commit the build stamped the page with)
   const release = `open-bim@${/<meta name="opencube-commit" content="([0-9a-f]{7})[0-9a-f]{33}">/.exec(built)?.[1] ?? 'dev'}`;
   const { build } = await import('esbuild');
@@ -106,7 +133,7 @@ export async function prepare(dist, { dsn = '', url = '', cookie = '' } = {}) {
   fs.writeFileSync(at(SCRIPT), script.contents);
   fs.writeFileSync(at('index.html'), page);
   return `ready for its site: the page loads ${SCRIPT} (${Math.ceil(script.contents.length / 1e3)} KB) before its first script, `
-    + `${name ? 'gives the app the name of whom the site signed in' : 'gives no name (no USER_COOKIE)'}, `
+    + `${name ? 'gives the app the name of whom the site signed in' : 'gives no name (no USER_COOKIE)'}, ${shows}, `
     + `and ${dsn ? `reports faults as ${release}` : 'reports nothing (no SENTRY_DSN)'}`;
 }
 
@@ -115,7 +142,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const name = path.relative(process.cwd(), dist) || dist;
   try {
     const env = (key) => process.env[key]?.trim() || '';
-    console.log(`${name}: ${await prepare(dist, { dsn: env('SENTRY_DSN'), url: env('SITE_URL'), cookie: env('USER_COOKIE') })}`);
+    console.log(`${name}: ${await prepare(dist, { dsn: env('SENTRY_DSN'), url: env('SITE_URL'), cookie: env('USER_COOKIE'), form: env('FEEDBACK_FORM') })}`);
   } catch (err) {
     console.error(`prepare: ${name}: ${err.message}`);
     process.exit(1);

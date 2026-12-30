@@ -124,9 +124,11 @@ jobs:
           SITE_URL: ${{ secrets.SITE_URL }}
           USER_COOKIE: ${{ secrets.USER_COOKIE }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          FEEDBACK_FORM: ${{ secrets.FEEDBACK_FORM }}
         run: |
           [ -n "$SENTRY_DSN" ] || echo "::warning::There is no secret SENTRY_DSN, so the editor goes up without error reports"
           [ -n "$USER_COOKIE" ] || echo "::warning::There is no secret USER_COOKIE, so the page gives the editor no name and it asks for one"
+          [ -n "$FEEDBACK_FORM" ] || echo "::warning::There is no secret FEEDBACK_FORM, so the Feedback button offers an email and the public list"
           node hosting/prepare.mjs dist
       # (a dot-file is not in the artifact: the build's mark stays behind)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
