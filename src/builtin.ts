@@ -80,7 +80,7 @@ const CATALOG: CatalogDef = {
   plans: (doc, storeys) => [...storeys.map((l) => (planView as Tables['planView'])(doc, l.id, 'ceiling')), ...storeys.map((l) => (planView as Tables['planView'])(doc, l.id, 'structural'))],
 };
 
-// The File menu, top to bottom.
+// The main menu: its groups by their headings, each with the places of what goes in it (docs/PLUGINS.md lists them).
 const FILE_MENU: FileMenuEntry[] = [
   { order: 10, head: 'File' },
   { order: 15, label: 'Start Screen', command: 'startScreen' },
@@ -88,19 +88,24 @@ const FILE_MENU: FileMenuEntry[] = [
   { order: 30, label: 'Open...', key: 'Ctrl+O', command: 'open' },
   { order: 60, label: 'Save', key: 'Ctrl+S', command: 'save' },
   { order: 70, label: 'Save As...', key: 'Ctrl+Shift+S', command: 'saveAs' },
+  { order: 72, separator: true },
   { order: 75, label: 'Recover Autosaved...', command: 'recoverAutosaved' },
   { order: 77, label: 'Browser Storage...', command: 'browserStorage' },
-  { order: 80, separator: true },
   { order: 90, head: 'Export' },
-  { order: 160, separator: true },
+  { order: 165, head: 'Import' },
+  { order: 195, head: 'Objects' },
+  { order: 215, head: 'Project' },
   { order: 220, label: 'Project Details...', command: 'projectInfo' },
   { order: 230, label: 'Opening View...', command: 'openingView' },
   { order: 240, label: 'Units...', key: 'UN', command: 'units' },
-  { order: 245, label: 'Take the Tour', command: 'tour' },
+  { order: 245, head: 'Interface' },
   { order: 250, label: 'Keyboard Shortcuts', key: 'KS', command: 'shortcuts' },
   { order: 255, label: 'Set Up the Interface...', command: 'setupUI' },
   { order: 260, label: `Theme: System / ${themeNames().light} / ${themeNames().dark}`, command: 'theme' },
-  { label: "What's new", run: () => whatsNewDialog(), order: 800 },
+  { order: 400, head: 'More' }, // (what a plugin adds with no order)
+  { order: 790, head: 'Help' },
+  { order: 795, label: 'Take the Tour', command: 'tour' },
+  { order: 800, label: "What's new", icon: 'news', run: () => whatsNewDialog() },
   { label: `About ${APP_NAME}`, command: 'about', order: 810 },
 ];
 

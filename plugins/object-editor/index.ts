@@ -53,7 +53,7 @@ export default {
     api.tools.idle(() => customTools?.inPlaceIdle() ?? null);
     api.actions.register('objects.loadFamily', LOAD_FAMILY);
     api.commands.register('familyEditor', { label: 'New Object', icon: 'family', path: 'File > New', run: lazy(editor, 'openFamilyEditor', {}) });
-    api.commands.register('loadFamily', { label: 'Load Object', icon: 'family', path: 'Link & Import > Library', run: lazy(editor, 'loadFamilyFile') });
+    api.commands.register('loadFamily', { label: 'Load Object', icon: 'loadobject', path: 'Link & Import > Library', run: lazy(editor, 'loadFamilyFile') });
     api.commands.register('editFamily', { label: 'Edit Object', icon: 'family', path: 'Selected: Doors > Mode', run: editFamily });
     api.fileMenu.add({ order: 200, label: 'New Object...', command: 'familyEditor' });
     api.fileMenu.add({ order: 210, label: 'Load Object...', command: 'loadFamily' });

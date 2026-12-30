@@ -46,7 +46,7 @@
     "src/plugin": 1,
     "src/plugin-api": 32,
     "src/tools": 85,
-    "src/ui": 555,
+    "src/ui": 554,
     "src/views": 127
   },
   "nonNull": {}

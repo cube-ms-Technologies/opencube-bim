@@ -247,9 +247,9 @@ export function idleTool() { for (const fn of idleTools.all()) { const t = fn();
 export const sketchKinds = keyed<SketchKindDef>('sketch.kinds');
 // shortcuts.register(keys, commandId)                                 'WA', 'DR', ... (besides a command's own keys)
 export const shortcuts = keyed<string>('shortcuts');
-// fileMenu.add({ label (a string, or a function that says it when the menu is made), command or run, key, order, when }),
+// fileMenu.add({ label (a string, or a function that says it when the menu is made), command or run, key, icon, order, when }),
 //   ({ head, order }), ({ separator: true, order })
-//   the File menu, in `order` (src/ui/fileMenu.js)
+//   the main menu, in `order`: a heading starts a group (src/ui/mainMenu.js)
 export const fileMenu = listed<FileMenuEntry>('fileMenu');
 // files.opener(ext, { label, mime, open(file), read(bytes, doc, opts) }): a kind of file besides the app's own
 //   that Open takes: ext with its dot ('.ifc'), label what the open dialog calls it ('IFC model'), mime its
