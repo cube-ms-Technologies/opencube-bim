@@ -408,9 +408,9 @@ export interface SketchKindDef {
   [hook: string]: any;
 }
 
-/** An entry of the File menu: a command or a run, a heading, or a separator, in `order`. */
+/** An entry of the main menu: a command or a run, a heading (the entries after it are its group), or a separator, in `order`. */
 export type FileMenuEntry =
-  | { /** A string, or a function that says it each time the menu is made. */ label: string | (() => string); command?: string; run?(): unknown; key?: string; order?: number; when?(): boolean }
+  | { /** A string, or a function that says it each time the menu is made. */ label: string | (() => string); command?: string; run?(): unknown; key?: string; /** An icon's name: its command's where this gives none. */ icon?: string; order?: number; when?(): boolean }
   | { head: string; order?: number }
   | { separator: true; order?: number };
 

@@ -26,6 +26,11 @@ Below are the changes users have seen on the way to it, newest first.
 - The 3D view no longer draws stray lines across a wall between windows that stand in a row.
 - The sample office, clinic and hospital are more carefully built: stairs with handrails that join, guard rails round stair openings, copings on parapets, walls that go down to the ground, and chairs that face their desks.
 
+### 2026-12-30: A main menu in groups, and a logo that leads to the start screen
+
+- The menu under the file badge shows all of its entries at once, in groups with pictures: files, export and import, objects, the project, the interface and help. The theme is chosen in it.
+- The openCUBE BIM logo at the top left opens the start screen. Your project stays open behind it: Back to it, or Escape, returns to it.
+
 ### 2026-12-30: A start screen for large monitors
 
 - The start screen fills a large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown by a picture of its model, taken while it is open, so one you have not opened since this update shows a cube.

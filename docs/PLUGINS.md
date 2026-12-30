@@ -952,7 +952,7 @@ api.ribbon.addPanel('architecture', ['Rooms', [null, [null, 'kioskTag']]], { at:
 api.styles.add(new URL('./kiosks.css', import.meta.url));   // a stylesheet of its own, while it is loaded
 api.ribbon.addQuick('kiosk', { at: 5 });   // a button on the quick access bar, at its place among the kernel's
 api.views.explorerItem('sheet', { label: 'Kiosk Sheet', command: 'kioskSheet', order: 35 });   // in a sheet's menu in the Project Explorer
-api.fileMenu.add({ label: 'Kiosks to CSV', command: 'exportKiosks', order: 155 });   // or { label, run }, { head }, { separator: true }
+api.fileMenu.add({ label: 'Kiosks to CSV', command: 'exportKiosks', order: 155 });   // the main menu: or { label, run, icon }, { head }, { separator: true }
 api.settings.addDialog({ command: 'kioskSettings', group: 'Kiosks' });
 api.settings.addSection({ key: 'kiosks', title: 'Kiosks', order: 50, rows: ({ sw, div, esc, refresh }) => [sw('Open late', on, set, 'After hours')] });   // the Settings panel
 api.contextMenu.add(({ view, event, selection }) => ['-', { label: 'Audit kiosks here', run }]);   // the right-click menu in a view
@@ -960,6 +960,11 @@ api.properties.addSection('kiosk', { id: 'audit', render: (els, ctx) => element 
 api.panels.register('kiosks', { label: 'Kiosks', icon: 'furniture', spot: { dock: 'right' }, el: () => new KiosksPanel() });
 api.icons.register('kiosk', '<rect x="7" y="9" width="18" height="16" rx="1"/><path d="M5 9h22l-3-4H8z"/>');   // an icon of its own (icon: 'kiosk')
 ```
+
+The main menu's entries go in the group their `order` puts them in: File from 10, Export 90, Import 165,
+Objects 195, Project 215, Interface 245, More 400 (where an entry with no `order` goes) and Help 790. A `head`
+of your own starts another group, which holds the entries after it, up to the next heading. An entry shows its
+command's icon, or the `icon` it names.
 
 A panel is `[title, items]`; an item is a command id (a large button), an array of ids (a stack of
 small ones) or `{ split: [...], labels: [...] }`. A tool brings a tab of its own while it runs with

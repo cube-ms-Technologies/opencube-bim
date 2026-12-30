@@ -19,8 +19,9 @@ export default {
     const to = places();
     if (!to.email && !to.issues) return;
     api.whatsNew.notes(WHATS_NEW_NOTES);
+    api.icons.register('feedback', '<path d="M5 6h22v16H15l-6 6v-6H5z"/><path style="stroke:var(--icon-accent,#3d8dbb)" d="M10 11.5h12M10 16.5h8"/>');
     api.commands.register('feedback', {
-      label: 'Send Feedback', also: ['Report a Problem', 'Suggest an Idea'], icon: 'text', path: 'File',
+      label: 'Send Feedback', also: ['Report a Problem', 'Suggest an Idea'], icon: 'feedback', path: 'File',
       run: lazy(() => import('./ui.js'), 'openFeedback'),
     });
     api.fileMenu.add({ order: 805, label: 'Send Feedback...', command: 'feedback' });

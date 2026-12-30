@@ -39,7 +39,7 @@ export default {
         return `Sample office opened. Try WA (wall) and DR (door). The Project Explorer lists its plans${paper ? `, Section 1 and ${paper}` : ' and Section 1'}.`;
       },
     });
-    api.commands.register('openSample', { label: 'Open Sample Model...', icon: 'open', path: 'File', run: () => app.files.openSample() });
+    api.commands.register('openSample', { label: 'Open Sample Model...', icon: 'sample', path: 'File', run: () => app.files.openSample() });
     api.fileMenu.add({ order: 50, label: 'Open Sample Model...', command: 'openSample' });
   },
 } satisfies Plugin;

@@ -35,11 +35,12 @@
 <body>
 <div id="app">
   <header id="titlebar" class="pbar">
-    <div class="pb-isl pb-portal">
-      <div id="brand" class="pb-home" title="openCUBE BIM"></div>
+    <!-- the logo: to the start screen, over the open project (src/ui/startScreen.js) -->
+    <button id="home-btn" type="button" class="pb-isl pb-portal" title="Go to the start screen. The project stays open.">
+      <span id="brand" class="pb-home"></span>
       <span class="pb-div"></span>
-      <div class="pb-proj"><b>openCUBE BIM</b><span>BIM editor</span></div>
-    </div>
+      <span class="pb-proj"><b>openCUBE BIM</b> <span>BIM editor</span></span>
+    </button>
     <label class="pb-isl pb-search">
       <span id="search-ico" class="pb-sico"></span>
       <input id="search" type="search" placeholder="Search commands" autocomplete="off" spellcheck="false">
@@ -54,7 +55,7 @@
   <main id="pmain" class="pmain">
     <section id="docwin" class="docwin" aria-label="Project window">
       <div id="dw-head" class="dw-head">
-        <button id="file-btn" class="dw-menu" title="File: new, open, save as, import, export and settings" aria-haspopup="menu"><span class="dw-badge"></span><span class="dw-chev" aria-hidden="true"></span></button>
+        <button id="file-btn" class="dw-menu" title="File: new, open, save as, import, export and settings" aria-haspopup="menu" aria-expanded="false"><span class="dw-badge"></span><span class="dw-chev" aria-hidden="true"></span></button>
         <h1 id="title" class="dw-title"></h1>
         <span class="dw-pill edit">Editing</span>
         <span id="dw-ver" class="dw-ver"></span>

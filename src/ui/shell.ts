@@ -201,6 +201,10 @@ export class Shell {
     showBrand($('brand'));
     const proj = document.querySelector('.pb-proj b');
     if (proj) proj.textContent = APP_NAME;
+    $('brand').removeAttribute('title'); // (its button says where it goes)
+    // (its name starts with the words in it, as a screen reader's user may be told them)
+    $('home-btn').setAttribute('aria-label', `${[...document.querySelectorAll('.pb-proj > *')].map((x) => x.textContent).join(' ')}: go to the start screen`);
+    $('home-btn').onclick = () => app.commands.run('startScreen');
     $('search-ico').innerHTML = uiIcon('search', 18);
     $('info-btn').innerHTML = uiIcon('info', 17);
     $('info-btn').onclick = () => app.commands.run('projectInfo');
@@ -710,10 +714,6 @@ export class Shell {
 
   menu(x: number, y: number, items: readonly MenuItem[], cls = '') {
     const opener = document.activeElement;
-    // (not the command search, which is still being typed in as its list shows)
-    const fromKeyboard = opener?.id !== 'search'
-      && (() => { try { return !!opener?.matches?.(':focus-visible') && opener !== document.body; } catch { return false; } })();
-    this.closeMenus();
     const m = document.createElement('div');
     m.className = `menu ${cls}`;
     m.setAttribute('role', 'menu');
@@ -722,9 +722,6 @@ export class Shell {
     const by = opener instanceof HTMLElement && opener !== document.body
       ? (opener.getAttribute('aria-label') || opener.title || opener.textContent || '').trim() : '';
     m.setAttribute('aria-label', (head !== '-' && head?.head) || by.split(':')[0].slice(0, 60) || 'Context menu');
-    // the menu opens as the right button goes down; the browser's own menu event comes as it goes
-    // up, on this menu: never let the browser's menu cover it
-    m.addEventListener('contextmenu', (e) => e.preventDefault());
     for (const it of items) {
       if (it === '-') { const s = document.createElement('div'); s.className = 'msep'; m.appendChild(s); continue; }
       if (it.head) { const h = document.createElement('div'); h.className = 'mhead'; h.textContent = it.head; m.appendChild(h); continue; }
@@ -737,9 +734,22 @@ export class Shell {
       if (!it.disabled) d.onclick = () => { this.closeMenus(); it.run?.(); };
       m.appendChild(d);
     }
+    return this.openMenu(m, x, y);
+  }
+
+  /** Opens a menu made of [role=menuitem] elements, its top left corner at x, y where there is room. */
+  openMenu(m: HTMLElement, x: number, y: number): HTMLElement {
+    const opener = document.activeElement;
+    // (not the command search, which is still being typed in as its list shows)
+    const fromKeyboard = opener?.id !== 'search'
+      && (() => { try { return !!opener?.matches?.(':focus-visible') && opener !== document.body; } catch { return false; } })();
+    this.closeMenus();
+    // the menu opens as the right button goes down; the browser's own menu event comes as it goes
+    // up, on this menu: never let the browser's menu cover it
+    m.addEventListener('contextmenu', (e) => e.preventDefault());
     // the keyboard: the arrows, Home and End move between the items, Enter or Space runs one, Tab leaves
     // (Escape closes it: onKey); opened from the keyboard, the first item takes the focus
-    const live = () => [...m.querySelectorAll<HTMLElement>('[role=menuitem]:not([aria-disabled=true])')];
+    const live = () => [...m.querySelectorAll<HTMLElement>(':is([role=menuitem], [role=menuitemradio]):not([aria-disabled=true])')];
     m.addEventListener('keydown', (e) => {
       const list = live();
       if (!list.length) return;
