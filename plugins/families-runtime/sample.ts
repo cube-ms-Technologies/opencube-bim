@@ -3,7 +3,8 @@
 
 // Custom objects in the sample projects: trees, hedges and rows of solar panels, and those of the sample office
 // (sample.contribute in src/kernel/api.js).
-import { addForm, createInPlace } from './inplace.js';
+import { commitFamily, createInPlace, famOf } from './inplace.js';
+import { hedgeForms, treeForms } from './trees.js';
 import type { Doc } from '../../src/plugin/model.js';
 import type { PluginApi } from '../../src/plugin-api/declared.js';
 import type { FamilySolid } from './build.js';
@@ -13,34 +14,32 @@ type XY = [x: number, y: number];
 
 /** A custom object of these forms, at a point of a storey. */
 function stand(doc: Doc, category: string, name: string, levelId: string, p: XY, offset: number, forms: FamilySolid[]) {
-  const el = createInPlace(doc, { category, name, levelId });
-  for (const form of forms) addForm(doc, el.id, form);
+  const el = createInPlace(doc, { category, name, levelId }), family = famOf(doc, el);
+  if (family) commitFamily(doc, el, { ...family, solids: forms });
   doc.setEl(el.id, { p, offset });
   return el.id;
 }
 
 /** A material of theirs, added to the project if it does not have it. */
-function material(doc: Doc, id: string, name: string, color: string, cut: string, cls: string) {
-  if (!doc.c.materials.has(id)) doc.add('materials', { id, name, color, cut, cls });
+function material(doc: Doc, id: string, name: string, color: string, cut: string, cls: string, more = {}) {
+  if (!doc.c.materials.has(id)) doc.add('materials', { id, name, color, cut, cls, ...more });
   return id;
 }
-const leaves = (doc: Doc) => material(doc, 'm-leaves', 'Site - Leaves', '#6f9450', 'earth', 'Earth');
+// (leaves and bark: without edges in a shaded 3D view, which would be all edges)
+const GREENS = [['m-leaves', 'Site - Leaves', '#6f9450'], ['m-leaves-light', 'Site - Light Leaves', '#86a862'], ['m-leaves-dark', 'Site - Dark Leaves', '#5d8143']];
+const greens = (doc: Doc) => GREENS.map(([id, name, color]) => material(doc, id, name, color, 'earth', 'Earth', { edges: false }));
+// (what stands at a point is always the same, and unlike what stands at another)
+const seedOf = ([x, y]: XY) => Math.round(x * 7919 + y * 104729);
 
-/** A tree of a height: a trunk, and a round crown over it. */
+/** A tree of a height. No two are alike: the point it stands at decides its shape (trees.js). */
 export function plantTree(doc: Doc, levelId: string, p: XY, offset: number, height: number) {
-  const mat = leaves(doc), r = height * 0.27, low = height * 0.36, mid = (height + low) / 2, half = (height - low) / 2, n = 12;
-  // (the crown is half an outline of it turned about the trunk; a working plane that stands: u outward, v up)
-  const crown = Array.from({ length: n + 1 }, (_, i) => Math.PI * (i / n - 0.5)).map((a) => [Math.max(0, r * Math.cos(a)), mid + half * Math.sin(a)]);
-  return stand(doc, 'planting', 'Tree', levelId, p, offset, [
-    { kind: 'cylinder', name: 'Trunk', cx: 0, cy: 0, cz: 0, r: height * 0.02, h: mid, segments: 12, mat: 'm-wood' },
-    { kind: 'revolve', name: 'Crown', loops: [crown], axis: [[0, 0], [0, height]], a0: 0, a1: 360, mat,
-      wp: { o: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1], n: [0, -1, 0] } },
-  ]);
+  const bark = material(doc, 'm-bark', 'Site - Bark', '#7d6652', 'wood', 'Wood', { edges: false });
+  return stand(doc, 'planting', 'Tree', levelId, p, offset, treeForms(height, seedOf(p), { bark, leaves: greens(doc) }));
 }
 
 /** A clipped hedge, w along x and d along y. */
-export function plantHedge(doc: Doc, levelId: string, p: XY, offset: number, [w, d, h]: [w: number, d: number, h: number]) {
-  return stand(doc, 'planting', 'Hedge', levelId, p, offset, [{ kind: 'box', name: 'Hedge', x: 0, y: 0, z: 0, w, d, h, mat: leaves(doc) }]);
+export function plantHedge(doc: Doc, levelId: string, p: XY, offset: number, size: [w: number, d: number, h: number]) {
+  return stand(doc, 'planting', 'Hedge', levelId, p, offset, hedgeForms(size, seedOf(p), greens(doc)));
 }
 
 /** A row of solar panels w long, its middle at p: tilted to face south, on legs. */

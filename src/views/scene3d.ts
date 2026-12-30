@@ -114,6 +114,10 @@ export class Scene3D {
   declare ambient: THREE.HemisphereLight;
   /** The elements merged by material, for 3D and section views. */
   declare batches: Batches;
+  /** Whether the edges of leaves and the like are made (addSoftEdges): from the first view that draws them on. */
+  declare softEdges?: boolean;
+  /** Those edges, which a shaded 3D view leaves out. */
+  declare softLines: WeakSet<object>;
   /** Chunks of the batches still to build after the last prepare. */
   declare batchesLeft?: number;
   /** Whether the frame being prepared draws from the batches. */
@@ -233,6 +237,7 @@ export class Scene3D {
     fill.position.set(0.6, 0.5, 0.4);
     this.scene.add(fill);
     this.objs = new Map();
+    this.softLines = new WeakSet();
     this.mats = new Map();
     this.edgeMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.78 });
     this.edgeMatDrawing = new THREE.LineBasicMaterial({ color: 0x202020 }); // sections and sheets stay crisp
@@ -433,6 +438,7 @@ export class Scene3D {
     group.userData.id = el.id;
     const meshes = [], shapes = [];
     const batched = !parts.some((p) => p.matrices);
+    let soft: Mesh[] | undefined;
     for (const p of parts) {
       const mat = this.material(p.mat || 'm-default', 'shaded', doc);
       let mesh: THREE.Mesh, edges = null;
@@ -467,14 +473,35 @@ export class Scene3D {
       if (batched) this.batches.add(mesh, el.id, `m|${p.mat || 'm-default'}`);
       // a class drawn without edges (thin bars would be all edges: edges3d), and a shape drawn many times; zoning envelopes stay light
       if (classTrait(doc, el.cat, 'edges3d') === false || p.mat === 'm-envelope' || (p.matrices && !edges)) continue;
-      if (!edges) edges = new THREE.LineSegments(edgeGeometry(mesh.geometry.attributes.position.array), this.edgeMat);
-      edges.userData = { id: el.id, edge: true };
-      group.add(edges);
-      if (batched) this.batches.add(edges, el.id, 'e');
+      // (leaves and the like, drawn without edges when shaded: made when a view first wants them)
+      if (!edges && doc.c.materials.get(p.mat || 'm-default')?.edges === false) { soft ??= []; soft.push(mesh); continue; }
+      this.addEdges(group, el.id, edges ?? new THREE.LineSegments(edgeGeometry(mesh.geometry.attributes.position.array), this.edgeMat), batched);
     }
     this.els.add(group);
     fix(group);
-    this.objs.set(el.id, { group, meshes, sig: g.sig, detail, cat: el.cat, typeKey: el.typeId, batched, shapes });
+    this.objs.set(el.id, { group, meshes, sig: g.sig, detail, cat: el.cat, typeKey: el.typeId, batched, shapes, soft });
+    if (this.softEdges) this.addSoftEdges(el.id);
+  }
+
+  addEdges(group: SceneObj['group'], id: string, edges: Edges, batched: boolean, soft = false): void {
+    edges.userData = { id, edge: true };
+    if (soft) this.softLines.add(edges);
+    group.add(edges);
+    if (batched) this.batches.add(edges, id, soft ? 'e|soft' : 'e');
+  }
+
+  // The edges of an element's leaves (MaterialFields.edges), for the views that draw them.
+  addSoftEdges(id: string): void {
+    const o = this.objs.get(id);
+    if (!o?.soft) return;
+    for (const { geometry: g } of o.soft) {
+      // (a mesh merged into a batch has its corners through an index)
+      const pos = (g.index ? g.toNonIndexed() : g).attributes.position.array;
+      this.addEdges(o.group, id, new THREE.LineSegments(edgeGeometry(pos), this.edgeMat), !!o.batched, true);
+    }
+    o.soft = undefined;
+    fix(o.group);
+    this.version++;
   }
 
   // A shape placed by matrices, held once for every element that draws it (the same positions:
@@ -630,6 +657,10 @@ export class Scene3D {
   // the elements it left and the ones it is on are styled again; after an edit, only the objects
   // whose look it may have changed (sceneEdits.js restyles).
   prepare(doc: Doc, view: ViewRec, opts: PrepareOpts = {}): void {
+    const style = opts.style || view.style || 'shaded';
+    // (leaves are drawn with their edges only where edges make the picture)
+    const softEdges = view.kind !== '3d' || style === 'hidden' || style === 'wireframe';
+    if (softEdges && !this.softEdges) { this.softEdges = true; for (const id of this.objs.keys()) this.addSoftEdges(id); }
     this.batchesLeft = opts.batch && this.batches.update({ budget: opts.batchBudget ?? Infinity }) ? this.batches.left() : 0;
     const key = prepKey(this, doc, view, opts), at = `${this.version}|${doc.epoch}`;
     const hk = hoverKey(opts);
@@ -642,7 +673,6 @@ export class Scene3D {
       for (const id of ids) { const o = this.objs.get(id); if (o) this.styleEl(doc, view, id, o, last.ctx); }
       return;
     }
-    const style = opts.style || view.style || 'shaded';
     const edges = style !== 'shaded' || view.edges !== false;
     const sel = opts.selection || new Set();
     const themed = !!opts.themed;
@@ -662,10 +692,10 @@ export class Scene3D {
     viewGraphics(doc, null, view); // the view's filters (visibility) and overrides
     const batch = !!opts.batch;
     this.batchOn = batch;
-    const ctx = { style, edges, sel, themed, inkEdges, ink, batch, opts };
+    const ctx = { style, edges, softEdges, sel, themed, inkEdges, ink, batch, opts };
     const again = restyles(doc, view, last?.key !== key, last && last.hk !== hk ? [...hoverIdsOf(last.ctx.opts), ...hoverIdsOf(opts)] : []);
     for (const [id, o] of this.objs) if (again(id, o)) this.styleEl(doc, view, id, o, ctx);
-    this.batchStyle = batch ? { meshes: style !== 'wireframe', edges, mat: (m) => this.material(m, style, doc, themed), edgeMat: inkEdges ? this.edgeMatInk : ink } : null;
+    this.batchStyle = batch ? { meshes: style !== 'wireframe', edges, softEdges, mat: (m) => this.material(m, style, doc, themed), edgeMat: inkEdges ? this.edgeMatInk : ink } : null;
     if (!batch) this.batches.hideAll();
     this.prep = { key, hk, ctx, at };
   }
@@ -699,7 +729,7 @@ export class Scene3D {
   // The look of an element that is shown, and not as a ghost: selected, under the pointer, see-through, in a
   // issue's colours or with a Graphic Override; true when it is in no state of its own and its batch draws it.
   styleShown(doc: Doc, view: ViewRec, id: string, el: ElementRec, o: SceneObj, ctx: StyleCtx): boolean | undefined {
-    const { style, edges, sel, themed, inkEdges, ink, opts } = ctx;
+    const { style, edges, softEdges, sel, themed, inkEdges, ink, opts } = ctx;
     const hl = sel.has(id);
     const xr = !hl && opts.xray?.has(id);
     // an element with elements inside it (a linked model) is tinted whole only while it is the one under the
@@ -717,7 +747,7 @@ export class Scene3D {
         if (ov) m = this.overrideMaterial(m, ov, themed);
         c.material = tint != null ? this.tintMaterial(tint) : hl ? this.hlMat : hov && !xr ? this.hoverMaterial(m) : m;
       } else if (c.isLineSegments) {
-        c.visible = edges || hl || hov;
+        c.visible = (edges && (softEdges || !this.softLines.has(c))) || hl || hov;
         if (plain) continue;
         const e = hl ? this.hlEdge : hov ? this.hoverEdge : xr ? this.ghostEdge : inkEdges ? this.edgeMatInk : ink;
         c.material = ov && !hl && !hov ? this.overrideEdge(e, ov) : e;
