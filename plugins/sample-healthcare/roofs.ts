@@ -15,7 +15,7 @@ export function plantScreen(b: Builder, st: Storey) {
       roomBounding: false });
     const n = Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / (BAY / 2));
     // (the posts stand inside the screen)
-    const [dx, dy] = p[0] === q[0] ? [220, 0] : [0, -220];
+    const [dx, dy] = p[0] === q[0] ? [175, 0] : [0, -175];
     for (let i = 0; i <= n; i++) steel.post([p[0] + ((q[0] - p[0]) * i) / n + dx, p[1] + ((q[1] - p[1]) * i) / n + dy], 0, HIGH, 'sc-h200');
   };
   louvre([W, W], [W, stair]);
@@ -53,11 +53,11 @@ export function helipad(b: Builder, st: Storey, bay: number) {
   // columns over the building's own, struts from those past the deck's corners, and bracing both ways
   for (const p of [[cx, 0], [cx, 7200], [cx, 13500], [cx - 7200, 7200], [cx + 7200, 7200]] as XY[]) steel.post(p, 0, under - 600, 'sc-tube400');
   for (const [dx, y, to] of [[-7200, 0, 3600], [7200, 0, 3600], [-7200, 13500, 13200], [7200, 13500, 13200]]) {
-    steel.member([cx + dx, y, 200], [cx + dx * 0.62, to, under - 300], 'bm-shs150');
+    steel.member([cx + dx, y, 160], [cx + dx * 0.62, to, under - 300], 'bm-shs150');
   }
-  steel.cross([cx, 300], [cx, 6900], 400, under - 700, 'bm-shs150');
-  steel.cross([cx, 7500], [cx, 13200], 400, under - 700, 'bm-shs150');
-  steel.cross([cx + 300, 7200], [cx + 6900, 7200], 400, under - 700, 'bm-shs150');
+  steel.cross([cx, 150], [cx, 7050], 400, under - 700, 'bm-shs150');
+  steel.cross([cx, 7350], [cx, 13350], 400, under - 700, 'bm-shs150');
+  steel.cross([cx + 150, 7200], [cx + 7050, 7200], 400, under - 700, 'bm-shs150');
   access(b, st, [cx + R, cy], DECK);
 }
 

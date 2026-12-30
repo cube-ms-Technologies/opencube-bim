@@ -41,6 +41,10 @@ export interface Storey { level: LevelRec; next: LevelRec | null; height: number
 // and main pipes (LOW), and the small pipes that cross under those (CROSS); then the ceiling.
 export const POCKET = 400, HIGH = 740, MID = 1060, LOW = 1230, CROSS = 1360, CEILING = 1500;
 
+// Behind the fixtures of a wet room is a services duct: how far from the corridor (in the toilets, from the middle wall)
+// its panel's face is, which the fixtures hang on, and the pipes in it: the soil stack, the drain and the water.
+export const DUCT_FACE = 425, WET = 260;
+
 export class Builder {
   readonly doc: Doc;
   /** What is built, how long it is, and where its shafts' bay begins. */

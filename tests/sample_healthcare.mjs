@@ -147,6 +147,6 @@ async function check(name, build, { least, most, draws, rooms: many, plans: sets
 }
 
 const [only] = process.argv.slice(2);
-if (only !== 'hospital') await check('the clinic', buildClinic, { least: 2500, most: 4500, draws: 0.45, rooms: 50, plans: 8 });
-if (only !== 'clinic') await check('the hospital', buildHospital, { least: 15000, most: 20000, draws: 1.8, rooms: 300, plans: 20 });
+if (only !== 'hospital') await check('the clinic', buildClinic, { least: 2500, most: 4500, draws: 0.5, rooms: 50, plans: 8 });
+if (only !== 'clinic') await check('the hospital', buildHospital, { least: 15000, most: 20000, draws: 1.9, rooms: 300, plans: 20 });
 process.exit(fails ? 1 : 0);

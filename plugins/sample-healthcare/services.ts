@@ -3,8 +3,8 @@
 
 // The services of a storey above ground: the mains over each corridor, and what joins them to the rooms on one
 // side of it and to the core on the other.
-import { BAY, CEILING, CORE, CORRIDOR, CROSS, HIGH, LOW, MID, Main, POCKET, SIDES } from './frame.js';
-import { kitOf, middle, roomsOf } from './building.js';
+import { BAY, CEILING, CORE, CORRIDOR, CROSS, DUCT_FACE, HIGH, LOW, MID, Main, POCKET, SIDES, WET } from './frame.js';
+import { TOILETS, kitOf, middle, roomsOf, sideFace } from './building.js';
 import { plantRoom } from './clinic.js';
 import type { Builder, Side, Storey, XY, XYZ } from './frame.js';
 import type { Kit } from './programme.js';
@@ -29,9 +29,9 @@ export const DUCT_RISERS = [
 ] as const;
 /** How far into the core the shafts' pipes and ducts stand. */
 export const RISER_W = 1600;
-/** How far from the corridor a wet room's stack and drain are, and a toilet's stack from the middle wall. */
-export const WET = 440, TOILET_STACK = 560;
-export const TRAY_W = 1500, TRAYS = { power: 950, data: 1400 };
+/** How far from the middle wall the toilets' stack is. */
+export const TOILET_STACK = 560;
+export const TRAY_W = 113, TRAYS = { power: 950, data: 1400 };
 
 /** The mains over a corridor. */
 export interface Mains { sa: Main; ra: Main; ea: Main; power: Main; data: Main; pipe: { [K in RiserKey]: Main } }
@@ -41,7 +41,7 @@ export interface Ctx { b: Builder; st: Storey; side: Side; H: number; m: Mains }
 export function services(b: Builder, st: Storey) {
   for (const side of SIDES) {
     const H = st.height;
-    const ends: XY = [450, b.length - 450], near = (x: number) => Math.abs(x - b.shaft - BAY / 2);
+    const ends: XY = [125, b.length - 125], near = (x: number) => Math.abs(x - b.shaft - BAY / 2);
     // the ducts step down away from the shaft
     const step = (sizes: [w: number, h: number][], system: string) => (x: number) => {
       const [w, h] = sizes[near(x) < 9000 ? 0 : near(x) < 19000 ? 1 : 2];
@@ -131,8 +131,8 @@ function room(c: Ctx, kit: Kit, bay: number, h: number) {
     sp = over;
   }
   if (kit.ensuite || kit.basin) wetRoom(c, kit, bay, h);
-  gases(c, kit, xc, h);
-  electrics(c, kit, xc, h);
+  gases(c, kit, xc, h, sideFace(b, st, side, bay, h).s);
+  electrics(c, kit, bay, h);
 }
 
 /** A pipe from a main to a connector under it: down, across under the other mains, and down to it. */
@@ -144,8 +144,9 @@ export function tap({ b, st, H, m }: Ctx, key: RiserKey, to: XYZ, d: number) {
 /** Half a bay's water closet and basin, against the corridor, draining to the stack between the two halves. */
 function wetRoom(c: Ctx, kit: Kit, bay: number, h: number) {
   const { b, st, side, m } = c, xc = middle(bay), C = c.H - CEILING;
-  const basin = b.place('plumbFixture', 'pf-basin', st, [xc + h * 1300, side.y(590)], side.back, 0);
-  const wc = kit.ensuite ? b.place('plumbFixture', 'pf-wc', st, [xc + h * 500, side.y(620)], side.back, 0) : null;
+  // (each against the duct's panel, a water closet's back being its other side)
+  const basin = b.place('plumbFixture', 'pf-basin-duct', st, [xc + h * 1300, side.y(DUCT_FACE + 225)], side.back, 0);
+  const wc = kit.ensuite ? b.place('plumbFixture', 'pf-wc-duct', st, [xc + h * 500, side.y(DUCT_FACE + 280)], side.back + Math.PI, 0) : null;
   tap(c, 'dcw', basin[0], 15);
   tap(c, 'dhw', basin[1], 15);
   // (the drain falls 1 in 100 to the stack, between the beams of the storey below)
@@ -161,14 +162,14 @@ function wetRoom(c: Ctx, kit: Kit, bay: number, h: number) {
 }
 
 /** Medical gases to the outlets by the beds, on the wall beside the next bay. */
-function gases({ b, st, side, H, m }: Ctx, kit: Kit, xc: number, h: number) {
+function gases({ b, st, side, H, m }: Ctx, kit: Kit, xc: number, h: number, face: number) {
   if (!kit.gas) return;
   (['o2', 'ma', 'vac'] as const).forEach((key, i) => {
     const x = xc + h * (3260 - i * 70), z = H - CROSS + 40 - i * 40, p = m.pipe[key].at(x), system = `sys-${key}`;
     let from: XYZ = [x, p[1], z];
     b.pipe(st, [p, from], system, 15);
     for (const v of kit.gas ?? []) {
-      const [inlet] = b.place('plumbFixture', 'pf-gas', st, [xc + h * 3520, side.y(v + i * 180)], (h * Math.PI) / 2, 1500);
+      const [inlet] = b.place('plumbFixture', 'pf-gas', st, [xc + h * (face - 25), side.y(v + i * 180 + h * 20)], (h * Math.PI) / 2, 1500);
       const turn: XYZ = [x, inlet[1], z];
       b.pipe(st, [from, turn], system, 15);
       b.pipe(st, [turn, [inlet[0], inlet[1], z], inlet], system, 15);
@@ -177,16 +178,25 @@ function gases({ b, st, side, H, m }: Ctx, kit: Kit, xc: number, h: number) {
   });
 }
 
-/** Lights, outlets, and a conduit for power and one for data from the trays to them. */
-function electrics({ b, st, side, H, m }: Ctx, kit: Kit, xc: number, h: number) {
+/**
+ * Lights, outlets, and a conduit for power and one for data from the trays to them: over the trays and the pipes, under
+ * the ducts, and down inside the wall; or, where a room is open to the next, down the column between the two.
+ */
+function electrics({ b, st, side, H, m }: Ctx, kit: Kit, bay: number, h: number) {
+  const xc = middle(bay), { s: face, column } = sideFace(b, st, side, bay, h), turn = (h * Math.PI) / 2, z = H - LOW + 63;
   for (const [s, v] of kit.lights) b.place('lightFixture', 'lf-troffer', st, [xc + h * s, side.y(v)], 0, H - CEILING);
-  const wall = xc + h * 3530, turn = (h * Math.PI) / 2;
-  for (const [typeId, vs, main, s, lower] of [['ef-socket', kit.sockets, m.power, 3050, 0], ['ef-data', kit.data, m.data, 2960, 60]] as const) {
-    for (const v of vs) b.place('elecFixture', typeId, st, [wall, side.y(v)], turn, 900);
-    const x = xc + h * s, z = H - MID - lower, last = Math.max(...vs);
-    b.run('conduit', st, [[x, main.y, z], [x, side.y(last), z], [wall, side.y(last), z], [wall, side.y(last), 980]], { typeId: 'cdt-emt', d: 25 });
+  const at = (s: number, v: number): XY => [xc + h * s, side.y(v)];
+  const kinds = [{ typeId: 'ef-socket', vs: column ? [130] : kit.sockets, main: m.power }, { typeId: 'ef-data', vs: column ? [-130] : kit.data, main: m.data }];
+  const far = (k: { vs: number[] }) => Math.max(...k.vs);
+  for (const { typeId, vs, main } of kinds) {
+    // (the one that goes further is the one further from the wall, so that the two do not cross)
+    // (in the middle of a partition, beside the one of the room behind it)
+    const last = far({ vs }), drop = column ? at(face - 13, last) : at(face + 50, last + h * 20);
+    const [x] = at(last === Math.max(...kinds.map(far)) ? 2960 : 3050, 0);
+    for (const v of vs) b.place('elecFixture', typeId, st, at(face - 20, v), turn, 900);
+    b.run('conduit', st, [[x, main.y, z], [x, drop[1], z], [...drop, z], [...drop, column ? 986 : 943]], { typeId: 'cdt-wall', d: 25 });
   }
-  b.place('elecFixture', 'ef-switch', st, [xc + h * 3530, side.y(700)], turn, 1200);
+  if (!column) b.place('elecFixture', 'ef-switch', st, at(face - 20, 700), turn, 1200);
 }
 
 /** The corridor's own lights and sprinklers. */
@@ -228,15 +238,15 @@ function coreRoom({ b, st, side, H, m }: Ctx, bay: number, units: number) {
 function toilets(c: Ctx, bay: number) {
   const { b, st, side, H, m } = c, C = H - CEILING, x0 = bay * BAY, back = side.back;
   const y = (d: number) => side.y(-CORRIDOR - CORE + d); // (from the middle wall)
-  const xs = [900, 1900, 2900, 4300, 5300, 6300].map((d) => x0 + d), xc = x0 + BAY / 2;
-  const drain = (x: number): XYZ => [x, y(320), -POCKET + Math.abs(x - xc) / 100];
-  const wet = m.pipe.dcw.at(xc + 250), feed: XYZ = [wet[0], y(270), H - CROSS];
+  const xs = TOILETS.map((d) => x0 + d), xc = x0 + BAY / 2;
+  const drain = (x: number): XYZ => [x, y(WET), -POCKET + Math.abs(x - xc) / 100];
+  const wet = m.pipe.dcw.at(xc + 250), feed: XYZ = [wet[0], y(WET), H - CROSS];
   b.pipe(st, [wet, [wet[0], wet[1], H - CROSS], feed], 'sys-dcw', 32);
   b.pipe(st, [drain(xc), [xc, y(TOILET_STACK), drain(xc)[2]]], 'sys-san', 100, 'pt-pvc');
   for (const half of [xs.slice(0, 3).reverse(), xs.slice(3)]) {
     let from = feed, low = drain(xc);
     for (const x of half) {
-      const [cold, san] = b.place('plumbFixture', 'pf-wc', st, [x, y(500)], back, 0);
+      const [cold, san] = b.place('plumbFixture', 'pf-wc-duct', st, [x, y(DUCT_FACE + 280)], back + Math.PI, 0);
       const over: XYZ = [x, cold[1], H - CROSS];
       b.pipe(st, [from, over], 'sys-dcw', 25);
       b.pipe(st, [over, cold], 'sys-dcw', 15);

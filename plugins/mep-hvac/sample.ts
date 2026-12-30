@@ -23,8 +23,8 @@ export function sampleHVAC({ doc, storeys }: { doc: Doc; storeys: ElementRecord[
     run('duct', [[7500, 5500, 2950], [7500, 5500, 2900]], SA(300, 250));
     run('duct', [[10500, 2700, 2950], [10500, 4500, 2950], [10500, 4500, 2900]], SA(300, 250));
     for (const p of [[10500, 4500], [7500, 5500], [7500, 9500]]) add({ cat: 'airTerminal', typeId: 'at-sd600', levelId: L1.id, p, rot: 0, offset: 2700, flow: 150 });
-    // return air to a grille in the plant room
-    run('duct', [[15000, 1300, 1400], [15000, 1300, 2950], [17000, 1300, 2950], [17000, 4500, 2950], [17000, 4500, 2900]], { typeId: 'dut-rect', system: 'sys-ra', w: 400, h: 300 });
-    add({ cat: 'airTerminal', typeId: 'at-rg600', levelId: L1.id, p: [17000, 4500], rot: 0, offset: 2700, flow: 450 });
+    // return air from a grille in the same ceiling
+    run('duct', [[15000, 1300, 1400], [15000, 1300, 2950], [9000, 1300, 2950], [9000, 1300, 2900]], { typeId: 'dut-rect', system: 'sys-ra', w: 400, h: 300 });
+    add({ cat: 'airTerminal', typeId: 'at-rg600', levelId: L1.id, p: [9000, 1300], rot: 0, offset: 2700, flow: 450 });
   });
 }
