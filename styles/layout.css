@@ -134,8 +134,11 @@
 .lf-multi .lf-tab.on {
   box-shadow: inset 0 -2px 0 var(--cube-blue-500, #4794ba);
 }
-/* a tab's cross: its room is kept, so no tab changes width as it shows (a frame's only tab has the
-   frame's own close button) */
+/* a tab's cross: its room is kept, so no tab changes width as it shows. A frame's only tab has none, and
+   the frame's own close button shows instead: never both */
+.lf-multi .lf-btn.lf-x {
+  display: none;
+}
 .lf-tab-x {
   display: none;
 }
@@ -149,8 +152,9 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  margin-left: -2px;
+  margin-left: 2px;
   border-radius: 5px;
+  background: color-mix(in srgb, var(--fg-1) 6%, transparent);
   opacity: 0;
 }
 .lf-tab:hover .lf-tab-x,
@@ -240,7 +244,7 @@
 .lf-btn svg {
   display: block;
 }
-/* very narrow frames keep the close button and the tab */
+/* very narrow frames keep a close button and the tab */
 @container (max-width: 200px) {
   .lf-grip,
   .lf-btn.lf-max {
@@ -248,9 +252,6 @@
   }
   .lf-tab {
     padding: 0 6px;
-  }
-  .lf-alone .lf-tab-x {
-    display: none;
   }
 }
 /* the view that tools and the keyboard act on, when several views are on screen */

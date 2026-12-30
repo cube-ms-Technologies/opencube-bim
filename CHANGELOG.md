@@ -19,7 +19,7 @@ Below are the changes users have seen on the way to it, newest first.
 
 ### 2026-12-30: Close any tab from the tab itself
 
-- Where views or panels share a space as tabs, each tab shows a cross while the mouse is over it, which closes that tab and leaves the one in front where it is. On a touch screen the tab in front shows its cross. From the keyboard, Delete closes the tab that has the focus.
+- Where views or panels share a space as tabs, each tab shows a cross while the mouse is over it, which closes that tab and leaves the one in front where it is. It takes the place of the cross at the far right, which stays where there is one tab. On a touch screen the tab in front shows its cross. From the keyboard, Delete closes the tab that has the focus.
 
 ### 2026-12-30: Long terrains keep their levels, and glazed facades with detailed outlines open at once
 

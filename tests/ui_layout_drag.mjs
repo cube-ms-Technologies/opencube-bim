@@ -167,6 +167,7 @@ try {
   const tab = (it) => page.locator(`.lf-tab[data-item="${it}"]`);
   const cross = (it) => tab(it).locator('.lf-tab-x');
   const shows = (it) => cross(it).evaluate((x) => getComputedStyle(x).display !== 'none' && getComputedStyle(x).opacity === '1');
+  const frameClose = (it) => page.evaluate((i) => getComputedStyle(document.querySelector(`.lf-tab[data-item="${i}"]`).closest('.lf').querySelector('.lf-x')).display !== 'none', it);
   const state = () => page.evaluate(() => { const ui = window.opencubeApp.ui; return { active: `v:${ui.activeView.id}`, open: [...ui.controllers.keys()].map((id) => `v:${id}`) }; });
   await page.evaluate((id) => {
     const app = window.opencubeApp, more = [...app.doc.c.views.values()].filter((v) => !app.ui.controllers.has(v.id)).slice(0, 2);
@@ -178,6 +179,7 @@ try {
   const tabs = (await where(views[0])).tabs;
   const [back, other] = tabs.filter((t) => t !== views[0]);
   const hidden = !(await shows(back)) && !(await shows(views[0]));
+  ok(!(await frameClose(back)), 'a frame of several tabs has no close button of its own');
   const w0 = (await tab(back).boundingBox()).width;
   await tab(back).hover();
   await settle();
@@ -209,13 +211,13 @@ try {
   const s3 = await state();
   ok(s2.active === other && s2.open.length === s1.open.length && !s3.open.includes(other), `a tap on the cross of a tab at the back brings it to the front (${s2.active}); on the front one's, it closes it`);
 
-  // the last tab of a frame has no cross of its own: the frame's close button is beside it
+  // one cross or the other: a frame of several tabs has no close button of its own, and one with one tab has it
   await page.evaluate(() => window.opencubeApp.ui.closeInactive());
   await page.waitForTimeout(300);
   const last = (await state()).active;
   await tab(last).hover();
   await settle();
-  ok(!(await shows(last)), 'a tab alone in its frame shows no cross');
+  ok(!(await shows(last)) && (await frameClose(last)), 'a tab alone in its frame shows no cross, and the frame shows its close button');
 } finally {
   await browser.close();
   server.kill();
