@@ -9,6 +9,6 @@ export default [
     + ' and ducts, pipes, medical gases, sprinklers, cable trays and equipment modelled and joined up. There are plans for every'
     + ' storey, 3D views, sections and schedules, and everything in them can be changed. Open sample model, on'
     + ' the start screen and in the File menu, offers them and the sample office.'],
-  ['2026-12-30-sample-models', 1, 'The hospital is a large project, of about 17,000 elements: its whole model takes a few seconds to appear,'
+  ['2026-12-30-sample-models', 1, 'The hospital is a large project, of about 18,000 elements: its whole model takes a few seconds to appear,'
     + ' and changes to its ducts and pipes take longer than in the clinic.'],
 ] satisfies [entry: string, at: number, text: string][];

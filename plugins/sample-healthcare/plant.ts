@@ -4,14 +4,16 @@
 // What joins the storeys, in the clinic and in the hospital: the risers in the shafts and the soil stacks; the air
 // handling on their roofs; and the hospital's plant, in its basement (chillers, pumps, water, medical gases,
 // switchboards) and on its roof (cooling towers). The clinic's is in clinic.ts.
-import { BAY, CORE, CORRIDOR, CROSS, HIGH, Main, NORTH, POCKET, SIDES, SOUTH } from './frame.js';
+import { BAY, CORE, CORRIDOR, CROSS, HIGH, Main, NORTH, POCKET, SIDES, SOUTH, WET } from './frame.js';
 import { hasStack, isWet, middle, roomsOf } from './building.js';
-import { DUCT_RISERS, RISERS, RISER_W, TOILET_STACK, TRAY_W, WET } from './services.js';
+import { DUCT_RISERS, RISERS, RISER_W, TOILET_STACK, TRAY_W } from './services.js';
 import type { Builder, Side, Storey, XY, XYZ } from './frame.js';
 
 type Fields = { [field: string]: unknown };
 /** The pipes of the basement cross at two heights. */
 const LOWER = 3300, UPPER = 3600, UNDER = 2950;
+/** How far from the corridor the drain under the lowest storey is. */
+const DRAIN = 440;
 /** Where the clinic's two shafts' pipes join, over its ground floor. */
 const LINK = 2800;
 const elev = (st: Storey) => Number(st.level.elevation);
@@ -67,20 +69,22 @@ export function stacks(b: Builder, storeys: Storey[]) {
   const pvc = (d: number) => ({ typeId: 'pt-pvc', system: 'sys-san', d });
   const fall = (x: number) => (b.of.basement ? 3540 : -1200) + x / 100;
   for (const side of SIDES) {
-    const y = side.y(WET), core = b.of.core[side.name], xs = core.map((_, i) => i).filter((i) => hasStack(b, side, i) || core[i] === 'toilets').map(middle);
+    // (the drain runs clear of the columns, further into the rooms than the stacks)
+    const y = side.y(WET), yd = side.y(DRAIN), core = b.of.core[side.name];
+    const xs = core.map((_, i) => i).filter((i) => hasStack(b, side, i) || core[i] === 'toilets').map(middle);
     const stack = (p: XY, wet: Storey[]) => rise(b, storeys, 'pipe', p, [elev(base) + fall(p[0]), ...wet.map((s) => elev(s) - POCKET), elev(roof) + 900],
       pvc(100));
     core.forEach((kind, bay) => {
       const x = middle(bay);
-      if (hasStack(b, side, bay)) stack([x, y], storeys.filter((s) => isWet(roomsOf(b, s, side)[bay])));
-      if (kind !== 'toilets') return;
-      const yc = side.y(-CORRIDOR - CORE + TOILET_STACK);
-      stack([x, yc], storeys.filter((s) => s.index && s.next));
-      b.pipe(base, [[x, yc, fall(x)], [x, y, fall(x)]], 'sys-san', 100, 'pt-pvc');
+      const front = hasStack(b, side, bay), toilets = kind === 'toilets', yc = side.y(-CORRIDOR - CORE + TOILET_STACK);
+      if (front) stack([x, y], storeys.filter((s) => isWet(roomsOf(b, s, side)[bay])));
+      if (toilets) stack([x, yc], storeys.filter((s) => s.index && s.next));
+      const line = [...(toilets ? [yc] : []), ...(front ? [y] : []), yd].map((v): XYZ => [x, v, fall(x)]);
+      if (line.length > 1) b.pipe(base, line, 'sys-san', 100, 'pt-pvc');
     });
     for (let i = xs.length - 1; i >= 0; i--) {
       const to = i ? xs[i - 1] : -1500;
-      b.pipe(base, [[xs[i], y, fall(xs[i])], [to, y, fall(to)]], 'sys-san', i > 3 ? 150 : 200, 'pt-pvc');
+      b.pipe(base, [[xs[i], yd, fall(xs[i])], [to, yd, fall(to)]], 'sys-san', i > 3 ? 150 : 200, 'pt-pvc');
     }
   }
 }
@@ -90,8 +94,31 @@ export function basement(b: Builder, st: Storey) {
   waterAndGas(b, st);
   power(b, st);
   air(b, st);
-  for (let i = 0; i < b.of.bays * 2; i++) {
-    for (const y of [2200, 5000, 8600, 18400, 22000, 25200]) b.place('lightFixture', 'lf-linear', st, [1800 + i * 3600, y], 0, 2650);
+  lights(b, st);
+}
+
+/** The basement's lights, each under the pipes and ducts on a conduit from the slab, where that is clear of them. */
+function lights(b: Builder, st: Storey) {
+  type Box = [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number];
+  const taken: Box[] = [], LIGHT = 2650, SOFFIT = st.height - 200;
+  for (const el of b.doc.elements()) {
+    if (el.levelId !== st.level.id || !['pipe', 'duct', 'cableTray'].includes(el.cat)) continue;
+    // (a pipe with its fittings is a fifth wider than its size; a tray's bends reach further)
+    const [p, q] = [el.a, el.b] as number[][], [z0, z1] = [Number(el.offA), Number(el.offB)], round = Number(el.d) * 1.2;
+    const w = Number(el.w ?? round) / 2 + (el.cat === 'cableTray' ? 340 : 40), h = Number(el.h ?? round) / 2 + 40, flat = z0 === z1 ? w : Math.max(w, h);
+    taken.push([Math.min(p[0], q[0]) - flat, Math.min(p[1], q[1]) - flat, Math.min(z0, z1) - h,
+      Math.max(p[0], q[0]) + flat, Math.max(p[1], q[1]) + flat, Math.max(z0, z1) + h]);
+  }
+  const clear = (a: Box) => taken.every((t) => [0, 1, 2].some((k) => a[k] > t[k + 3] || t[k] > a[k + 3]));
+  const steps = [0, 200, -200, 400, -400, 600, -600, 800, -800, 1000, -1000];
+  for (let i = 0; i < b.of.bays * 2; i++) for (const y0 of [2200, 5000, 8600, 18400, 22000, 25200]) {
+    for (const [dx, dy] of steps.flatMap((u) => steps.map((v) => [u, v])).sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]))) {
+      const [x, y] = [1800 + i * 3600 + dx, y0 + dy];
+      if (!clear([x - 600, y - 38, LIGHT, x + 600, y + 38, LIGHT + 60]) || !clear([x - 13, y - 13, LIGHT, x + 13, y + 13, SOFFIT])) continue;
+      b.place('lightFixture', 'lf-linear', st, [x, y], 0, LIGHT);
+      b.run('conduit', st, [[x, y, LIGHT + 60], [x, y, SOFFIT]], { typeId: 'cdt-wall', d: 25 });
+      break;
+    }
   }
 }
 
@@ -108,9 +135,9 @@ function chilledWater(b: Builder, st: Storey) {
     const [out, back, cin, cout] = b.place('mechEquip', 'me-chiller', st, [x, y(4700)], 0, 0, { mark: `CH-${i + 1}` });
     const pump = (inlet: XYZ, mark: string, cold: boolean) => {
       const system = cold ? 'sys-hwr' : 'sys-cws';
-      const [top, suction] = b.place('mechEquip', 'me-pump', st, [inlet[0] - 600, y(1000)], 0, 0, { mark });
+      const [top, suction] = b.place('mechEquip', 'me-pump', st, [inlet[0] - 300, y(1000)], 0, 0, { mark });
       b.pipe(st, [top, [top[0], top[1], UNDER], [inlet[0], inlet[1], UNDER], inlet], system, 150, steel);
-      const up: XYZ = [suction[0] + 500, suction[1], suction[2]];
+      const up: XYZ = [suction[0] + 343, suction[1], suction[2]];
       if (cold) b.pipe(st, [suction, up, [up[0], up[1], UPPER]], system, 150, steel);
       else b.pipe(st, [suction, up, [up[0], up[1], LOWER], [up[0], y(1700), LOWER]], system, 150, steel);
       taps[cold ? 'chwr' : 'cws'].push(up[0]);
@@ -177,7 +204,9 @@ function power(b: Builder, st: Storey) {
   const line = (x: number, v: number, count: number, step: number, typeId: string, equip: string, mark: string) => {
     for (let i = 0; i < count; i++) b.place('elecEquip', equip, st, [x + 700 + i * step, y(v)], Math.PI, 0, { mark: `${mark}-${i + 1}` });
     const extra = { typeId, w: mark === 'MSB' ? 600 : 300, h: 100 };
-    b.run('cableTray', st, [[x + 700 + count * step, y(v), z], [x, y(v), z], [x, NORTH.y(-CORRIDOR - TRAY_W), z], [x, SOUTH.y(-CORRIDOR - TRAY_W), z]], extra);
+    // (the tray comes up out of the last of them, and goes over the others)
+    const last = x + 700 + (count - 1) * step, top = Number(b.doc.type(equip)?.h);
+    b.run('cableTray', st, [[last, y(v), top], [last, y(v), z], [x, y(v), z], [x, NORTH.y(-CORRIDOR - TRAY_W), z], [x, SOUTH.y(-CORRIDOR - TRAY_W), z]], extra);
   };
   line(bay + 1200, 5600, 18, 800, 'tt-ladder', 'ee-board', 'MSB');
   line(bay + 1800, 2400, 14, 800, 'tt-solid', 'ee-rack', 'CORE');
@@ -188,7 +217,7 @@ function air(b: Builder, st: Storey) {
   for (const side of SIDES) {
     for (const [key, u, w, system, typeId] of [['sa', 700, 600, 'sys-sa', 'at-sd600'], ['ea', 1900, 450, 'sys-ea', 'at-eg300']] as const) {
       const z = st.height - HIGH, x0 = riserX(b, key), y = side.y(-CORRIDOR - RISER_W), over = st.height - POCKET;
-      const main = new Main(b, st, 'duct', () => ({ typeId: 'dut-rect', system, w, h: 250 }), side.y(-u), z, [3000, 41500]);
+      const main = new Main(b, st, 'duct', () => ({ typeId: 'dut-rect', system, w, h: 250 }), side.y(-u), z, [4000, 41200]);
       // (the supply air goes over the exhaust)
       b.duct(st, key === 'sa' ? [[x0, y, over], [x0, main.y, over], main.at(x0)] : [[x0, y, z], main.at(x0)], system, 450, 250);
       for (let x = 4400; x < 41000; x += 5200) {

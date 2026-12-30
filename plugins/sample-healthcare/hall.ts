@@ -76,7 +76,7 @@ export function entranceHall(b: Builder, storeys: Storey[]) {
   b.add({ cat: 'wall', typeId: 'wt-desk', a: [x1 - 2700, -3500], b: [x1 - 1300, -5700], bulge: 0.35, baseLevel: st.level.id, baseOffset: 0, topLevel: null,
     height: 1100, loc: 'center', roomBounding: false });
   b.place('furniture', 'fu-desk', st, [x1 - 1200, -4200], Math.PI / 2, 0);
-  for (const x of [x0 + 2400, x0 + 5000]) b.place('furniture', 'fu-sofa', st, [x, front(x) + 1700], Math.PI, 0);
+  for (const x of [x0 + 2400, x0 + 5000]) if (x + 1100 < xc - LOBBY) b.place('furniture', 'fu-lounge', st, [x, front(x) + 1700], Math.PI, 0);
 }
 
 /** The glass round the hall, up to its roof; over the draught lobby, from its top. */

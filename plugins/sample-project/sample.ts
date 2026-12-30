@@ -26,6 +26,9 @@ export function buildSampleProject(identity?: Identity) {
   return doc;
 }
 
+/** Beams and partitions stop this far under the floor above: two faces in one plane would show through each other. */
+const UNDER = 20;
+
 // The building: its grids, structure, walls and openings, slabs, roof, ceiling, stair and furniture.
 export function sampleBuilding({ doc, storeys }: SampleContext) {
   const [L1, L2] = storeys;
@@ -54,8 +57,8 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
       add({ cat: 'footing', typeId: 'fd-1800', p: [x, y], rot: 0, levelId: L1.id, offset: -1500, mark: '' });
     }
     for (const lv of [L2, R]) {
-      for (const y of ys) for (let i = 0; i + 1 < xs.length; i++) add({ cat: 'beam', typeId: 'bm-230x450', a: [xs[i], y], b: [xs[i + 1], y], levelId: lv.id, offA: 0, offB: 0, usage: 'girder' });
-      for (const x of xs) for (let j = 0; j + 1 < ys.length; j++) add({ cat: 'beam', typeId: 'bm-230x450', a: [x, ys[j]], b: [x, ys[j + 1]], levelId: lv.id, offA: 0, offB: 0, usage: 'girder' });
+      for (const y of ys) for (let i = 0; i + 1 < xs.length; i++) add({ cat: 'beam', typeId: 'bm-230x450', a: [xs[i], y], b: [xs[i + 1], y], levelId: lv.id, offA: -UNDER, offB: -UNDER, usage: 'girder' });
+      for (const x of xs) for (let j = 0; j + 1 < ys.length; j++) add({ cat: 'beam', typeId: 'bm-230x450', a: [x, ys[j]], b: [x, ys[j + 1]], levelId: lv.id, offA: -UNDER, offB: -UNDER, usage: 'girder' });
     }
 
     // Exterior walls (clockwise, exterior outside): dark brick below, a white box above it, open to the south in timber; and its parapet
@@ -75,14 +78,14 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
     }
 
     // Interior partitions, Level 1: lobby, two offices, toilets, stair core
-    const W1 = (a: number[], b: number[], t = 'wt-brick115') => add({ cat: 'wall', typeId: t, a, b, baseLevel: L1.id, baseOffset: 0, topLevel: L2.id, topOffset: 0, loc: 'center' });
+    const W1 = (a: number[], b: number[], t = 'wt-brick115') => add({ cat: 'wall', typeId: t, a, b, baseLevel: L1.id, baseOffset: 0, topLevel: L2.id, topOffset: -UNDER, loc: 'center' });
     const p1 = W1([6000, 0], [6000, 12000]);
     const p2 = W1([12000, 0], [12000, 12000]);
     const p3 = W1([12000, 6000], [18000, 6000]);
     const p4 = W1([0, 6000], [6000, 6000]);
     const p5 = W1([15000, 6000], [15000, 12000], 'wt-gyp100');
     // Level 2: open office + meeting rooms
-    const W2 = (a: number[], b: number[], t = 'wt-gyp100') => add({ cat: 'wall', typeId: t, a, b, baseLevel: L2.id, baseOffset: 0, topLevel: R.id, topOffset: 0, loc: 'center' });
+    const W2 = (a: number[], b: number[], t = 'wt-gyp100') => add({ cat: 'wall', typeId: t, a, b, baseLevel: L2.id, baseOffset: 0, topLevel: R.id, topOffset: -UNDER, loc: 'center' });
     const q1 = W2([0, 6000], [6000, 6000], 'wt-brick115');
     const q2 = W2([6000, 6000], [6000, 12000], 'wt-brick115');
     const q3 = W2([12000, 8000], [18000, 8000]);
@@ -117,7 +120,10 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
     add({ cat: 'floor', typeId: 'ft-tile', levelId: L1.id, offset: 0, boundary: slab, structural: true });
     add({ cat: 'floor', typeId: 'ft-tile', levelId: L2.id, offset: 0, boundary: slab, holes: [[[200, 7300], [3300, 7300], [3300, 11100], [200, 11100]]], structural: true });
     add({ cat: 'roof', typeId: 'rt-ballast', levelId: R.id, baseOffset: -156, boundary: slab, slopes: [null, null, null, null] });
-    add({ cat: 'ceiling', typeId: 'ct-grid', levelId: L1.id, offset: 2700, boundary: [[6100, 100], [11900, 100], [11900, 11900], [6100, 11900]] });
+    // (the lobby's ceiling, the office's and the toilets'; the plant room and the stair have none)
+    for (const [x0, y0, x1, y1] of [[6070, 100, 11930, 11900], [100, 100, 5930, 5930], [12070, 6070, 14950, 11900], [15050, 6070, 17900, 11900]]) {
+      add({ cat: 'ceiling', typeId: 'ct-grid', levelId: L1.id, offset: 2700, boundary: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
+    }
 
     // U-shaped stair (21 risers) in the north-west bay
     add({ cat: 'stair', typeId: 'st-rcc', baseLevel: L1.id, baseOffset: 0, topLevel: L2.id, topOffset: 0, width: 1200, runs: [{ a: [900, 7400], b: [900, 9900] }, { a: [2400, 9900], b: [2400, 7650] }] });
@@ -143,7 +149,7 @@ export function sampleDrawings({ doc, storeys, made }: SampleContext) {
   // Rooms (placed from the enclosed regions) with their tags, dimensions and a section
   const regen = new Regen(doc as Doc);
   const planOf = (lv: string): ViewRec => [...doc.c.views.values()].find((v) => v.kind === 'plan' && v.sub === 'floor' && v.levelId === lv);
-  const names = { [L1.id]: ['Lobby', 'Office 1', 'Office 2', 'Pantry', 'Toilet', 'Stair'], [L2.id]: ['Open Office', 'Meeting', 'Director', 'Stair Hall', 'Store', 'Room'] };
+  const names = { [L1.id]: ['Lobby', 'Stair', 'Office', 'Plant Room', 'Toilet 1', 'Toilet 2'], [L2.id]: ['Open Office', 'Stair Hall', 'Director'] };
   doc.run('Rooms and tags', () => {
     for (const lv of [L1, L2]) {
       const { regions } = regen.levelRegions(lv.id);

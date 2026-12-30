@@ -20,8 +20,8 @@ export function plantRoom(c: Ctx, kind: 'water' | 'gas', x0: number) {
     return;
   }
   put('me-tank', 4800, 5600, 'WT-1');
-  tap(c, 'fp', put('me-firepump', 1050, 1500, 'FP-1')[0], 65);
-  [2400, 3700].forEach((x, i) => { tap(c, 'dcw', put('me-booster', x, 1500, `BP-${i + 1}`)[0], 50); });
+  tap(c, 'fp', put('me-firepump', 1400, 1500, 'FP-1')[0], 65);
+  [2750, 3950].forEach((x, i) => { tap(c, 'dcw', put('me-booster', x, 1500, `BP-${i + 1}`)[0], 50); });
   [5450, 6600].forEach((x, i) => {
     const [cold, hot] = put('me-wh', x, 2400, `WH-${i + 1}`);
     tap(c, 'dcw', cold, 40);
@@ -50,8 +50,8 @@ export function clinicRoof(b: Builder, st: Storey) {
   back([[xr, y(100), low], to]);
   [26500, 32000].forEach((x, i) => {
     const [out, inlet] = b.place('mechEquip', 'me-chiller-air', st, [x, y(4700)], 0, 300, { mark: `CH-${i + 1}` });
-    const [top, suction] = b.place('mechEquip', 'me-pump', st, [inlet[0] - 600, y(2200)], 0, 100, { mark: `CHP-${i + 1}` });
-    const joins: XYZ = [out[0], y(900), low], leaves: XYZ = [suction[0] + 500, y(100), high];
+    const [top, suction] = b.place('mechEquip', 'me-pump', st, [inlet[0] - 300, y(2200)], 0, 300, { mark: `CHP-${i + 1}` });
+    const joins: XYZ = [out[0], y(900), low], leaves: XYZ = [suction[0] + 343, y(100), high];
     flow([from, joins]);
     flow([joins, [joins[0], joins[1], out[2]], out]);
     back([to, leaves]);

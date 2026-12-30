@@ -29,7 +29,7 @@ Below are the changes users have seen on the way to it, newest first.
 ### 2026-12-30: A sample clinic, a sample hospital and a new sample office
 
 - There are two more sample projects, a clinic of two storeys and a hospital of seven levels. Each has a glazed entrance hall under steel trusses, clad fronts, a concrete frame on its foundations and the ground around it, and ducts, pipes, medical gases, sprinklers, cable trays and equipment modelled and joined up. There are plans for every storey, 3D views, sections and schedules, and everything in them can be changed. Open sample model, on the start screen and in the File menu, offers them and the sample office.
-- The hospital is a large project, of about 17,000 elements: its whole model takes a few seconds to appear, and changes to its ducts and pipes take longer than in the clinic.
+- The hospital is a large project, of about 18,000 elements: its whole model takes a few seconds to appear, and changes to its ducts and pipes take longer than in the clinic.
 - The sample office has a new design: a white upper floor with a balcony over dark brick, tall windows, a green roof with solar panels, and a garden round it. Its foundations are in the ground, out of sight.
 
 ### 2026-12-30: A tour
