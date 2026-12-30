@@ -41,6 +41,10 @@ export const WHATS_NEW: CoreEntry[] = [
     [0, 'Where views or panels share a space as tabs, each tab shows a cross while the mouse is over it, which closes that tab and leaves'
       + ' the one in front where it is. It takes the place of the cross at the far right, which stays where there is one tab.'
       + ' On a touch screen the tab in front shows its cross. From the keyboard, Delete closes the tab that has the focus.']] },
+  { id: '2026-12-30-site-counts-visits', date: '2026-12-30', title: 'Where the site turns it on, its page counts visits', count: 1, notes: [
+    [0, () => `Where the site that serves ${APP_NAME} turns on Google Analytics, its page counts visits: when, for how long, the site you came from, your`
+      + ' browser, device and rough place. It is never told the name of a project or a file, what you type or make, or who you are. The app you run'
+      + ' yourself counts nothing.'] ] },
   { id: '2026-12-30-feedback', date: '2026-12-30', title: 'Tell us what you think', count: 1, notes: [] },
   { id: '2026-12-30-long-terrains-and-detailed-facades', date: '2026-12-30',
     title: 'Long terrains keep their levels, and glazed facades with detailed outlines open at once', count: 6, notes: [] },

@@ -19,14 +19,39 @@ that one maintainer has approved and the checks have passed. What the project ta
 plugin, a change to the plugin API, a breaking change) is discussed in an issue first. Where the
 maintainers cannot agree, CDBE Technologies Private Limited decides.
 
+## What GitHub asks before a merge
+
+A change reaches `main` only through a pull request, and the rules on `main` (Settings, Rules) let one be
+merged once:
+
+- the checks `tests`, `forbidden-names`, `gitleaks`, `dependency-review` and the three of `analyze`, one for
+  each language, have passed;
+- CodeQL has scanned it, and `main`, and found no new error and no new security problem of high or
+  critical severity in what it changes.
+
+A CodeQL finding that is no fault is dismissed on the pull request, with the reason; an advisory that has no
+fix yet, or does not concern this project, is named in `allow-ghsas` in
+`.github/workflows/dependency-review.yml`, with the reason beside it. A pull request opened before a check was
+added shows it as expected and waits: a new commit runs it (on one of Dependabot's, the comment
+`@dependabot rebase`). On a pull request from a fork, by someone who has had nothing merged here yet, the
+checks wait until a maintainer has read it and pressed "Approve workflows to run". While GitHub's code
+scanning is down nothing can be merged: an administrator takes "Require code scanning results", and the
+`analyze` checks where they fail too, out of the rules until it is back.
+
+Two more settings are kept on GitHub and in no file here. Dependabot's security updates are on: the fix for an
+open alert is proposed at once, without the week that `.github/dependabot.yml` waits (GitHub may close a
+low-impact alert on a development package by itself). And someone without write access can have three pull
+requests open at a time, drafts among them (Moderation options, Interaction limits), where Dependabot is
+exempt, so that its fixes are never held back.
+
 ## Before merging: the contributor agreement
 
 The CLA workflow (`.github/workflows/cla.yml`) checks that the commits' authors and the person who opened
 a pull request have signed, but some things only a person can see. Before merging a pull request, a
 maintainer checks that:
 
-- both the "cla" and the "opener" checks have passed (they are separate checks; branch protection on
-  main must require both);
+- both the "cla" and the "opener" checks have passed (they are separate checks, and GitHub does not hold a
+  merge back for either);
 - every co-author named in a `Co-authored-by:` line has posted the signing sentence on the pull request
   from their own account (the bot does not ask them, but records it);
 - the names on the commits fit who opened the pull request: commits that carry a signer's name or
