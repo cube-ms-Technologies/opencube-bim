@@ -4,6 +4,12 @@
 # scan is skipped: the first job asks GitHub whether the repository is public, because a scheduled run is
 # not told. The code of others in vendor/ and types/vendor/ is not scanned: it is checked against what its
 # authors published (tools/notices.mjs --upstream).
+#
+# On a pull request CodeQL shows what it finds on the lines the pull request changes, and no more: what a change
+# makes unsafe in an older line comes up on main, once it is merged. A scan ends green whatever it finds, so after
+# each merge and each week the last job asks which findings are open on main, and fails while one of them is as
+# serious as those the rules on main hold a pull request back for. GitHub tells whoever merged of a failed run, and
+# whoever last changed the schedule below of a failed weekly one.
 name: CodeQL
 
 on:
@@ -27,7 +33,10 @@ jobs:
       - id: ask
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "public=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private == false')" >> "$GITHUB_OUTPUT"
+        # (on a line of its own, so that the job fails where GitHub does not answer: the scan would be skipped)
+        run: |
+          public=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private == false')
+          echo "public=$public" >> "$GITHUB_OUTPUT"
 
   analyze:
     needs: visibility
@@ -56,3 +65,24 @@ jobs:
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /language:${{ matrix.language }}
+
+  open-findings:
+    needs: analyze
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      security-events: read
+    steps:
+      - name: Fail while a serious finding is open on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # (a security finding of high or critical severity, or another one that is an error)
+        run: |
+          serious=$(gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?state=open&per_page=100" --jq '
+            .[] | select(if .rule.security_severity_level then .rule.security_severity_level | IN("high", "critical")
+              else .rule.severity == "error" end) | .number')
+          if [ -n "$serious" ]; then
+            echo "::error::Serious findings open on main: $(wc -l <<< "$serious"). See Security and quality, Code scanning"
+            exit 1
+          fi
