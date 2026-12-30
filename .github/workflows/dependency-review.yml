@@ -1,0 +1,32 @@
+# The packages a pull request brings in, looked up in the GitHub Advisory Database with GitHub's own
+# dependency-review action: a version with a known vulnerability, of any severity, fails the run. The action
+# passes over development packages unless it is told not to (fail-on-scopes), and package.json names every
+# package as one: the tools of the build and the tests, and Sentry's browser SDK, which the hosted page
+# carries. It asks GitHub what the pull request changes, so nothing is checked out or installed, and it
+# only reads. The code of others in vendor/ is not in what GitHub compares: .github/workflows/advisories.yml
+# asks each week about what of it was taken from npm.
+#
+# GitHub makes the comparison for a public repository (a private one needs a paid licence), and for a fork
+# once its owner turns its dependency graph on, so a pull request to a private copy or to a fork is not
+# checked. One from a fork to this repository is, as any other.
+name: Dependency review
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    # (the repository the pull request is made to, not the one it comes from)
+    if: ${{ !github.event.repository.private && !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-scopes: runtime, development, unknown
+          # (it would ask two services outside GitHub for each package's score, and can fail while one is down)
+          show-openssf-scorecard: false

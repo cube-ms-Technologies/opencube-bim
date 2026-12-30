@@ -1,15 +1,16 @@
-# Code scanning with CodeQL, of the app's TypeScript and JavaScript and of the Python that serves it, on
-# every pull request, every push to main and once a week (new queries can find what an earlier run
-# missed). GitHub offers it free to public repositories only, so in a private one the scan is skipped:
-# the first job asks GitHub whether the repository is public, because a scheduled run is not told. The
-# code of others in vendor/ and types/vendor/ is not scanned: it is checked against what its authors
-# published (tools/notices.mjs --upstream).
+# Code scanning with CodeQL, of the app's TypeScript and JavaScript, of the Python that serves it and of the
+# workflows in this folder, on every pull request to main, every push to it and once a week (new queries can
+# find what an earlier run missed). GitHub offers it free to public repositories only, so in a private one the
+# scan is skipped: the first job asks GitHub whether the repository is public, because a scheduled run is
+# not told. The code of others in vendor/ and types/vendor/ is not scanned: it is checked against what its
+# authors published (tools/notices.mjs --upstream).
 name: CodeQL
 
 on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
   schedule:
     - cron: '17 5 * * 1'
 
@@ -39,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript-typescript, python]
+        language: [javascript-typescript, python, actions]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

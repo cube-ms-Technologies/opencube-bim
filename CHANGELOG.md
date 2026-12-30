@@ -26,6 +26,14 @@ Below are the changes users have seen on the way to it, newest first.
 - The 3D view no longer draws stray lines across a wall between windows that stand in a row.
 - The sample office, clinic and hospital are more carefully built: stairs with handrails that join, guard rails round stair openings, copings on parapets, walls that go down to the ground, and chairs that face their desks.
 
+### 2026-12-30: A start screen for large monitors
+
+- The start screen fills a large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown by a picture of its model, taken while it is open, so one you have not opened since this update shows a cube.
+
+### 2026-12-30: Where the site turns it on, its page counts visits
+
+- Where the site that serves openCUBE BIM turns on Google Analytics, its page counts visits: when, for how long, the site you came from, your browser, device and rough place. It is never told the name of a project or a file, what you type or make, or who you are. The app you run yourself counts nothing.
+
 ### 2026-12-30: Tell us what you think
 
 - Feedback, at the top right, opens a report on GitHub, or an email, about a problem or an idea. You see everything before it goes, and your project and a picture of the view go only if you add them.
