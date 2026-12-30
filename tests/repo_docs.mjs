@@ -267,7 +267,7 @@ ok(has('.github/workflows/tests.yml', /pip install --require-hashes --only-binar
   // package.json names every package as a development one, which the action passes over unless it is told not to; a
   // private copy and a fork, whose packages GitHub does not compare, are left out
   ok(has('.github/workflows/dependency-review.yml', /^ {2}pull_request:$/m, 'actions/dependency-review-action@', /^\s+fail-on-scopes: runtime, development, unknown$/m,
-    'if: ${{ !github.event.repository.private && !github.event.repository.fork }}'),
+    /^ {4}if: \$\{\{ !github\.event\.repository\.private && !github\.event\.repository\.fork \}\}$/m),
   'a workflow fails a pull request that brings in a package with a known vulnerability, a development package as any other');
   // gitleaks reads every commit, from a release whose download is checked against its published SHA-256
   ok(has('.github/workflows/secrets.yml', /schedule:\s*\n\s*- cron:/, 'pull_request:', 'fetch-depth: 0', /GITLEAKS_SHA256: [0-9a-f]{64}\n/, 'sha256sum -c -',
