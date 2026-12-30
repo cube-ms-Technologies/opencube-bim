@@ -29,6 +29,7 @@ import { latestNews, newsSeen, whatsNewDialog } from './whatsnew.js';
 import { h } from './widgets.js';
 import type { Kid } from './dialogs.js';
 import type { KeptProject } from './recent.js';
+import type { Doc } from '../model/doc.js';
 
 /** What the screen asks of the app: to take the name given, and to keep the preferences. */
 export interface StartHost { setUser(name: string | null): void; savePrefs(): void }
@@ -100,6 +101,21 @@ export function startScreenKey(e: KeyboardEvent): boolean {
   if (ctrl && (k === 'o' || k === 's')) e.preventDefault();
   if (ctrl && k === 'o') app.files.open();
   return true;
+}
+
+/**
+ * The first project someone makes, or opens from a file or the samples (src/ui/files.ts), is where the interface is set
+ * up: over it, so that each choice shows in it. `was`: the project open before, which is still open where nothing came of
+ * it. Dialogs of the opening itself come first. Not in the tour, nor where the app does not start on this screen.
+ */
+export function setUpOnFirst(was: Doc | null): void {
+  if (!app.prefs || app.prefs.setUp || !edition || new URLSearchParams(location.search).has('nostart')) return;
+  if (busyWithDialog()) { setTimeout(() => setUpOnFirst(was), 100); return; }
+  if (!app.doc || app.doc === was || el) return;
+  // (what was said of the project as it opened would be over the dialog: it is said after)
+  const said = [...document.querySelectorAll<HTMLElement>('.toast')];
+  for (const t of said) t.remove();
+  setupDialog(() => { for (const t of said) shell().toast(t.textContent, t.matches('.err') ? 'err' : t.matches('.warn') ? 'warn' : ''); });
 }
 
 // ---------------------------------------------------------------- a file dropped on it
@@ -333,7 +349,6 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
         choice('open', 'folder', 'Open a file', `${openTakes()}. Or drop it anywhere here`, open))),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn())), foot());
   }
-  if (!back && !app.prefs.setUp && !busyWithDialog()) setupDialog();
   main.removeAttribute('aria-busy');
   if (!busyWithDialog()) main.querySelector<HTMLElement>('[data-do=continue]')?.focus();
 }

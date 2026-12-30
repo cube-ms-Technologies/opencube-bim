@@ -50,14 +50,21 @@ const prefs = (page) => page.evaluate(() => { const p = window.opencubeApp.prefs
 const tool = (page) => page.evaluate(() => window.opencubeApp.tool?.name);
 
 try {
-  // ---------------------------------------------------------------- a first visit
+  // ---------------------------------------------------------------- a first project
+  const started = (page) => page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
+  /** A new project from the start screen or the File menu, its name as it is offered. */
+  const make = async (page, how) => { await how(); await page.waitForSelector('.dialog input'); await page.click('.dialog-foot .primary'); await page.waitForFunction(() => window.opencubeApp?.doc && !document.getElementById('start-screen'), null, { timeout: 60000 }); };
+  const asked = async (page) => { await page.waitForTimeout(600); return !!(await page.$('.su')); };
   {
     const visit = await visitor();
     let page = await visit('');
+    await started(page);
+    ok(!(await asked(page)), 'a first visit starts on the start screen, with nothing over it');
+    await make(page, () => page.click('[data-do=new]'));
     await page.waitForSelector('.su', { timeout: 60000 });
-    is(await chosen(page), ['full', 'system', 'shown', 'pan', 'typed'], 'a first visit asks, with today\'s ways chosen already');
+    is(await chosen(page), ['full', 'system', 'shown', 'pan', 'typed'], 'the first project made asks, with today\'s ways chosen already');
     await page.waitForTimeout(100);
-    ok(await page.evaluate(() => document.activeElement?.value === 'full' && !!document.querySelector('.dialog .su') && !!document.querySelector('.ss-learn-row')), 'in a dialog over the start screen, with the focus on what is chosen');
+    ok(await page.evaluate(() => document.activeElement?.value === 'full' && !!document.querySelector('.dialog .su') && !!window.opencubeApp.doc), 'in a dialog over the project, with the focus on what is chosen');
     is(await page.$$eval('.su legend', (els) => els.map((e) => e.firstChild.textContent)), ['Layout', 'Light or dark', 'Command line', 'Mouse', 'Shortcuts'], 'five questions');
     const picture = () => page.$eval('.su-view', (v) => v.innerHTML);
     const seen = new Set([await picture()]);
@@ -69,13 +76,48 @@ try {
     await page.check('.su input[value=orbit]');
     await page.check('.su input[value=single]');
     await page.click('[data-do=setup]');
-    await page.waitForSelector('.ss-learn-row');
-    ok(!(await page.$('.su')), 'Done goes to the start screen');
+    await page.waitForSelector('.su', { state: 'detached' });
+    ok(await page.isVisible('#palette [data-cmd=wall]'), 'Done goes to the project, set up so');
+    await page.evaluate(() => window.opencubeApp.files.autosaveNow());
     await page.close();
     page = await visit('');
-    await page.waitForSelector('.ss-learn-row', { timeout: 60000 });
-    ok(!(await page.$('.su')), 'the next visit does not ask again');
-    is(await prefs(page), ['palette', 'dark', 'orbit', true, false], 'and keeps what was chosen');
+    await started(page);
+    await make(page, () => page.click('[data-do=new]'));
+    ok(!(await asked(page)), 'the next project does not ask again');
+    is(await prefs(page), ['palette', 'dark', 'orbit', true, false], 'and has what was chosen');
+    await page.close();
+  }
+  {
+    // a file, and the tour, which has the window to itself
+    const visit = await visitor();
+    const page = await visit('');
+    await started(page);
+    await page.click('.ss-learn-row:has-text("Take the tour")');
+    await page.waitForSelector('#tour .tr-card', { timeout: 60000 });
+    ok(!(await asked(page)), 'the tour does not ask');
+    const file = await page.evaluate(async () => { const { files } = window.opencubeApp; return { text: (await files.projectText()).text, ext: files.saveFormat().ext }; });
+    await page.evaluate(() => { window.opencubeApp.doc.markSaved(); });
+    const open = (text, name) => page.evaluate(([t, n]) => window.opencubeApp.files.openFile(new File([t], n)), [text, name]);
+    await open('not a project', `broken${file.ext}`).catch(() => {});
+    ok(!(await asked(page)), 'nor does a file that could not be opened');
+    await page.keyboard.press('Escape');
+    await open(file.text, `mine${file.ext}`);
+    ok(await asked(page), 'the first file opened does');
+    await page.close();
+  }
+  {
+    const page = await (await visitor())('');
+    await started(page);
+    await page.click('[data-do=samples]');
+    await page.click('[data-do="starter:sample"]');
+    await page.waitForSelector('.su', { timeout: 60000 });
+    ok(await page.evaluate(() => document.querySelectorAll('.modal-back').length === 1 && window.opencubeApp.doc.c.elements.size > 100), 'and so does the first sample, once its own dialog has gone');
+    const said = () => page.$$eval('.toast', (els) => els.map((e) => e.textContent.slice(0, 13)));
+    const first = await said();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.su', { state: 'detached' });
+    is([first, await said()], [[], ['Sample office']], 'what is said of the sample waits until it is closed');
+    await page.close();
   }
   // ---------------------------------------------------------------- later, over a project
   const visit = await visitor();
@@ -341,6 +383,8 @@ try {
   // ---------------------------------------------------------------- a small window
   {
     const small = await (await visitor({ width: 390, height: 740 }))('');
+    await started(small);
+    await make(small, () => small.click('[data-do=new]'));
     await small.waitForSelector('.su', { timeout: 60000 });
     ok(await small.evaluate(() => { const m = document.querySelector('.dialog-body'); return m.scrollWidth <= m.clientWidth && [...document.querySelectorAll('.su label')].every((l) => { const r = l.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && l.scrollWidth <= l.clientWidth + 1; }); }), 'in a narrow window nothing is cut off');
   }

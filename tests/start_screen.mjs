@@ -125,12 +125,7 @@ async function visitor({ edit = null, size = { width: 1440, height: 900 } } = {}
   };
   return { context, visit, wrong };
 }
-const shown = (page) => page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
-/** The start screen, past the setting up that a first visit begins with (tests/interface_setup.mjs). */
-const screenOf = async (page) => {
-  await shown(page);
-  if (await page.$('[data-do=setup]')) { await page.click('[data-do=setup]'); await page.waitForSelector('#start-screen .ss-foot'); await shown(page); }
-};
+const screenOf = (page) => page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
 const project = (page) => page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView && !document.getElementById('start-screen'), null, { timeout: 60000 });
 const state = (page) => page.evaluate(() => { const app = window.opencubeApp; return { shown: !!document.getElementById('start-screen'), name: app.doc?.info.name, dirty: !!app.doc?.dirty, user: app.identity.user, inert: document.getElementById('app').inert }; });
 /** The project renamed (a change to it), and kept, as the app keeps it a moment after a change. */
@@ -198,6 +193,8 @@ try {
   }, clinic);
   await page.keyboard.press('Enter');
   await project(page);
+  await page.click('[data-do=setup]'); // (the first project opened begins with setting up: tests/interface_setup.mjs)
+  await page.waitForSelector('[data-do=setup]', { state: 'detached' });
   ok(/Opening/.test(await page.evaluate(() => window.asMade)) && !(await page.$('.modal-back')), 'the one picked says it is being opened while it is made, and the dialog goes once it is there');
   s = await state(page);
   ok(s.user === 'Sam Lee' && !s.inert && !s.dirty, `the name typed is theirs, and the one picked with the keyboard opens (${s.name}, for ${s.user})`);
@@ -390,7 +387,7 @@ try {
   await screenOf(page);
   await page.click(samples);
   await project(page);
-  ok(!(await page.$('.modal-back')), `with one sample model alone, its button opens it at once (${(await state(page)).name})`);
+  ok(!(await page.$('.ss-samples')), `with one sample model alone, its button opens it at once (${(await state(page)).name})`);
   await one.context.close();
   const none = await visitor(without('sample-healthcare', 'sample-project'));
   page = await none.visit();
