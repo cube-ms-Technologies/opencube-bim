@@ -91,10 +91,10 @@ try {
   });
   await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
   await page.goto(`${base}/index.html`);
-  await page.click('[data-do=setup]', { timeout: 120000 }).catch(() => {}); // (a first visit begins with setting up)
   await page.click('[data-do=samples]', { timeout: 120000 }).catch(() => {}); // (the start screen's sample models, and the first of them)
   await page.click('[data-do^=starter]').catch(() => {});
   await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 120000 }).catch(() => {});
+  await page.click('[data-do=setup]').catch(() => {}); // (the first project opened begins with setting up)
   await page.waitForLoadState('networkidle');
   ready = true;
   const started = await page.evaluate(() => !!(window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView));

@@ -75,11 +75,11 @@ for (const name of engines) {
     await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
     const B = `${name} ${browser.version()}`;
     await page.goto(`${base}/index.html`);
-    await page.click('[data-do=setup]', { timeout: 90000 }); // (a first visit begins with setting up)
     await page.fill('#ss-name', 'Test User', { timeout: 90000 }); // (the start screen)
     await page.click('[data-do=samples]');
     await page.click('[data-do="starter:sample"]'); // (the office, which opens in its 3D view, over a plan)
     await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView?.view?.kind === '3d', null, { timeout: 90000 }).catch(() => {});
+    await page.click('[data-do=setup]'); // (the first project opened begins with setting up)
     const first = await page.evaluate(() => ({ els: window.opencubeApp.doc.byCat('wall').length, kind: window.opencubeApp.ui.activeView.view.kind }));
     ok(first.els > 0 && first.kind === '3d', `${B}: the sample project opens in its 3D view (${first.els} walls)`);
     await page.evaluate(() => { const a = window.opencubeApp; a.ui.openView([...a.doc.c.views.values()].find((v) => v.kind === 'plan').id); });

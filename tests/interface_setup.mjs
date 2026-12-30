@@ -50,14 +50,21 @@ const prefs = (page) => page.evaluate(() => { const p = window.opencubeApp.prefs
 const tool = (page) => page.evaluate(() => window.opencubeApp.tool?.name);
 
 try {
-  // ---------------------------------------------------------------- a first visit
+  // ---------------------------------------------------------------- a first project
+  const started = (page) => page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
+  /** A new project from the start screen or the File menu, its name as it is offered. */
+  const make = async (page, how) => { await how(); await page.waitForSelector('.dialog input'); await page.click('.dialog-foot .primary'); await page.waitForFunction(() => window.opencubeApp?.doc && !document.getElementById('start-screen'), null, { timeout: 60000 }); };
+  const asked = async (page) => { await page.waitForTimeout(600); return !!(await page.$('.su')); };
   {
     const visit = await visitor();
     let page = await visit('');
+    await started(page);
+    ok(!(await asked(page)), 'a first visit starts on the start screen, with nothing over it');
+    await make(page, () => page.click('[data-do=new]'));
     await page.waitForSelector('.su', { timeout: 60000 });
-    is(await chosen(page), ['full', 'system', 'shown', 'pan', 'typed'], 'a first visit asks, with today\'s ways chosen already');
+    is(await chosen(page), ['full', 'system', 'shown', 'pan', 'typed'], 'the first project made asks, with today\'s ways chosen already');
     await page.waitForTimeout(100);
-    ok(await page.evaluate(() => document.activeElement?.value === 'full' && !!document.querySelector('.dialog .su') && !!document.querySelector('.ss-learn-row')), 'in a dialog over the start screen, with the focus on what is chosen');
+    ok(await page.evaluate(() => document.activeElement?.value === 'full' && !!document.querySelector('.dialog .su') && !!window.opencubeApp.doc), 'in a dialog over the project, with the focus on what is chosen');
     is(await page.$$eval('.su legend', (els) => els.map((e) => e.firstChild.textContent)), ['Layout', 'Light or dark', 'Command line', 'Mouse', 'Shortcuts'], 'five questions');
     const picture = () => page.$eval('.su-view', (v) => v.innerHTML);
     const seen = new Set([await picture()]);
@@ -69,13 +76,48 @@ try {
     await page.check('.su input[value=orbit]');
     await page.check('.su input[value=single]');
     await page.click('[data-do=setup]');
-    await page.waitForSelector('.ss-learn-row');
-    ok(!(await page.$('.su')), 'Done goes to the start screen');
+    await page.waitForSelector('.su', { state: 'detached' });
+    ok(await page.isVisible('#palette [data-cmd=wall]'), 'Done goes to the project, set up so');
+    await page.evaluate(() => window.opencubeApp.files.autosaveNow());
     await page.close();
     page = await visit('');
-    await page.waitForSelector('.ss-learn-row', { timeout: 60000 });
-    ok(!(await page.$('.su')), 'the next visit does not ask again');
-    is(await prefs(page), ['palette', 'dark', 'orbit', true, false], 'and keeps what was chosen');
+    await started(page);
+    await make(page, () => page.click('[data-do=new]'));
+    ok(!(await asked(page)), 'the next project does not ask again');
+    is(await prefs(page), ['palette', 'dark', 'orbit', true, false], 'and has what was chosen');
+    await page.close();
+  }
+  {
+    // a file, and the tour, which has the window to itself
+    const visit = await visitor();
+    const page = await visit('');
+    await started(page);
+    await page.click('.ss-learn-row:has-text("Take the tour")');
+    await page.waitForSelector('#tour .tr-card', { timeout: 60000 });
+    ok(!(await asked(page)), 'the tour does not ask');
+    const file = await page.evaluate(async () => { const { files } = window.opencubeApp; return { text: (await files.projectText()).text, ext: files.saveFormat().ext }; });
+    await page.evaluate(() => { window.opencubeApp.doc.markSaved(); });
+    const open = (text, name) => page.evaluate(([t, n]) => window.opencubeApp.files.openFile(new File([t], n)), [text, name]);
+    await open('not a project', `broken${file.ext}`).catch(() => {});
+    ok(!(await asked(page)), 'nor does a file that could not be opened');
+    await page.keyboard.press('Escape');
+    await open(file.text, `mine${file.ext}`);
+    ok(await asked(page), 'the first file opened does');
+    await page.close();
+  }
+  {
+    const page = await (await visitor())('');
+    await started(page);
+    await page.click('[data-do=samples]');
+    await page.click('[data-do="starter:sample"]');
+    await page.waitForSelector('.su', { timeout: 60000 });
+    ok(await page.evaluate(() => document.querySelectorAll('.modal-back').length === 1 && window.opencubeApp.doc.c.elements.size > 100), 'and so does the first sample, once its own dialog has gone');
+    const said = () => page.$$eval('.toast', (els) => els.map((e) => e.textContent.slice(0, 13)));
+    const first = await said();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.su', { state: 'detached' });
+    is([first, await said()], [[], ['Sample office']], 'what is said of the sample waits until it is closed');
+    await page.close();
   }
   // ---------------------------------------------------------------- later, over a project
   const visit = await visitor();
@@ -101,17 +143,49 @@ try {
   // ---------------------------------------------------------------- the tool palette
   await choose('palette');
   const side = () => page.evaluate(() => { const mid = innerWidth / 2, at = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return !r.width ? 'closed' : r.left > mid ? 'right' : 'left'; }; return [at('properties'), at('browser')]; });
-  is(await side(), ['right', 'left'], 'with the palette, Properties is at the right and the Project Explorer stays at the left');
+  is(await side(), ['right', 'right'], 'with the palette, only the tools are at the left: Properties and the Project Explorer are at the right');
   await choose('full');
   is(await side(), ['left', 'left'], 'with the ribbon, both are at the left again');
   await page.evaluate(() => { window.opencubeApp.ui.win.close('browser'); });
   await choose('palette');
-  is(await side(), ['right', 'closed'], 'Properties goes over with other panels closed or opened too, and those stay as they are');
+  is(await side(), ['right', 'closed'], 'Properties goes over with the other closed, which stays so');
   await page.evaluate(() => { window.opencubeApp.ui.win.show('browser'); });
-  is(await side(), ['right', 'left'], 'and a panel opened after goes to the left');
+  is(await side(), ['right', 'right'], 'and a panel opened after goes to the right too');
   await choose('full');
   is(await side(), ['left', 'left'], 'going back, they share the left');
+  // the other panels go with them, each as it was; one put somewhere else stays there
+  const tabs = () => page.evaluate(() => { const L = window.opencubeApp.ui.win.L; return L.rings.map((r) => [r.side, Math.round(r.size), ...r.lines.flatMap((l) => l.frames.map((f) => `${L.frames[f].tabs}:${L.frames[f].active}`))].join(' ')); });
+  await page.evaluate(() => { const w = window.opencubeApp.ui.win; w.reset(); w.show('tree'); w.show('categories'); w.show('browser'); w.L.rings[0].size = 333; w.save(true); });
+  const atLeft = await tabs();
+  await choose('palette');
+  is(await tabs(), atLeft.map((r) => r.replace('left', 'right')), 'the panels keep their order, their front tab and their width');
+  await choose('full');
+  is(await tabs(), atLeft, 'and are back as they were with the ribbon');
+  await page.evaluate(() => { const w = window.opencubeApp.ui.win; w.reset(); });
+  const dock = (id, side) => page.evaluate(async ([i, s]) => { const M = await import('/src/ui/layout/model.js'), w = window.opencubeApp.ui.win; w.commit(M.move(w.L, [i], i, s === 'float' ? { type: 'float', x: 40, y: 40 } : { type: 'dock', side: s }), { edit: true }); }, [id, side]);
+  await dock('properties', 'float');
+  await choose('palette');
+  is(await page.evaluate(() => { const L = window.opencubeApp.ui.win.L; return [L.floats.length, ...L.rings.map((r) => r.side)]; }), [1, 'right'], 'a floating panel stays, and the others do not go into it');
+  // a layout kept before the panels were at the right with the palette: they go there once, and one put back at the left stays
   await page.evaluate(() => { window.opencubeApp.ui.win.reset(); });
+  await dock('browser', 'left');
+  is(await side(), ['right', 'left'], 'the Project Explorer can be put at the left');
+  const again = async (old) => {
+    await page.evaluate((o) => {
+      const w = window.opencubeApp.ui.win; w.save(true);
+      const key = Object.keys(localStorage).find((k) => { try { return JSON.parse(localStorage[k]).layout?.rings; } catch { return false; } });
+      const s = JSON.parse(localStorage[key]); if (o) delete s.side;
+      w.save = () => {}; localStorage[key] = JSON.stringify(s);
+    }, old);
+    await page.reload();
+    await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });
+    await page.waitForTimeout(500);
+    return side();
+  };
+  is(await again(false), ['right', 'left'], 'where it is after a reload');
+  is(await again(true), ['right', 'right'], 'but a layout kept by an earlier build, which had it there by itself, is brought over');
+  await page.evaluate(() => { window.opencubeApp.ui.win.reset(); });
+  await choose('full');
   await choose('palette');
   const palette = () => page.$$eval('#palette [data-cmd]', (els) => els.map((e) => e.dataset.cmd));
   const row = () => page.$$eval('#ribbon [data-cmd], #ribbon-tabs [data-cmd]', (els) => els.map((e) => e.dataset.cmd));
@@ -309,6 +383,8 @@ try {
   // ---------------------------------------------------------------- a small window
   {
     const small = await (await visitor({ width: 390, height: 740 }))('');
+    await started(small);
+    await make(small, () => small.click('[data-do=new]'));
     await small.waitForSelector('.su', { timeout: 60000 });
     ok(await small.evaluate(() => { const m = document.querySelector('.dialog-body'); return m.scrollWidth <= m.clientWidth && [...document.querySelectorAll('.su label')].every((l) => { const r = l.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && l.scrollWidth <= l.clientWidth + 1; }); }), 'in a narrow window nothing is cut off');
   }

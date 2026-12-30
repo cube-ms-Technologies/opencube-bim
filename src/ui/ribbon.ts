@@ -340,7 +340,7 @@ refillRibbon();
 export type UiLayout = 'full' | 'palette' | 'minimal';
 /** The layouts to choose from, as the menu and the setup (src/ui/setup.js) list them. */
 export const LAYOUTS: readonly { id: UiLayout; label: string; icon: string; text: string }[] = [
-  { id: 'palette', label: 'Tool palette', icon: 'uipalette', text: 'Tools down the left, Properties at the right' },
+  { id: 'palette', label: 'Tool palette', icon: 'uipalette', text: 'Tools down the left, panels at the right' },
   { id: 'full', label: 'Ribbon', icon: 'uifull', text: 'Tools in named groups, in tabs along the top' },
   { id: 'minimal', label: 'Minimal', icon: 'uimin', text: 'One slim row, and the most room to draw' },
 ];
@@ -394,7 +394,7 @@ export class Ribbon {
     const was = this.layout;
     if (to !== 'minimal') this.wide = to;
     if (app.prefs) app.prefs.uiMode = to;
-    if ((was === 'palette') !== (to === 'palette')) app.ui?.win?.placeProperties?.(); // (at the right, with the palette at the left)
+    if ((was === 'palette') !== (to === 'palette')) app.ui?.win?.placePanels?.(); // (at the right, with the palette at the left)
     this.markLayout();
     app.bus?.emit?.('prefs');
     this.render();

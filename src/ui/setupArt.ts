@@ -82,18 +82,18 @@ const where = box('pill', 6, 23.5, 42, 12, 6) + words(13, 28.2, 24, 'blue');
 
 // (`end` is where the panels and the drawing stop: over the command line, or the status bar)
 const LAYOUT: Record<UiLayout, (names: boolean, end: number) => string> = {
-  // the drawing tools down the left, the editing tools along the top, Properties at the right
+  // the drawing tools down the left, the editing tools along the top, the panels at the right
   palette: (names, end) => {
-    const top = names ? 45 : 39, left = names ? 62 : 40, mid = left + 62, h = end - top;
+    const top = names ? 45 : 39, left = names ? 62 : 40, right = W - 90, half = names ? 134 : 130;
     const long = [22, 17, 27, 25, 18, 24, 16, 19, 26, 20, 21, 16];
     const tools = names ? DRAW.map((n, i) => at(n, 6, top + 21 + i * 12.6, 10.5) + words(21, top + 25 + i * 12.6, long[i])).join('')
       : DRAW.map((n, i) => at(n, 5.5 + (i % 2) * 17, 64 + Math.floor(i / 2) * 18.5 + (i > 7 ? 5 : 0), 12)).join('');
     return `${box('band', 0, 20, W, top - 20)}${where}${toolRow(EDIT, 58, names)}
-      ${box('band', 0, top, left, h)}${box('chosen', 4, top + 3, names ? left - 8 : 15, 15, 4)}
+      ${box('band', 0, top, left, end - top)}${box('chosen', 4, top + 3, names ? left - 8 : 15, 15, 4)}
       ${at('select', 5.5, top + 4.5, 12)}${names ? words(21, top + 9.2, 22, 'blue') : ''}
-      ${tools}${explorer(left, top, 62, h)}${properties(W - 90, top, 90, h)}${plan(mid + 5, 48, W - 100 - mid, end - 54)}
+      ${tools}${properties(right, top, 90, half - top)}${explorer(right, half, 90, end - half)}${plan(left + 8, top + 4, right - left - 16, end - 8 - top)}
       ${names ? '' : edges('M7 61H33M7 139.5H33')}
-      ${edges(`M0 20H${W}M0 ${top}H${W}M${left} ${top}V${end}M${mid} ${top}V${end}M${W - 90} ${top}V${end}`)}`;
+      ${edges(`M0 20H${W}M0 ${top}H${W}M${left} ${top}V${end}M${right} ${top}V${end}M${right} ${half}H${W}`)}`;
   },
   // tabs, and tools in named panels under them
   full: (names, end) => {

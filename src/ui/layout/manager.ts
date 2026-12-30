@@ -28,8 +28,8 @@ import { byId, part } from '../dom.js';
 
 /** A panel the window shows: its definition and id (the core's in ./panels.js, then the plugins'), and what a plugin's may add. */
 type PanelEntry = PanelDefinition & { id: string; onClose?(): void; transient?: boolean };
-/** What is kept in this browser: whether the layout is kept, the preset, whether it was changed, the project, and the layout. */
-interface Saved { v: number; keep: boolean; preset?: string; edited?: boolean; doc?: string; layout?: Layout }
+/** What is kept in this browser: whether the layout is kept, the preset, whether it was changed, the project, the layout, and its panels' side. */
+interface Saved { v: number; keep: boolean; preset?: string; edited?: boolean; doc?: string; layout?: Layout; side?: string }
 /** A layout to bring back, and the project it was for (snapshot). */
 interface Snapshot { layout?: Layout; doc?: string }
 /** A pop-out in a browser window: the window, its root element and the body the frames go in. */
@@ -157,6 +157,10 @@ export class LayoutManager {
     this.keep = this.saved?.keep !== false;
     this.preset = this.saved?.preset || 'default';
     this.edited = !!this.saved?.edited;
+    // (one kept before the palette had the panels at the right)
+    const old = this.keep && this.side === 'right' && !this.saved?.side && this.preset !== 'coord';
+    const kept = old && this.restore(this.saved?.layout, () => true);
+    if (this.saved && kept) this.saved.layout = this.sided(kept);
     this.L = (this.keep && this.restore(this.saved?.layout, (i) => this.panels.has(i))) || this.startLayout();
     new ResizeObserver(() => this.queue()).observe(this.viewer);
     this.fitRO = whenResized((els) => { for (const el of els) fitTabs(el); }); // (in the next frame: whenResized says why)
@@ -191,11 +195,7 @@ export class LayoutManager {
   spot(item: string): Spot {
     if (isView(item)) return { doc: true };
     const s: Spot = { ...(this.panels.get(item)?.spot || { dock: 'left' }) };
-    // with the tool palette down the left, Properties is at the right, and the other panels keep the left to themselves
-    if (app.prefs?.uiMode === 'palette') {
-      if (item === 'properties') return { dock: 'right' };
-      if (s.below) s.below = s.below.filter((i) => i !== 'properties');
-    }
+    if (s.dock === 'left') s.dock = this.side;
     if (s.corner === 'br' && this.G && s.w && s.h) { s.x = Math.max(12, this.G.model.w - s.w - 12); s.y = Math.max(12, this.G.model.h - s.h - 12); }
     return s;
   }
@@ -303,16 +303,32 @@ export class LayoutManager {
     for (const p of L.pops) p.kind = 'page'; // browser windows cannot reopen by themselves
     return M.separate(L, (item) => this.spot(item)); // older saved layouts may mix panels and views
   }
-  /** Properties to the side the layout of the tools has it on (Ribbon.setLayout), unless it was put somewhere else. */
-  placeProperties() {
-    if (this.preset !== 'default') return;
-    if (!this.edited && app.doc) { this.applyPreset('default'); return; }
-    const right = app.prefs?.uiMode === 'palette', fid = M.frameOf(this.L, 'properties');
-    if (!fid || this.posOf(fid) !== (right ? 'left' : 'right')) return;
-    const under = M.frameOf(this.L, 'browser');
-    const to: Target = !right && under && this.posOf(under) === 'left' ? { type: 'split', fid: under, dir: 'top' }
-      : { type: 'dock', side: right ? 'right' : 'left' };
-    this.commit(M.move(this.L, ['properties'], 'properties', to));
+  /** The side the panels are on: the left, or the right with the tool palette down the left. */
+  get side(): 'left' | 'right' { return app.prefs?.uiMode === 'palette' ? 'right' : 'left'; }
+  /** Whether a panel opens at that side (the left, as it is registered). */
+  homeLeft(id: string) { const s = this.panels.get(id)?.spot; return !s || ('dock' in s && s.dock === 'left'); }
+  /** The panels to that side (Ribbon.setLayout). Coordination has them at both, and stays as it is. */
+  placePanels() { if (this.preset !== 'coord') this.commit(this.sided(this.L)); }
+  /** A layout with the panels that open at `side` moved there from the other one; what was put anywhere else stays. */
+  sided(L: Layout): Layout {
+    const to = this.side;
+    const ringOf = (id: string) => {
+      const fid = M.frameOf(L, id);
+      return L.rings.find((r) => fid && r.side !== to && M.isSide(r.side) && r.lines.some((l) => l.frames.includes(fid)));
+    };
+    const ids = [...this.panels.keys()].filter((id) => this.homeLeft(id) && ringOf(id));
+    if (!ids.length) return L;
+    const from = ringOf(ids[0]), fresh = !L.rings.some((r) => r.side === to);
+    const front = Object.values(L.frames).flatMap((f) => (f.active && ids.includes(f.active) ? [f.active] : []));
+    let R = ids.reduce((l, id) => M.closeItem(l, id), L);
+    for (const id of ids) {
+      const s = this.spot(id), moved = (list?: readonly string[]) => list?.filter((i) => ids.includes(i));
+      R = M.open(R, id, { ...s, tabWith: moved(s.tabWith), below: moved(s.below) });
+    }
+    for (const id of front) R = M.activate(R, id);
+    const ring = R.rings.find((r) => r.side === to);
+    if (fresh && ring && from) ring.size = from.size; // (as wide as they were)
+    return R;
   }
   startLayout() {
     let L = M.blank();
@@ -347,7 +363,8 @@ export class LayoutManager {
     clearTimeout(this.saveT);
     const write = () => {
       try {
-        const data = this.keep ? { v: 1, keep: true, preset: this.preset, edited: this.edited, doc: docKey(app.doc), layout: this.L } : { v: 1, keep: false };
+        const { preset, edited, side, L: layout } = this;
+        const data = this.keep ? { v: 1, keep: true, preset, edited, doc: docKey(app.doc), layout, side } : { v: 1, keep: false };
         localStorage.setItem(storeKey(), JSON.stringify(data));
       } catch { /* private mode */ }
     };
