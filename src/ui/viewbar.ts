@@ -7,6 +7,7 @@ import { viewKinds } from '../kernel/api.js';
 import { icon } from './icons.js';
 import { tempBarButton } from './viewLinks.js';
 import type { PatchOf } from '../model/doc.js';
+import { mouseStyle } from './controls.js';
 
 const SCALES = [10, 20, 25, 50, 75, 100, 150, 200, 250, 500, 1000];
 
@@ -83,8 +84,8 @@ export class ViewBar {
     }
     if (v.kind === '3d') {
       el.append(this.btn('sectionbox', 'Clipping Box', !!v.sectionBox, () => app.commands.run('sectionBox')));
-      el.append(this.btn('orbit', 'Orbit (left-drag orbits; Shift+middle mouse always orbits)', app.navMode === 'orbit', () => { app.navMode = app.navMode === 'orbit' ? null : 'orbit'; this.render(); }));
-      el.append(this.btn('pan', 'Pan (left-drag pans; middle mouse always pans)', app.navMode === 'pan', () => { app.navMode = app.navMode === 'pan' ? null : 'pan'; this.render(); }));
+      el.append(this.btn('orbit', `Orbit (left-drag orbits; ${mouseStyle() === 'orbit' ? 'middle mouse' : 'Shift+middle mouse'} always orbits)`, app.navMode === 'orbit', () => { app.navMode = app.navMode === 'orbit' ? null : 'orbit'; this.render(); }));
+      el.append(this.btn('pan', `Pan (left-drag pans; ${mouseStyle() === 'orbit' ? 'Shift+middle mouse' : 'middle mouse'} always pans)`, app.navMode === 'pan', () => { app.navMode = app.navMode === 'pan' ? null : 'pan'; this.render(); }));
       if (app.commands.get('walk')) el.append(this.btn('walk', c.walk ? 'Exit Walk (Esc)' : 'Walk (WK): walk through the model in first or third person', !!c.walk, () => app.commands.run('walk')));
       el.append(this.sep());
     }

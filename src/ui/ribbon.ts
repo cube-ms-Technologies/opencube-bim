@@ -6,11 +6,14 @@
 // Minimal UI (kept in this browser) puts it all on one slim row: a button naming the mode and tab
 // that lists every mode and tab, then the tab's tools as small icons; the running tool's options
 // sit in a thin strip under the row.
+// The tool palette puts the tab's tools in a strip down the left instead, where they stay while the
+// row above has Edit's tools, or the selection's or the running tool's. All three draw the same tabs.
 import { app, shell } from '../ctx.js';
 import { ribbonTabs, ribbonPanels, ribbonContextual, ribbonQuick, settingsDialogs, categories, selectedKind } from '../kernel/api.js';
 import { icon } from './icons.js';
 import { catLabel, catOf } from '../model/categories.js';
-import { esc, whenResized } from './widgets.js';
+import { markOverflow, sideways } from './sideways.js';
+import { esc } from './widgets.js';
 import { topUnits, lockedMembers } from '../model/groups.js';
 import { groupEditContext } from './groups.js';
 import { MODES, COMMON_TABS, DEFAULT_MODE } from './modes.js';
@@ -19,6 +22,7 @@ import type { ContextualPanels, RibbonItem, RibbonPanel, RibbonTab } from '../pl
 import type { Doc, ElementRecord, TypeRecord } from '../plugin-api/declared.js';
 import { commands, type Command } from '../kernel/commands.js';
 import { entryIn } from '../core/lists.js';
+import { keysOf } from './controls.js';
 
 /** A button the ribbon makes itself, on a tool's or a selection's tab: it runs a function rather than a command. */
 export interface RibbonButton {
@@ -158,7 +162,7 @@ export const BUILTIN_TABS: [id: string, label: string, panels: RibbonTab['panels
     ['Navigate', ['walk']],
     ['New Views', ['view3d', 'section', 'elevation', null, ['newPlan', 'newStructPlan', 'newCeilingPlan'], [null, 'draftingView', 'legend'], ['duplicateView', 'duplicateDetailing', 'duplicatePart'], ['detachPart'], 'schedule']],
     ['Panels', ['panel.properties', 'panel.browser', ['panel.tree', 'panel.categories', 'panel.types'], ['panel.settings', 'resetLayout']]],
-    ['Workspace', ['tileViews', ['tabViews', 'popOutView', 'closeInactive'], ['shortcuts', 'theme', 'minimalUI'], ['commandLine', 'overlays3d']]],
+    ['Workspace', ['tileViews', ['tabViews', 'popOutView', 'closeInactive'], ['shortcuts', 'theme', 'minimalUI'], ['commandLine', 'overlays3d', 'toolNames']]],
   ]],
   // File & Settings
   ['manage', 'File', [
@@ -272,6 +276,8 @@ export const contextPanels = (kind: string): PanelTuple[] => CONTEXT[kind] || []
 /** The tab a selection of one class takes beyond its class, { kind, title }, as the class says (contextTab), or null. */
 export const contextTabOf = (els: Selected[] | null | undefined, doc: Doc | null | undefined) => (els?.length && doc ? categories.get(els[0].cat)?.contextTab?.(els as ElementRecord[], doc) || null : null);
 const SETTINGS_TAB = 'settings';
+// (the tab the row above the palette always has)
+const EDIT_TAB = 'modify';
 
 type Mode = (typeof MODES)[number];
 /** The commands a panel's items name, and whether it has a button of its own (a RibbonButton). */
@@ -330,6 +336,15 @@ function refillRibbon() {
 for (const r of [ribbonTabs, ribbonPanels, ribbonContextual, settingsDialogs]) r.onChange(refillRibbon);
 refillRibbon();
 
+/** Where the tools are: Prefs.uiMode. */
+export type UiLayout = 'full' | 'palette' | 'minimal';
+/** The layouts to choose from, as the menu and the setup (src/ui/setup.js) list them. */
+export const LAYOUTS: readonly { id: UiLayout; label: string; icon: string; text: string }[] = [
+  { id: 'palette', label: 'Tool palette', icon: 'uipalette', text: 'Tools down the left, Properties at the right' },
+  { id: 'full', label: 'Ribbon', icon: 'uifull', text: 'Tools in named groups, in tabs along the top' },
+  { id: 'minimal', label: 'Minimal', icon: 'uimin', text: 'One slim row, and the most room to draw' },
+];
+
 export class Ribbon {
   /** The tab open (of the mode's, or Views or Edit). */
   declare active: string;
@@ -343,9 +358,17 @@ export class Ribbon {
   /** The mode (src/ui/modes.js). */
   declare mode: string;
   declare tabsEl: HTMLElement;
-  constructor(tabsEl: HTMLElement, bodyEl: HTMLElement) {
+  drawn = ''; // the layout and the tab last drawn
+  along = new Map<string, number>(); // how far each was scrolled
+  /** The strip at the left of the views, in the layout that has one. */
+  declare paletteEl: HTMLElement | null;
+  /** The layout Minimal UI goes back to. */
+  declare wide: UiLayout;
+  constructor(tabsEl: HTMLElement, bodyEl: HTMLElement, paletteEl: HTMLElement | null = null) {
     this.tabsEl = tabsEl;
     this.bodyEl = bodyEl;
+    this.paletteEl = paletteEl;
+    this.wide = this.minimal ? 'full' : this.layout;
     // the mode, and the tab last used in each mode, are remembered in this browser (app.prefs)
     const P = app.prefs || {};
     const remembered = P.ribbonMode;
@@ -354,42 +377,69 @@ export class Ribbon {
     this.active = this.tabFor(this.mode);
     this.context = null;
     this.contextActive = false;
-    globalThis.document?.body?.classList.toggle('ui-min', this.minimal);
+    this.markLayout();
+    this.paletteEl?.addEventListener('keydown', (e) => this.paletteKey(e));
     this.tabsEl.addEventListener('dblclick', () => this.bodyEl.classList.toggle('collapsed'));
-    // A ribbon wider than the window scrolls sideways without a scrollbar (which would take the
-    // panels' height): the wheel scrolls it, and its edges fade where more tools are hidden.
-    this.bodyEl.addEventListener('wheel', (e) => {
-      const el = this.bodyEl;
-      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      el.scrollLeft += e.deltaY;
-      e.preventDefault();
-    }, { passive: false });
-    this.bodyEl.addEventListener('scroll', () => this.markOverflow(), { passive: true });
-    if (typeof ResizeObserver !== 'undefined') whenResized(() => this.markOverflow()).observe(this.bodyEl);
+    sideways(this.tabsEl);
+    sideways(this.bodyEl);
   }
 
-  // ---------------------------------------------------------------- minimal UI
-  get minimal(): boolean { return app.prefs?.uiMode === 'minimal'; }
-  /** Minimal UI on or off: one slim row of icons instead of the ribbon (kept in this browser). */
-  setMinimal(on: boolean) {
-    if (app.prefs) app.prefs.uiMode = on ? 'minimal' : 'full';
-    globalThis.document?.body?.classList.toggle('ui-min', on);
+  // ---------------------------------------------------------------- where the tools are
+  get layout(): UiLayout { const m = app.prefs?.uiMode; return m === 'minimal' || m === 'palette' ? m : 'full'; }
+  get minimal(): boolean { return this.layout === 'minimal'; }
+  /** Minimal UI on or off: off, the layout before it is back. */
+  setMinimal(on: boolean) { this.setLayout(on ? 'minimal' : this.wide); }
+  /** Where the tools are: the ribbon, one slim row, or a palette at the left (kept in this browser). */
+  setLayout(to: UiLayout) {
+    const was = this.layout;
+    if (to !== 'minimal') this.wide = to;
+    if (app.prefs) app.prefs.uiMode = to;
+    if ((was === 'palette') !== (to === 'palette')) app.ui?.win?.placeProperties?.(); // (at the right, with the palette at the left)
+    this.markLayout();
     app.bus?.emit?.('prefs');
     this.render();
     app.ui?.refreshOptions?.();
-    // the views have more (or less) room now
+    this.fitViews();
+  }
+  // the views have more (or less) room now
+  fitViews() {
     const fit = () => { for (const c of app.ui?.controllers?.values?.() || []) c.resize?.(); app.ui?.fitOptions?.(); };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(fit); else fit();
   }
-  // the button that switches between the two, at the right end of the tab row
+  /** Whether a layout shows the tools' names with their icons: the ribbon does, unless told not to; the others when told to. */
+  namesIn(id: UiLayout): boolean { return app.prefs?.toolNames?.[id] ?? id === 'full'; }
+  /** Shows the tools' names in the layout in use, or only their icons (kept in this browser). */
+  setNames(on: boolean) {
+    app.prefs.toolNames = { ...app.prefs.toolNames, [this.layout]: on };
+    this.markLayout();
+    app.bus?.emit?.('prefs');
+    this.render();
+    this.fitViews();
+  }
+  // (the styles: ui-min has the slim row in place of the ribbon, ui-palette the strip at the left too, ui-names the tools' names)
+  markLayout() {
+    const body = globalThis.document?.body?.classList;
+    body?.toggle('ui-min', this.layout !== 'full');
+    body?.toggle('ui-palette', this.layout === 'palette');
+    body?.toggle('ui-names', this.namesIn(this.layout));
+  }
+  // the button at the right end of the tab row, that lists the layouts
   uiToggle(afterContext: boolean) {
-    const min = this.minimal;
     const b = document.createElement('button');
     b.className = `rtab-ui${afterContext ? ' after-ctx' : ''}`;
-    b.title = min ? 'Full ribbon: tools with their names, in panels' : 'Minimal UI: the tools as small icons on one slim row, more room for the views';
-    b.setAttribute('aria-label', min ? 'Full ribbon' : 'Minimal UI');
-    b.innerHTML = icon(min ? 'uifull' : 'uimin', 18);
-    b.onclick = () => this.setMinimal(!min);
+    b.title = 'Layout of the tools: ribbon, tool palette or minimal';
+    b.setAttribute('aria-label', 'Layout of the tools');
+    b.setAttribute('aria-haspopup', 'menu');
+    b.innerHTML = icon(LAYOUTS.find((l) => l.id === this.layout)?.icon, 18);
+    b.onclick = () => {
+      const r = b.getBoundingClientRect();
+      shell().menu(r.left, r.bottom + 4, [
+        { head: 'Layout of the tools' },
+        ...LAYOUTS.map((l) => ({ label: l.label, key: l.id === this.layout ? 'in use' : undefined, run: () => this.setLayout(l.id) })),
+        '-', { label: this.namesIn(this.layout) ? 'Hide Tool Names' : 'Show Tool Names', run: () => this.setNames(!this.namesIn(this.layout)) },
+        { label: 'Set Up the Interface...', run: () => app.commands.run('setupUI') },
+      ]);
+    };
     return b;
   }
 
@@ -506,14 +556,19 @@ export class Ribbon {
     (items.find((x) => x.classList.contains('on')) || items[0]).focus();
   }
 
-  markOverflow() {
-    const el = this.bodyEl, max = el.scrollWidth - el.clientWidth;
-    el.classList.toggle('more-left', max > 1 && el.scrollLeft > 1);
-    el.classList.toggle('more-right', max > 1 && el.scrollLeft < max - 1);
+  /** Draw the tools anew. Each tab stays scrolled as it was: a tool reached by scrolling is there again once it has run. */
+  render() {
+    const row = () => (this.layout === 'full' ? this.bodyEl : this.tabsEl.querySelector<HTMLElement>('.rmin-tools'));
+    const shown = `${this.layout} ${this.contextActive && this.context ? this.context.title : this.active}`;
+    this.along.set(this.drawn, row()?.scrollLeft ?? 0);
+    if (this.layout === 'full') this.renderFull(); else this.renderSlim();
+    this.drawn = shown;
+    const now = row();
+    if (now) now.scrollLeft = this.along.get(shown) ?? 0;
   }
 
-  render() {
-    if (this.minimal) { this.renderMinimal(); return; }
+  renderFull() {
+    this.paletteEl?.replaceChildren();
     this.tabsEl.innerHTML = '';
     this.tabsEl.removeAttribute('role'); this.tabsEl.removeAttribute('aria-label'); // (the minimal UI's toolbar)
     // the active tab is the mode's, or Views or Edit, which every mode has
@@ -583,21 +638,24 @@ export class Ribbon {
     const panels = this.contextActive && this.context ? this.context.panels : tabOf(this.active)[2];
     for (const p of panels) this.bodyEl.append(this.panel(p));
     this.refreshState();
-    this.markOverflow();
+    markOverflow(this.bodyEl);
   }
 
-  // Minimal UI: one row. Where you are (mode and tab, or the selection) opens a menu of every mode
-  // and tab; then the tools as icons, a thin line between panels; then the switch back.
-  renderMinimal() {
-    const T = this.tabsEl;
+  // Minimal UI and the tool palette: one row. Where you are (mode and tab, or the selection) opens a
+  // menu of every mode and tab; then the tools as icons, a thin line between panels; then the button
+  // for the layout. With a palette, the tab's tools are in it, and the row has Edit's.
+  renderSlim() {
+    const T = this.tabsEl, palette = this.layout === 'palette' ? this.paletteEl : null;
     T.innerHTML = '';
     T.setAttribute('role', 'toolbar');
-    T.setAttribute('aria-label', 'Tools');
+    T.setAttribute('aria-label', palette ? 'Editing tools' : 'Tools');
     this.bodyEl.innerHTML = '';
     this.bodyEl.removeAttribute('role'); this.bodyEl.removeAttribute('aria-labelledby'); // (no tabs here: no tab panel)
     if (!shownTabs(this.modeDef).includes(this.active) && !COMMON_TABS.includes(this.active)) this.active = this.tabFor(this.modeDef.id);
+    // (Edit is always on the row above the palette, so the palette never shows it a second time)
+    if (palette && this.active === EDIT_TAB) this.active = shownTabs(this.modeDef)[0] ?? COMMON_TABS[0];
     const shownCtx = this.contextActive ? this.context : null, ctxOn = !!shownCtx;
-    const tabDef = tabOf(this.active);
+    const tabDef = tabOf(this.active), rowTab = palette ? tabOf(EDIT_TAB) : tabDef;
     const where = document.createElement('button');
     where.className = 'rmin-where';
     where.setAttribute('aria-haspopup', 'menu');
@@ -610,7 +668,7 @@ export class Ribbon {
     if (this.context) {
       const chip = document.createElement('button');
       chip.className = `rmin-chip${ctxOn ? ' on' : ''}`;
-      chip.title = ctxOn ? `Back to the ${tabDef[1]} tools` : `${this.context.title}: its tools`;
+      chip.title = ctxOn ? `Back to the ${rowTab[1]} tools` : `${this.context.title}: its tools`;
       chip.setAttribute('aria-pressed', String(ctxOn));
       chip.innerHTML = `<i class="rtab-dot"></i><span>${esc(this.context.title)}</span>`;
       chip.onclick = () => { this.contextActive = !ctxOn; this.render(); };
@@ -618,17 +676,52 @@ export class Ribbon {
     }
     const tools = document.createElement('div');
     tools.className = 'rmin-tools';
-    for (const p of shownCtx ? shownCtx.panels : tabDef[2]) {
+    sideways(tools);
+    tools.append(...this.iconGroups(shownCtx ? shownCtx.panels : rowTab[2], !!palette));
+    T.append(tools, this.uiToggle(false));
+    if (palette) {
+      palette.setAttribute('role', 'toolbar');
+      palette.setAttribute('aria-orientation', 'vertical');
+      palette.setAttribute('aria-label', `${tabDef[1]} tools`);
+      const at = palette.scrollTop;
+      palette.replaceChildren(...this.iconGroups(tabDef[2]));
+      palette.scrollTop = at;
+      palette.querySelectorAll('button').forEach((b, i) => { b.tabIndex = i ? -1 : 0; });
+    } else this.paletteEl?.replaceChildren();
+    this.refreshState();
+  }
+
+  // panels as groups of small icons (a split button's choices each their own); noSelect: without Select, which the palette has
+  iconGroups(panels: readonly Panel[], noSelect = false): HTMLElement[] {
+    const out: HTMLElement[] = [];
+    for (const p of panels) {
       const [title, items] = Array.isArray(p) ? p : [p.title, p.items];
       const g = document.createElement('div');
       g.className = `rmin-group${(p as ContextPanel).context ? ' context' : ''}`;
       g.setAttribute('role', 'group');
       g.setAttribute('aria-label', title);
-      for (const it of items.flat()) for (const one of Array.isArray(it?.split) ? (it as SplitButton).split : [it as string | RibbonButton]) { const b = this.iconButton(one); if (b) g.append(b); }
-      if (g.childElementCount) tools.append(g);
+      for (const it of items.flat()) for (const one of Array.isArray(it?.split) ? (it as SplitButton).split : [it as string | RibbonButton]) {
+        if (noSelect && (one === 'select' || (one as RibbonButton).icon === 'select')) continue;
+        const b = this.iconButton(one);
+        if (b) g.append(b);
+      }
+      if (g.childElementCount) out.push(g);
     }
-    T.append(tools, this.uiToggle(false));
-    this.refreshState();
+    return out;
+  }
+
+  // the palette is one stop of the Tab key: the arrows, Home and End move in it
+  paletteKey(e: KeyboardEvent) {
+    const all = [...(this.paletteEl?.querySelectorAll<HTMLButtonElement>('button:not([disabled], [hidden])') ?? [])];
+    const i = all.indexOf(document.activeElement as HTMLButtonElement);
+    const goes: Record<string, number | undefined> = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 };
+    const to = goes[e.key];
+    if (i < 0 || to === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const next = all[(to + all.length) % all.length];
+    for (const b of all) b.tabIndex = b === next ? 0 : -1;
+    next.focus();
   }
 
   // a tool as a small icon, its name and shortcut in its tip
@@ -638,7 +731,7 @@ export class Ribbon {
     const c = typeof spec === 'string' ? (spec === 'curtainWall' ? { label: 'Glazed Facade', icon: 'curtain' } : app.commands.get(spec)) : spec;
     if (!c) return null;
     b.className = `rmin-btn${b.dataset.on === '1' ? ' on' : ''}`;
-    b.innerHTML = icon(c.icon, 18);
+    b.innerHTML = icon(c.icon, 18) + (this.namesIn(this.layout) ? `<span>${esc(c.label)}</span>` : '');
     b.setAttribute('aria-label', c.label);
     return b;
   }
@@ -672,10 +765,10 @@ export class Ribbon {
       for (const id of shownTabs(md)) menu.append(item(label(id), cur === id, () => this.setTab(id)));
     }
     menu.append(head(null, 'In every mode'));
-    for (const id of COMMON_TABS) menu.append(item(label(id), cur === id, () => this.setTab(id)));
+    for (const id of COMMON_TABS) if (id !== EDIT_TAB || this.layout !== 'palette') menu.append(item(label(id), cur === id, () => this.setTab(id)));
     if (this.context) menu.append(item(this.context.title, !!this.contextActive, () => { this.contextActive = true; this.render(); }, 'context'));
     const foot = Object.assign(document.createElement('div'), { className: 'rmode-foot rmin-full', textContent: 'Full ribbon' });
-    foot.onclick = () => { app.ui?.closeMenus?.(); this.setMinimal(false); };
+    foot.onclick = () => { app.ui?.closeMenus?.(); this.setLayout('full'); };
     menu.append(foot);
     menu.addEventListener('keydown', (e) => {
       const i = items.indexOf(document.activeElement as HTMLDivElement);
@@ -743,7 +836,7 @@ export class Ribbon {
     arrow.onclick = (e) => {
       e.stopPropagation();
       const r = arrow.getBoundingClientRect();
-      shell().menu(r.left, r.bottom + 2, spec.split.map((s, i) => ({ label: spec.labels?.[i] || items[i]?.label || (s as RibbonButton).label, key: typeof s === 'string' ? app.commands.get(s)?.keys?.[0] : undefined, run: () => run(s) })));
+      shell().menu(r.left, r.bottom + 2, spec.split.map((s, i) => ({ label: spec.labels?.[i] || items[i]?.label || (s as RibbonButton).label, key: typeof s === 'string' ? keysOf(s)[0] : undefined, run: () => run(s) })));
     };
     wrap.append(main, arrow);
     return wrap;
@@ -761,9 +854,10 @@ export class Ribbon {
     const b = document.createElement('button');
     b.className = isBig ? 'rbig' : 'rsmall';
     b.dataset.cmd = c.id;
-    const tipKeys = c.keys?.length ? ` (${c.keys.join(', ')})` : '';
+    const keys = keysOf(c.id), tipKeys = keys.length ? ` (${keys.join(', ')})` : '';
     b.title = `${c.label}${tipKeys}${c.tip ? `: ${c.tip}` : ''}`;
     b.innerHTML = `${icon(c.icon, isBig ? 32 : 16)}<span>${esc(isBig ? shortLabel(c.label) : c.label)}</span>`;
+    if (!this.namesIn('full')) b.setAttribute('aria-label', c.label); // (its name does not show: styles/app.css)
     if ((spec as RibbonButton).on) { b.classList.add('on'); b.dataset.on = '1'; } // a toggle that is on (a draw mode) stays lit
     b.onclick = () => (typeof spec === 'string' && spec !== 'curtainWall' ? app.commands.run(c.id) : c.run());
     return b;
@@ -829,7 +923,7 @@ export class Ribbon {
         const b = document.createElement('button');
         if (extra) b.className = 'qx';
         b.innerHTML = icon(c.icon, 18);
-        b.title = `${c.label}${c.keys?.length ? ` (${c.keys[0]})` : ''}`;
+        b.title = `${c.label}${keysOf(id).length ? ` (${keysOf(id)[0]})` : ''}`;
         b.dataset.cmd = id;
         b.onclick = () => app.commands.run(id);
         q.append(b);
@@ -844,7 +938,7 @@ export class Ribbon {
     }
     // highlight the running tool, and the panels that are open
     const panel = (id: string) => app.commands.get(id)?.panel as string | undefined;
-    for (const b of [...this.bodyEl.querySelectorAll<CommandButton>('[data-cmd]'), ...this.tabsEl.querySelectorAll<CommandButton>('.rmin-btn[data-cmd]')]) {
+    for (const b of [...this.bodyEl.querySelectorAll<CommandButton>('[data-cmd]'), ...this.tabsEl.querySelectorAll<CommandButton>('.rmin-btn[data-cmd]'), ...(this.paletteEl?.querySelectorAll<CommandButton>('[data-cmd]') ?? [])]) {
       const p = panel(b.dataset.cmd);
       const a = app.commands.get(b.dataset.cmd)?.active; // a command that says itself whether it is on (a plugin's own panel, not a layout panel)
       const on = a ? a() : p ? !!shell().win?.isOpen(p) : !!app.tool && app.tool.name !== 'select' && shell().lastToolCmd === b.dataset.cmd;

@@ -226,6 +226,7 @@ Written by `node tools/plugin-api.mjs --write`; tests/plugin_module.mjs checks i
 - `ctx2d` (`src/ui/dom.js`): A canvas's 2D drawing context.
 - `describe` (`src/ui/hovercard.js`): What an element is, for the card.
 - `download` (`src/ui/widgets.js`)
+- `dragMode` (`src/ui/controls.js`): Whether a drag orbits or pans, or neither.
 - `esc` (`src/ui/widgets.js`): Text made safe to put in HTML.
 - `h` (`src/ui/widgets.js`): Makes an element of a tag, its attributes (ElementAttrs) and its children (nodes, or text).
 - `icon` (`src/ui/icons.js`): White fills take the theme's paper colour, so icons work in dark mode.
@@ -247,6 +248,7 @@ Written by `node tools/plugin-api.mjs --write`; tests/plugin_module.mjs checks i
 - `viewIcon` (`src/ui/shell.js`)
 - `viewKindLabel` (`src/ui/props.js`)
 - `viewTitle` (`src/ui/shell.js`)
+- `wheelMove` (`src/ui/controls.js`): What a turn of the wheel does.
 - `ViewController` (type, `src/ui/shell.js`): A view's controller as the shell and the window layout drive it (what views.registerKind's controller(viewId) makes).
 
 ## `src/plugin/views.js` (provisional)

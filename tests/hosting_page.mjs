@@ -112,6 +112,7 @@ async function visitor(who, site = SITE) {
     page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
     await page.goto(`${site}?debug`);
     await page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
+    if (await page.$('[data-do=setup]')) { await page.click('[data-do=setup]'); await page.waitForSelector('#start-screen .ss-foot'); } // (a first visit)
     const asks = await page.evaluate(() => !!document.querySelector('#ss-name, .wl'));
     await page.click('[data-do=continue], [data-do=samples]'); // (the project left last, or else the first sample model)
     if (await page.$('.dialog')) await page.click('[data-do^=starter]');

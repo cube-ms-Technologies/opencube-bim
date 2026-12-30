@@ -15,6 +15,7 @@ import { view3d } from '../model/views.js';
 import { defaultSectionBox } from './props.js';
 import { catOf } from '../model/categories.js';
 import { openStartScreen } from './startScreen.js';
+import { setupDialog } from './setup.js';
 import { takeTour } from './tour.js';
 import { cycleTheme } from './theme.js';
 import { APP_NAME } from './brand.js';
@@ -196,6 +197,9 @@ def('closeInactive', 'Close Other Views', 'closeinactive', () => shell().closeIn
 def('tileViews', 'Tile Views', 'tile', () => shell().win.tile(), { keys: ['WT'], path: 'Views > Workspace' });
 // Minimal UI: one slim row of icons instead of the ribbon, or back (src/ui/ribbon.js)
 def('minimalUI', 'Minimal UI', 'uimin', () => app.ribbon?.setMinimal(!app.ribbon.minimal), { keys: ['MU'], path: 'Views > Workspace' });
+def('toolNames', 'Tool Names', 'uinames', () => app.ribbon?.setNames(!app.ribbon.namesIn(app.ribbon.layout)),
+  { path: 'Views > Workspace', tip: 'Show the tools\' names with their icons, or the icons only' });
+def('setupUI', 'Set Up the Interface...', 'uipalette', () => setupDialog(), { path: 'File' });
 // the 3D views' navigation cube, a walk's bar, map and cross, grips and markers, hidden or shown together
 def('overlays3d', '3D View Overlays', 'overlays', lazyFrom(() => import('../views/view3d.js'), 'toggleOverlays'), { keys: ['F8'], path: 'Views > Workspace' });
 def('commandLine', 'Command Line', 'cmdline', () => { const on = !app.cmdline?.on; app.cmdline?.setOn(on); shell().toast(on ? 'Command line on: type a command and press Enter or Space.' : 'Command line off. CI, or Settings > Command line, turns it on again.'); }, { keys: ['CI'], path: 'Views > Workspace' });

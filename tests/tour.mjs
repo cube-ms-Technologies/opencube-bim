@@ -47,7 +47,7 @@ async function opened(query = '', size = { width: 1440, height: 900 }) {
   page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
   await page.goto(`${base}/index.html${query}`);
   if (query) await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });
-  else await page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
+  else { await page.click('[data-do=setup]', { timeout: 60000 }); await page.waitForSelector('#start-screen .ss-main:not([aria-busy]) .ss-learn-row', { timeout: 60000 }); }
   return page;
 }
 const onStep = (page, n) => page.waitForFunction((t) => document.querySelector('#tour .tr-n')?.textContent.startsWith(`Step ${t} `), n, { timeout: 60000 });

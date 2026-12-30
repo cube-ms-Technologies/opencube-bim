@@ -5,6 +5,7 @@
 // key here; the steps run in order, and the first that takes the key ends it.
 import { startScreenKey } from './startScreen.js';
 import { app } from '../ctx.js';
+import { keyStyle, LETTERS } from './controls.js';
 import type { Shell } from './shell.js';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -118,6 +119,14 @@ function nudgeKey(ui: Shell, e: KeyboardEvent, k: string): boolean {
 function typedKey(ui: Shell, e: KeyboardEvent, k: string): boolean {
   // the command line takes what is typed (Settings > Command line); F2 opens its history
   if (k === 'F2' && app.cmdline?.on && app.selection.size !== 1) { e.preventDefault(); app.cmdline.toggleHistory(); return true; }
+  // one letter starts a tool, where that was chosen (File > Set Up the Interface), unless the command line is asking something
+  if (keyStyle() === 'single' && !app.cmdline?.sub && /^[a-zA-Z]$/.test(k) && !e.altKey) {
+    e.preventDefault();
+    const id = LETTERS[k.toUpperCase()];
+    if (!id || !app.commands.get(id)) ui.setPrompt(`${k.toUpperCase()} starts no tool. Ctrl+K finds any command.`);
+    else if (!e.repeat) app.commands.run(id);
+    return true;
+  }
   if (app.cmdline?.takeKey(e)) return true;
   // typed lengths while drawing
   if (/^[0-9.=-]$/.test(k) && app.tool?.acceptsLength && ui.activeView?.cursor) {

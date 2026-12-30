@@ -17,7 +17,7 @@ import { cssVar, project } from './util.js';
 import type { PaneKind } from './util.js';
 import type { Editor, FormSel, Values } from '../editor.js';
 import type { Box3 } from '../../../src/plugin/geometry.js';
-import { ctx2d } from '../../../src/plugin/ui.js';
+import { ctx2d, dragMode, wheelMove } from '../../../src/plugin/ui.js';
 
 /**
  * Something drawn in a view, in the view's own coordinates (mm): a line a-b, a polyline (pl, closed
@@ -169,9 +169,11 @@ export class Pane2D {
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     c.addEventListener('wheel', (e) => {
       e.preventDefault();
+      const m = wheelMove(e);
+      if (m.to !== 'zoom') { this.cx -= m.x / this.k; this.cy += m.y / this.k; this.draw(); return; }
       const [sx, sy] = this.local(e);
       const p = this.toM(sx, sy);
-      this.k = Math.min(Math.max(this.k * 1.0018 ** -e.deltaY, 0.005), 20);
+      this.k = Math.min(Math.max(this.k * m.by, 0.005), 20);
       const q = this.toM(sx, sy);
       this.cx += p[0] - q[0]; this.cy += p[1] - q[1];
       this.draw();
@@ -528,31 +530,41 @@ export class Preview3D {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
       try { el.setPointerCapture(e.pointerId); } catch { /* scripted */ }
-      this.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button === 1 || e.button === 2 || e.shiftKey, button: e.button };
+      this.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button === 1 ? dragMode(e) === 'pan' : e.button === 2 || e.shiftKey, button: e.button };
     });
     el.addEventListener('pointermove', (e) => {
       const d = this.drag;
       if (!d) return;
       const dx = e.clientX - d.x, dy = e.clientY - d.y;
       d.x = e.clientX; d.y = e.clientY;
-      if (d.pan) {
-        const s = this.dist / Math.max(this.H, 1);
-        const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
-        const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-        this.target.addScaledVector(right, -dx * s).addScaledVector(up, dy * s);
-      } else {
-        this.theta -= dx * 0.01;
-        this.phi = Math.min(Math.max(this.phi + dy * 0.01, -1.5), 1.5);
-      }
-      this.render();
+      this.turn(d.pan, dx, dy);
     });
     el.addEventListener('pointerup', (e) => {
       const d = this.drag;
       this.drag = null;
       if (d && d.button === 0 && !d.pan && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4) this.pick(e);
     });
-    el.addEventListener('wheel', (e) => { e.preventDefault(); this.dist = Math.min(Math.max(this.dist * 1.0015 ** e.deltaY, 0.05), 200); this.render(); }, { passive: false });
+    el.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const m = wheelMove(e, 1.0015);
+      if (m.to !== 'zoom') { this.turn(m.to === 'pan', m.x, m.y); return; }
+      this.dist = Math.min(Math.max(this.dist / m.by, 0.05), 200); this.render();
+    }, { passive: false });
     el.addEventListener('dblclick', () => this.fit());
+  }
+
+  /** Pans, or orbits, as far as a drag of dx and dy pixels does. */
+  turn(pan: boolean, dx: number, dy: number) {
+    if (pan) {
+      const s = this.dist / Math.max(this.H, 1);
+      const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+      const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+      this.target.addScaledVector(right, -dx * s).addScaledVector(up, dy * s);
+    } else {
+      this.theta -= dx * 0.01;
+      this.phi = Math.min(Math.max(this.phi + dy * 0.01, -1.5), 1.5);
+    }
+    this.render();
   }
 
   get ed() { return this.api.ed(); }

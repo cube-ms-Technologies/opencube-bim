@@ -1015,9 +1015,9 @@ for (const [i, kind] of BUDGET.entries()) {
     'plugins/profiles/ui.ts': ['size', 'd', 'sx(i * step)', 'sy(i * step)', 'sy(0)', 'sx(0)', 'sx(p[0])', 'sx(b.minX)', 'yb', 'sx(b.maxX)', 'xl', 'sy(b.minY)', 'sy(b.maxY)', 'sy(p[1])'],
     'plugins/schedules/scheduleView.ts': ['i', 'arrow', 'classes', 'ri', 'ci', 'cls', 'cells', 'head', "body.join('')", 'rowUI.noun[S.count === 1 ? 0 : 1]'],
   };
-  // the icons and the product's marks are drawn from their own constants: they read no project
-  const DRAWN = ['src/ui/icons.ts', 'src/ui/annoIcons.ts', 'src/ui/brand.ts'];
-  const drawnImports = DRAWN.flatMap((f) => [...fs.readFileSync(path.join(root, f), 'utf8').matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]).filter((m) => m !== './annoIcons.js').map((m) => `${f}: ${m}`));
+  // the icons, the product's marks and the setup's pictures are drawn from their own constants: they read no project
+  const DRAWN = ['src/ui/icons.ts', 'src/ui/annoIcons.ts', 'src/ui/brand.ts', 'src/ui/setupArt.ts'];
+  const drawnImports = DRAWN.flatMap((f) => [...fs.readFileSync(path.join(root, f), 'utf8').matchAll(/^import (?!type ).* from '([^']+)'/gm)].map((m) => m[1]).filter((m) => !['./annoIcons.js', './icons.js'].includes(m)).map((m) => `${f}: ${m}`));
   ok(!drawnImports.length, `the icon modules import nothing that could read a project (${drawnImports.join(', ') || 'none'})`);
   const bad = [], scanErrors = [], seen = new Set();
   for (const f of all) {

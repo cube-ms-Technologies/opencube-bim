@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: Set up the interface your way
+
+- A first visit asks how you like to work, and File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new Tool palette (drawing tools at the left, Properties at the right), light or dark, tool names on or off, what the mouse does, shortcuts of two letters or one, and the command line shown or hidden. With the mouse over tools wider than the window, arrows scroll them.
+
 ### 2026-12-30: A sample clinic, a sample hospital and a new sample office
 
 - There are two more sample projects, a clinic of two storeys and a hospital of seven levels. Each has a glazed entrance hall under steel trusses, clad fronts, a concrete frame on its foundations and the ground around it, and ducts, pipes, medical gases, sprinklers, cable trays and equipment modelled and joined up. There are plans for every storey, 3D views, sections and schedules, and everything in them can be changed. Open sample model, on the start screen and in the File menu, offers them and the sample office.

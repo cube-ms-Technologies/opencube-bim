@@ -13,7 +13,7 @@ import { LAYER_FUNCTIONS, PATTERNS } from '../model/catalog.js';
 import { uniqueName } from '../model/ops.js';
 import { esc, h, listbox } from './widgets.js';
 import { cssColor } from '../core/css.js';
-import { BUILD, COMMIT, branding, sourceOf, APP_NAME, NOTICES_PAGE, openCubeMark } from './brand.js';
+import { BUILD, COMMIT, branding, sourceOf, APP_NAME, NOTICES_PAGE, openCubeMark, uiIcon } from './brand.js';
 import { projectFormat } from '../io/save.js';
 import { openingViewId, setOpeningView } from '../model/openingView.js';
 import { propSheet, idCard } from './propsheet.js';
@@ -25,6 +25,7 @@ import type { Patch } from '../model/ops.js';
 import type { Command } from '../kernel/commands.js';
 import type { GraphicsOpts } from './graphics.js';
 import { byId, part } from './dom.js';
+import { keyStyle, keysOf } from './controls.js';
 
 /** What h() puts into an element: a node, or the text of anything else (null and undefined are left out). */
 export type Child = Node | string | number | boolean | null | undefined;
@@ -97,7 +98,8 @@ export function modal({ title, width, build, buttons = [{ label: 'OK', primary: 
     closed = true; back.remove(); const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1); onClose?.();
     if (opener?.isConnected && opener !== document.body) { try { opener.focus({ preventScroll: true }); } catch { /* gone */ } }
   };
-  const head = h('div', { class: 'dialog-head' }, h('span', { id: titleId }, title), h('button', { onclick: close, title: 'Close', 'aria-label': 'Close' }, '×'));
+  const head = h('div', { class: 'dialog-head' }, h('span', { id: titleId }, title),
+    h('button', { onclick: close, title: 'Close', 'aria-label': 'Close', html: uiIcon('cross', 20) }));
   const body = h('div', { class: 'dialog-body' });
   const foot = h('div', { class: 'dialog-foot' });
   const api = { close, body, dlg };
@@ -754,7 +756,8 @@ export function pickLevels(title = 'Select Storeys'): Promise<string[] | null> {
 
 // ---------------------------------------------------------------- shortcuts and about
 export function shortcuts() {
-  const list = app.commands.all().filter((c: Command) => c.keys?.length).sort((a: Command, b: Command) => a.label.localeCompare(b.label));
+  const style = keyStyle();
+  const list = app.commands.all().filter((c: Command) => keysOf(c.id).length).sort((a: Command, b: Command) => a.label.localeCompare(b.label));
   modal({
     title: 'Keyboard Shortcuts', width: 560,
     build: (b) => {
@@ -763,13 +766,13 @@ export function shortcuts() {
       const draw = () => {
         const q = filt.value.toLowerCase();
         tbl.innerHTML = '<tr><th>Command</th><th>Shortcut</th><th>Ribbon</th></tr>';
-        for (const c of list) if (!q || c.label.toLowerCase().includes(q) || c.keys.join(' ').toLowerCase().includes(q)) tbl.append(h('tr', {}, h('td', {}, c.label), h('td', {}, c.keys.join(', ')), h('td', {}, app.ribbon?.where?.(c.id) || c.path || '')));
+        for (const c of list) if (!q || c.label.toLowerCase().includes(q) || keysOf(c.id).join(' ').toLowerCase().includes(q)) tbl.append(h('tr', {}, h('td', {}, c.label), h('td', {}, keysOf(c.id).join(', ')), h('td', {}, app.ribbon?.where?.(c.id) || c.path || '')));
       };
       filt.oninput = draw;
       filt.onkeydown = (e) => e.stopPropagation();
       // (the list scrolls from the keyboard too: it takes the focus)
       const scroller = h('div', { style: 'max-height:58vh;overflow:auto', tabindex: '0', role: 'region', 'aria-label': 'Shortcuts' }, tbl);
-      b.append(filt, scroller, h('div', { class: 'note' }, 'Type the two letters anywhere in a view (no Enter needed). Esc cancels; Enter repeats the last command; Ctrl+Z / Ctrl+Y undo and redo; Tab cycles selection; Space flips while placing.'));
+      b.append(filt, scroller, h('div', { class: 'note' }, `${style === 'single' ? 'Type the letter anywhere in a view. Ctrl+K finds the other commands.' : `Type the two letters anywhere in a view${style === 'typed' ? ', then Enter' : ' (no Enter needed)'}.`} Esc cancels; Enter repeats the last command; Ctrl+Z / Ctrl+Y undo and redo; Tab cycles selection; Space flips while placing. File > Set Up the Interface changes how shortcuts are typed.`));
       draw();
     },
     buttons: [{ label: 'Close', primary: true }],

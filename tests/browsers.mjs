@@ -75,6 +75,7 @@ for (const name of engines) {
     await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
     const B = `${name} ${browser.version()}`;
     await page.goto(`${base}/index.html`);
+    await page.click('[data-do=setup]', { timeout: 90000 }); // (a first visit begins with setting up)
     await page.fill('#ss-name', 'Test User', { timeout: 90000 }); // (the start screen)
     await page.click('[data-do=samples]');
     await page.click('[data-do="starter:sample"]'); // (the office, which opens in its 3D view, over a plan)

@@ -21,6 +21,7 @@ import { once } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
 import { choice, icon, openSample, starterList } from './samples.js';
+import { setupDialog } from './setup.js';
 import { applyTheme, THEME_ICONS } from './theme.js';
 import { endTour, takeTour, tourSteps } from './tour.js';
 import { cleanName } from './welcome.js';
@@ -332,6 +333,7 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
         choice('open', 'folder', 'Open a file', `${openTakes()}. Or drop it anywhere here`, open))),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn())), foot());
   }
+  if (!back && !app.prefs.setUp && !busyWithDialog()) setupDialog();
   main.removeAttribute('aria-busy');
   if (!busyWithDialog()) main.querySelector<HTMLElement>('[data-do=continue]')?.focus();
 }

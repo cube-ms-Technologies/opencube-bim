@@ -321,6 +321,9 @@ try {
     const start = await opened(scheme);
     const filled = () => start.page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
     await filled();
+    await check(start.page, start.cdp, start.issues, T('setting up the interface at a first visit'));
+    await start.page.click('[data-do=setup]');
+    await start.page.waitForSelector('.ss-learn-row');
     await check(start.page, start.cdp, start.issues, T('the start screen at a first visit'));
     await start.page.fill('#ss-name', 'Sam Lee');
     for (const last of [false, true]) {
@@ -338,6 +341,20 @@ try {
     await start.page.waitForSelector('.ss-all');
     await check(start.page, start.cdp, start.issues, T('all recent projects'));
     await start.context.close();
+    // the tool palette, and the choices over it
+    const palette = await opened(scheme, '?nostart');
+    await palette.page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });
+    await palette.page.evaluate(() => { const app = window.opencubeApp; document.querySelectorAll('.toast').forEach((t) => { t.remove(); }); app.ribbon.setLayout('palette'); });
+    await palette.page.waitForSelector('#palette [data-cmd=wall]');
+    await check(palette.page, palette.cdp, palette.issues, T('the tool palette'));
+    await palette.page.evaluate(() => window.opencubeApp.ribbon.setNames(true));
+    await check(palette.page, palette.cdp, palette.issues, T('the tool palette, its tools named'));
+    await palette.page.evaluate(() => { const r = window.opencubeApp.ribbon; r.setLayout('full'); r.setNames(false); });
+    await check(palette.page, palette.cdp, palette.issues, T('the ribbon, only its icons'));
+    await palette.page.evaluate(() => { void window.opencubeApp.commands.run('setupUI'); });
+    await palette.page.waitForSelector('.dialog .su');
+    await check(palette.page, palette.cdp, palette.issues, T('setting up the interface, later'));
+    await palette.context.close();
     // the tour, at a step with all it can have: two parts lit, each of its buttons, and what has been done said
     const tour = await opened(scheme, '?nostart');
     await tour.page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });

@@ -152,7 +152,7 @@ function boot() {
   app.props = new Props(byId('properties'));
   app.browser = new Browser(byId('browser'));
   app.viewbar = new ViewBar(byId('viewbar'));
-  app.ribbon = new Ribbon(byId('ribbon-tabs'), byId('ribbon'));
+  app.ribbon = new Ribbon(byId('ribbon-tabs'), byId('ribbon'), byId('palette'));
   app.ui.init();
   initViewLinksUI(); // the frame of a view with Temporary Settings on; a word when a View Standard or Clip Zone puts an edit back
   initTheme();
