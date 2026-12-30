@@ -114,7 +114,8 @@ async function visitor(who, site = SITE) {
     await page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
     if (await page.$('[data-do=setup]')) { await page.click('[data-do=setup]'); await page.waitForSelector('#start-screen .ss-foot'); } // (a first visit)
     const asks = await page.evaluate(() => !!document.querySelector('#ss-name, .wl'));
-    await page.click('[data-do=continue], [data-do^=starter]'); // (the project left last, or the sample)
+    await page.click('[data-do=continue], [data-do=samples]'); // (the project left last, or else the first sample model)
+    if (await page.$('.dialog')) await page.click('[data-do^=starter]');
     await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });
     const seen = await page.evaluate((asked) => ({
       asks: asked, name: window.opencubeApp.identity.user, chip: document.getElementById('user-chip').title,

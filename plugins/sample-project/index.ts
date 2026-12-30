@@ -5,6 +5,7 @@
 // discipline's plugin adds its own (sample.contribute); this plugin brings the building and its drawings.
 import { app } from '../../src/plugin.js';
 import { buildSampleProject, sampleBuilding, sampleDrawings } from './sample.js';
+import { sampleOutside } from './outside.js';
 import { viewKinds } from '../../src/plugin/views.js';
 import type { Doc, ViewRecord } from '../../src/plugin-api/declared.js';
 import type { Plugin, PluginApi } from '../../src/plugin-api/index.js';
@@ -28,13 +29,17 @@ export default {
   activate(api: PluginApi) {
     api.sample.contribute(sampleBuilding, { order: 100 });
     api.sample.contribute(sampleDrawings, { order: 300 });
-    // offered where projects are opened, and what a first visit opens on
+    api.sample.contribute(sampleOutside, { order: 400 }); // (last, so that what was there before it keeps its ids)
     api.starters.register('sample', {
-      label: 'Sample office', order: 20, startup: true,
-      build: (identity) => buildSampleProject(identity),
-      opened: (doc) => `Sample office opened. Try WA (wall), DR (door), the 3D view${onPaper(doc) ? `, Section 1 and ${onPaper(doc)}` : ' and Section 1'}.`,
+      label: 'Office', about: 'Two storeys with a balcony and a green roof', elements: 314,
+      picture: new URL('./office.png', import.meta.url).href, order: 10, startup: true,
+      build: (identity) => buildSampleProject(identity), view: '3D View',
+      opened: (doc) => {
+        const paper = onPaper(doc);
+        return `Sample office opened. Try WA (wall) and DR (door). The Project Explorer lists its plans${paper ? `, Section 1 and ${paper}` : ' and Section 1'}.`;
+      },
     });
-    api.commands.register('openSample', { label: 'Open Sample Project', icon: 'open', path: 'File', run: () => app.files.openStarter('sample') });
-    api.fileMenu.add({ order: 50, label: 'Open Sample Project', command: 'openSample' });
+    api.commands.register('openSample', { label: 'Open Sample Model...', icon: 'open', path: 'File', run: () => app.files.openSample() });
+    api.fileMenu.add({ order: 50, label: 'Open Sample Model...', command: 'openSample' });
   },
 } satisfies Plugin;

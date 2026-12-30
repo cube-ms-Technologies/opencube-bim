@@ -106,7 +106,8 @@ let shaft, sketched, edge, recess;
   commands.run('slabShapeReset');
   app.selection = new Set();
   ok(!doc.el(f.id).spts && !regen.get(f.id).shape, 'Reset Shape makes it flat again');
-  ok(drawn('floor') >= floors.length && drawn('ceiling') === 0 && drawn('ceiling', rcp) > 0 && drawn('floor', rcp) === 0, 'a floor plan draws the slabs and not the ceilings; a ceiling plan the ceilings and not the slabs');
+  const here = floors.filter((f) => f.levelId === plan.levelId && !(f.offset < 0)), ids = new Set(items().map((it) => it.id)); // (the ground and the paving are below what a plan shows)
+  ok(here.length && here.every((f) => ids.has(f.id)) && drawn('ceiling') === 0 && drawn('ceiling', rcp) > 0 && drawn('floor', rcp) === 0, 'a floor plan draws the slabs and not the ceilings; a ceiling plan the ceilings and not the slabs');
   const out = ifc();
   ok(out.slabs === floors.length && out.coverings === ceilings.length && out.roofs === 1, `the IFC file has the slabs (${out.slabs}) and the ceilings (${out.coverings}), before the roof`);
   // the sketch kinds: what the outline becomes, the settings on the tool, Edit

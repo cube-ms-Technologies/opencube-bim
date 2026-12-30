@@ -478,9 +478,11 @@ export const sampleParts = listed<SamplePart>('sample');
 //   where its plugin is loaded
 export const whatsNewNotes = listed<WhatsNewNote>('whatsNew.notes');
 export const whatsNewEntries = keyed<WhatsNewEntryInfo>('whatsNew.entries');
-// starters.register(id, { label, order, build(identity) -> document, opened, startup }): a project to
-//   start from, offered where projects are opened; `opened` is said once it is open, and the one with
-//   `startup: true` is what the app opens on when there is nothing to restore (src/ui/files.js)
+// starters.register(id, { label, about, elements, picture, tag, order, build(identity) -> document, view, opened,
+//   startup }): a project to start from, offered where projects are opened, lowest order first; `about` says what is
+//   in it in a few words, `elements` how many it has (light to heavy), `picture` is an image's address and `tag` why
+//   to choose it, `view` names the view that comes forward then, `opened` is said once it is open, and the one with
+//   `startup: true` is what the app opens on when there is nothing to restore and no start screen (src/ui/files.js)
 export const starters = keyed<StarterDef>('starters');
 
 /** Every dangling reference the plugins know how to find: [{ coll, id, field, ref, message }]. */

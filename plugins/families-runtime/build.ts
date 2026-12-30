@@ -85,7 +85,7 @@ export type PlanItem = { w?: string; dash?: string } & (
 /** A form's outline seen from above (plan), from the front or from the side. */
 export type Outline = Extract<PlanItem, { t: 'poly' } | { t: 'circle' }>;
 /** A form built: its mesh and its outlines. */
-export interface BuiltSolid { part: PartData; plan: Outline; front: Outline; side: Outline }
+export interface BuiltSolid { facesOut?: boolean; part: PartData; plan?: Outline; front?: Outline; side?: Outline }
 /** A form of an object as worked out: built (and cut by voids), a void, left out (hidden), or the error that stopped it. */
 export interface SolidResult extends Partial<BuiltSolid> {
   index: number;
@@ -94,6 +94,8 @@ export interface SolidResult extends Partial<BuiltSolid> {
   /** A void: its mesh, which cuts the other forms. */
   void?: boolean;
   voidPart?: PartData;
+  /** Its mesh faces outward as made (a sketched form's). */
+  facesOut?: boolean;
   /** Cut by a void; or why the cut failed. */
   cut?: boolean;
   cutError?: string;
@@ -270,8 +272,12 @@ const loops2 = (loops: FormulaPoint[][] | undefined, N: (e: unknown) => number) 
 
 function sketched(pos: number[], mat: string): BuiltSolid {
   if (!pos.length) throw new ExprError('The form has no volume');
-  return { part: { mat, pos }, plan: { t: 'poly', pts: hullXY(pos, 0, 1) }, front: { t: 'poly', pts: hullXY(pos, 0, 2) }, side: { t: 'poly', pts: hullXY(pos, 1, 2) } };
+  return { facesOut: true, part: { mat, pos } };
 }
+// (a sketched form's outlines are looked for in its mesh, which takes as long as making it: only for who reads them)
+const outlinesOf = ({ part: { pos } }: BuiltSolid): Partial<BuiltSolid> => ({
+  plan: { t: 'poly', pts: hullXY(pos, 0, 1) }, front: { t: 'poly', pts: hullXY(pos, 0, 2) }, side: { t: 'poly', pts: hullXY(pos, 1, 2) },
+});
 
 /** The most faces an object's void forms and the forms they cut may have, counted cut by cut, in all. */
 export const MOST_CUT_FACES = 5000;
@@ -327,7 +333,8 @@ export function arcToPolyline(it: Extract<PlanItem, { t: 'arc' }>): PlanItem {
 
 // Full evaluation of a family for a set of input values.
 // Returns { values, errors, solids: [{ index, part?, plan?, front?, side?, error?, hidden? }], symbolic: [...] }.
-export function evaluateFamily(family: FamilyDraft, input: Values = {}): FamilyEvaluation {
+// `outlines` false: without the forms' outlines in the drawing views (plan, front and side).
+export function evaluateFamily(family: FamilyDraft, input: Values = {}, { outlines = true } = {}): FamilyEvaluation {
   const { values, errors } = resolveValues(family, input);
   const names = paramNames(family);
   // (the faces made so far: once the object's forms have MOST_OBJECT_SIDES, the rest are not made)
@@ -341,7 +348,7 @@ export function evaluateFamily(family: FamilyDraft, input: Values = {}): FamilyE
       }
       const built = buildSolid(s, values, names);
       faces += (built.part?.pos.length ?? 0) / 9;
-      return { index, ...built };
+      return { index, ...built, ...(outlines && !built.plan ? outlinesOf(built) : null) };
     } catch (err) { return { index, error: (err as Error).message }; }
   }), family);
   const symbolic = (family.symbolic || []).map((it, index): SymbolResult => {

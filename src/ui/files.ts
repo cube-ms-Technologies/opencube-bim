@@ -30,6 +30,7 @@ import { OpenStopped, buildProject, sizeUp, fitOf, estimateNeed, staged, opening
 import { busyCursor, statusProgress, progressPanel } from './busy.js';
 import { autosaveKey, clearRecent, fmtWhen, keepRecent, keptProjects, projectId, recentEntries, recentText, sessionOf } from './recent.js';
 import type { AutosaveEntry, KeptProject, RecentEntry } from './recent.js';
+import { openSample, starterList } from './samples.js';
 import type { Doc } from '../model/doc.js';
 import type { Regen } from '../geometry/regen.js';
 import type { ChangeSet, Op } from '../kernel/changes.js';
@@ -116,6 +117,7 @@ export interface FileManager {
   confirmDiscard(): Promise<boolean>;
   newProject(named?: string): Promise<void>;
   openStarter(id: string): Promise<void>;
+  openSample(): void;
   open(): Promise<void>;
   openFile(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
   openProjectJSON(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
@@ -162,8 +164,6 @@ export interface FileManager {
 // ---------------------------------------------------------------- where projects are kept in this browser
 // (an edition whose earlier builds kept projects under another name reads them from there: src/kernel/namespace.js)
 const kv = idbKV(DATABASE, { legacy: formerDatabase() });
-// The projects to start from, in the order they are offered.
-const starterList = () => starters.entries().map(([id, x]) => ({ id, ...x })).sort((p, q) => (p.order ?? 500) - (q.order ?? 500));
 
 /** The document store of this browser (src/kernel/store.js): the autosave is its latest snapshot. */
 export const store = new LocalDocumentStore(kv);
@@ -326,13 +326,18 @@ export const files: FileManager = {
   async openStarter(id) {
     const s = starters.get(id);
     if (!s || !(await this.confirmDiscard())) return;
-    const doc = await s.build(app.identity);
+    const doc: Doc = await s.build(app.identity);
     this.handle = null;
     this.savedName = null;
     shell().attachDoc(doc, { fresh: true });
+    const view = s.view && [...doc.c.views.values()].find((v) => v.name === s.view);
+    if (view) shell().openView(view.id);
     const said = typeof s.opened === 'function' ? s.opened(doc) : s.opened; // (it may depend on what the project holds)
     if (said) shell().toast(said);
   },
+
+  /** Choose one of them, and open it. */
+  openSample,
 
   /** Open a file of a kind the edition's plugins open (files.opener: an IFC project file or model), or a .zip holding one. */
   async open() {
@@ -897,15 +902,16 @@ export const files: FileManager = {
           <button class="btn primary" data-a="3d">3D View</button>
           <button class="btn" data-a="new">${uiIcon('plus', 16)}New project</button>
           <button class="btn" data-a="open" title="Open a project file or a model (Ctrl+O)">${uiIcon('upload', 16)}Open file</button>
-          ${starterList().map((x) => `<button class="btn" data-a="start:${esc(x.id)}">${esc(x.label)}</button>`).join('\n          ')}
+          ${starterList().length ? '<button class="btn" data-a="sample">Open sample model</button>' : ''}
         </div>
         ${recent.length ? `<div class="recent-list"><div class="recent-h">Recent projects</div>${recent.map((r, i) => `
           <button class="recent-item" data-i="${i}">${fileIcon(18)}<span class="recent-nm">${esc(r.name)}<span class="dw-ext">${esc(this.saveFormat().ext)}</span></span><small>${fmtWhen(r.time)}</small></button>`).join('')}</div>` : ''}
       </div>`;
-    const act: Record<string, () => unknown> = { '3d': () => app.commands.run('view3d'), new: () => this.newProject(), open: () => this.open() };
+    const act: Record<string, () => unknown> = {
+      '3d': () => app.commands.run('view3d'), new: () => this.newProject(), open: () => this.open(), sample: openSample,
+    };
     for (const b of el.querySelectorAll<HTMLElement>('[data-a]')) {
-      const a = b.dataset.a ?? '';
-      b.onclick = () => (a.startsWith('start:') ? this.openStarter(a.slice(6)) : act[a]?.());
+      b.onclick = () => act[b.dataset.a ?? '']?.();
     }
     for (const it of el.querySelectorAll<HTMLElement>('.recent-item')) {
       it.onclick = async () => {

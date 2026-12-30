@@ -280,6 +280,8 @@ export interface MaterialFields {
   cut?: string;
   cls?: string;
   transparency?: number;
+  /** false: drawn without edges in a shaded 3D view (leaves, which would be all edges); drawings, Hidden Line and Wireframe keep them. */
+  edges?: false;
   /** The keynote its elements' keynote tags show. */
   keynote?: string;
 }
