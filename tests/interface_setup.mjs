@@ -101,17 +101,49 @@ try {
   // ---------------------------------------------------------------- the tool palette
   await choose('palette');
   const side = () => page.evaluate(() => { const mid = innerWidth / 2, at = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return !r.width ? 'closed' : r.left > mid ? 'right' : 'left'; }; return [at('properties'), at('browser')]; });
-  is(await side(), ['right', 'left'], 'with the palette, Properties is at the right and the Project Explorer stays at the left');
+  is(await side(), ['right', 'right'], 'with the palette, only the tools are at the left: Properties and the Project Explorer are at the right');
   await choose('full');
   is(await side(), ['left', 'left'], 'with the ribbon, both are at the left again');
   await page.evaluate(() => { window.opencubeApp.ui.win.close('browser'); });
   await choose('palette');
-  is(await side(), ['right', 'closed'], 'Properties goes over with other panels closed or opened too, and those stay as they are');
+  is(await side(), ['right', 'closed'], 'Properties goes over with the other closed, which stays so');
   await page.evaluate(() => { window.opencubeApp.ui.win.show('browser'); });
-  is(await side(), ['right', 'left'], 'and a panel opened after goes to the left');
+  is(await side(), ['right', 'right'], 'and a panel opened after goes to the right too');
   await choose('full');
   is(await side(), ['left', 'left'], 'going back, they share the left');
+  // the other panels go with them, each as it was; one put somewhere else stays there
+  const tabs = () => page.evaluate(() => { const L = window.opencubeApp.ui.win.L; return L.rings.map((r) => [r.side, Math.round(r.size), ...r.lines.flatMap((l) => l.frames.map((f) => `${L.frames[f].tabs}:${L.frames[f].active}`))].join(' ')); });
+  await page.evaluate(() => { const w = window.opencubeApp.ui.win; w.reset(); w.show('tree'); w.show('categories'); w.show('browser'); w.L.rings[0].size = 333; w.save(true); });
+  const atLeft = await tabs();
+  await choose('palette');
+  is(await tabs(), atLeft.map((r) => r.replace('left', 'right')), 'the panels keep their order, their front tab and their width');
+  await choose('full');
+  is(await tabs(), atLeft, 'and are back as they were with the ribbon');
+  await page.evaluate(() => { const w = window.opencubeApp.ui.win; w.reset(); });
+  const dock = (id, side) => page.evaluate(async ([i, s]) => { const M = await import('/src/ui/layout/model.js'), w = window.opencubeApp.ui.win; w.commit(M.move(w.L, [i], i, s === 'float' ? { type: 'float', x: 40, y: 40 } : { type: 'dock', side: s }), { edit: true }); }, [id, side]);
+  await dock('properties', 'float');
+  await choose('palette');
+  is(await page.evaluate(() => { const L = window.opencubeApp.ui.win.L; return [L.floats.length, ...L.rings.map((r) => r.side)]; }), [1, 'right'], 'a floating panel stays, and the others do not go into it');
+  // a layout kept before the panels were at the right with the palette: they go there once, and one put back at the left stays
   await page.evaluate(() => { window.opencubeApp.ui.win.reset(); });
+  await dock('browser', 'left');
+  is(await side(), ['right', 'left'], 'the Project Explorer can be put at the left');
+  const again = async (old) => {
+    await page.evaluate((o) => {
+      const w = window.opencubeApp.ui.win; w.save(true);
+      const key = Object.keys(localStorage).find((k) => { try { return JSON.parse(localStorage[k]).layout?.rings; } catch { return false; } });
+      const s = JSON.parse(localStorage[key]); if (o) delete s.side;
+      w.save = () => {}; localStorage[key] = JSON.stringify(s);
+    }, old);
+    await page.reload();
+    await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });
+    await page.waitForTimeout(500);
+    return side();
+  };
+  is(await again(false), ['right', 'left'], 'where it is after a reload');
+  is(await again(true), ['right', 'right'], 'but a layout kept by an earlier build, which had it there by itself, is brought over');
+  await page.evaluate(() => { window.opencubeApp.ui.win.reset(); });
+  await choose('full');
   await choose('palette');
   const palette = () => page.$$eval('#palette [data-cmd]', (els) => els.map((e) => e.dataset.cmd));
   const row = () => page.$$eval('#ribbon [data-cmd], #ribbon-tabs [data-cmd]', (els) => els.map((e) => e.dataset.cmd));
