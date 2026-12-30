@@ -17,6 +17,11 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: A main menu in groups, and a logo that leads to the start screen
+
+- The menu under the file badge shows all of its entries at once, in groups with pictures: files, export and import, objects, the project, the interface and help. The theme is chosen in it.
+- The openCUBE BIM logo at the top left opens the start screen. Your project stays open behind it: Back to it, or Escape, returns to it.
+
 ### 2026-12-30: Long terrains keep their levels, and glazed facades with detailed outlines open at once
 
 - A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model Checks now says so.

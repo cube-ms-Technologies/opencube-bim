@@ -40,6 +40,8 @@ function hatch(x0: number, y0: number, x1: number, y1: number, step = 6) {
 // small badges at the bottom right, on a paper disc that cuts the drawing under them
 const plusBadge = (cx = 23.5, cy = 23.5) => `<circle cx="${cx}" cy="${cy}" r="6" fill="#fff"/><path ${A} d="M${cx} ${cy - 3}v6M${cx - 3} ${cy}h6"/>`;
 const minusBadge = (cx = 23.5, cy = 23.5) => `<circle cx="${cx}" cy="${cy}" r="6" fill="#fff"/><path ${A} d="M${cx - 3} ${cy}h6"/>`;
+const downBadge = `<circle cx="24" cy="24" r="7.5" fill="#fff"/><path ${A} d="M24 18.5v9M20.5 24.5l3.5 3.5 3.5-3.5"/>`;
+const penBadge = `<circle cx="24" cy="23.5" r="8.5" fill="#fff"/><path ${AF} d="M18.5 29l1.2-4.6 7-7 3.4 3.4-7 7z"/>`;
 // a pencil, tip at (tx, ty), body rising to the upper right
 function pencil(tx: number, ty: number, len = 14, attrs = 'fill="#fff"') {
   const k = Math.SQRT1_2, w = 2.4, t = 4.2;
@@ -287,6 +289,14 @@ const P: Record<string, string> = {
   save: `<path d="M5 5h17l5 5v17H5zM9 27v-8h14v8"/><path ${AF} d="M10 5v6h10V5"/>`,
   undo: `<path d="M9 10h11a7 7 0 0 1 0 14h-9M13.5 5.5 9 10l4.5 4.5"/>`,
   redo: `<path d="M23 10H12a7 7 0 0 0 0 14h9M18.5 5.5 23 10l-4.5 4.5"/>`,
+  saveas: `<path d="M5 5h17l5 5v17H5zM9 27v-8h14v8"/><path ${AF} d="M10 5v6h10V5"/>${penBadge}`,
+  home: `<path d="M4.5 15.5L16 5l11.5 10.5M8 13v14h16V13"/><path ${AF} d="M13 27v-8h6v8"/>`,
+  sample: `<path d="M6 27V6h12v21M18 13h8v14M3.5 27h25"/><path ${A} d="M10 10.5h4M10 15h4M10 19.5h4M22 17.5h.1M22 22h.1"/>`,
+  recover: `<path d="M6.6 10.5A11 11 0 1 1 5 16M6 5v6h6"/><path ${A} d="M16 10v6.5l4.5 2.5"/>`,
+  storage: `<path d="M6 8v16c0 2 4.5 3.5 10 3.5s10-1.5 10-3.5V8M6 16c0 2 4.5 3.5 10 3.5S26 18 26 16"/><ellipse ${AF} cx="16" cy="8" rx="10" ry="3.5"/>`,
+  tour: `<path d="M8 28V4"/><path ${AF} d="M8 5.5h17l-4 5.5 4 5.5H8"/>`,
+  news: `<path ${AF} d="M14 6l2.4 6.6L23 15l-6.6 2.4L14 24l-2.4-6.6L5 15l6.6-2.4z"/><path d="M25 5v5M22.5 7.5h5M25 22v5M22.5 24.5h5"/>`,
+  loadobject: `<rect x="4" y="4" width="24" height="24" rx="3"/>${cube(16, 16, 7.5, AF)}${downBadge}`,
   open: `<path d="M4 26V7h8l2.5 3H26v4"/><path ${AF} d="M4 26l3.5-12H29l-3.5 12z"/>`,
   new: `${doc(6, 3, 26, 29)}<path ${A} d="M16 14v9M11.5 18.5h9"/>`,
   print: `<path d="M9 12V4h14v8"/><rect x="4" y="12" width="24" height="11" rx="2"/><rect ${AW} x="9" y="18" width="14" height="10"/>`,
