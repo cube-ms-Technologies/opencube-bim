@@ -274,6 +274,11 @@ maintainer may reword a commit message or a comment when merging.
 
 - Run `node tools/run-tests.mjs` before you open one; the workflow runs it again.
 - Keep a pull request to one change, and say in it what the change does and how you checked it.
+- GitHub scans it too: the code and the workflows with CodeQL (`.github/workflows/codeql.yml`), and the
+  packages it brings in against the GitHub Advisory Database (`.github/workflows/dependency-review.yml`). A
+  serious finding in what it changes, or a package version with a known vulnerability, is dealt with
+  before it is merged.
+- Someone without write access can have three pull requests open at a time, drafts among them.
 - Every pull request needs the contributor licence agreement to be signed (`docs/cla/individual.md`). A
   bot asks for it on your first pull request (CLA Assistant) and records the answer; once signed, it
   covers your later pull requests too. You keep the copyright of what you contribute; the agreement lets

@@ -19,6 +19,26 @@ that one maintainer has approved and the checks have passed. What the project ta
 plugin, a change to the plugin API, a breaking change) is discussed in an issue first. Where the
 maintainers cannot agree, CDBE Technologies Private Limited decides.
 
+## What GitHub asks before a merge
+
+A change reaches `main` only through a pull request, and the rules on `main` (Settings, Rules) let one be
+merged once:
+
+- the checks `tests`, `forbidden-names`, `gitleaks`, `dependency-review` and the three of `analyze`, one for
+  each language, have passed;
+- CodeQL has scanned it, and `main`, and found no new error and no new security problem of high or
+  critical severity in what it changes.
+
+A finding that is no fault is dismissed on the pull request, with the reason. A pull request opened before
+a check was added shows it as expected and waits: a new commit, or "Update branch", runs it. While GitHub's
+code scanning is down nothing can be merged: an administrator takes "Require code scanning results" out of
+the rules until it is back.
+
+Two more settings are kept on GitHub and in no file here. Dependabot's security updates are on: the fix of a
+package with a known vulnerability is proposed at once, without the week that `.github/dependabot.yml`
+waits. And someone without write access can have three pull requests open at a time, drafts among them
+(Moderation options, Interaction limits), where Dependabot is exempt, so that its fixes are never held back.
+
 ## Before merging: the contributor agreement
 
 The CLA workflow (`.github/workflows/cla.yml`) checks that the commits' authors and the person who opened
