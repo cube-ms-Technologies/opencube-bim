@@ -331,6 +331,8 @@ try {
     await check(start.page, start.cdp, start.issues, T('the start screen at a first visit'));
     await start.page.fill('#ss-name', 'Sam Lee');
     for (const last of [false, true]) {
+      await start.page.click('[data-do=samples]');
+      if (!last) await check(start.page, start.cdp, start.issues, T('the sample models'));
       await start.page.click('[data-do^=starter]');
       await start.page.waitForFunction(() => window.opencubeApp?.doc && !document.getElementById('start-screen'), null, { timeout: 60000 });
       await start.page.evaluate(async (n) => { const { doc, files } = window.opencubeApp; doc.run('Rename', () => doc.patch('meta', 'info', { name: n })); await files.autosaveNow(); if (n === 'Clinic') { await files.remember(doc); doc.markSaved(); } }, last ? 'School' : 'Clinic');

@@ -317,7 +317,7 @@ export function inPlaceGeo(regen: Regen, el: ElementRecord): InPlaceGeo | null {
   const fam = famOf(doc, el);
   if (!fam) return null;
   const F = frameOf(doc, el);
-  const ev = evaluateFamily(fam, { ...(t?.values || {}), ...(el.values || {}) });
+  const ev = evaluateFamily(fam, { ...(t?.values || {}), ...(el.values || {}) }, { outlines: false });
   const parts: InPlaceGeo['parts'] = [], voids: InPlaceGeo['voids'] = [], forms: InPlaceGeo['forms'] = [], errors: InPlaceGeo['errors'] = [];
   let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
   let volume = 0;
@@ -336,7 +336,7 @@ export function inPlaceGeo(regen: Regen, el: ElementRecord): InPlaceGeo | null {
     parts.push({ mat: s.part.mat, pos, index: s.index });
     forms.push({ index: s.index, pos });
     grow(pos);
-    volume += meshVolume(s.cut ? pos : orientSoup(pos));
+    volume += meshVolume(s.cut || s.facesOut ? pos : orientSoup(pos));
   }
   const empty = !Number.isFinite(minX);
   if (empty) { minX = F.p[0] - 1; maxX = F.p[0] + 1; minY = F.p[1] - 1; maxY = F.p[1] + 1; minZ = F.z; maxZ = F.z; }

@@ -12,3 +12,4 @@ export { formulaEditing } from './formulas.js';
 export { profileLoops } from './forms.js';
 export type { ProfileSpec } from './forms.js';
 export { addForm, createInPlace } from './inplace.js';
+export { leaveOut, plantHedge, plantTree } from './sample.js';

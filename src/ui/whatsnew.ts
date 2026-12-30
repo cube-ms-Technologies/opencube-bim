@@ -45,12 +45,15 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-12-30-set-up', date: '2026-12-30', title: 'Set up the interface your way', count: 1, notes: [
-      [0, 'A first visit asks how you like to work, and File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new'
-        + ' Tool palette (drawing tools at the left, Properties at the right), light or dark, tool names on or off, what the mouse does,'
-        + ' shortcuts of two letters or one, and the command line shown or hidden. With the mouse over tools wider than the window, arrows scroll them.'],
-    ],
+    id: '2026-12-30-set-up', date: '2026-12-30', title: 'Set up the interface your way', count: 1, notes: [[0, 'A first visit asks how you like to work, and'
+      + ' File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new Tool palette (drawing tools at the left, Properties at the'
+      + ' right), light or dark, tool names on or off, what the mouse does, shortcuts of two letters or one, and the command line shown or hidden.'
+      + ' With the mouse over tools wider than the window, arrows scroll them.']],
   },
+  { id: '2026-12-30-sample-models', date: '2026-12-30', title: 'A sample clinic, a sample hospital and a new sample office', count: 3, notes: [
+    [2, 'The sample office has a new design: a white upper floor with a balcony over dark brick, tall windows, a green roof with solar'
+      + ' panels, and a garden round it. Its foundations are in the ground, out of sight.'],
+  ] },
   {
     id: '2026-12-30-tour', date: '2026-12-30', title: 'A tour', count: 1, notes: [
       [0, 'Take the tour, on the start screen and in the File menu, is a few short steps: draw a wall, add a door, look around, open'
@@ -835,11 +838,7 @@ export const WHATS_NEW: CoreEntry[] = [
     notes: [],
   },
   {
-    id: '2026-11-04-tester-feedback',
-    date: '2026-11-04',
-    title: 'Quicker to look around, check and edit',
-    count: 9,
-    notes: [
+    id: '2026-11-04-tester-feedback', date: '2026-11-04', title: 'Quicker to look around, check and edit', count: 9, notes: [
       [0, 'Double-click the scroll wheel to zoom the view to fit the whole model or plan.'],
       [1, 'Rest the pointer on an element, in a plan, section or 3D view, to see its layer, object and type, materials and main sizes, without selecting it. 3D views now outline the element under the pointer too.'],
       [2, 'Settings has a Pointer hover section: turn the highlight or the quick properties card off there.'],
@@ -850,11 +849,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-11-04-cube-and-status-line',
-    date: '2026-11-04',
-    title: 'A lighter navigation cube, and one status line',
-    count: 8,
-    notes: [
+    id: '2026-11-04-cube-and-status-line', date: '2026-11-04', title: 'A lighter navigation cube, and one status line', count: 8, notes: [
       [0, 'The navigation cube is see-through until you point at it, then turns solid.'],
       [1, 'Click N, E, S or W on the compass under the cube to turn the view to that side. Clicking a face, edge or corner of the cube now turns the view smoothly.'],
       [2, 'The compass is a flat band on the ground, and the home button is quieter.'],

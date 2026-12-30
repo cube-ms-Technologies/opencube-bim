@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// Sample project: a two-storey reinforced concrete office (18 m x 12 m) on a 6 m grid.
+// Sample project: a two-storey reinforced concrete office (18 m x 12 m) on a 6 m grid. Its outside is in outside.ts.
 import { newProject, planView, sectionView, hasEnds } from '../../src/plugin/model.js';
 import { Regen } from '../../src/plugin/geometry.js';
 import { sampleParts, viewKinds } from '../../src/kernel/api.js';
+import { CORNICE, MATERIALS, TYPES } from './finishes.js';
 import type { PluginApi } from '../../src/plugin-api/declared.js';
 import type { Doc, DraftOf, Identity, ViewRec } from '../../src/plugin/model.js';
 import type { PointLike } from '../../src/core/geom.js';
@@ -34,6 +35,8 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
       number: 'S-001', client: 'Sample Client', address: 'Sample Site', status: 'Design Development', organization: 'Sample Architects',
       orgAddress: 'Architecture and engineering', architect: 'Sample Architects', structuralEngineer: 'Sample Structural Engineers', mepEngineer: 'Sample Building Services',
     });
+    for (const m of MATERIALS) doc.add('materials', { ...m });
+    for (const t of TYPES) doc.add('types', structuredClone(t));
     doc.setEl(L2.id, { elevation: 3600 });
     const R = doc.addEl({ id: doc.newId('L'), cat: 'level', name: 'Roof', elevation: 7200, story: true });
     for (const sub of ['floor', 'ceiling', 'structural']) doc.add('views', planView(doc, R.id, sub));
@@ -55,14 +58,21 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
       for (const x of xs) for (let j = 0; j + 1 < ys.length; j++) add({ cat: 'beam', typeId: 'bm-230x450', a: [x, ys[j]], b: [x, ys[j + 1]], levelId: lv.id, offA: 0, offB: 0, usage: 'girder' });
     }
 
-    // Exterior walls (clockwise, exterior outside) on both storeys + parapet
+    // Exterior walls (clockwise, exterior outside): dark brick below, a white box above it, open to the south in timber; and its parapet
     const ring = [[0, 12000], [18000, 12000], [18000, 0], [0, 0]];
     const ext: { [levelId: string]: string[] } = {};
     for (const [base, top] of [[L1, L2], [L2, R]]) {
       ext[base.id] = [];
-      for (let i = 0; i < 4; i++) ext[base.id].push(add({ cat: 'wall', typeId: 'wt-aac200', a: ring[i], b: ring[(i + 1) % 4], baseLevel: base.id, baseOffset: 0, topLevel: top.id, topOffset: 0, loc: 'center', roomBounding: true }));
+      for (let i = 0; i < 4; i++) {
+        const typeId = base === L1 ? 'wt-brickslip' : i === 2 ? 'wt-timber' : 'wt-white';
+        ext[base.id].push(add({ cat: 'wall', typeId, a: ring[i], b: ring[(i + 1) % 4], baseLevel: base.id, baseOffset: 0, topLevel: top.id, topOffset: 0,
+          loc: 'coreCenter', roomBounding: true }));
+      }
     }
-    for (let i = 0; i < 4; i++) add({ cat: 'wall', typeId: 'wt-brick115', a: ring[i], b: ring[(i + 1) % 4], baseLevel: R.id, baseOffset: 0, topLevel: null, height: 1000, loc: 'center' });
+    const rim = [[-250, 12250], [18250, 12250], [18250, -250], [-250, -250]];
+    for (let i = 0; i < 4; i++) {
+      add({ cat: 'wall', typeId: 'wt-cornice', a: rim[i], b: rim[(i + 1) % 4], baseLevel: R.id, baseOffset: 0, topLevel: null, height: CORNICE, loc: 'center' });
+    }
 
     // Interior partitions, Level 1: lobby, two offices, toilets, stair core
     const W1 = (a: number[], b: number[], t = 'wt-brick115') => add({ cat: 'wall', typeId: t, a, b, baseLevel: L1.id, baseOffset: 0, topLevel: L2.id, topOffset: 0, loc: 'center' });
@@ -83,7 +93,7 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
     const D = (host: string, t: number, type = 'dt-sf900', extra: { [field: string]: unknown } = {}) => add({ cat: 'door', typeId: type, hostId: host, t, sill: 0, mark: String(dm++), ...extra });
     const [n1, e1, s1, w1] = ext[L1.id];
     const [n2, e2, s2, w2] = ext[L2.id];
-    D(s1, 9000, 'dt-df1500', { flipFacing: false });
+    D(s1, 9000, 'dt-entrance', { flipFacing: false });
     D(p1, 3000);
     D(p2, 3000, 'dt-sf900', { flipHand: true });
     D(p3, 1500, 'dt-sf750');
@@ -94,9 +104,10 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
     D(q3, 2000, 'dt-sl1800');
     const Wn = (host: string, t: number, type = 'wn-cs1500', sill = 750) => add({ cat: 'window', typeId: type, hostId: host, t, sill });
     for (const host of [n1, n2]) for (const t of [1500, 4500, 7500, 10500, 13500, 16500]) Wn(host, t);
-    for (const host of [s2]) for (const t of [1500, 4500, 7500, 10500, 13500, 16500]) Wn(host, t);
-    for (const t of [1500, 4500, 13500, 16500]) Wn(s1, t);
-    for (const host of [e1, e2]) for (const t of [3000, 9000]) Wn(host, t, 'wn-sl1800');
+    for (const host of [s2]) for (const t of [1500, 4500, 7500, 10500, 13500, 16500]) Wn(host, t, 'wn-tall2400', 150);
+    for (const t of [1500, 4500, 13500, 16500]) Wn(s1, t, 'wn-tall2400', 150);
+    for (const t of [7350, 10650]) Wn(s1, t, 'wn-side1200', 0); // (the glass beside the entrance)
+    for (const host of [e1, e2]) for (const t of [3000, 9000]) Wn(host, t, 'wn-tall2400', 150);
     for (const t of [3000]) Wn(w1, t, 'wn-sl1800');
     Wn(w2, 3000, 'wn-sl1800');
     Wn(w2, 9000, 'wn-sl1800');
@@ -105,7 +116,7 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
     const slab = [[-100, -100], [18100, -100], [18100, 12100], [-100, 12100]];
     add({ cat: 'floor', typeId: 'ft-tile', levelId: L1.id, offset: 0, boundary: slab, structural: true });
     add({ cat: 'floor', typeId: 'ft-tile', levelId: L2.id, offset: 0, boundary: slab, holes: [[[200, 7300], [3300, 7300], [3300, 11100], [200, 11100]]], structural: true });
-    add({ cat: 'roof', typeId: 'rt-rcc', levelId: R.id, baseOffset: -156, boundary: slab, slopes: [null, null, null, null] });
+    add({ cat: 'roof', typeId: 'rt-ballast', levelId: R.id, baseOffset: -156, boundary: slab, slopes: [null, null, null, null] });
     add({ cat: 'ceiling', typeId: 'ct-grid', levelId: L1.id, offset: 2700, boundary: [[6100, 100], [11900, 100], [11900, 11900], [6100, 11900]] });
 
     // U-shaped stair (21 risers) in the north-west bay

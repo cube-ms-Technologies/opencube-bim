@@ -200,6 +200,11 @@ try {
   ok(s.props.Width === '1200' && s.props.Depth === '700' && s.props['Leg Size'] === '60' && s.phead.endsWith('Table - Rectangular'),
     `with nothing selected, Properties shows the first type's values (Width ${s.props.Width}, Depth ${s.props.Depth}, Leg Size ${s.props['Leg Size']})`);
   const undoBefore = (await undoNames()).length;
+  // the project's object definitions, but for those the sample has (its trees, hedges and solar panels are custom objects)
+  await doc(() => {
+    const own = new Set(window.opencubeApp.doc.c.families.keys());
+    window.oeAdded = () => [...window.opencubeApp.doc.c.families.values()].filter((f) => !own.has(f.id));
+  });
 
   // ------------------------------------------------------------------ a property's value, a material, the types
   await typeInto(prop('Width'), '1500');
@@ -404,8 +409,8 @@ try {
     && s.tree.includes('Sweep 1') && s.tree.length === all && !s.redoOff,
   `Delete takes the sweep away (${afterDelete.tree.length} of ${all} forms and symbols left), Ctrl+Z brings it back, `
     + 'Ctrl+Y takes it again, and Undo brings it back');
-  ok((await undoNames()).length === undoBefore && await doc(() => window.opencubeApp.doc.c.families.size) === 0,
-    `the editor's changes are not the project's: its undo has the ${undoBefore} steps it had, and no object is in it yet`);
+  ok((await undoNames()).length === undoBefore && await doc(() => window.oeAdded().length) === 0,
+    `the editor's changes are not the project's: its undo has the ${undoBefore} steps it had, and the object is not in it yet`);
 
   // ------------------------------------------------------------------ Object Types
   await fe('Add Property');
@@ -487,7 +492,7 @@ try {
   await page.locator('.fe-head .fe-hbtn.primary').click();
   s = await st();
   const added = await doc(() => {
-    const d = window.opencubeApp.doc, fam = [...d.c.families.values()][0];
+    const d = window.opencubeApp.doc, fam = window.oeAdded()[0];
     const types = [...d.c.types.values()].filter((t) => t.familyId === fam?.id);
     return {
       fam: fam && { id: fam.id, name: fam.name, cat: fam.cat, category: fam.category, forms: fam.solids.length },
@@ -556,14 +561,14 @@ try {
   const loadAsk = await load(false);
   const beside = await doc(() => {
     const d = window.opencubeApp.doc;
-    return [...d.c.families.values()].map((x) => `${x.name}:${[...d.c.types.values()].filter((t) => t.familyId === x.id).length}`);
+    return window.oeAdded().map((x) => `${x.name}:${[...d.c.types.values()].filter((t) => t.familyId === x.id).length}`);
   });
   await page.keyboard.press('Control+z');
-  const undone = await doc(() => window.opencubeApp.doc.c.families.size);
+  const undone = await doc(() => window.oeAdded().length);
   await load(true);
   const over = await doc(([id, fid]) => {
     const d = window.opencubeApp.doc;
-    return { top: window.oeTest.placed(id).top, n: d.c.families.size, type: d.el(id).typeId, fam: d.family(fid)?.name };
+    return { top: window.oeTest.placed(id).top, n: window.oeAdded().length, type: d.el(id).typeId, fam: d.family(fid)?.name };
   }, [placed.id, added.fam.id]);
   ok(/"Test Table" is already loaded in this project\. Overwrite/.test(loadAsk) && beside.join() === 'Test Table:2,Test Table (2):2' && undone === 1,
     `Load Object asks before it overwrites ("${loadAsk.slice(0, 44)}..."); not overwriting, `

@@ -167,6 +167,9 @@ function pointsAt(loop: Vec2[], cum: number[], fs: number[]): Vec2[] {
     while (i < loop.length && !(x <= cum[i + 1] + 1e-9)) i++;
     if (i >= loop.length) return loop[0];
     const p = loop[i], q = loop[(i + 1) % loop.length];
+    // (a fraction is rounded to a millionth: a point that near a corner is the corner, the same one the loop's cap has)
+    if (Math.abs(x - cum[i]) <= L * 1e-6) return p;
+    if (Math.abs(x - cum[i + 1]) <= L * 1e-6) return q;
     const t = cum[i + 1] - cum[i] > 1e-9 ? (x - cum[i]) / (cum[i + 1] - cum[i]) : 0;
     return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   });
