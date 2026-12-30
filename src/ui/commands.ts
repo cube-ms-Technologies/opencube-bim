@@ -52,14 +52,14 @@ const sel = () => [...app.selection].filter((id) => app.doc.el(id));
 
 // ---------------------------------------------------------------- file
 def('new', 'New Project', 'new', () => app.files.newProject(), { path: 'File' });
-def('tour', 'Take the Tour', 'help', () => takeTour(), { path: 'File' });
-def('startScreen', 'Start Screen', 'open', () => openStartScreen(), { path: 'File' });
+def('tour', 'Take the Tour', 'tour', () => takeTour(), { path: 'File' });
+def('startScreen', 'Start Screen', 'home', () => openStartScreen(), { path: 'File' });
 def('open', 'Open...', 'open', () => app.files.open(), { path: 'File' });
 def('save', 'Save', 'save', () => app.files.save(), { path: 'File' });
-def('saveAs', 'Save As...', 'save', () => app.files.save(true), { path: 'File' });
-def('recoverAutosaved', 'Recover Autosaved...', 'open', () => app.files.recoverDialog(), { path: 'File' });
+def('saveAs', 'Save As...', 'saveas', () => app.files.save(true), { path: 'File' });
+def('recoverAutosaved', 'Recover Autosaved...', 'recover', () => app.files.recoverDialog(), { path: 'File' });
 // what this browser keeps of each project (autosaves, imported files): how much, and clearing it
-def('browserStorage', 'Browser Storage...', 'save', () => app.files.storageDialog(), { path: 'File' });
+def('browserStorage', 'Browser Storage...', 'storage', () => app.files.storageDialog(), { path: 'File' });
 // (a command whose module loads on demand, keeping it out of the first load, names the module where it
 // imports it, so that a bundler sees it: lazyFrom(() => import('./x.js'), 'fn'))
 const graphics = () => import('./graphics.js');

@@ -35,6 +35,11 @@ const text = (t: Text): string => (typeof t === 'function' ? t() : t);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]. Those of November 2026 are in whatsnewOlder.ts.
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-30-main-menu', date: '2026-12-30', title: 'A main menu in groups, and a logo that leads to the start screen', count: 2, notes: [
+    [0, 'The menu under the file badge shows all of its entries at once, in groups with pictures: files, export and import, objects, the project,'
+      + ' the interface and help. The theme is chosen in it.'],
+    [1, () => `The ${APP_NAME} logo at the top left opens the start screen. Your project stays open behind it: Back to it, or Escape, returns to it.`],
+  ] },
   { id: '2026-12-30-large-screens', date: '2026-12-30', title: 'A start screen for large monitors', count: 1, notes: [[0, 'The start screen fills a'
     + ' large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown by a picture of its model, taken'
     + ' while it is open, so one you have not opened since this update shows a cube.']] },
