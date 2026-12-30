@@ -731,8 +731,9 @@ export interface PluginApi {
     /** Something worked out once for many elements: regen.shared(name) gives it. */
     share(name: string, build: (regen: Regen) => any): Disposer;
     ground(def: { at(regen: Regen, x: number, y: number): number | null; existing?(regen: Regen, x: number, y: number): number | null }): Disposer;
-    /** The line along an element of this class that another follows (a railing up a stair). */
-    path(cat: Cat, fn: (regen: Regen, geo: any, opts: { side: 'left' | 'right' }) => number[][]): Disposer;
+    /** The line along an element of this class that another follows (a railing up a stair); foot: the height of what is under a point of it (a tread). */
+    path(cat: Cat, fn: (regen: Regen, geo: any, opts: { side: 'left' | 'right' }) => number[][],
+      opts?: { foot?: (regen: Regen, geo: any, p: number[]) => number | null }): Disposer;
   };
   solids: Omit<KeyedPoint<SolidsEntry>, 'register'> & {
     register(cat: Cat, parts: (el: ElementRecord, geo: any, detail: Detail) => Part[] | null, opts?: SolidsOptions): Disposer;

@@ -4,7 +4,7 @@
 // The fronts: clad walls with a wide window to each half bay under fins and sunshades, glazing where a waiting area is,
 // glazed stair towers in the ends, balconies to some wards, the doors to the entrance hall, the basement's retaining
 // walls, and the parapet.
-import { BAY, CORE, CORRIDOR, DEPTH, NORTH, ROOM, SIDES, SOUTH } from './frame.js';
+import { BAY, COLUMN, CORE, CORRIDOR, DEPTH, NORTH, ROOM, SIDES, SOUTH } from './frame.js';
 import { kitOf, roomsOf } from './building.js';
 import { hallBays, inHall } from './hall.js';
 import type { Builder, Side, Storey, XY } from './frame.js';
@@ -33,8 +33,12 @@ export function envelope(b: Builder, storeys: Storey[]) {
     });
     if (!st.next || !st.index) {
       for (let i = 0; i < 4; i++) wall(st.index ? 'wt-panel' : 'wt-rcc300', corners[i], corners[(i + 1) % 4]);
+      // (the parapet's coping)
+      const ring = (d: number): XY[] => [[-d, -d], [LENGTH + d, -d], [LENGTH + d, DEPTH + d], [-d, DEPTH + d]];
+      if (st.index) b.add({ cat: 'floor', typeId: 'ft-coping', levelId: st.level.id, offset: 1140, boundary: ring(FACE + 15), holes: [ring(-130)] });
       continue;
     }
+    if (st.index === 1) plinth(b, wall);
     ends(b, st, wall);
     for (const side of SIDES) {
       front(b, st, side, wall);
@@ -42,6 +46,33 @@ export function envelope(b: Builder, storeys: Storey[]) {
     }
   }
   for (const side of SIDES) fins(b, storeys, side);
+  soffits(b, storeys);
+}
+
+/** The underside of the cladding, where there is glass under it (which stands back on the grid line), closed with a panel. */
+function soffits(b: Builder, storeys: Storey[]) {
+  const [OUT, IN] = [335, 150], bays = [...Array(b.of.bays).keys()];
+  const panel = (st: Storey, x0: number, y0: number, x1: number, y1: number) => b.add({ cat: 'floor', typeId: 'ft-soffit', levelId: st.level.id, offset: 0,
+    boundary: [[Math.min(x0, x1), Math.min(y0, y1)], [Math.max(x0, x1), Math.min(y0, y1)],
+      [Math.max(x0, x1), Math.max(y0, y1)], [Math.min(x0, x1), Math.max(y0, y1)]] });
+  storeys.forEach((st, i) => {
+    if (st.index < 2) return;
+    const below = storeys[i - 1];
+    for (const side of SIDES) for (const bay of bays) {
+      const glass = (s: Storey) => !!s.next && (!!kitOf(roomsOf(b, s, side)[bay]).open || (side === SOUTH && inHall(b, s, bay)));
+      if (glass(below) && !glass(st)) panel(st, bay * BAY, side.y(ROOM + OUT), (bay + 1) * BAY, side.y(ROOM + IN));
+    }
+    if (!st.next) for (const [x, side, out] of [[b.length, SOUTH, 1], [0, NORTH, -1]] as const) {
+      panel(st, x + out * OUT, side.y(-CORRIDOR), x + out * IN, side.y(-CORRIDOR - CORE));
+    }
+  });
+}
+
+/** The plinth under the cladding of the ground floor, down into the ground; but for the front the entrance hall is on. */
+function plinth(b: Builder, wall: Wall) {
+  const D = 240, [w, e, s, n] = [-D, b.length + D, -D, DEPTH + D], [from, to] = hallBays(b);
+  const course = (p: XY, q: XY) => wall('wt-base', p, q, { baseOffset: -650, topLevel: null, topOffset: 0, height: 650, loc: 'center', roomBounding: false });
+  for (const [p, q] of [[[to * BAY, s], [e, s]], [[e, s], [e, n]], [[e, n], [w, n]], [[w, n], [w, s]], [[w, s], [from * BAY, s]]] as [XY, XY][]) course(q, p);
 }
 
 /** The ends: glass to the stair beside each, and a window to each corridor, or on the ground floor a way in. */
@@ -51,7 +82,9 @@ function ends(b: Builder, st: Storey, wall: Wall) {
     // (each goes clockwise, so the north side's stair is on the way up and the south side's on the way down)
     const ys = [side === SOUTH ? DEPTH : 0, side.y(-outer), side.y(-inner), side === SOUTH ? 0 : DEPTH], dir = Math.sign(ys[3] - ys[0]);
     for (let i = 0; i < 3; i++) {
-      const id = wall(i === 1 ? 'wt-tower' : st.index === 1 ? 'wt-stone' : 'wt-panel', [x, ys[i]], [x, ys[i + 1]], i === 1 ? { loc: 'center' } : {});
+      // (the glass stops at the face of the column in the middle)
+      const at = (y: number) => (i === 1 && Math.abs(y - DEPTH / 2) < 1 ? y + side.sign * COLUMN : y);
+      const id = wall(i === 1 ? 'wt-tower' : st.index === 1 ? 'wt-stone' : 'wt-panel', [x, at(ys[i])], [x, at(ys[i + 1])], i === 1 ? { loc: 'center' } : {});
       if (i === 1) continue;
       const t = ((i ? side : side === SOUTH ? NORTH : SOUTH).y(-CORRIDOR / 2) - ys[i]) * dir;
       b.add(st.index === 1 ? { cat: 'door', typeId: 'dt-df1200', hostId: id, t, sill: 0 } : { cat: 'window', typeId: 'wn-sl1800', hostId: id, t, sill: 750 });
@@ -68,8 +101,9 @@ function front(b: Builder, st: Storey, side: Side, wall: Wall) {
   for (let i = 0, j = 0; i < bays; i = j) {
     while (j < bays && kind(j) === kind(i)) j++;
     if (kind(i) === 'hall') { for (let k = i; k < j; k++) hallDoors(b, k * BAY, line, wall); continue; }
-    const id = wall(kind(i).replace('+', ''), ...line(i * BAY, j * BAY), kitOf(rooms[i]).open ? { loc: 'center' } : {});
-    if (kitOf(rooms[i]).open) continue;
+    // (glazing goes from column to column)
+    if (kitOf(rooms[i]).open) { for (let k = i; k < j; k++) wall('wt-hall', ...line(k * BAY + COLUMN, (k + 1) * BAY - COLUMN), { loc: 'center' }); continue; }
+    const id = wall(kind(i).replace('+', ''), ...line(i * BAY, j * BAY));
     for (let k = 0; k < (j - i) * 2; k++) {
       const t = 1800 + k * 3600, bay = Math.floor((side.sign > 0 ? i * 2 + k : j * 2 - 1 - k) / 2);
       const way = kind(i).endsWith('+') || (side === SOUTH && st.index === 1 && !!b.of.ambulances && bay === b.of.ambulances[0] + 1);
@@ -85,9 +119,9 @@ function front(b: Builder, st: Storey, side: Side, wall: Wall) {
 /** Between the entrance hall and the waiting area of a bay: glass, and a sliding door in a portal in the middle. */
 function hallDoors(b: Builder, x: number, line: (from: number, to: number) => [XY, XY], wall: Wall) {
   const [w, e] = [x + 2100, x + BAY - 2100], center = { loc: 'center' };
-  wall('wt-store', ...line(x, w), center);
+  wall('wt-store', ...line(x + COLUMN, w), center);
   b.add({ cat: 'door', typeId: 'dt-sl2400', hostId: wall('wt-portal', ...line(w, e), center), t: (e - w) / 2, sill: 0 });
-  wall('wt-store', ...line(e, x + BAY), center);
+  wall('wt-store', ...line(e, x + BAY - COLUMN), center);
 }
 
 /** The balconies of a storey: a slab on brackets from the columns, a glass railing, and a screen between two. */

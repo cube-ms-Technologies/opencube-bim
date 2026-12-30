@@ -16,6 +16,8 @@ import type { BBox, PointLike } from '../../src/core/geom.js';
 import type { Layer, Regen, Shape, Vec2, WallArc, WallBase, WallGeo, WallLean, WallLocation, WallTaperEnd } from '../../src/plugin/geometry.js';
 import type { Doc, ElementRec, TypeRec } from '../../src/plugin/model.js';
 import type { Change } from '../../src/plugin-api/declared.js';
+import { wrapKey, wrapOf } from './parts.js';
+import type { Wrap } from './parts.js';
 import type { FacadeOf } from './facade.js';
 import { entryIn, hasEnds } from '../../src/plugin/model.js';
 
@@ -49,6 +51,8 @@ export interface WallG extends WallB, WallGeo {
   /** Its top where it runs under a roof, slab or ceiling: [u, z] along it. */
   topProfile: Vec2[] | null;
   shape2d: Shape[];
+  /** Its finish layers turned in at its openings (parts.js), where its type says so. */
+  wrap: Wrap | null;
   /** Where its left and its right face start and end, along it. */
   uL: number[];
   uR: number[];
@@ -395,6 +399,16 @@ function facadesCut(openings: WallOpening[], profiles: Map<WallOpening, Profile>
 }
 const openingRing = (o: WallOpening): Vec2[] => o.poly || [[o.u0, o.z0], [o.u1, o.z0], [o.u1, o.z1], [o.u0, o.z1]];
 
+// The finishes a wall turns in, as its type says: at its openings, and at its ends that no other wall covers (one that joins
+// nothing, or only glazing), each given to wrapOf as an outline just past it.
+function wrapsOf(regen: Regen, B: WallB, a: WallJoin, b: WallJoin, outer: Vec2[], openings: Vec2[][], shape2d: Shape[]): Wrap | null {
+  if (B.curtain || !(B.type?.wrapOpenings || B.type?.wrapEnds)) return null;
+  const bare = (j: WallJoin) => !j.join || (j.with ?? []).every((id) => { const v = regen.doc.el(id); return !v || !!wallBase(regen, v).curtain; });
+  const { minY, maxY } = G.bbox(outer);
+  const past = (u0: number, u1: number): Vec2[] => [[u0, minY - 10], [u1, minY - 10], [u1, maxY + 10], [u0, maxY + 10]];
+  return wrapOf(B.type, B.layers, B.T, shape2d, openings, [...(bare(a) ? [past(-20, 0)] : []), ...(bare(b) ? [past(B.L, B.L + 20)] : [])]);
+}
+
 export function wallGeo(regen: Regen, w: ElementRec): WallG | null {
   const B = wallBase(regen, w);
   if (B.L < 1) return null;
@@ -484,6 +498,7 @@ export function wallGeo(regen: Regen, w: ElementRec): WallG | null {
     : [G.add(B.a, G.mul(B.n, B.cOff)), G.add(B.b, G.mul(B.n, B.cOff))];
   const g = {
     ...B, poly, Ls, Le, Re, Rs, ...hub, joinA: ea, joinB: eb, layerPolys, openings, topProfile, shape2d,
+    wrap: wrapsOf(regen, B, ea, eb, outer, opRects, shape2d),
     uL: B.arc ? [0, B.L] : [u(Ls), u(Le)], uR: B.arc ? [0, B.L] : [u(Rs), u(Re)], center,
     // (the lowest and highest point not by spreading the outline's: it may have more points than a call takes)
     z0: zs.reduce((a, b) => Math.min(a, b), Infinity), z1: zs.reduce((a, b) => Math.max(a, b), -Infinity), baseZ: B.z0, profiled: !!w.profile, taper,
@@ -493,7 +508,7 @@ export function wallGeo(regen: Regen, w: ElementRec): WallG | null {
   g.Ttop = taper ? taper.top.sec.xI - taper.top.sec.xE : B.T;
   g.Tmean = (g.Tbot + g.Ttop) / 2;
   g.bbox = G.bbox(taper ? [...poly, ...wallSection(g, g.z0).poly, ...wallSection(g, g.z1).poly] : poly);
-  g.sig = sig([poly, g.z0, g.z1, layerPolys.map((l) => [l.mat, l.poly]), shape2d, B.curtain && [w.typeId, regen.doc.type(w.typeId)?.curtain, w.facade], B.arc && [B.arc.c, B.arc.R], taper && [taper.top.Ls, taper.top.Rs, taper.top.Le, taper.top.Re]]);
+  g.sig = sig([poly, g.z0, g.z1, layerPolys.map((l) => [l.mat, l.poly]), shape2d, B.curtain && [w.typeId, regen.doc.type(w.typeId)?.curtain, w.facade], B.arc && [B.arc.c, B.arc.R], taper && [taper.top.Ls, taper.top.Rs, taper.top.Le, taper.top.Re], wrapKey(g.wrap)]);
   if (B.curtain) facade.of?.(regen, w, g); // its grid, panels and profile bars, where facades are loaded (facade.js)
   return g;
 }

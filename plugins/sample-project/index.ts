@@ -31,7 +31,7 @@ export default {
     api.sample.contribute(sampleDrawings, { order: 300 });
     api.sample.contribute(sampleOutside, { order: 400 }); // (last, so that what was there before it keeps its ids)
     api.starters.register('sample', {
-      label: 'Office', about: 'Two storeys with a balcony and a green roof', elements: 314,
+      label: 'Office', about: 'Two storeys with a balcony and a green roof', elements: 317,
       picture: new URL('./office.png', import.meta.url).href, order: 10, startup: true,
       build: (identity) => buildSampleProject(identity), view: '3D View',
       opened: (doc) => {

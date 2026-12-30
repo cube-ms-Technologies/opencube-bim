@@ -3,6 +3,10 @@
 
 // What's new notes: [entry, place in it, text] (the entries are in src/ui/whatsnew.js).
 export default [
+  ['2026-12-30-railings-turn-with-the-stair', 2, 'A wall type now has Wrap Layers at Openings and Wrap Layers at Ends. Its outer finish, its inner one'
+    + ' or both then turn in round doors and windows, or at an open end, so that its insulation does not show there. In new projects the'
+    + ' cavity wall wraps both at openings. The types in the projects you have stay as they are until you turn it on.'],
+  ['2026-12-30-railings-turn-with-the-stair', 4, 'The 3D view no longer draws stray lines across a wall between windows that stand in a row.'],
   ['2026-12-09-edits-in-large-models', 0, 'Moving or changing a wall in a building of many storeys works out again only the walls that can'
     + ' join it, those whose heights overlap its own, instead of the walls in the same place on every storey. A wall that stands'
     + ' through two storeys still joins the walls of both.'],

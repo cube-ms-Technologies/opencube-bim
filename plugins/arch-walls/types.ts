@@ -27,7 +27,7 @@ export const WALL_TYPES = [
     layers: [L('finish1', 'm-gypsum', 12.5), L('structure', 'm-stud', 75, true), L('finish2', 'm-gypsum', 12.5)],
   },
   {
-    id: 'wt-cavity', cat: 'wall', family: 'Wall', name: 'Exterior - Brick on CMU (Cavity)', function: 'Exterior',
+    id: 'wt-cavity', cat: 'wall', family: 'Wall', name: 'Exterior - Brick on CMU (Cavity)', function: 'Exterior', wrapOpenings: 'both',
     layers: [L('finish1', 'm-brick', 90), L('thermal', 'm-air', 50), L('thermal', 'm-insulation', 50), L('structure', 'm-cmu', 190, true), L('finish2', 'm-gypsum', 12.5)],
   },
   { id: 'wt-rcc200', cat: 'wall', family: 'Wall', name: 'Concrete Wall - 200mm', function: 'Exterior', structural: true, layers: [L('structure', 'm-concrete', 200, true)] },

@@ -35,6 +35,8 @@ const text = (t: Text): string => (typeof t === 'function' ? t() : t);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]. Those of November 2026 are in whatsnewOlder.ts.
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-30-railings-turn-with-the-stair', date: '2026-12-30',
+    title: 'Railings turn on landings, and wall layers close at windows', count: 6, notes: [] },
   { id: '2026-12-30-tab-close', date: '2026-12-30', title: 'Close any tab from the tab itself', count: 1, notes: [
     [0, 'Where views or panels share a space as tabs, each tab shows a cross while the mouse is over it, which closes that tab and leaves'
       + ' the one in front where it is. It takes the place of the cross at the far right, which stays where there is one tab.'

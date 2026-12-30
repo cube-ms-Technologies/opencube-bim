@@ -70,7 +70,7 @@ export function ifcStairs(ifc: IfcExport) {
     const parts: IfcEntity[] = [];
     let prev: Part[] | null = null;
     g.runs.forEach((r, i) => {
-      const upto = stairParts({ ...g, runs: g.runs.slice(0, i + 1), landings: [] });
+      const upto = stairParts({ ...g, runs: g.runs.slice(0, i + 1) }, { slabs: false });
       const runParts: PartData[] = [];
       const body = upto[0];
       const prevBody = prev ? prev[0] : null;

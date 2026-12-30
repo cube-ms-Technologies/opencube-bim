@@ -5,8 +5,10 @@
 // and entrance, its roof, and the ground it stands in.
 import type { MaterialRec, TypeRec } from '../../src/plugin/model.js';
 
-/** The parapet's height over the roof's level, and the ground's top and depth under the ground floor. */
-export const CORNICE = 300, GROUND = -60, DEEP = 2100;
+/** The parapet's height over the roof's level, the ground's top and depth under the ground floor, and how far into it the walls go. */
+export const CORNICE = 300, GROUND = -60, DEEP = 2100, FOOT = -300;
+/** The upper floor's walls reach out over the brick below them, from OVER to FACE (y, on the south side); under them the balcony's slab is this thick. */
+export const FACE = -400, OVER = -240, BALCONY = 320;
 
 const material = (id: string, name: string, color: string, cls: string, cut = 'solid'): MaterialRec => ({ id, name, color, cut, cls });
 export const MATERIALS: MaterialRec[] = [
@@ -22,7 +24,7 @@ export const MATERIALS: MaterialRec[] = [
 
 const layer = (fn: string, mat: string, thk: number, core = false) => ({ fn, mat, thk, ...(core ? { core } : {}) });
 const wall = (id: string, name: string, layers: ReturnType<typeof layer>[]): TypeRec => (
-  { id, cat: 'wall', family: 'Wall', name, function: 'Exterior', layers });
+  { id, cat: 'wall', family: 'Wall', name, function: 'Exterior', layers, ...(layers.length > 1 ? { wrapOpenings: 'exterior' } : {}) });
 const slab = (id: string, name: string, ...layers: ReturnType<typeof layer>[]): TypeRec => ({ id, cat: 'floor', family: 'Slab', name, layers });
 // (a wall of blocks, insulated outside, with its cladding in front of an air gap: the columns stand behind it)
 const clad = (id: string, name: string, mat: string, gap: number, face: number) => wall(id, `Exterior - ${name}`, [
@@ -42,8 +44,10 @@ export const TYPES: TypeRec[] = [
     frameW: 60, frameD: 120, leafThk: 40, leafMat: 'm-glass', frameMat: 'm-frame' },
   { id: 'rt-ballast', cat: 'roof', family: 'Roof', name: 'Concrete Roof 150 + Waterproofing + Ballast',
     layers: [layer('finish1', 'm-ballast', 50), layer('membrane', 'm-membrane', 6), layer('structure', 'm-concrete', 150, true)] },
-  slab('ft-balcony', 'Balcony - Decking on Concrete 320mm', layer('finish1', 'm-timber', 30), layer('structure', 'm-white', 290, true)),
+  slab('ft-balcony', 'Balcony - Decking on Concrete 320mm', layer('finish1', 'm-timber', 30), layer('structure', 'm-white', BALCONY - 30, true)),
   slab('ft-canopy', 'Canopy - White Panel 250mm', layer('structure', 'm-white', 250, true)),
+  slab('ft-soffit', 'Soffit - White Panel 40mm', layer('structure', 'm-white', 40, true)),
+  slab('ft-bulkhead', 'Bulkhead - White Panel 350mm', layer('structure', 'm-white', BALCONY + 30, true)),
   slab('ft-sedum', 'Green Roof 120mm', layer('finish1', 'm-sedum', 120, true)),
   slab('ft-paving', 'Paving - Granite Setts 100mm', layer('finish1', 'm-paving', 100, true)),
   slab('ft-ground', 'Ground - Grass on Earth', layer('finish1', 'm-grass', 60), layer('structure', 'm-earth', DEEP - 60, true)),

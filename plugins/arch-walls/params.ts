@@ -12,6 +12,9 @@ import type { Param } from '../../src/plugin/model.js';
 import type { ElementRecord, TypeRecord } from '../../src/plugin-api/declared.js';
 import { hasEnds } from '../../src/plugin/model.js';
 
+/** Which finish layers of a wall type turn in (its Wrap Layers at Openings, and at Ends). */
+const WRAPS: [string, string][] = [['none', 'None'], ['exterior', 'Exterior'], ['interior', 'Interior'], ['both', 'Both']];
+
 // Radius of a curved wall's location line; editing it keeps the ends and the side it bows to.
 const radiusP: Param = {
   key: 'radius', label: 'Radius', group: 'Dimensions', kind: 'len',
@@ -67,9 +70,13 @@ export const wallFunction = (t: { name: string; function?: string } | null | und
 // profile bars and panels (facade.js).
 const structure: Param<TypeRecord> = { key: 'structure', label: 'Structure', group: 'Build-up', kind: 'button', button: 'Edit...', action: 'editStructure' };
 const width: Param<TypeRecord> = { key: 'thk', label: 'Width', group: 'Build-up', kind: 'len', readonly: true, get: (tt) => (tt.layers || []).reduce((s: number, l: Layer) => s + l.thk, 0) };
+const wrapP = (key: 'wrapOpenings' | 'wrapEnds', label: string): Param<TypeRecord> => (
+  { key, label, group: 'Build-up', kind: 'enum', options: () => WRAPS, get: (t) => t[key] || 'none', set: (v) => ({ [key]: v === 'none' ? undefined : v }) });
+
 export function wallTypeParams(t: TypeRecord): Param<TypeRecord>[] {
   if (t.curtain) return facade.typeParams ? facade.typeParams(t, { TYPE_IDENT }) : TYPE_IDENT; // its grid, bars and panels, where facades are loaded
   return [structure, width,
     { key: 'function', label: 'Function', group: 'Build-up', kind: 'enum', options: () => WALL_FUNCTIONS.map((x) => [x, x]), get: (tt) => wallFunction(tt), set: (v) => ({ function: v }) },
+    wrapP('wrapOpenings', 'Wrap Layers at Openings'), wrapP('wrapEnds', 'Wrap Layers at Ends'),
     ...TYPE_IDENT];
 }

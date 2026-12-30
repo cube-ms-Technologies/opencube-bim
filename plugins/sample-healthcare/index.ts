@@ -19,12 +19,12 @@ export default {
     // (the pictures are of the view each one opens on: the whole building)
     const opened = (what: string) => `${what} opened. The Project Explorer lists its other views: its structure, its services, plans, sections and schedules.`;
     api.starters.register('clinic', {
-      label: 'Clinic', about: 'Two storeys with a glazed hall and dense services', tag: 'Good first look', elements: 3939,
+      label: 'Clinic', about: 'Two storeys with a glazed hall and dense services', tag: 'Good first look', elements: 3961,
       picture: new URL('./clinic.png', import.meta.url).href, order: 20,
       build: async (identity) => (await import('./buildings.js')).buildClinic(identity), opened: opened('Sample clinic'),
     });
     api.starters.register('hospital', {
-      label: 'Hospital', about: 'Seven levels with a helipad and a plant basement', elements: 18308,
+      label: 'Hospital', about: 'Seven levels with a helipad and a plant basement', elements: 18355,
       picture: new URL('./hospital.png', import.meta.url).href, order: 30,
       build: async (identity) => (await import('./buildings.js')).buildHospital(identity), opened: opened('Sample hospital'),
     });

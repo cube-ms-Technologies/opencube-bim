@@ -11,9 +11,10 @@ import { wallFrame, wallBand, wallCover, wallGaps, arcPoints, wallSection, wallE
 import { cutKey } from '../../src/model/overrides.js';
 import { PAT_COLOR, BLACK, sameValue } from '../../src/views/display.js';
 import { drawCurtain } from './curtain.js';
+import type { Turned } from './parts.js';
 import type { PointLike } from '../../src/core/geom.js';
 import type { Shape as ClipShape } from '../../src/core/clip.js';
-import type { Regen, Shape } from '../../src/plugin/geometry.js';
+import type { Regen, Shape, Vec2 } from '../../src/plugin/geometry.js';
 import type { Doc, ElementRec, ViewRec } from '../../src/plugin/model.js';
 import type { WallG } from './geom.js';
 import { entryIn, hasEnds } from '../../src/plugin/model.js';
@@ -55,6 +56,46 @@ export const planWalls = {
   after: outlineCutWalls,
 };
 
+// The spans [u0, u1] of an outline along the wall at height z.
+function spansAt(ring: Vec2[], z: number): [number, number][] {
+  const us: number[] = [], zz = z + 0.013;
+  ring.forEach((p, i) => {
+    const q = ring[(i + 1) % ring.length];
+    if ((p[1] - zz) * (q[1] - zz) < 0) us.push(p[0] + ((zz - p[1]) * (q[0] - p[0])) / (q[1] - p[1]));
+  });
+  us.sort((a, b) => a - b);
+  return us.flatMap((u, i) => (i % 2 || i + 1 >= us.length ? [] : [[u, us[i + 1]] as [number, number]]));
+}
+
+/**
+ * The wraps in a plan cut at height z: for each finish turned in, the bands it takes beside the openings, and the lines at their edges.
+ * Null where there are none (a wall whose faces lean shows its layers straight).
+ */
+function wrapPlan(g: WallG, z: number): { ext: Vec2[][]; int: Vec2[][]; lines: Vec2[][] } | null {
+  const W = g.wrap;
+  if (!W || g.taper || g.sectionZ !== undefined) return null;
+  const at = (u: number, o: number): Vec2 => {
+    const off = g.extOff - g.s * o;
+    if (!g.arc) return G.add(g.a, G.add(G.mul(g.d, u), G.mul(g.n, off)));
+    const a = g.arc.a0 + ((g.arc.sweep >= 0 ? 1 : -1) * u) / g.arc.rc;
+    return G.add(g.arc.c, G.fromAngle(a, g.arc.R + g.arc.sigma * off));
+  };
+  const along = (u0: number, u1: number, o: number) => {
+    const p = at(u0, o), q = at(u1, o);
+    return g.arc ? arcPoints(g.arc, g.arc.R + g.arc.sigma * (g.extOff - g.s * o), p, q) : [p, q];
+  };
+  const out = { ext: [] as Vec2[][], int: [] as Vec2[][], lines: [] as Vec2[][] };
+  for (const k of ['ext', 'int'] as const) for (const ring of W[k]?.rings ?? []) for (const [u0, u1] of spansAt(ring, z)) {
+    const t = W[k] as Turned;
+    for (const [a, b] of [[Math.max(0, u0 - t.thk), u0], [Math.min(g.L, u1 + t.thk), u1]]) {
+      if (Math.abs(b - a) < 0.5 || b < -0.5 || b > g.L + 0.5) continue; // (past the wall's end)
+      out[k].push([...along(a, b, t.o), ...along(a, b, W.mid).reverse()]);
+      out.lines.push([at(a, t.o), ...along(a, b, W.mid)]);
+    }
+  }
+  return out;
+}
+
 function drawWall(ctx: PlanCtx, w: ElementRec, g0: WallG) {
   const { doc, view, R, detail, rcp, push, pt, seg, halftone, keep } = ctx;
   if (!hasEnds(w)) return; // (it has geometry, so it has its ends)
@@ -88,12 +129,15 @@ function drawWall(ctx: PlanCtx, w: ElementRec, g0: WallG) {
     keep({ gk: `${ht ? 1 : 0}|${ck}`, ht, of: ck ? id : undefined, shapes });
     push({ id, cat: 'wall', t: 'shapes', shapes, z: 50, pick: 'area', ht, cut: true });
     if (detail !== 'coarse') {
-      for (const lp of g.layerPolys) {
+      const wrap = wrapPlan(g, R.cut); // (its finishes turned in at the openings)
+      g.layerPolys.forEach((lp, i) => {
         const m = doc.mat(lp.mat);
-        if (!m?.cut || m.cut === 'none') continue;
-        const ls = gaps.length ? C.difference([lp.poly], gaps) : [{ outer: lp.poly, holes: [] }];
+        if (!m?.cut || m.cut === 'none') return;
+        const own = wrap && (i === 0 ? wrap.ext : i === g.layerPolys.length - 1 ? wrap.int : null);
+        const band = own?.length ? C.union([lp.poly, ...own]) : [lp.poly], off = wrap && !own?.length ? [...gaps, ...wrap.ext, ...wrap.int] : gaps;
+        const ls = off.length ? C.difference(band, off) : [{ outer: lp.poly, holes: [] }];
         push({ id, cat: 'wall', t: 'shapes', shapes: ls, fill: { pat: m.cut, color: PAT_COLOR }, z: 51, pick: 'none', ht, cut: true });
-      }
+      });
       const extIsLeft = g.s > 0;
       const at = (Lp: PointLike, Rp: PointLike, o: number) => (extIsLeft ? G.lerp(Lp, Rp, o / g.T) : G.lerp(Rp, Lp, o / g.T));
       // (an end through the point where three or more walls meet is crossed where wallEndCut says)
@@ -105,9 +149,13 @@ function drawWall(ctx: PlanCtx, w: ElementRec, g0: WallG) {
           ? arcPoints(g.arc, g.arc.R + g.arc.sigma * (g.extOff - g.s * o), atS(o), atE(o))
           : [atS(o), atE(o)];
         const isCore = Math.abs(o - g.coreA) < 0.1 || Math.abs(o - g.coreB) < 0.1;
-        for (const l of gaps.length ? C.clipLines([line], gaps, 'difference') : [line]) {
+        const off = wrap ? [...gaps, ...wrap.ext, ...wrap.int] : gaps;
+        for (const l of off.length ? C.clipLines([line], off, 'difference') : [line]) {
           push({ id, cat: 'wall', t: 'pl', pts: l, stroke: BLACK, w: isCore ? 'medium' : 'fine', z: 52, pick: 'none', ht, cut: true });
         }
+      }
+      for (const pts of wrap ? C.clipLines(wrap.lines, gaps, 'difference') : []) {
+        push({ id, cat: 'wall', t: 'pl', pts, stroke: BLACK, w: 'fine', z: 52, pick: 'none', ht, cut: true });
       }
     } else if (view.coarseFill) {
       push({ id, cat: 'wall', t: 'shapes', shapes, fill: '#5b5b5b', z: 51, pick: 'none', ht, cut: true });

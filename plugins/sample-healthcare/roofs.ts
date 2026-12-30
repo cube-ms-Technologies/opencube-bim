@@ -9,7 +9,7 @@ import type { Builder, Storey, XY } from './frame.js';
 
 /** The plant's screen, along the west and the north of a roof, clear of the stair's head. */
 export function plantScreen(b: Builder, st: Storey) {
-  const W = 900, N = DEPTH - 900, HIGH = 3000, stair = NORTH.y(-CORRIDOR - CORE) - 400, steel = new Steel(b, st);
+  const W = 900, N = DEPTH - 900, HIGH = 3000, stair = NORTH.y(-CORRIDOR - CORE) - 700, steel = new Steel(b, st);
   const louvre = (p: XY, q: XY) => {
     b.add({ cat: 'wall', typeId: 'wt-louvre', a: p, b: q, baseLevel: st.level.id, baseOffset: 300, topLevel: null, height: HIGH - 300, loc: 'center',
       roomBounding: false });
@@ -53,7 +53,7 @@ export function helipad(b: Builder, st: Storey, bay: number) {
   // columns over the building's own, struts from those past the deck's corners, and bracing both ways
   for (const p of [[cx, 0], [cx, 7200], [cx, 13500], [cx - 7200, 7200], [cx + 7200, 7200]] as XY[]) steel.post(p, 0, under - 600, 'sc-tube400');
   for (const [dx, y, to] of [[-7200, 0, 3600], [7200, 0, 3600], [-7200, 13500, 13200], [7200, 13500, 13200]]) {
-    steel.member([cx + dx, y, 160], [cx + dx * 0.62, to, under - 300], 'bm-shs150');
+    steel.member([cx + dx, y, 160], [cx + dx * 0.75, to, under - 290], 'bm-shs150'); // (to a joist)
   }
   steel.cross([cx, 150], [cx, 7050], 400, under - 700, 'bm-shs150');
   steel.cross([cx, 7350], [cx, 13350], 400, under - 700, 'bm-shs150');
@@ -67,10 +67,10 @@ function access(b: Builder, st: Storey, [x, y]: XY, height: number) {
   const stair = b.add({ cat: 'stair', typeId: 'st-steel', baseLevel: st.level.id, baseOffset: 0, topLevel: null, height, width: 1200,
     runs: [{ a: [at, turn + 1200 + (first - 1) * going], b: [at, turn + 1200] }, { a: [at, turn], b: [at, top] }] });
   for (const side of ['left', 'right']) b.add({ cat: 'railing', typeId: 'rl-1050', hostId: stair, side, levelId: st.level.id });
-  const [x1, y0] = [at + 650, top - 1500];
+  const [x1, y0] = [at + 600, top - 1500], rail = 550; // (the landing is as wide as the stair, and its railings go on from the stair's)
   b.add({ cat: 'floor', typeId: 'ft-deck', levelId: st.level.id, offset: height, boundary: [[x, y0], [x1, y0], [x1, top], [x, top]], structural: true });
-  b.add({ cat: 'railing', typeId: 'rl-1050', levelId: st.level.id, offset: height, path: [[x + 100, y0 + 50], [x1 - 50, y0 + 50], [x1 - 50, top]] });
-  b.add({ cat: 'railing', typeId: 'rl-1050', levelId: st.level.id, offset: height, path: [[at - 650, top - 50], [x + 100, top - 50]] });
+  b.add({ cat: 'railing', typeId: 'rl-1050', levelId: st.level.id, offset: height, path: [[x + 100, y0 + 50], [at + rail, y0 + 50], [at + rail, top]] });
+  b.add({ cat: 'railing', typeId: 'rl-1050', levelId: st.level.id, offset: height, path: [[at - rail, top - 10], [x + 100, top - 10]] });
   const steel = new Steel(b, st);
   for (const p of [[x1 - 200, y0 + 200], [x1 - 200, top - 200]] as XY[]) steel.post(p, 0, height - 180, 'sc-h200');
 }

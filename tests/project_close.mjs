@@ -8,7 +8,8 @@
 // revision of its elements; the 3D scene keeps none of its meshes, no merged batch (their buffers are let go on the
 // GPU as well), none of the parts kept for drawing its elements again, and nothing of the sync, frame and picking
 // index it last made; a section keeps none of its cuts; the Project Explorer's listeners keep none of the projects
-// it showed. The project open at start (the sample project, with a terrain added) is shown in a plan, the 3D view
+// it showed; and neither its autosave nor its picture for the start screen, both made, hold it. The project open at
+// start (the sample project, with a terrain added) is shown in a plan, the 3D view
 // and a section; then another is opened as Open opens one, and a garbage collection (Chromium with --expose-gc)
 // takes the first project, every one of its elements, and the parts kept for one of its walls. Then an IFC file
 // imported on the page: the page lets web-ifc go once it is read (its WebAssembly memory, the size of the largest
@@ -65,6 +66,8 @@ try {
     app.ui.openView(views.find((v) => v.kind === 'plan').id); await window.shown();
     app.commands.run('view3d'); await window.shown();
     app.ui.openView(views.find((v) => v.kind === 'section' && !v.elevation).id); await window.shown();
+    // (both are done by themselves, seconds later: a test that ran fast enough did not see what they keep)
+    await app.files.autosaveNow(); await (await import('/src/ui/pictures.js')).takePicture();
     const wall = app.doc.byCat('wall')[0], g = app.regen.get(wall.id);
     const parts = getParts(wall, g, 'medium');
     const geometries = [...sc.batches.chunks.values()].flat().map((c) => c.obj?.geometry).filter(Boolean);

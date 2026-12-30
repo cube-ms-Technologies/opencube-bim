@@ -26,7 +26,7 @@ export const FINISHES: MaterialRec[] = [
 const layer = (fn: string, mat: string, thk: number, core = false) => ({ fn, mat, thk, ...(core ? { core } : {}) });
 // (its outside is 330 mm from the middle of its core, just outside the columns and beams behind it)
 const clad = (id: string, name: string, mat: string): TypeRec => ({
-  id, cat: 'wall', family: 'Wall', name: `Exterior - ${name} on AAC`, function: 'Exterior',
+  id, cat: 'wall', family: 'Wall', name: `Exterior - ${name} on AAC`, function: 'Exterior', wrapOpenings: 'both', wrapEnds: 'both',
   layers: [layer('finish1', mat, 40), layer('thermal', 'm-air', 110), layer('thermal', 'm-insulation', 80), layer('structure', 'm-aac', 200, true),
     layer('finish2', 'm-plaster', 12)],
 });
@@ -53,6 +53,8 @@ export const TYPES: TypeRec[] = [
   clad('wt-stone', 'Limestone', 'm-limestone'), clad('wt-terracotta', 'Terracotta', 'm-terracotta'), clad('wt-panel', 'Metal Panel', 'm-panel'),
   wall('wt-fin', 'Vertical Fin - 80mm', 'm-alum', 80), wall('wt-portal', 'Metal Panel Portal - 150mm', 'm-panel', 150),
   wall('wt-plinth', 'Limestone Plinth - 300mm', 'm-limestone', 300), wall('wt-sign', 'Sign - 300mm', 'm-sign', 300),
+  wall('wt-base', 'Limestone Plinth - 180mm', 'm-limestone', 180), wall('wt-upstand', 'Concrete Upstand - 100mm', 'm-concrete', 100, { function: 'Interior' }),
+  wall('wt-lining', 'Stair Lining - 80mm Plaster', 'm-plaster', 80, { function: 'Interior' }),
   wall('wt-cubicle', 'Toilet Cubicle - 30mm Laminate', 'm-panel', 30, { function: 'Interior' }),
   wall('wt-desk', 'Reception Desk - 100mm', 'm-wood', 100, { function: 'Interior' }),
   facade('wt-hall', 'Entrance Hall - 1800 x 2400', 1800, 2400, [60, 200]),
@@ -68,6 +70,8 @@ export const TYPES: TypeRec[] = [
   slab('ft-road', 'Road - Asphalt 310mm', [layer('finish1', 'm-asphalt', 60), layer('structure', 'm-concrete-pcc', 250, true)]),
   slab('ft-plinth', 'Equipment Plinth - Concrete 280mm', [layer('structure', 'm-concrete-pcc', 280, true)]),
   slab('ft-plinth-high', 'Equipment Plinth - Concrete 480mm', [layer('structure', 'm-concrete-pcc', 480, true)]),
+  slab('ft-coping', 'Coping - Aluminium 40mm', [layer('structure', 'm-alum', 40, true)]),
+  slab('ft-soffit', 'Soffit - Metal Panel 40mm', [layer('structure', 'm-panel', 40, true)]),
   slab('ft-shade', 'Sunshade - Aluminium 40mm', [layer('structure', 'm-alum', 40, true)]),
   slab('ft-deck', 'Helideck - Concrete on Steel Deck 180mm', [layer('finish1', 'm-asphalt', 20), layer('structure', 'm-concrete', 160, true)],
     { structural: true }),
@@ -78,6 +82,11 @@ export const TYPES: TypeRec[] = [
   post('sc-tube320', 'Steel CHS - Painted', 'CHS 324', 324, 'm-paint'), post('sc-tube400', 'Steel CHS', 'CHS 406', 406, 'm-steel'),
   { id: 'sc-stand', cat: 'column', family: 'Pipe and Duct Stand', shape: 'hss', name: 'SHS 80x80x4', b: 80, h: 80, t: 4, mat: 'm-steel' },
   post('sc-pile600', 'Bored Pile', '600mm', 600, 'm-concrete'),
+  { id: 'rl-stair', cat: 'railing', family: 'Railing', name: 'Handrail on Wall - 900, 50 off', height: 900, railDia: 40, onWall: true, reach: 50,
+    balSpacing: 150, balSize: 20,
+    mat: 'm-steel' },
+  { id: 'st-rcc-150', cat: 'stair', family: 'Concrete Stair', name: 'Concrete Monolithic - 150 riser', maxRiser: 150, tread: 250, width: 1600, waist: 150,
+    landingThk: 150, mat: 'm-concrete', nosing: 0 },
   { id: 'mt-sign', cat: 'modeltext', family: '3D Text', name: 'DM Sans Bold 500mm', font: 'DM Sans', size: 500, bold: true },
   { id: 'mt-deck', cat: 'modeltext', family: '3D Text', name: 'Arial Bold 4000mm', font: 'Arial', size: 4000, bold: true },
 ];

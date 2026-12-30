@@ -91,6 +91,6 @@ export function initPictures(wanted: () => boolean): void {
     // (a large project's 3D view can still be making its meshes: a few times more, then not until the project changes)
     timer = setTimeout(() => whenIdle(async () => { if (app.doc && !(await takePicture()) && tries > 1) soon(tries - 1); }), Math.max(SETTLED, APART - since));
   };
-  app.bus.on('docattach', () => soon(TRIES));
+  app.bus.on('docattach', () => { last = null; soon(TRIES); }); // (it would hold the project before)
   app.bus.on('docchange', () => soon(TRIES));
 }

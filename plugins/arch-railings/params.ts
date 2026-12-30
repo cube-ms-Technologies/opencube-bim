@@ -21,6 +21,8 @@ export const railingTypeParams = (t: TypeRecord): Param<TypeRecord>[] => [
   { key: 'rails', label: 'Intermediate Rails', group: 'Construction', kind: 'button', button: `Edit... (${(t.rails || []).length})`, action: 'editRails',
     edit: async (tt: TypeRecord, apply: (patch: { rails: RailDef[] }) => void) => (await import('./railsDialog.js')).editRailsDialog(tt, (rails) => apply({ rails })) },
   { key: 'glass', label: 'Glass Panels', group: 'Construction', kind: 'bool', get: (tt) => !!tt.glass, set: (v) => ({ glass: v }) },
+  { key: 'onWall', label: 'On a Wall (Brackets)', group: 'Construction', kind: 'bool', get: (tt) => !!tt.onWall, set: (v) => ({ onWall: v || undefined }) },
+  ...(t.onWall ? [tLen('reach', 'Distance to Wall', 'Construction', { min: 20 })] : []),
   { key: 'topRailProfile', label: 'Top Rail Profile', group: 'Top Rail', kind: 'profile', usage: 'rail', none: 'Square (Top Rail Size)', get: (tt) => tt.topRailProfile || '', set: (v) => ({ topRailProfile: v || undefined }) },
   tLen('railDia', 'Top Rail Size', 'Top Rail'),
   { key: 'balProfile', label: 'Baluster Profile', group: 'Balusters', kind: 'profile', usage: 'baluster', none: 'Square (Baluster Size)', get: (tt) => tt.balProfile || '', set: (v) => ({ balProfile: v || undefined }) },

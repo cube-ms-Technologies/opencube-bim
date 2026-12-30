@@ -5,7 +5,7 @@
 import { newProject, planView, sectionView, hasEnds } from '../../src/plugin/model.js';
 import { Regen } from '../../src/plugin/geometry.js';
 import { sampleParts, viewKinds } from '../../src/kernel/api.js';
-import { CORNICE, MATERIALS, TYPES } from './finishes.js';
+import { CORNICE, FOOT, MATERIALS, TYPES } from './finishes.js';
 import type { PluginApi } from '../../src/plugin-api/declared.js';
 import type { Doc, DraftOf, Identity, ViewRec } from '../../src/plugin/model.js';
 import type { PointLike } from '../../src/core/geom.js';
@@ -68,7 +68,8 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
       ext[base.id] = [];
       for (let i = 0; i < 4; i++) {
         const typeId = base === L1 ? 'wt-brickslip' : i === 2 ? 'wt-timber' : 'wt-white';
-        ext[base.id].push(add({ cat: 'wall', typeId, a: ring[i], b: ring[(i + 1) % 4], baseLevel: base.id, baseOffset: 0, topLevel: top.id, topOffset: 0,
+        ext[base.id].push(add({ cat: 'wall', typeId, a: ring[i], b: ring[(i + 1) % 4], baseLevel: base.id,
+          baseOffset: base === L1 ? FOOT : 0, topLevel: top.id, topOffset: 0,
           loc: 'coreCenter', roomBounding: true }));
       }
     }
@@ -115,27 +116,31 @@ export function sampleBuilding({ doc, storeys }: SampleContext) {
     Wn(w2, 3000, 'wn-sl1800');
     Wn(w2, 9000, 'wn-sl1800');
 
-    // Floors (with the stair opening at Level 2) and roof slab
+    // Floors (the ground floor's between the walls, that go on down into the ground; Level 2's with the stair opening) and roof slab
     const slab = [[-100, -100], [18100, -100], [18100, 12100], [-100, 12100]];
-    add({ cat: 'floor', typeId: 'ft-tile', levelId: L1.id, offset: 0, boundary: slab, structural: true });
-    add({ cat: 'floor', typeId: 'ft-tile', levelId: L2.id, offset: 0, boundary: slab, holes: [[[200, 7300], [3300, 7300], [3300, 11100], [200, 11100]]], structural: true });
+    add({ cat: 'floor', typeId: 'ft-tile', levelId: L1.id, offset: 0, boundary: [[100, 100], [17900, 100], [17900, 11900], [100, 11900]], structural: true });
+    add({ cat: 'floor', typeId: 'ft-tile', levelId: L2.id, offset: 0, boundary: slab,
+      holes: [[[900, 7650], [3600, 7650], [3600, 11100], [900, 11100]]], structural: true });
     add({ cat: 'roof', typeId: 'rt-ballast', levelId: R.id, baseOffset: -156, boundary: slab, slopes: [null, null, null, null] });
     // (the lobby's ceiling, the office's and the toilets'; the plant room and the stair have none)
     for (const [x0, y0, x1, y1] of [[6070, 100, 11930, 11900], [100, 100, 5930, 5930], [12070, 6070, 14950, 11900], [15050, 6070, 17900, 11900]]) {
       add({ cat: 'ceiling', typeId: 'ct-grid', levelId: L1.id, offset: 2700, boundary: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
     }
 
-    // U-shaped stair (21 risers) in the north-west bay
-    add({ cat: 'stair', typeId: 'st-rcc', baseLevel: L1.id, baseOffset: 0, topLevel: L2.id, topOffset: 0, width: 1200, runs: [{ a: [900, 7400], b: [900, 9900] }, { a: [2400, 9900], b: [2400, 7650] }] });
+    // U-shaped stair (21 risers) in the north-west bay, with a way round it upstairs
+    add({ cat: 'stair', typeId: 'st-rcc', baseLevel: L1.id, baseOffset: 0, topLevel: L2.id, topOffset: 0, width: 1200,
+      runs: [{ a: [1500, 7400], b: [1500, 9900] }, { a: [3000, 9900], b: [3000, 7650] }] });
     // Furniture in the offices
     add({ cat: 'furniture', typeId: 'fu-table', p: [9000, 3000], rot: 0, levelId: L1.id, offset: 0 });
-    for (const [x, y] of [[8300, 2200], [9700, 2200], [8300, 3800], [9700, 3800]]) add({ cat: 'furniture', typeId: 'fu-chair', p: [x, y], rot: y > 3000 ? Math.PI : 0, levelId: L1.id, offset: 0 });
+    for (const [x, y] of [[8300, 2200], [9700, 2200], [8300, 3800], [9700, 3800]]) {
+      add({ cat: 'furniture', typeId: 'fu-chair', p: [x, y], rot: y > 3000 ? 0 : Math.PI, levelId: L1.id, offset: 0 });
+    }
     add({ cat: 'furniture', typeId: 'fu-desk', p: [9000, 9000], rot: 0, levelId: L1.id, offset: 0 });
     void levels;
   });
 }
 
-// Its drawings: the railings on the stair, rooms, dimensions and a section (left in `made.section`
+// Its drawings: the railings on the stair and round its opening, rooms, dimensions and a section (left in `made.section`
 // for whoever puts it on a sheet). Rooms, doors and windows are tagged through `made.tag`, which the
 // tags plugin leaves; the tags are made here, in step with the rest, so the sample's ids stay stable.
 export function sampleDrawings({ doc, storeys, made }: SampleContext) {
@@ -143,7 +148,10 @@ export function sampleDrawings({ doc, storeys, made }: SampleContext) {
   // railings on the stair
   doc.run('Railings', () => {
     const st = doc.byCat('stair')[0];
-    for (const side of ['left', 'right']) doc.addEl({ cat: 'railing', typeId: 'rl-1050', hostId: st.id, side, levelId: L1.id });
+    const on = ['left', 'right'].map((side) => ({ hostId: st.id, side, levelId: L1.id }));
+    // (and from one of them to the other, round the opening upstairs)
+    const round = { levelId: L2.id, offset: 0, path: [[2450, 7640], [890, 7640], [890, 11110], [3610, 11110], [3610, 7640], [3550, 7640]] };
+    for (const more of [...on, round]) doc.addEl({ cat: 'railing', typeId: 'rl-1050', ...more });
   });
 
   // Rooms (placed from the enclosed regions) with their tags, dimensions and a section

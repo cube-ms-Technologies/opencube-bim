@@ -41,6 +41,10 @@ declare module '../../src/model/fields.js' {
   interface TypeFields {
     /** A curtain wall type's grid and panels. */
     curtain?: Curtain | null;
+    /** Which of a wall type's finish layers turn in at its openings: 'exterior', 'interior' or 'both'. */
+    wrapOpenings?: string;
+    /** The same at its ends where no other wall covers them. */
+    wrapEnds?: string;
   }
 }
 

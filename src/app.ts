@@ -138,6 +138,7 @@ function boot() {
   app.commands = commands as typeof commands & CommandHelpers; // (src/ui/commands.js has added the interface's helpers)
   app.dialogs = dialogs;
   app.files = files;
+  app.bus.on('docattach', () => files.letGo());
   app.store = files.store;
   app.ui = new Shell();
   app.props = new Props(byId('properties'));

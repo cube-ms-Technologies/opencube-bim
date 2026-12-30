@@ -3,7 +3,7 @@
 
 // The structure and rooms: grids, columns, beams, slabs, footings and piles; the walls, doors and furniture of each
 // storey; stairs, lifts and shafts.
-import { BAY, CEILING, CORE, CORRIDOR, DEPTH, DUCT_FACE, GRID_Y, NORTH, ROOM, SIDES, WET } from './frame.js';
+import { BAY, CEILING, COLUMN, CORE, CORRIDOR, DEPTH, DUCT_FACE, GRID_Y, NORTH, ROOM, SIDES, WET } from './frame.js';
 import { KITS } from './programme.js';
 import type { Builder, Side, Storey, XY } from './frame.js';
 import type { Kind, Kit } from './programme.js';
@@ -38,6 +38,9 @@ const UNDER = 20;
 /** How deep the piles under a basement reach. */
 const PILE = 9600;
 
+/** The outline of a storey's slab. */
+const plateOf = (b: Builder) => box(-150, -150, b.length + 150, DEPTH + 150);
+
 export function structure(b: Builder, storeys: Storey[]) {
   const { bays, basement } = b.of, LENGTH = b.length, GRID_X = Array.from({ length: bays + 1 }, (_, i) => i * BAY);
   GRID_X.forEach((x, i) => { b.add({ cat: 'grid', name: String(i + 1), a: [x, DEPTH + 5000], b: [x, -5000], bubbleA: true, bubbleB: false }); });
@@ -45,12 +48,14 @@ export function structure(b: Builder, storeys: Storey[]) {
   for (const st of storeys) {
     if (!st.next) continue;
     for (const x of GRID_X) for (const y of GRID_Y) b.add({ cat: 'column', typeId: 'sc-600x600', p: [x, y], rot: 0, baseLevel: st.level.id,
-      baseOffset: basement || st !== storeys[0] ? 0 : -FOOTING, topLevel: st.next.id, topOffset: 0 });
+      baseOffset: basement || st !== storeys[0] ? 0 : -FOOTING, topLevel: st.next.id, topOffset: 0,
+      // (rooms end at the columns that glazing stops at)
+      ...(st.index && (y === 0 || y === DEPTH || (y === DEPTH / 2 && (!x || x === LENGTH))) ? { roomBounding: true } : {}) });
     const beam = (p: XY, q: XY) => b.add({ cat: 'beam', typeId: 'bm-300x600', a: p, b: q, levelId: st.next?.id, offA: -UNDER, offB: -UNDER, usage: 'girder' });
     for (const y of GRID_Y) for (let i = 0; i < bays; i++) beam([GRID_X[i], y], [GRID_X[i + 1], y]);
     for (const x of GRID_X) for (let j = 1; j < GRID_Y.length; j++) beam([x, GRID_Y[j - 1]], [x, GRID_Y[j]]);
   }
-  const [base] = storeys, plate = box(-150, -150, LENGTH + 150, DEPTH + 150);
+  const [base] = storeys, plate = plateOf(b);
   if (basement) {
     b.add({ cat: 'footing', typeId: 'fd-raft600', levelId: base.level.id, offset: 0, boundary: box(-900, -900, LENGTH + 900, DEPTH + 900) });
     for (const x of GRID_X) for (const y of GRID_Y) b.add({ cat: 'column', typeId: 'sc-pile600', p: [x, y], rot: 0, baseLevel: base.level.id, baseOffset: -PILE,
@@ -64,9 +69,7 @@ export function structure(b: Builder, storeys: Storey[]) {
     for (const x of GRID_X) for (let j = 1; j < GRID_Y.length; j++) tie([x, GRID_Y[j - 1]], [x, GRID_Y[j]]);
   }
   for (const st of storeys) {
-    if (!st.index) continue;
-    if (st.next) b.add({ cat: 'floor', typeId: 'ft-rcc200', levelId: st.level.id, offset: 0, boundary: plate, structural: true });
-    else b.add({ cat: 'roof', typeId: 'rt-rcc', levelId: st.level.id, baseOffset: UNDER - 156, boundary: plate, slopes: [null, null, null, null] });
+    if (st.index && st.next) b.add({ cat: 'floor', typeId: 'ft-rcc200', levelId: st.level.id, offset: 0, boundary: plate, structural: true });
   }
 }
 
@@ -193,37 +196,61 @@ function cubicles(st: Storey, side: Side, x0: number, wall: AddWall, door: AddDo
 /** Where in their bay the toilets' water closets stand. */
 export const TOILETS = [650, 1650, 2650, 4550, 5550, 6550];
 
-/** The two stairs, from the basement to the roof, each with its railings; and the openings for them, the lifts and the shafts. */
+/**
+ * The stairs' plan, from the end of the building (d) and from the corridor's wall (w): the landing between a flight up and the
+ * flight back from A to B, the flights from B to C, where the floor is; W wide each, from the wall's face; the second beside
+ * the face of the beams in the middle.
+ */
+const STAIR = { A: COLUMN, B: 1900, C: 5150, W: 1600, FROM: 70, TO: CORE - 150 };
+
+/** The two stairs, from the basement to the roof, each with its railings; the openings for them, the lifts and the shafts; and the roof, with its own. */
 export function vertical(b: Builder, storeys: Storey[]) {
   const LENGTH = b.length, roof = storeys[storeys.length - 1], last = storeys[storeys.length - 2], [base] = storeys;
-  const hole = (x0: number, x1: number, ya: number, yb: number, top: Storey, topOffset: number) => b.add({
-    cat: 'shaft', boundary: box(x0, Math.min(ya, yb), x1, Math.max(ya, yb)), baseLevel: base.level.id, baseOffset: 1000, topLevel: top.level.id, topOffset,
-  });
+  const span = (x0: number, x1: number, ya: number, yb: number) => box(Math.min(x0, x1), Math.min(ya, yb), Math.max(x0, x1), Math.max(ya, yb));
+  const hole = (x0: number, x1: number, ya: number, yb: number) => b.add({
+    cat: 'shaft', boundary: span(x0, x1, ya, yb), baseLevel: base.level.id, baseOffset: 1000, topLevel: last.level.id, topOffset: 200 });
+  const open: XY[][] = []; // (in the roof)
   for (const side of SIDES) {
-    const y = (w: number) => side.y(-CORRIDOR - w), west = side === NORTH;
-    const x = (d: number) => (west ? d : LENGTH - d);
+    const y = (w: number) => side.y(-CORRIDOR - w), west = side === NORTH, { A, B, C, W, FROM, TO } = STAIR;
+    const x = (d: number) => (west ? d : LENGTH - d), up = y(FROM + W / 2), down = y(TO - W / 2);
     for (const st of storeys) {
       if (!st.next) continue;
-      const run = (Math.ceil(st.height / 175) / 2 - 1) * 250;
       const id = b.add({
-        cat: 'stair', typeId: 'st-rcc', baseLevel: st.level.id, baseOffset: 0, topLevel: st.next.id, topOffset: 0, width: 1400,
-        runs: [{ a: [x(5900), y(1000)], b: [x(5900 - run), y(1000)] }, { a: [x(5900 - run), y(2560)], b: [x(5900), y(2560)] }],
+        cat: 'stair', typeId: st.height > 4500 ? 'st-rcc' : 'st-rcc-150', baseLevel: st.level.id, baseOffset: 0, topLevel: st.next.id, topOffset: 0, width: W,
+        runs: [{ a: [x(C), up], b: [x(B), up] }, { a: [x(B), down], b: [x(C), down] }],
       });
-      for (const s of ['left', 'right']) b.add({ cat: 'railing', typeId: 'rl-1050', hostId: id, side: s, levelId: st.level.id });
+      // balusters in the well, and a handrail along the walls: the corridor's, an upstand at the landing's end, and a
+      // lining in line with the beams over the middle wall
+      b.add({ cat: 'railing', typeId: 'rl-1050', hostId: id, side: 'left', levelId: st.level.id });
+      b.add({ cat: 'railing', typeId: 'rl-stair', hostId: id, side: 'right', levelId: st.level.id });
+      const wall = (typeId: string, p: XY, q: XY, more: object) => b.add({ cat: 'wall', typeId, a: p, b: q, baseLevel: st.level.id, baseOffset: 0,
+        loc: 'center',
+        roomBounding: false, ...more });
+      wall('wt-lining', [x(A), y(TO + 40)], [x(BAY - COLUMN), y(TO + 40)], { topLevel: st.next.id, topOffset: -UNDER });
+      wall('wt-upstand', [x(A - 50), y(FROM)], [x(A - 50), y(CORE - COLUMN)], { baseOffset: st.height / 2 - 150, topLevel: null, height: 1250 });
+      // where the flights meet a floor, from railing to railing; on the roof, to the wall
+      const rail = (path: XY[]) => b.add({ cat: 'railing', typeId: 'rl-1050', path, levelId: st.next?.id, offset: 0 });
+      rail([[x(C + 10), y(TO - W + 50)], [x(C + 10), y(st.next.id === roof.level.id ? FROM + 10 : FROM + W - 50)]]);
     }
-    hole(Math.min(x(1150), x(5900)), Math.max(x(1150), x(5900)), y(280), y(3280), roof, 200);
-    hole(b.shaft + 200, b.shaft + 6950, y(400), y(3300), roof, 200);
+    hole(x(150), x(C), y(FROM), y(TO));
+    hole(b.shaft + 200, b.shaft + 6950, y(400), y(3300));
+    open.push(span(x(HEAD + 120), x(C), y(FROM), y(TO))); // (what comes up a shaft goes through the roof where it is)
     b.of.core[side.name].forEach((kind, bay) => {
       const lifts = kind === 'lifts' ? [0, 1, 2] : kind === 'lift' ? [0] : [];
-      for (const k of lifts) hole(bay * BAY + k * 2400 + 200, bay * BAY + k * 2400 + 2200, y(200), y(3300), last, 200);
+      for (const k of lifts) hole(bay * BAY + k * 2400 + 200, bay * BAY + k * 2400 + 2200, y(200), y(3300));
     });
-    // the head of each stair, on the roof
-    const e = [x(200), x(7000)].sort((p, q) => p - q), f = [y(120), y(3400)].sort((p, q) => p - q);
+    // the head of each stair, on the roof: clear of the parapet, its walls' inside in line with the stair's, and its own roof over
+    // the walls' faces
+    const e = [x(HEAD), x(7000)].sort((p, q) => p - q), f = [y(FROM - 120), y(TO + 120)].sort((p, q) => p - q);
     const ring: XY[] = [[e[0], f[1]], [e[1], f[1]], [e[1], f[0]], [e[0], f[0]]];
     const walls = ring.map((p, i) => b.add({ cat: 'wall', typeId: 'wt-panel', a: p, b: ring[(i + 1) % 4], baseLevel: roof.level.id, baseOffset: 0,
       topLevel: null, height: 2800, loc: 'coreCenter', roomBounding: true }));
     b.add({ cat: 'door', typeId: 'dt-sf1000', hostId: walls[west ? 1 : 3], t: 1000, sill: 0 });
-    b.add({ cat: 'roof', typeId: 'rt-rcc', levelId: roof.level.id, baseOffset: 2800, boundary: box(e[0] - 200, f[0] - 200, e[1] + 200, f[1] + 200),
+    b.add({ cat: 'roof', typeId: 'rt-rcc', levelId: roof.level.id, baseOffset: 2800, boundary: box(e[0] - 420, f[0] - 420, e[1] + 420, f[1] + 420),
       slopes: [null, null, null, null] });
   }
+  b.add({ cat: 'roof', typeId: 'rt-rcc', levelId: roof.level.id, baseOffset: UNDER - 156, boundary: plateOf(b), holes: open,
+    slopes: [null, null, null, null] });
 }
+/** Where the core of the outer wall of a stair's head is, from the end of the building: its face is just inside the parapet. */
+const HEAD = 460;
