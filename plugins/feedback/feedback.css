@@ -1,0 +1,95 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 CDBE Technologies Private Limited */
+
+/* The Feedback button and its dialog (index.ts, ui.ts) */
+#feedback-btn {
+  height: 32px;
+  padding: 0 14px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent-btn);
+  color: #fff;
+  font: 600 13.5px var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#feedback-btn:hover {
+  filter: brightness(1.08);
+}
+#feedback-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* phones: File > Send Feedback stays */
+@media (max-width: 640px) {
+  #feedback-btn {
+    display: none;
+  }
+}
+.fb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+}
+.fb-main,
+.fb-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.fb p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.fb h3,
+.fb-main > label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.fb-side p + h3,
+.fb-side .btn + h3 {
+  margin-top: 10px;
+}
+.fb textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  resize: vertical;
+}
+#fb-message {
+  flex: 1;
+  min-height: 160px;
+}
+.dialog #fb-details {
+  font: var(--text-weight) 12px / 1.45 var(--mono);
+}
+.fb-side .btn {
+  align-self: flex-start;
+}
+.fb-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fb-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.fb-ways .btn {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+.fb-said {
+  min-height: 1.4em;
+}
+@media (max-width: 760px) {
+  .fb {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

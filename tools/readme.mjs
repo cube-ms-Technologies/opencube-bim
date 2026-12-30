@@ -128,7 +128,7 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
   const groups = [
     ['Architecture', /^arch-/], ['Structure', /^struct-/], ['Building services', /^mep-/], ['Site and massing', /^(civil|massing|site)-/],
     ['Documentation', /^(annotate-|datums|views-|schedules|print-)/], ['Objects', /^(families-|object-|profiles)/],
-    ['Exchange', /^io-/], ['Project', /^sample-/],
+    ['Exchange', /^io-/], ['Project', /^(sample-|feedback)/],
   ];
   const groupOf = (p) => p.group || groups.find(([, re]) => re.test(p.id))?.[0] || 'Other';
   const titles = [...groups.map(([t]) => t), ...new Set(plugins.map(groupOf).filter((t) => t !== 'Other' && !groups.some(([g]) => g === t)))];
@@ -216,6 +216,7 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     'settings and autosaves in the browser.',
     ...(look ? ['A site that serves it can have it report its own errors, with no file names or contents (`hosting/README.md` says',
       'what a report holds). The app you run yourself reports nothing.'] : []),
+    ...(plugins.some((p) => p.id === 'feedback') ? ['The Feedback button sends nothing by itself: you see what goes, and send it yourself, on GitHub or by email.'] : []),
     'The files you save and export carry what Project Details holds, the author (your name, when you start a project)',
     'and organization among them, also in an IFC file\'s header and a PDF\'s properties; clear them there to leave them',
     'out. The ids of the elements in a file are made afresh each time the app starts, so they do not tie files made in one',

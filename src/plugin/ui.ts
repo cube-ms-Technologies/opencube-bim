@@ -7,7 +7,7 @@
 // may import what it exports, but any release may change it. The files it takes them from are the core's own.
 // docs/PLUGIN-API.md lists every name (node tools/plugin-api.mjs --write).
 export { shell } from '../ctx.js';
-export { APP_NAME, BUILD } from '../ui/brand.js';
+export { APP_NAME, BUILD, branding } from '../ui/brand.js';
 export { progressPanel } from '../ui/busy.js';
 export { confirm, modal } from '../ui/dialogs.js';
 export { dragMode, wheelMove } from '../ui/controls.js';

@@ -265,7 +265,7 @@ called.
   "plugins": ["datums", "arch-walls", "https://example.org/kiosks/index.js"],
   "branding": {
     "name": "...", "about": "...", "links": [{ "label": "...", "url": "https://..." }], "maker": "", "mark": "opencube",
-    "copyright": "Copyright © 2026 ...", "licence": { "label": "AGPL-3.0-only", "url": "https://..." }, "sourceUrl": "https://...",
+    "copyright": "Copyright © 2026 ...", "licence": { "label": "AGPL-3.0-only", "url": "https://..." }, "sourceUrl": "https://...", "email": "...",
     "logo": { "src": "editions/<id>/logo.svg", "alt": "...", "height": 22, "aspect": 4.4 }, "icon": "editions/<id>/icon.svg"
   },
   "kiosks": { "roofed": true }
@@ -294,6 +294,8 @@ called.
   is stamped "modified" and links `sourceUrl` as it is. Under a licence, About also says the program comes
   with no warranty. After these, About links the third-party notices that every build carries beside its
   page (`THIRD-PARTY-NOTICES.md`, from `vendor/manifest.json`).
+  `email` is the address people can write to the makers at, which the Feedback button (the plugin `feedback`) offers.
+  Whoever serves a changed copy puts their own there, or leaves the plugin out.
   An edition can show its own logo and page icon, from files of its own, with two more keys: `logo`,
   the image the portal bar shows in place of the mark, and `icon`, the page's icon (the browser tab).
   Each names its file by its path in the app's folder, where `index.html` is: an SVG or PNG file the

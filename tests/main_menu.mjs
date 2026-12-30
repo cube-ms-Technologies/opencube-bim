@@ -48,7 +48,7 @@ try {
 
   // ---------------------------------------------------------------- the groups
   await page.click('#file-btn');
-  is(await groups(), [['File', 8], ['Export', 4], ['Import', 3], ['Objects', 2], ['Project', 3], ['Interface', 3], ['Help', 3]], 'its entries are in groups');
+  is(await groups(), [['File', 8], ['Export', 4], ['Import', 3], ['Objects', 2], ['Project', 3], ['Interface', 3], ['Help', 4]], 'its entries are in groups');
   is(await page.$$eval('.main-menu .mm-ic', (els) => els.filter((e) => !e.firstChild).length), 0, 'and each has its picture');
   await page.keyboard.press('Escape');
   const added = await page.evaluate(async () => {
