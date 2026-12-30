@@ -8,7 +8,8 @@
 # Without the secret the check fails. A pull request from Dependabot gets the Dependabot secrets instead of
 # the repository's: FORBIDDEN_NAMES must be there too (MAINTAINERS.md), and without it the check fails and
 # says so. A pull request from a fork gets no secrets at all: that one says so and passes, and the push
-# after it is merged is checked.
+# after it is merged is checked. A fork has no list of its own either: its runs say so and pass, until its
+# owner adds the secret there.
 name: Forbidden names
 
 on:
@@ -41,7 +42,7 @@ jobs:
       - name: Check the whole history for forbidden names
         env:
           FORBIDDEN_NAMES: ${{ secrets.FORBIDDEN_NAMES }}
-          FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+          FROM_FORK: ${{ github.event.repository.fork || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
           FROM_DEPENDABOT: ${{ github.actor == 'dependabot[bot]' }}
           REF_NAMES: ${{ github.ref_name }} ${{ github.head_ref }}
           ALL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
