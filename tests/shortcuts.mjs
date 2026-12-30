@@ -218,6 +218,8 @@ try {
   const there = await other.newPage();
   there.on('pageerror', (e) => wrong.push(String(e)));
   await there.goto(`${base}/index.html`);
+  await there.click('[data-do=new]', { timeout: 60000 });
+  await there.click('.dialog-foot .primary');
   await there.waitForSelector('.dialog .su', { timeout: 60000 });
   const bring = async (body) => {
     const [chooser] = await Promise.all([there.waitForEvent('filechooser'), there.click('.dialog-foot .btn:has-text("Import")')]);
@@ -225,7 +227,7 @@ try {
     await there.waitForTimeout(300);
   };
   await bring(whole);
-  is(await there.$$eval('.su input[type=radio]:checked', (els) => els.map((e) => e.value)), ['palette', 'dark', 'hidden', 'orbit', 'single'], 'a first visit in another browser imports it, and the questions show it');
+  is(await there.$$eval('.su input[type=radio]:checked', (els) => els.map((e) => e.value)), ['palette', 'dark', 'hidden', 'orbit', 'single'], 'a first project in another browser imports it, and the questions show it');
   await there.click('[data-do=setup]');
   await there.goto(`${base}/index.html?nostart`);
   await there.waitForFunction(() => window.opencubeApp?.ui?.activeView, null, { timeout: 60000 });

@@ -45,10 +45,10 @@ try {
   });
   await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
   await page.goto(`${base}/index.html`);
-  await page.click('[data-do=setup]', { timeout: 120000 }); // (a first visit begins with setting up)
   await page.click('[data-do=samples]', { timeout: 120000 }); // (the start screen's sample models)
   await page.click('[data-do^=starter]'); // (the first of them: it opens, and its view is drawn)
   await page.waitForFunction(() => window.opencubeApp?.doc && window.opencubeApp?.ui?.activeView, null, { timeout: 120000 });
+  await page.click('[data-do=setup]'); // (the first project opened begins with setting up)
   await page.waitForLoadState('networkidle');
   ready = true;
   const bytes = asked.reduce((a, r) => a + r.bytes, 0), mb = (n) => (n / 1e6).toFixed(2);

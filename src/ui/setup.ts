@@ -90,9 +90,10 @@ function setupChoices(): HTMLElement {
 }
 
 /**
- * The choices, over the open project, which shows them as they are made, or over the start screen of a
- * first visit. Closed in any way, they are made. */
-export function setupDialog(): void {
+ * The choices, over the open project, which shows them as they are made: asked for once, over the first
+ * project (startScreen.ts setUpOnFirst), and again from the File menu. Closed in any way, they are made,
+ * and `then` is run. */
+export function setupDialog(then?: () => void): void {
   // (choosing each key can wait until the app has been used)
   const more = [
     { label: 'Choose Shortcuts...', left: true, run: () => { void app.dialogs.shortcuts(); return false; } },
@@ -109,7 +110,7 @@ export function setupDialog(): void {
     b.append(h('p', { class: 'su-hint' },
       'Coming from another application? Choose the layout that looks most familiar. You can change it all later in File > Set Up the Interface.'),
     setupChoices());
-  }, buttons: [...(app.prefs.setUp ? more : []), bring, { label: 'Done', primary: true }], onClose: () => { app.prefs.setUp = true; keep(); } });
+  }, buttons: [...(app.prefs.setUp ? more : []), bring, { label: 'Done', primary: true }], onClose: () => { app.prefs.setUp = true; keep(); then?.(); } });
   const done = dlg.querySelector<HTMLElement>('.dialog-foot .primary');
   if (done) done.dataset.do = 'setup';
   // (the choice there is, not the first there could be: Enter on it is Done)

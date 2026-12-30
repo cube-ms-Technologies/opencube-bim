@@ -325,9 +325,6 @@ try {
     const start = await opened(scheme);
     const filled = () => start.page.waitForSelector('#start-screen .ss-main:not([aria-busy])', { timeout: 60000 });
     await filled();
-    await check(start.page, start.cdp, start.issues, T('setting up the interface at a first visit'));
-    await start.page.click('[data-do=setup]');
-    await start.page.waitForSelector('.ss-learn-row');
     await check(start.page, start.cdp, start.issues, T('the start screen at a first visit'));
     await start.page.fill('#ss-name', 'Sam Lee');
     for (const last of [false, true]) {
@@ -335,6 +332,11 @@ try {
       if (!last) await check(start.page, start.cdp, start.issues, T('the sample models'));
       await start.page.click('.dialog [data-do^=starter]');
       await start.page.waitForFunction(() => window.opencubeApp?.doc && !document.getElementById('start-screen'), null, { timeout: 60000 });
+      if (!last) {
+        await start.page.waitForSelector('[data-do=setup]');
+        await check(start.page, start.cdp, start.issues, T('setting up the interface over a first project'));
+        await start.page.click('[data-do=setup]');
+      }
       await start.page.evaluate(async (n) => { const { doc, files } = window.opencubeApp; doc.run('Rename', () => doc.patch('meta', 'info', { name: n })); await files.autosaveNow(); if (n === 'Clinic') { await files.remember(doc); doc.markSaved(); } }, last ? 'School' : 'Clinic');
       await start.page.evaluate(() => { document.querySelectorAll('.toast').forEach((t) => { t.remove(); }); void window.opencubeApp.commands.run('startScreen'); });
       await filled();
