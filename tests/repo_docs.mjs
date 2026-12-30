@@ -267,6 +267,11 @@ ok(has('.github/workflows/tests.yml', /pip install --require-hashes --only-binar
   // a weekly run too, which is not told whether the repository is public, so a first job asks GitHub
   ok(has('.github/workflows/codeql.yml', /schedule:\s*\n\s*- cron:/, /gh api "repos\/\$GITHUB_REPOSITORY" --jq '\.private == false'/, "needs.visibility.outputs.public == 'true'"),
     'CodeQL also runs each week, and in a public repository only, which a first job asks GitHub about');
+  // a pull request does not show what it makes unsafe in a line it does not change, and a scan ends green whatever it
+  // finds: the runs on main ask what is open there, and count as serious what the rules on main hold a pull request back for
+  ok(has('.github/workflows/codeql.yml', /^ {2}open-findings:\n {4}needs: analyze\n {4}if: github\.event_name != 'pull_request'$/m, 'code-scanning/alerts?state=open&',
+    'IN("high", "critical")', '.rule.severity == "error"', /^ {12}exit 1$/m),
+  'after each merge and each week the run on main fails while a serious finding of CodeQL is open there');
   // package.json names every package as a development one, which the action passes over unless it is told not to; a
   // private copy and a fork, whose packages GitHub may not compare, are left out
   ok(has('.github/workflows/dependency-review.yml', toMain, 'actions/dependency-review-action@', /^\s+fail-on-scopes: runtime, development, unknown$/m,

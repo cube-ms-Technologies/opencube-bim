@@ -29,20 +29,28 @@ merged once:
 - CodeQL has scanned it, and `main`, and found no new error and no new security problem of high or
   critical severity in what it changes.
 
-A CodeQL finding that is no fault is dismissed on the pull request, with the reason; an advisory that has no
-fix yet, or does not concern this project, is named in `allow-ghsas` in
-`.github/workflows/dependency-review.yml`, with the reason beside it. A pull request opened before a check was
-added shows it as expected and waits: a new commit runs it (on one of Dependabot's, the comment
-`@dependabot rebase`). On a pull request from a fork, by someone who has had nothing merged here yet, the
-checks wait until a maintainer has read it and pressed "Approve workflows to run". While GitHub's code
-scanning is down nothing can be merged: an administrator takes "Require code scanning results", and the
-`analyze` checks where they fail too, out of the rules until it is back.
+What a change makes unsafe in an older line is not shown on its pull request: it comes up on `main`, once it
+is merged. The CodeQL run on `main`, after each merge and each week, fails while a finding as serious as
+those is open there (Security and quality, Code scanning): deal with it as with one on a pull request.
+
+A CodeQL finding that is no fault is dismissed where it is shown, with the reason; an advisory that has no fix
+yet, or does not concern this project, is named in `allow-ghsas` in
+`.github/workflows/dependency-review.yml`, with the reason beside it, and the pull request it held back then
+needs a new commit ("Re-run" keeps the old file). A pull request opened before a check was added shows it as
+expected and waits: a new commit runs it (on one of Dependabot's, the comment `@dependabot rebase`). On a pull
+request from a fork, by someone who has had nothing merged here yet, the checks wait until a maintainer has
+read it and pressed "Approve workflows to run". While GitHub's code scanning is down nothing can be merged:
+until it is back, an administrator takes "Require code scanning results" out of the rules, and where the
+`analyze` checks fail too, those as well (out of the rules, and out of the older protection of `main` under
+Settings, Branches).
 
 Two more settings are kept on GitHub and in no file here. Dependabot's security updates are on: the fix for an
 open alert is proposed at once, without the week that `.github/dependabot.yml` waits (GitHub may close a
-low-impact alert on a development package by itself). And someone without write access can have three pull
-requests open at a time, drafts among them (Moderation options, Interaction limits), where Dependabot is
-exempt, so that its fixes are never held back.
+low-impact alert on a development package by itself). There is no alert for the GitHub Actions the workflows
+use, nor does `dependency-review` find one: they are named by commit, which GitHub does not match with its
+advisories, so a fix for one comes only in Dependabot's weekly pull request. And someone without write access
+can have three pull requests open at a time, drafts among them (Moderation options, Interaction limits), where
+Dependabot is exempt, so that its fixes are never held back.
 
 ## Before merging: the contributor agreement
 
