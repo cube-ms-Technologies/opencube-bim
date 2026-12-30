@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// Railings: along a sketched path, or up the sides of a stair or a ramp; round rails and square
-// balusters, or rails and balusters swept from the type's profiles.
+// Railings: along a sketched path, or up the sides of a stair or a ramp; rails and balusters, square
+// or swept from the type's profiles; or handrails on a wall.
 import { app } from '../../src/plugin.js';
 import { SketchTool } from '../../src/plugin/tools.js';
 import { raiseField } from '../../src/plugin/model.js';
@@ -28,6 +28,9 @@ declare module '../../src/model/fields.js' {
     balSpacing?: number;
     glass?: boolean;
     balProfile?: string;
+    /** A railing on a wall: brackets in place of balusters, and how far the wall's face is from the rail's middle. */
+    onWall?: boolean;
+    reach?: number;
   }
 }
 

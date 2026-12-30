@@ -2,7 +2,8 @@
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
 // A wall's 3D parts: one for each layer of its type (one for the whole at Low detail), each the
-// wall's elevation shape swept between two faces. A curtain wall's are its grid, panels and bars.
+// wall's elevation shape swept between two faces, a finish turned in at the openings where the type
+// wraps it there (wrap.js). A curtain wall's are its grid, panels and bars.
 import * as G from '../../src/core/geom.js';
 import * as C from '../../src/core/clip.js';
 import { arcParam, taperDepth, wallEndCut } from '../../src/geometry/regen.js';
@@ -10,6 +11,8 @@ import { facade } from './facade.js';
 import { curtainParts } from './curtain.js';
 import { Part, addShape, faceOutward, windRings } from '../../src/geometry/solids.js';
 import type { Detail, PartData, Vec2, Vec3, WallCorners, WallTaperEnd } from '../../src/plugin/geometry.js';
+import { layerPieces } from './wrap.js';
+import type { LayerPiece } from './wrap.js';
 import type { WallG } from './geom.js';
 
 // A wall layer is its elevation shape (u along the centre line, z) swept between two faces:
@@ -93,20 +96,26 @@ function hubMapper(g: WallG, end: 's' | 'e', o0: number, o1: number): ((z: numbe
   return (z) => { const t = (z - bot.z) / dz; return [h[0] + (ht[0] - h[0]) * t, h[1] + (ht[1] - h[1]) * t, z]; };
 }
 
-function wallLayer(g: WallG, o0: number, o1: number, mat: string | undefined): Part {
+function wallLayer(g: WallG, pieces: LayerPiece[], mat: string | undefined): Part {
   const part = new Part(mat ?? '');
+  for (const piece of pieces) addPiece(g, piece, part);
+  faceOutward(part);
+  return part;
+}
+
+function addPiece(g: WallG, { o0, o1, shape, ends }: LayerPiece, part: Part): void {
   const F0 = faceMapper(g, o0), F1 = faceMapper(g, o1);
   const hubS = hubMapper(g, 's', o0, o1), hubE = hubMapper(g, 'e', o0, o1);
   // (the faces look out of the layer: its outline counter-clockwise, one face wound the other way round,
   // and the whole turned round at the end where the faces' mapping mirrors the elevation)
-  const shapes = (g.shape2d || []).map(windRings);
+  const shapes = shape.map(windRings);
   const cuts = g.arc ? stripCuts(g, g.arc.rc) : null;
   for (const F of [F0, F1]) {
-    const map = (p: Vec2) => F(p[0], p[1]), back = F === F0;
-    if (!cuts) { for (const s of shapes) addShape(part, s.outer, s.holes, map, back); continue; }
+    const map = (p: Vec2) => F(p[0], p[1]), back = F === F0, end = ends[back ? 0 : 1], face = end === shape ? shapes : end.map(windRings);
+    if (!cuts) { for (const s of face) addShape(part, s.outer, s.holes, map, back); continue; }
     for (let i = 0; i + 1 < cuts.length; i++) {
       const strip = [[cuts[i], g.z0 - 10], [cuts[i + 1], g.z0 - 10], [cuts[i + 1], g.z1 + 10], [cuts[i], g.z1 + 10]];
-      for (const s of C.intersection(shapes, [strip])) addShape(part, s.outer, s.holes, map, back);
+      for (const s of C.intersection(face, [strip])) addShape(part, s.outer, s.holes, map, back);
     }
   }
   // A side of an end that bends, from a face to the point: the neighbour at the point has the same four
@@ -141,8 +150,6 @@ function wallLayer(g: WallG, o0: number, o1: number, mat: string | undefined): P
       }
     }
   }
-  faceOutward(part);
-  return part;
 }
 
 export function wallParts(g: WallG | null, detail: Detail = 'medium'): PartData[] {
@@ -150,7 +157,7 @@ export function wallParts(g: WallG | null, detail: Detail = 'medium'): PartData[
   if (g.curtain) return g.facade && facade.parts ? facade.parts(g) : curtainParts(g); // its facade (facade.js), or the plain kind
   if (detail === 'coarse' || g.layerPolys.length === 1) {
     const core = g.layers.find((l) => l.core) || g.layers[0];
-    return [wallLayer(g, 0, g.T, core.mat)];
+    return [wallLayer(g, [{ o0: 0, o1: g.T, shape: g.shape2d, ends: [g.shape2d, g.shape2d] }], core.mat)];
   }
-  return g.layerPolys.map((l) => wallLayer(g, l.o0, l.o1, l.mat));
+  return g.layerPolys.map((l) => wallLayer(g, layerPieces(g, l.o0, l.o1), l.mat));
 }

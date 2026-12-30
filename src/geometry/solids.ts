@@ -48,8 +48,43 @@ export function triangulate(outer: Vec2[], holes: Vec2[][] = []): Triangulation 
   const o = outer.map((p) => { return new THREE.Vector2(p[0], p[1]); });
   const hs = holes.filter((h) => h.length >= 3).map((h) => h.map((p) => new THREE.Vector2(p[0], p[1])));
   const tris = THREE.ShapeUtils.triangulateShape(o, hs) as Tri[]; // (index triples: its declarations say number[][])
-  const pts = [...outer, ...holes.filter((h) => h.length >= 3).flat()];
-  return { pts, tris };
+  const rings = [outer, ...holes.filter((h) => h.length >= 3)], pts = rings.flat();
+  return { pts, tris: pts.length > 4 ? meeting(pts, rings, tris) : tris };
+}
+
+// Triangles that meet corner to corner: where a side of one runs past a corner of others (windows in a row, whose sills are in one
+// line), it is split there. A side left without its pair would be drawn as a line across the face, and leave the solid open.
+function meeting(pts: Vec2[], rings: Vec2[][], tris: Tri[]): Tri[] {
+  const n = pts.length, sides = new Set<number>(), next: number[] = [];
+  for (const r of rings) { const at = next.length; r.forEach((_, i) => { next.push(at + ((i + 1) % r.length)); }); }
+  for (const t of tris) for (let k = 0; k < 3; k++) sides.add(t[k] * n + t[(k + 1) % 3]);
+  // (a side with no pair that is not one of the outline's)
+  const alone = (a: number, b: number) => !sides.has(b * n + a) && next[a] !== b && next[b] !== a;
+  let left = 1e6; // (corners looked at, at most: an outline of very many points in rows keeps its triangles)
+  const past = (a: number, b: number): number[] => {
+    const [ax, ay] = pts[a], dx = pts[b][0] - ax, dy = pts[b][1] - ay, L = Math.hypot(dx, dy), on: [number, number][] = [];
+    left -= n;
+    if (!(L > 0.01) || left < 0) return [];
+    for (let i = 0; i < n; i++) {
+      const x = pts[i][0] - ax, y = pts[i][1] - ay, u = (x * dx + y * dy) / L;
+      if (u > 0.01 && u < L - 0.01 && Math.abs(x * dy - y * dx) / L < 0.001) on.push([u, i]);
+    }
+    return on.sort((p, q) => p[0] - q[0]).filter((p, i) => !i || p[0] - on[i - 1][0] > 0.01).map((p) => p[1]);
+  };
+  const out: Tri[] = [], todo = [...tris];
+  for (let t = todo.pop(); t; t = todo.pop()) {
+    let split = false;
+    for (let k = 0; k < 3 && !split; k++) {
+      const a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3];
+      if (!sides.has(a * n + b) || !alone(a, b)) continue;
+      const on = past(a, b);
+      if (!on.length) continue;
+      split = true;
+      [a, ...on].forEach((p, i) => { todo.push([p, on[i] ?? b, c]); });
+    }
+    if (!split) out.push(t);
+  }
+  return out.reverse();
 }
 
 // (`back`: the triangles wound the other way, for a face that looks the other way)

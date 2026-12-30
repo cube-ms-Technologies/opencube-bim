@@ -30,7 +30,7 @@
     "tests": 18
   },
   "arch-railings": {
-    "core": 4,
+    "core": 3,
     "otherPlugins": 2,
     "tests": 0
   },

@@ -185,7 +185,7 @@ export function rampZAt(g: RampGeo, p: PointLike) {
 // Path [x, y, z] of a railing on one side of a ramp, inset from its edge and following the slope.
 // Where the ramp turns, the outside railing goes round the landing (route(hull, a, b, inset) walks
 // its edge) and the inside one cuts across; on a straight landing both carry straight on.
-export function rampRailPath(g: RampGeo, side: string, route: (hull: Vec2[], a: Vec2, b: Vec2, inset: number) => Vec2[], inset = 50) {
+export function rampRailPath(g: RampGeo, side: string, route: (hull: Vec2[], a: Vec2, b: Vec2, inset: number, way?: 1 | -1) => Vec2[], inset = 50) {
   const s = side === 'right' ? -1 : 1;
   const out: number[][] = [];
   g.runs.forEach((r, i) => {
@@ -196,17 +196,9 @@ export function rampRailPath(g: RampGeo, side: string, route: (hull: Vec2[], a: 
     const q = g.runs[i + 1];
     if (!land || !q || !land.turn || land.toward === s) return;
     const q0 = G.add(q.a, G.mul(q.nrm, s * (g.width * 0.5 - inset)));
-    for (const p of route(insetConvex(land.poly, inset), p1, q0, inset).slice(1, -1)) out.push([p[0], p[1], land.z]);
+    for (const p of route(G.insetConvex(land.poly, inset), p1, q0, inset, s > 0 ? -1 : 1).slice(1, -1)) out.push([p[0], p[1], land.z]);
   });
   return out;
-}
-
-// A convex polygon with every edge moved in by d.
-function insetConvex(poly: Vec2[], d: number) {
-  const P = G.ccw(poly);
-  const n = P.length;
-  const edges = P.map((a, i) => { const dir = G.norm(G.sub(P[(i + 1) % n], a)); return { p: G.add(a, G.mul(G.perp(dir), d)), dir }; });
-  return P.map((p, i) => { const e0 = edges[(i - 1 + n) % n], e1 = edges[i]; return G.lineIntersect(e0.p, e0.dir, e1.p, e1.dir) || p; });
 }
 
 // ---------------------------------------------------------------- plan

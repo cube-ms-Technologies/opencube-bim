@@ -41,9 +41,9 @@ export class Steel {
     }
   }
 
-  /** A column that branches in four to what it carries: top(x, y). */
-  tree([x, y]: XY, z0: number, fork: number, [dx, dy]: XY, top: (y: number) => number) {
-    this.post([x, y], z0, fork, 'sc-tube320');
-    for (const i of [-1, 1]) for (const j of [-1, 1]) this.member([x, y, fork], [x + i * dx, y + j * dy, top(y + j * dy)], 'bm-tube150');
+  /** A column that branches at `fork` to points of what it carries, as high there as top(y). */
+  tree(p: XY, z0: number, fork: number, tips: XY[], top: (y: number) => number) {
+    this.post(p, z0, fork, 'sc-tube320');
+    for (const t of tips) this.member([...p, fork], [...t, top(t[1])], 'bm-tube150');
   }
 }

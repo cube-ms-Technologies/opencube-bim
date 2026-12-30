@@ -5,7 +5,7 @@
 import { fmtLen } from '../../src/core/units.js';
 import { STAIR_INSTANCE, stairTypeParams } from './params.js';
 import { STAIR_TYPES } from './catalog.js';
-import { stairGeo, stairParts, stairRailPath } from './geom.js';
+import { stairFoot, stairGeo, stairParts, stairRailPath } from './geom.js';
 import { readStairs } from './ifcRead.js';
 import { planStairs } from './plan.js';
 import { ifcStairs } from './ifc.js';
@@ -46,7 +46,8 @@ export default {
     api.catalog.register({ order: 120, types: STAIR_TYPES, defaults: { stair: 'st-rcc' } });
     api.schedules.register('stair', { available: ['mark', 'type', 'family', 'baseLevel', 'topLevel', 'comments', 'count'] });
     api.regen.register('stair', { geometry: stairGeo });
-    api.regen.path('stair', (_regen, g, { side }) => stairRailPath(g, side)); // what a railing follows up the stair
+    // what a railing follows up the stair, and what its balusters stand on
+    api.regen.path('stair', (_regen, g, { side }) => stairRailPath(g, side), { foot: (_regen, g, p) => stairFoot(g, p) });
     api.solids.register('stair', (_el, g) => stairParts(g), { cut: true, meshPick: true });
     api.planDisplay.register('stairs', { order: 110, ...planStairs });
     api.ifc.export.register('stairs', { order: 60, run: ifcStairs });

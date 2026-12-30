@@ -19,6 +19,8 @@ export const BAY = 7200, DEPTH = 27000;
 export const CORRIDOR = 2700, CORE = 3600;
 export const ROOM = 7200;
 export const GRID_Y = [0, 7200, 13500, 19800, 27000];
+/** Half the width of a column: glazing stops at its face. */
+export const COLUMN = 300;
 
 /** A side of the building. */
 export interface Side {

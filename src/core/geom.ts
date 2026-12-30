@@ -293,8 +293,9 @@ export function uprightAngle(rot: number) {
 }
 
 // The way round a convex outline from a to b (points on or near it): along its longer side, so a
-// rail keeps to the edge of a landing, or straight across when a and b are close.
-export function hullRoute<P extends PointLike>(hull: readonly P[] | null | undefined, a: P, b: P, inset: number): P[] {
+// rail keeps to the edge of a landing, or straight across when a and b are close. `way` says which
+// way round instead, whatever the lengths: 1 in the order of the outline's points, -1 against it.
+export function hullRoute<P extends PointLike>(hull: readonly P[] | null | undefined, a: P, b: P, inset: number, way?: 1 | -1): P[] {
   if (!hull || hull.length < 3) return [a, b];
   const idx = (p: P) => {
     let bi = 0, bd = Infinity;
@@ -310,12 +311,20 @@ export function hullRoute<P extends PointLike>(hull: readonly P[] | null | undef
     out.push(b);
     return out;
   };
+  if (way) return walk(way);
   const f = walk(1), r = walk(-1);
   const lenOf = (pl: P[]) => pl.reduce((s, p, i) => (i ? s + dist(pl[i - 1], p) : 0), 0);
   // A direct connection is used when a and b are close (inner side of a U stair).
   if (dist(a, b) < 6 * inset) return [a, b];
   const pick = lenOf(f) > lenOf(r) ? f : r;
   return pick;
+}
+
+/** A convex polygon with every edge moved in by d (out, where d is negative), counter-clockwise. */
+export function insetConvex(poly: readonly PointLike[], d: number): Vec2[] {
+  const P = ccw([...poly]), n = P.length;
+  const edges = P.map((a, i) => { const dir = norm(sub(P[(i + 1) % n], a)); return { p: add(a, mul(perp(dir), d)), dir }; });
+  return P.map((p, i) => { const e0 = edges[(i - 1 + n) % n], e1 = edges[i]; return lineIntersect(e0.p, e0.dir, e1.p, e1.dir) || [p[0], p[1]]; });
 }
 
 // ---------------------------------------------------------------- rings a file gives

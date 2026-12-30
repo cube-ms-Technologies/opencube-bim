@@ -4,7 +4,7 @@
 // The entrance hall in front of the waiting areas: two storeys high behind a curved glazed front, under a roof on steel
 // trusses that rises outward over columns like trees, with a gallery to the storey above, a steel stair up to it, a
 // reception desk and a draught lobby.
-import { BAY } from './frame.js';
+import { BAY, COLUMN } from './frame.js';
 import { kitOf } from './building.js';
 import { Steel } from './steel.js';
 import type { Builder, Storey, XY } from './frame.js';
@@ -36,14 +36,17 @@ export function arcPoints({ xc, yc }: Hall, radius: number, xa: number, xb: numb
   return Array.from({ length: n + 1 }, (_, i): XY => { const x = xa + ((xb - xa) * i) / n; return [x, yc - Math.sqrt(radius * radius - (x - xc) ** 2)]; });
 }
 
+/** The roof's edge at the building (y), just outside the cladding; the glass at the hall's sides starts there too. */
+const EDGE = -COLUMN - 30;
+
 export function entranceHall(b: Builder, storeys: Storey[]) {
   const hall = hallOf(b), at = storeys.findIndex((s) => s.index === 1), st = storeys[at], upper = storeys[at + 1];
   const { x0, x1, xc, yc, radius, front } = hall, eaves = st.height + upper.height - 300;
   /** The underside of the roof, over the ground floor. */
-  const under = (y: number) => eaves + Math.tan((SLOPE * Math.PI) / 180) * (-340 - y);
+  const under = (y: number) => eaves + Math.tan((SLOPE * Math.PI) / 180) * (EDGE - y);
   const roof = b.add({
     cat: 'roof', typeId: 'rt-zinc', levelId: st.level.id, baseOffset: eaves,
-    boundary: [[x1 + 1200, -340], [x0 - 1200, -340], ...arcPoints(hall, radius + OVER, x0 - 1200, x1 + 1200)], slopes: [SLOPE],
+    boundary: [[x1 + 1200, EDGE], [x0 - 1200, EDGE], ...arcPoints(hall, radius + OVER, x0 - 1200, x1 + 1200)], slopes: [SLOPE],
   });
   glazing(b, st, hall, roof, eaves + 1500);
   b.add({ cat: 'floor', typeId: 'ft-terrazzo', levelId: st.level.id, offset: 0, structural: true,
@@ -69,7 +72,12 @@ export function entranceHall(b: Builder, storeys: Storey[]) {
     steel.member([p, ya, top(ya)], [q, yb, top(yb)], 'bm-tube100');
     steel.member([q, ya, top(ya)], [p, yb, top(yb)], 'bm-tube100');
   }
-  for (let d = 4800; d < x1 - xc - 1000; d += BAY / 2) for (const x of [xc - d, xc + d]) steel.tree([x, front(x) - 1400], 0, 4200, [1300, 850], under);
+  // (in front of the glass, columns that branch to the roof well inside its curved edge: along the curve, and across it)
+  for (let d = 4800; d < x1 - xc - 1000; d += BAY / 2) for (const s of [-1, 1]) {
+    const sin = (s * d) / (radius + 1400), cos = Math.sqrt(1 - sin * sin), at = (out: number, along: number): XY => [
+      xc + (radius + out) * sin + along * cos, yc - (radius + out) * cos + along * sin];
+    steel.tree(at(1400, 0), 0, 4200, [at(700, -1200), at(700, 1200), at(2050, -1200), at(2050, 1200)], under);
+  }
 
   gallery(b, st, upper, hall);
   // the reception, and seats by the glass
@@ -81,18 +89,18 @@ export function entranceHall(b: Builder, storeys: Storey[]) {
 
 /** The glass round the hall, up to its roof; over the draught lobby, from its top. */
 function glazing(b: Builder, st: Storey, { x0, x1, xc, radius, front }: Hall, roof: string, height: number) {
-  const wall = (p: XY, q: XY, base = 0, curved = true) => {
+  const wall = (p: XY, q: XY, base = 0, curved = true, more = {}) => {
     const chord = Math.hypot(q[0] - p[0], q[1] - p[1]), bulge = curved ? -Math.tan(Math.asin(chord / 2 / radius) / 2) : undefined;
     const id = b.add({ cat: 'wall', typeId: 'wt-hall', a: p, b: q, ...(curved ? { bulge } : {}), baseLevel: st.level.id, baseOffset: base, topLevel: null,
-      height: height - base, attachTop: roof, loc: 'center', roomBounding: true });
+      height: height - base, attachTop: roof, loc: 'center', roomBounding: true, ...more });
     if (!base) b.add({ cat: 'footing', typeId: 'fd-wall600', hostId: id, offset: -450 });
   };
   const on = (x: number): XY => [x, front(x)], [e, w] = [xc + LOBBY, xc - LOBBY];
-  wall([x1, 0], on(x1), 0, false);
+  wall([x1, EDGE], on(x1), 0, false, { noJoinA: true });
   wall(on(x1), on(e));
   wall(on(e), on(w), HEAD + 150);
   wall(on(w), on(x0));
-  wall(on(x0), [x0, 0], 0, false);
+  wall(on(x0), [x0, EDGE], 0, false, { noJoinB: true });
 }
 
 /** The draught lobby: sliding doors in and out, glass at its sides, and the building's name on its roof. */
@@ -122,8 +130,9 @@ function gallery(b: Builder, st: Storey, upper: Storey, { x0, x1 }: Hall) {
   steel.member([x0 + 150, edge + 80, -200], [x1 - 150, edge + 80, -200], 'bm-ch250', 'girder');
   for (const x of [end + 100, end + 1600]) steel.member([x, edge, -200], [x, out + 60, -200], 'bm-ch250', 'joist');
   const railing = (path: XY[]) => b.add({ cat: 'railing', typeId: 'rl-glass', path, levelId: upper.level.id, offset: 0 });
-  railing([[x0 + 250, edge + 60], [end + 60, edge + 60], [end + 60, y + 860]]);
-  railing([[end + 60, y - 840], [end + 1640, y - 840], [end + 1640, edge + 60], [x1 - 250, edge + 60]]);
+  // (they meet the stair's own, 50 mm in from its sides, at its head)
+  railing([[x0 + 250, edge + 60], [end + 10, edge + 60], [end + 10, y + 750]]);
+  railing([[end + 10, y - 750], [end + 10, y - 840], [end + 1640, y - 840], [end + 1640, edge + 60], [x1 - 250, edge + 60]]);
   const stair = b.add({ cat: 'stair', typeId: 'st-steel', baseLevel: st.level.id, baseOffset: 0, topLevel: upper.level.id, topOffset: 0, width: 1600,
     runs: [{ a: [start, y], b: [start + first, y] }, { a: [start + first + 1200, y], b: [end, y] }] });
   for (const side of ['left', 'right']) b.add({ cat: 'railing', typeId: 'rl-glass', hostId: stair, side, levelId: st.level.id });

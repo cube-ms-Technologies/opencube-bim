@@ -2,13 +2,12 @@
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
 // A railing's geometry: its path (sketched at a storey, or along the stair or ramp it is on) and
-// what stands on it: round rails and square balusters, or rails and balusters swept from the
-// type's profiles.
+// what stands on it: rails and balusters, square or swept from the type's profiles; or, where it is
+// on a wall, the brackets that hold it.
 import * as G from '../../src/core/geom.js';
-import { regenPaths } from '../../src/kernel/api.js';
+import { regenFeet, regenPaths } from '../../src/kernel/api.js';
 import { sig } from '../../src/plugin/geometry.js';
 import { railingProfiles } from '../profiles/profiles.js';
-import { Part, box, beamBox, X, Y, Z } from '../../src/geometry/solids.js';
 import { sweepPos, extrudeUp } from '../../src/geometry/sweep.js';
 import type { BBox } from '../../src/core/geom.js';
 import type { Regen } from '../../src/plugin-api/declared.js';
@@ -25,6 +24,9 @@ export type RailingType = {
   balSpacing?: number;
   balSize?: number;
   glass?: boolean;
+  /** It is on a wall: brackets hold it, `reach` from its middle to the wall's face, and it has no balusters. */
+  onWall?: boolean;
+  reach?: number;
   mat?: string;
   topRailProfile?: string;
   balProfile?: string;
@@ -43,7 +45,11 @@ export interface RailingProfiles {
   glass: boolean;
 }
 /** A railing's geometry (railingGeo): its path along its foot, its height, its type, its bottom and top, and its profiles where its type is built on them. */
-export interface RailingGeo { path: Vec3[]; height: number; t: RailingType; z0: number; z1: number; bbox: BBox; prof: RailingProfiles | null; sig: string }
+export interface RailingGeo { path: Vec3[]; height: number; t: RailingType; z0: number; z1: number; bbox: BBox; prof: RailingProfiles | null; sig: string;
+  /** The height of what is under a point of its path, where its host says (a stair's treads). */
+  foot?: (p: number[]) => number | null;
+  /** The side a wall it is on is: 1 to the left of its path, -1 to the right. */
+  out: number }
 // A segment of a railing's path (railingLayout): its ends, its length and direction in plan, and how much longer it is on its slope.
 interface PathSeg { a: Vec3; b: Vec3; Lp: number; ax: number[]; k: number }
 
@@ -54,7 +60,7 @@ export const MOST_BALUSTERS = 5000;
 export function railingGeo(regen: Regen, rl: ElementRec): RailingGeo | null {
   const t: RailingType = regen.doc.type(rl.typeId) || {};
   const height = t.height || 1050;
-  let path3: Vec3[] = [];
+  let path3: Vec3[] = [], foot: RailingGeo['foot'];
   if (rl.hostId) {
     // on a stair or a ramp: along it, where its class says (regen.path in src/kernel/api.js)
     const hg = regen.get(rl.hostId as string);
@@ -62,61 +68,40 @@ export function railingGeo(regen: Regen, rl: ElementRec): RailingGeo | null {
     const along = hostCat ? regenPaths.get(hostCat) : undefined;
     if (!hg || !along) return null;
     path3 = along(regen, hg, { side: rl.side as 'left' | 'right' });
+    const under = hostCat ? regenFeet.get(hostCat) : undefined;
+    if (under) foot = (p) => under(regen, hg, p);
   } else {
     const z = regen.elev(rl.levelId) + (rl.offset || 0);
     path3 = (rl.path || []).map((p: Vec2) => [p[0], p[1], z]);
   }
   if (path3.length < 2) return null;
-  const g = { path: path3, height, t, z0: Math.min(...path3.map((p) => p[2])), z1: Math.max(...path3.map((p) => p[2])) + height } as RailingGeo;
+  const zs = path3.map((p) => p[2]);
+  const g = { path: path3, height, t, z0: Math.min(...zs), z1: Math.max(...zs) + height, foot, out: rl.side === 'right' ? -1 : 1 } as RailingGeo;
   g.bbox = G.bbox(path3.map((p) => [p[0], p[1]]));
   // rails and balusters swept from the type's profiles (null: round rails, square balusters);
   // the signature carries the type's sizes and profile shapes so edits to them redraw
   g.prof = railingProfiles(regen.doc, t);
-  g.sig = sig([path3, rl.typeId, height, t.railDia, t.balSpacing, t.balSize, !!t.glass, t.mat, g.prof]);
+  g.sig = sig([path3, rl.typeId, height, t.railDia, t.balSpacing, t.balSize, !!t.glass, t.mat, g.prof, t.onWall && [t.reach, g.out],
+    path3.map((p) => foot?.(p))]);
   return g;
 }
 
-export function railingParts(g: RailingGeo | null): PartData[] {
-  if (!g) return [];
-  if (g.prof) return profileRailingParts(g);
-  const t = g.t || {};
-  const rail = new Part(t.mat || 'm-steel');
-  const parts = [rail];
-  const H = g.height;
-  const path = g.path;
-  for (let i = 0; i + 1 < path.length; i++) {
-    const p = path[i], q = path[i + 1];
-    beamBox(rail, [p[0], p[1], p[2] + H], [q[0], q[1], q[2] + H], t.railDia || 50, t.railDia || 50);
-  }
-  const bsp = t.balSpacing ?? 0, sp = bsp > 0 ? Math.max(10, bsp) : 150, bs = t.balSize || 20; // (a spacing of 0 or less is the default's)
-  let carry = 0;
-  const glass = t.glass ? new Part('m-glass') : null;
-  for (let i = 0; i + 1 < path.length; i++) {
-    const p = path[i], q = path[i + 1];
-    const L2 = G.dist(p, q);
-    if (L2 < 1) continue;
-    for (let s = carry, k = 0; s <= L2 && k < 5000; s += sp, k++) {
-      const f = s / L2;
-      const x = p[0] + (q[0] - p[0]) * f, y = p[1] + (q[1] - p[1]) * f, z = p[2] + (q[2] - p[2]) * f;
-      box(null, [x, y, z + H / 2], X, Y, Z, bs / 2, bs / 2, H / 2, rail);
-    }
-    carry = (sp - ((L2 - carry) % sp)) % sp;
-    // (a pane 12 mm thick, as a railing built on profiles has)
-    if (glass && H > 230) glass.pos.push(...sweepPos([p, q], { outer: [[-6, 100], [6, 100], [6, H - 80], [-6, H - 80]], holes: [] }, { mode: 'vertical', joins: 'butt' }));
-  }
-  if (glass) parts.push(glass);
-  return parts;
-}
-
-// ---------------------------------------------------------------- railings built on profiles
 const SQ = (s: number): Section => ({ outer: [[-s / 2, -s / 2], [s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2]], holes: [] });
 
-// What a profile railing is made of (g from railingGeo with g.prof): rails swept along the
-// path at their heights, balusters standing on the path up to the top rail (at every corner and
-// evenly between, no further apart than the baluster spacing), glass panels per segment.
-const NO_PROFILES: RailingProfiles = { top: null, topSize: 50, rails: [], bal: null, balSize: 20, balSpacing: 0, glass: false };
+// What a type not built on profiles is made of: a square rail and square balusters of its sizes.
+const plain = (t: RailingType): RailingProfiles => (
+  { top: null, topSize: t.railDia || 50, rails: [], bal: null, balSize: t.balSize || 20,
+    balSpacing: (t.balSpacing ?? 0) > 0 ? t.balSpacing as number : 150, glass: !!t.glass });
+
+/** Brackets of a railing on a wall are no further apart than this. */
+const BRACKETS = 1200;
+
+// What a railing is made of (g from railingGeo): rails swept along the path at their heights,
+// balusters standing under the path, on its host's treads, up to the top rail (at every corner and
+// evenly between, no further apart than the baluster spacing), glass panels per segment. On a wall
+// it has brackets in place of the balusters: a pin under the rail, a bar to the wall, and a plate.
 export function railingLayout(g: RailingGeo) {
-  const pr = g.prof ?? NO_PROFILES, H = g.height, path = g.path;
+  const pr = g.prof ?? plain(g.t), H = g.height, path = g.path;
   const top = pr.top || SQ(pr.topSize || 50);
   const topMinY = Math.min(...top.outer.map((p) => p[1]));
   const rails = [{ name: 'Top Rail', shape: top, path: path.map((p) => [p[0], p[1], p[2] + H]), off: [0, 0] }];
@@ -133,11 +118,25 @@ export function railingLayout(g: RailingGeo) {
     segs.push({ a, b, Lp, ax: [(b[0] - a[0]) / Lp, (b[1] - a[1]) / Lp], k: Math.hypot(Lp, b[2] - a[2]) / Lp });
   }
   const bal = pr.bal || SQ(pr.balSize || 20);
-  const sp = pr.balSpacing > 0 ? Math.max(10, pr.balSpacing) : 1000; // (as a plain railing's, closer than 10 mm is 10 mm)
+  const sp = pr.balSpacing > 0 ? Math.max(10, pr.balSpacing) : 1000; // (closer than 10 mm is 10 mm)
   const balusters: { p: number[]; ax: number[]; z0: number; z1: number }[] = [];
   const valid = segs.filter(Boolean) as PathSeg[];
   const topAt = (z: number, k: number) => z + H + topMinY * k;
-  valid.forEach((s, i) => {
+  const foot = (p: number[], z: number) => g.foot?.([p[0], p[1], z]) ?? z;
+  const brackets: { shape: Section; p: number[]; ax: number[]; z0: number; z1: number }[] = [];
+  if (g.t.onWall) {
+    const reach = g.t.reach && g.t.reach > 0 ? g.t.reach : 60;
+    const pin = SQ(12), bar: Section = { outer: [[-6, -6], [reach, -6], [reach, 6], [-6, 6]], holes: [] };
+    const plate: Section = { outer: [[reach - 6, -25], [reach, -25], [reach, 25], [reach - 6, 25]], holes: [] };
+    for (const s of valid) {
+      const n = s.Lp < 200 ? 0 : Math.min(MOST_BALUSTERS, Math.ceil(s.Lp / BRACKETS)), ax = [-s.ax[1] * g.out, s.ax[0] * g.out];
+      for (let j = 0; j < n; j++) {
+        const f = (j + 0.5) / n, p = [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f], top = topAt(s.a[2] + (s.b[2] - s.a[2]) * f, s.k);
+        brackets.push({ shape: pin, p, ax, z0: top - 50, z1: top }, { shape: bar, p, ax, z0: top - 62, z1: top - 50 },
+          { shape: plate, p, ax, z0: top - 81, z1: top - 31 });
+      }
+    }
+  } else valid.forEach((s, i) => {
     const n = Math.min(MOST_BALUSTERS, Math.max(1, Math.ceil(s.Lp / sp - 1e-6))); // (more are spaced out further)
     for (let j = 0; j < n; j++) {
       const f = j / n;
@@ -146,9 +145,9 @@ export function railingLayout(g: RailingGeo) {
       const prev = j === 0 ? valid[i - 1] : null;
       const ax = prev ? G.norm(G.add(prev.ax, s.ax)) : s.ax;
       const k = prev ? Math.max(prev.k, s.k) : s.k;
-      balusters.push({ p, ax: ax[0] || ax[1] ? ax : s.ax, z0: z, z1: topAt(z, k) - 1 });
+      balusters.push({ p, ax: ax[0] || ax[1] ? ax : s.ax, z0: foot(p, z), z1: topAt(z, k) - 1 });
     }
-    if (i === valid.length - 1) balusters.push({ p: [s.b[0], s.b[1]], ax: s.ax, z0: s.b[2], z1: topAt(s.b[2], s.k) - 1 });
+    if (i === valid.length - 1) balusters.push({ p: [s.b[0], s.b[1]], ax: s.ax, z0: foot(s.b, s.b[2]), z1: topAt(s.b[2], s.k) - 1 });
   });
   const panels = [];
   if (pr.glass) {
@@ -158,16 +157,18 @@ export function railingLayout(g: RailingGeo) {
       panels.push({ shape: { outer: [[-6, 100], [6, 100], [6, top1], [-6, top1]], holes: [] }, path: [s.a, s.b] });
     }
   }
-  return { rails, balusters: balusters.filter((b) => b.z1 - b.z0 > 1), bal, panels };
+  return { rails, balusters: balusters.filter((b) => b.z1 - b.z0 > 1), bal, panels, brackets };
 }
 
-export function profileRailingParts(g: RailingGeo): PartData[] {
+export function railingParts(g: RailingGeo | null): PartData[] {
+  if (!g) return [];
   const mat = g.t?.mat || 'm-steel';
   const L = railingLayout(g);
   const rail: PartData = { mat, pos: [] };
   for (const r of L.rails) rail.pos.push(...sweepPos(r.path, r.shape, { mode: 'normal', off: r.off }));
   const bal: PartData = { mat, pos: [] };
   for (const b of L.balusters) bal.pos.push(...extrudeUp(L.bal, b.p, b.ax, b.z0, b.z1));
+  for (const b of L.brackets) bal.pos.push(...extrudeUp(b.shape, b.p, b.ax, b.z0, b.z1));
   const out = [rail, bal];
   if (L.panels.length) {
     const glass: PartData = { mat: 'm-glass', pos: [] };

@@ -32,7 +32,8 @@ export function site(b: Builder, st: Storey) {
     for (const side of ['left', 'right']) b.add({ cat: 'railing', typeId: 'rl-1050', hostId, side, levelId });
   };
   ramp([w - run, y], [w, y], 1500);
-  for (const [a, c] of [[w + 600, xc - 4400], [xc + 4400, e - 600]]) planter(b, st, a, c, s + 500, s + 1700);
+  // (clear of the head of the ramp)
+  for (const [a, c] of [[w + 2400, xc - 4400], [xc + 4400, e - 2400]]) planter(b, st, a, c, s + 500, s + 1700);
   // the ways out of the corridors
   for (const side of SIDES) for (const [x, out] of [[0, -1], [LENGTH, 1]]) {
     const yc = side.y(-CORRIDOR / 2), [near, far] = [x + out * 335, x + out * 2100];

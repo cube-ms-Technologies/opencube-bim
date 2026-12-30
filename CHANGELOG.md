@@ -17,6 +17,15 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: Railings turn on landings, and wall layers close at windows
+
+- Railings on a stair that turns now follow the edge of its landing. Before, they cut across the landing, where people walk. Their balusters now reach down to the treads.
+- The steel sides of a stringer stair now go on round its landings and meet the next flight and the floor. Before, they stopped at each landing.
+- A wall type now has Wrap Layers at Openings and Wrap Layers at Ends. Its outer finish, its inner one or both then turn in round doors and windows, or at an open end, so that its insulation does not show there. In new projects the cavity wall wraps both at openings. The types in the projects you have stay as they are until you turn it on.
+- A railing can be a handrail on a wall, held by brackets: use the new type Handrail on Wall - 900, or turn on On a Wall (Brackets) in a type of your own.
+- The 3D view no longer draws stray lines across a wall between windows that stand in a row.
+- The sample office, clinic and hospital are more carefully built: stairs with handrails that join, guard rails round stair openings, copings on parapets, walls that go down to the ground, and chairs that face their desks.
+
 ### 2026-12-30: Tell us what you think
 
 - Feedback, at the top right, opens a report on GitHub, or an email, about a problem or an idea. You see everything before it goes, and your project and a picture of the view go only if you add them.

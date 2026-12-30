@@ -187,8 +187,10 @@ export const regenShared = keyed<Arg<Declared['regen']['share'], 1>>('regen.shar
 //   finished (graded) and as it was; regen.groundZ(x, y) and regen.existingZ(x, y) ask each in turn
 export const regenGround = listed<Arg<Declared['regen']['ground'], 0>>('regen.ground');
 // regen.path(cat, fn(regen, geo, { side }) -> [[x, y, z], ...]): the line along an element of this class that
-//   another follows (a railing up a stair or a ramp, on its 'left' or 'right')
+//   another follows (a railing up a stair or a ramp, on its 'left' or 'right'); { foot(regen, geo, [x, y, z]) -> z
+//   or null }: the height of what is under a point of it, where the line itself is not on it (a stair's treads)
 export const regenPaths = keyed<Arg<Declared['regen']['path'], 1>>('regen.paths');
+export const regenFeet = keyed<NonNullable<NonNullable<Arg<Declared['regen']['path'], 2>>['foot']>>('regen.feet');
 // solids.register(cat, fn(el, geo, detail) -> [Part], { in3d, cut, meshPick, instanced }): the 3D parts of an
 //   element (kept as { parts, in3d, cut, meshPick, instanced }). in3d: false keeps the class out of 3D views (a
 //   wall opening is only a hole); cut: true lets sections cut the parts; meshPick: true means that in a 3D view
@@ -545,7 +547,10 @@ export function pluginApi(plugin: { id: string; version: string }, { config = {}
       after: (fn: Arg<Declared['regen']['after'], 0>) => track(regenAfter.add(fn)),
       share: (name: string, build: Arg<Declared['regen']['share'], 1>) => track(regenShared.register(name, build)),
       ground: (def: Arg<Declared['regen']['ground'], 0>) => track(regenGround.add(def)),
-      path: (cat: string, fn: Arg<Declared['regen']['path'], 1>) => track(regenPaths.register(cat, fn)),
+      path: (cat: string, fn: Arg<Declared['regen']['path'], 1>, { foot }: NonNullable<Arg<Declared['regen']['path'], 2>> = {}) => {
+        const off = [regenPaths.register(cat, fn), ...(foot ? [regenFeet.register(cat, foot)] : [])];
+        return track(() => { for (const d of off) d(); });
+      },
     },
     solids: {
       ...reg(solids),

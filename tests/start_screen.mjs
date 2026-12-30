@@ -176,7 +176,7 @@ try {
   await page.waitForSelector('.dialog');
   await page.waitForFunction(() => [...document.querySelectorAll('.ss-sample img')].every((i) => i.complete));
   const shown = await page.$$eval('.ss-sample', (els) => els.map((e) => ({ name: e.querySelector('b').textContent, size: [...e.querySelector('.ss-size').children].map((x) => x.textContent).join(' '), bar: e.querySelector('.ss-bar i').offsetWidth, picture: e.querySelector('img').naturalWidth, top: Math.round(e.getBoundingClientRect().top), high: e.offsetHeight })));
-  is(shown.map((x) => [x.name, x.size]), [['Office', 'Light 314 elements'], ['Clinic', 'Medium 3,939 elements'], ['Hospital', 'Heavy 18,308 elements']], 'Open sample model shows the three there are, light to heavy, and how large each is');
+  is(shown.map((x) => [x.name, x.size]), [['Office', 'Light 317 elements'], ['Clinic', 'Medium 3,961 elements'], ['Hospital', 'Heavy 18,355 elements']], 'Open sample model shows the three there are, light to heavy, and how large each is');
   ok(shown[0].bar < shown[1].bar && shown[1].bar < shown[2].bar && shown.every((x) => x.picture > 0), `with a picture of each, and bars that grow with them (${shown.map((x) => x.bar).join(', ')} px)`);
   ok(new Set(shown.map((x) => `${x.top} ${x.high}`)).size === 1, 'as cards of one height in a row');
   const made = await page.evaluate(async () => {

@@ -5,6 +5,8 @@
 export const RAILING_TYPES = [
   { id: 'rl-1050', cat: 'railing', family: 'Railing', name: 'Handrail - 1050 Pipe', height: 1050, railDia: 50, balSpacing: 150, balSize: 20, mat: 'm-steel' },
   { id: 'rl-glass', cat: 'railing', family: 'Railing', name: 'Glass Panel - 1100', height: 1100, railDia: 50, glass: true, balSpacing: 1200, balSize: 40, mat: 'm-alum' },
+  { id: 'rl-wall', cat: 'railing', family: 'Railing', name: 'Handrail on Wall - 900', height: 900, railDia: 45, onWall: true, reach: 60,
+    balSpacing: 150, balSize: 20, mat: 'm-steel' },
 ];
 
 // Railing types built on profiles, added to a project's kit of profiles on first use (profileContent).

@@ -725,6 +725,7 @@ api.regen.after((regen, el, geo) => { if (el.kioskSigns) geo.signs = signsOf(el,
 api.solids.override('beam', (el, geo, detail) => parts || null);          // parts in place of another class's own
 api.regen.ground({ at: (regen, x, y) => z, existing: (regen, x, y) => z });  // where the ground is
 api.regen.path('kiosk', (regen, geo, { side }) => [[x, y, z], ...]);          // the line another element follows along one
+api.regen.path('steps', line, { foot: (regen, geo, [x, y, z]) => z });        // and the height of what is under a point of it
 ```
 
 `geometry` works out everything derived about an element from its record; return `null` when
@@ -783,7 +784,9 @@ Geometry is never stored in the document. It is always derived, so two people ed
 cannot disagree about it.
 
 `regen.path` is how one class runs along another without either importing the other: a railing
-hosted on a stair or a ramp asks the host's class for the line up its left or right side.
+hosted on a stair or a ramp asks the host's class for the line up its left or right side. Where
+the line runs over what it is on, as a railing's does along the noses of the treads, `foot` gives
+the height of what is under a point of it, and the balusters stand on that.
 
 ### Plan, section and elevation graphics
 

@@ -61,6 +61,14 @@ export function profileRailingParts(ifc: IfcExport, el: ElementRec, g: RailingGe
     const items = L.balusters.map((b) => styled(S.add('IFCEXTRUDEDAREASOLID', bprof, S.add('IFCAXIS2PLACEMENT3D', pt3(b.p[0], b.p[1], b.z0 - st.elev), zAxis, dir3(b.ax[0], b.ax[1], 0)), zAxis, b.z1 - b.z0), mat));
     part('IfcMember', 'balusters', 'Balusters', 'POST', shapeRep(ctxBody, 'Body', 'SweptSolid', items), mat);
   }
+  if (L.brackets.length) {
+    const items = L.brackets.flatMap((b) => {
+      const prof = namedProfile([b.shape.outer], 'Bracket');
+      const at = S.add('IFCAXIS2PLACEMENT3D', pt3(b.p[0], b.p[1], b.z0 - st.elev), zAxis, dir3(b.ax[0], b.ax[1], 0));
+      return prof ? [styled(S.add('IFCEXTRUDEDAREASOLID', prof, at, zAxis, b.z1 - b.z0), mat)] : [];
+    });
+    part('IfcMember', 'brackets', 'Brackets', 'USERDEFINED', shapeRep(ctxBody, 'Body', 'SweptSolid', items), mat);
+  }
   if (L.panels.length) part('IfcPlate', 'panels', 'Glass Panels', 'SHEET', sweepBody(L.panels.map((p) => ({ sw: sweepPath(p.path, p.shape, { mode: 'vertical', joins: 'butt' }), name: 'Glass Panel', mat: 'm-glass' })), st), 'm-glass');
   return parts;
 }
