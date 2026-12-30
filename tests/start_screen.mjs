@@ -269,6 +269,7 @@ try {
   await screenOf(page);
   ok(/^Hill School/.test(await page.textContent('.ss-on')), 'the last project is the one to go on with');
   is(await page.$$eval('.ss-row b', (els) => els.map((e) => e.textContent)), ['Riverside Clinic'], 'and the one before it is in Recent projects, once');
+  const opening = Date.now();
   await page.click('.ss-row');
   await project(page);
   s = await state(page);
@@ -281,15 +282,16 @@ try {
     return out;
   });
   is(lists, [1], 'its autosave takes the place of the one it came from in one write: a tab closed meanwhile leaves it there once');
-  // many of them
-  await page.evaluate(async () => {
-    const { keepRecent } = await import('/src/ui/recent.js'), { store } = await import('/src/ui/files.js');
+  // many of them (once the app has kept the one just opened: it does so after showing it, later on a slow machine)
+  await page.evaluate(async (since) => {
+    const { keepRecent, recentEntries } = await import('/src/ui/recent.js'), { store } = await import('/src/ui/files.js');
+    while (!(await recentEntries(store.kv)).some((e) => e.name === 'Riverside Clinic' && e.time >= since)) await new Promise((r) => { setTimeout(r, 50); });
     const json = JSON.stringify(window.opencubeApp.doc.toJSON());
     for (let n = 1; n <= 12; n++) {
       const known = n === 7 ? { number: 'A-107', client: 'Lake Council' } : { number: 'Project Number', client: 'Owner' };
       await keepRecent(store.kv, { id: `many${n}`, name: `Building ${n}`, time: n * 864e5, elements: 100 + n, unsaved: n === 7, ...known }, json);
     }
-  });
+  }, opening);
   await page.close();
   page = await sam.visit();
   await screenOf(page);
