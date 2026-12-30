@@ -219,6 +219,7 @@ Written by `node tools/plugin-api.mjs --write`; tests/plugin_module.mjs checks i
 ## `src/plugin/ui.js` (provisional)
 
 - `APP_NAME` (`src/ui/brand.js`): Branding.
+- `branding` (`src/ui/brand.js`): The branding taken.
 - `BUILD` (`src/ui/brand.js`): Version, commit and build date, where a build of the site stamps them in the page.
 - `byId` (`src/ui/dom.js`): The page's element with that id.
 - `check` (`src/ui/widgets.js`)

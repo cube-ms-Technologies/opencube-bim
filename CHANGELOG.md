@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: Tell us what you think
+
+- Feedback, at the top right, opens a report on GitHub, or an email, about a problem or an idea. You see everything before it goes, and your project and a picture of the view go only if you add them.
+
 ### 2026-12-30: Long terrains keep their levels, and glazed facades with detailed outlines open at once
 
 - A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model Checks now says so.
