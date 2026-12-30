@@ -5,6 +5,7 @@
 // src/model/viewLinks.js): their commands, dialogs, Project Explorer entries, the view bar button,
 // the right-click menu entries and the frame round a view whose Temporary Settings are on.
 import { app, shell } from '../ctx.js';
+import { keyNow, keyTip } from './controls.js';
 import { modal, prompt, confirm, paramInput } from './dialogs.js';
 import type { InputParam } from './dialogs.js';
 import { viewParams } from '../model/params.js';
@@ -320,7 +321,7 @@ export function toggleTemp(v: ViewRec | null | undefined) {
     toast(`Temporary Settings off: "${v.name}" is back as it was.`);
   } else {
     app.doc.run('Temporary Settings On', () => tempOn(app.doc, v.id));
-    toast(`Temporary Settings on for "${v.name}": change its graphics freely. Switching them off (TV) puts every setting back.`);
+    toast(`Temporary Settings on for "${v.name}": change its graphics freely. Switching them off${keyTip('TV')} puts every setting back.`);
   }
 }
 
@@ -452,7 +453,7 @@ export function explorerViewItems(browser: Browser, v: ViewRec): MenuItem[] {
   const items: (MenuItem | null)[] = [];
   const run = (id: string) => () => app.commands.run(id, v.id);
   if (v.kind === 'plan') {
-    items.push({ label: 'Duplicate as Part', key: 'DP', run: run('duplicatePart') });
+    items.push({ label: 'Duplicate as Part', key: keyNow('DP'), run: run('duplicatePart') });
     if (v.partOf) items.push({ label: 'Detach Part...', run: run('detachPart') });
   }
   if (stdKindOf(v)) {
@@ -460,7 +461,7 @@ export function explorerViewItems(browser: Browser, v: ViewRec): MenuItem[] {
       { label: 'New View Standard from This View...', run: run('newViewStandard') },
       { label: 'Apply View Standard...', run: run('applyViewStandard') },
       v.standard ? { label: 'Stop Following Its Standard', run: () => app.doc.run('Stop Following', () => assignStandard(app.doc, [v.id], null)) } : null,
-      { label: v.tempKeep ? 'Temporary Settings: Switch Off' : 'Temporary Settings: Switch On', key: 'TV', run: run('tempSettings') });
+      { label: v.tempKeep ? 'Temporary Settings: Switch Off' : 'Temporary Settings: Switch On', key: keyNow('TV'), run: run('tempSettings') });
   }
   if (canClip(v) && clipZones(app.doc).length) {
     items.push(v.clipZone
@@ -525,16 +526,17 @@ export function standardsNode(browser: Browser, match: (text: string) => boolean
 export function viewMenuItems(cv: { view?: ViewRec } | null | undefined): MenuItem[] {
   const v = cv?.view;
   if (!canTemp(v)) return [];
-  return [{ label: v.tempKeep ? 'Temporary Settings: Switch Off' : 'Temporary Settings', key: 'TV', run: () => app.commands.run('tempSettings', v.id) }];
+  return [{ label: v.tempKeep ? 'Temporary Settings: Switch Off' : 'Temporary Settings', key: keyNow('TV'),
+    run: () => app.commands.run('tempSettings', v.id) }];
 }
 
 /** The view bar's Temporary Settings button (src/ui/viewbar.js). */
 export function tempBarButton(bar: ViewBar, v: ViewRec | null | undefined) {
   if (!canTemp(v)) return null;
-  return bar.btn('tempview', v.tempKeep ? 'Temporary Settings are on: click to switch them off or start from a standard' : 'Temporary Settings (TV): try changes, then put the view back', !!v.tempKeep, (e) => {
+  return bar.btn('tempview', v.tempKeep ? 'Temporary Settings are on: click to switch them off or start from a standard' : `Temporary Settings${keyTip('TV')}: try changes, then put the view back`, !!v.tempKeep, (e) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     shell().menu(r.left, r.top - 96, [
-      v.tempKeep ? { label: 'Switch Off (Put Back)', key: 'TV', run: () => app.commands.run('tempSettings', v.id) } : { label: 'Switch On', key: 'TV', run: () => app.commands.run('tempSettings', v.id) },
+      v.tempKeep ? { label: 'Switch Off (Put Back)', key: keyNow('TV'), run: () => app.commands.run('tempSettings', v.id) } : { label: 'Switch On', key: keyNow('TV'), run: () => app.commands.run('tempSettings', v.id) },
       { label: 'From a Standard...', disabled: !standards(app.doc, v.kind as StdKind).length, run: () => app.commands.run('tempSettingsStd', v.id) },
       { label: 'New View Standard from View...', run: () => app.commands.run('newViewStandard', v.id) },
     ]);

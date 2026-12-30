@@ -37,40 +37,57 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-30-long-terrains-and-detailed-facades', date: '2026-12-30',
+    title: 'Long terrains keep their levels, and glazed facades with detailed outlines open at once', count: 6, notes: [] },
   {
-    id: '2026-12-29-small-ifc-files-asking-for-a-lot',
-    date: '2026-12-29',
-    title: 'A small IFC file that asks for a great deal is refused at once',
-    count: 2,
-    notes: [],
-  },
-  {
-    id: '2026-12-29-terrain-boundaries',
-    date: '2026-12-29',
-    title: 'Long terrains keep their levels at the boundary',
-    count: 2,
-    notes: [
-      [0, 'A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of'
-        + ' its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by'
-        + ' tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model'
-        + ' Checks now says so.'],
-      [1, 'A terrain boundary that crosses the triangles of its survey hundreds of thousands of times is not drawn, and Model Checks'
-        + ' says why; one given as more than 1,000 shapes is refused as the project is opened. Before, such a file could stop the'
-        + ' page for a minute.'],
+    id: '2026-12-30-own-shortcuts', date: '2026-12-30', title: 'Choose your own shortcuts', count: 2, notes: [
+      [0, 'Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or'
+        + ' keys held with Ctrl or Alt. It says when a key is taken, and puts one or all of them back.'],
+      [1, 'File > Set Up the Interface exports your settings and shortcuts as a file, and imports them in another browser.'],
     ],
   },
   {
-    id: '2026-12-29-facade-outlines',
+    id: '2026-12-30-set-up', date: '2026-12-30', title: 'Set up the interface your way', count: 1, notes: [[0, 'A first visit asks how you like to work, and'
+      + ' File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new Tool palette (drawing tools at the left, Properties at the'
+      + ' right), light or dark, tool names on or off, what the mouse does, shortcuts of two letters or one, and the command line shown or hidden.'
+      + ' With the mouse over tools wider than the window, arrows scroll them.']],
+  },
+  { id: '2026-12-30-sample-models', date: '2026-12-30', title: 'A sample clinic, a sample hospital and a new sample office', count: 3, notes: [
+    [2, 'The sample office has a new design: a white upper floor with a balcony over dark brick, tall windows, a green roof with solar'
+      + ' panels, and a garden round it. Its foundations are in the ground, out of sight.'],
+  ] },
+  {
+    id: '2026-12-30-tour', date: '2026-12-30', title: 'A tour', count: 1, notes: [
+      [0, 'Take the tour, on the start screen and in the File menu, is a few short steps: draw a wall, add a door, look around, open'
+        + ' another view, change something and save. It runs in the project you have open, or in a new one. Each step lights the part'
+        + ' of the window it is about, and says so when you have done it. Next goes on either way.'],
+    ],
+  },
+  {
+    id: '2026-12-30-start-screen', date: '2026-12-30', title: 'A start screen', count: 3, notes: [
+      [0, () => `${APP_NAME} opens on a start screen. The project you left is one press of Enter away, with your other recent`
+        + ' projects under it, each marked where it has work that is in no file. Show all lists every one in detail, with a box'
+        + ' to find one by name, number or client: this browser now keeps up to 50 of them, not 6. New Project, Open and the'
+        + ' sample are there too, and you can drop a file anywhere on the screen to open it.'],
+      [1, 'Loading the page again goes straight back to the project you were in. To always start in a project, clear the box at the'
+        + ' foot of the screen, where the light and dark themes are too; File > Start Screen shows it at any time.'],
+      [2, 'Your name is no longer asked for before you can start. The start screen has a field for it, and in a project the circle at the'
+        + ' top right changes it.'],
+    ],
+  },
+  {
+    id: '2026-12-30-draw-in-3d', date: '2026-12-30', title: 'Drawing in the 3D view works again', count: 1, notes: [
+      [0, 'Walls, columns, beams, slabs, roofs, stairs, pipes, ducts and the rest can be drawn in the 3D view again, and snap there as in a plan.'],
+    ],
+  },
+  {
+    id: '2026-12-29-darker-light-theme',
     date: '2026-12-29',
-    title: 'Glazed facades with detailed outlines open at once',
-    count: 2,
+    title: 'Text is darker in the light theme',
+    count: 1,
     notes: [
-      [0, 'A glazed facade with many panels and an outline of thousands of points is worked out in well under a second. Before, it'
-        + ' could stop the page for a minute or more each time it was drawn. Its panels are the same as before. An outline whose'
-        + ' edges run through more panels than can be worked out is drawn as a plain curtain wall, and Model Checks says why.'],
-      [1, 'A glazed facade set in a wall is held to the same limits where its outline is cut from the wall. One that crosses itself'
-        + ' more than 1,000 times is not drawn, the wall is drawn without that opening, and Model Checks lists both with the reason.'
-        + ' Before, such a file could stop the page for two minutes with no message.'],
+      [0, 'In the light theme, the text of the ribbon, the panels, the menus and the dialogs is darker, its labels and hints most of'
+        + ' all, and its thinnest text a little thicker again. The dark theme is as it was, and so is what you draw and print.'],
     ],
   },
   {
@@ -823,11 +840,7 @@ export const WHATS_NEW: CoreEntry[] = [
     notes: [],
   },
   {
-    id: '2026-11-04-tester-feedback',
-    date: '2026-11-04',
-    title: 'Quicker to look around, check and edit',
-    count: 9,
-    notes: [
+    id: '2026-11-04-tester-feedback', date: '2026-11-04', title: 'Quicker to look around, check and edit', count: 9, notes: [
       [0, 'Double-click the scroll wheel to zoom the view to fit the whole model or plan.'],
       [1, 'Rest the pointer on an element, in a plan, section or 3D view, to see its layer, object and type, materials and main sizes, without selecting it. 3D views now outline the element under the pointer too.'],
       [2, 'Settings has a Pointer hover section: turn the highlight or the quick properties card off there.'],
@@ -838,11 +851,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-11-04-cube-and-status-line',
-    date: '2026-11-04',
-    title: 'A lighter navigation cube, and one status line',
-    count: 8,
-    notes: [
+    id: '2026-11-04-cube-and-status-line', date: '2026-11-04', title: 'A lighter navigation cube, and one status line', count: 8, notes: [
       [0, 'The navigation cube is see-through until you point at it, then turns solid.'],
       [1, 'Click N, E, S or W on the compass under the cube to turn the view to that side. Clicking a face, edge or corner of the cube now turns the view smoothly.'],
       [2, 'The compass is a flat band on the ground, and the home button is quieter.'],
@@ -854,11 +863,7 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-11-03-panels-and-views',
-    date: '2026-11-03',
-    title: 'Panels and views you can arrange',
-    count: 6,
-    notes: [
+    id: '2026-11-03-panels-and-views', date: '2026-11-03', title: 'Panels and views you can arrange', count: 6, notes: [
       [0, () => `Drag a panel tab or its grip onto the compass that appears to dock it on any side, split it, tab it with another panel or float it. Views do the same within the views area, so a plan, a 3D view and ${sheets() ? 'a sheet' : 'a schedule'} can sit side by side.`],
       [1, 'Each frame has Position (dock, float, pop out into its own window), Maximise and Close. Narrow frames fold their tabs into "+N".'],
       [2, 'Views > Panels opens Properties, Project Explorer, Model Tree, Layers, Types, Settings and the panels its plugins add. The Layout button picks Default Layout, Plan and 3D or Coordination.'],
@@ -949,15 +954,11 @@ export function unseen(list = entries(), seen = seenId()) {
 
 const notes = (list: ShownEntry[]) => list.map((e) => `<section><h4>${esc(e.title)}<span>${esc(fmt(e.date))}</span></h4><ul>${e.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>`).join('');
 
-/**
- * Show the newest unseen entry as a toast. `firstRun` (nobody has used this browser before):
- * nothing is new to them, so everything up to now counts as seen.
- */
-export function showWhatsNew({ firstRun = false }: { firstRun?: boolean } = {}): HTMLDivElement | null {
+/** Show the newest unseen entry as a toast. */
+export function showWhatsNew(): HTMLDivElement | null {
   const shown = entries();
   const latest = shown[0];
   if (!latest) return null;
-  if (firstRun && !seenId()) { markSeen(latest.id); return null; }
   const list = unseen(shown);
   if (!list.length) return null;
   document.querySelector('.wn')?.remove();
@@ -976,6 +977,14 @@ export function showWhatsNew({ firstRun = false }: { firstRun?: boolean } = {}):
   document.body.append(el);
   return el;
 }
+
+/** The newest entries, as the start screen lists them: each one's title and day, and whether it is unseen. */
+export function latestNews(n: number): { title: string; day: string; unseen: boolean }[] {
+  const shown = entries(), fresh = unseen(shown);
+  return shown.slice(0, n).map((e) => ({ title: e.title, day: fmt(e.date), unseen: fresh.includes(e) }));
+}
+/** The entries up to now count as seen: the start screen listed them, or nobody has used this browser before. */
+export function newsSeen() { const latest = entries()[0]; if (latest) markSeen(latest.id); }
 
 /** File > What's new: every entry. */
 export function whatsNewDialog() {

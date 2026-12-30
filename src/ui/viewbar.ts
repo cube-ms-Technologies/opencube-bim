@@ -7,6 +7,7 @@ import { viewKinds } from '../kernel/api.js';
 import { icon } from './icons.js';
 import { tempBarButton } from './viewLinks.js';
 import type { PatchOf } from '../model/doc.js';
+import { keyNow, keyTip, mouseStyle } from './controls.js';
 
 const SCALES = [10, 20, 25, 50, 75, 100, 150, 200, 250, 500, 1000];
 
@@ -83,26 +84,26 @@ export class ViewBar {
     }
     if (v.kind === '3d') {
       el.append(this.btn('sectionbox', 'Clipping Box', !!v.sectionBox, () => app.commands.run('sectionBox')));
-      el.append(this.btn('orbit', 'Orbit (left-drag orbits; Shift+middle mouse always orbits)', app.navMode === 'orbit', () => { app.navMode = app.navMode === 'orbit' ? null : 'orbit'; this.render(); }));
-      el.append(this.btn('pan', 'Pan (left-drag pans; middle mouse always pans)', app.navMode === 'pan', () => { app.navMode = app.navMode === 'pan' ? null : 'pan'; this.render(); }));
-      if (app.commands.get('walk')) el.append(this.btn('walk', c.walk ? 'Exit Walk (Esc)' : 'Walk (WK): walk through the model in first or third person', !!c.walk, () => app.commands.run('walk')));
+      el.append(this.btn('orbit', `Orbit (left-drag orbits; ${mouseStyle() === 'orbit' ? 'middle mouse' : 'Shift+middle mouse'} always orbits)`, app.navMode === 'orbit', () => { app.navMode = app.navMode === 'orbit' ? null : 'orbit'; this.render(); }));
+      el.append(this.btn('pan', `Pan (left-drag pans; ${mouseStyle() === 'orbit' ? 'Shift+middle mouse' : 'middle mouse'} always pans)`, app.navMode === 'pan', () => { app.navMode = app.navMode === 'pan' ? null : 'pan'; this.render(); }));
+      if (app.commands.get('walk')) el.append(this.btn('walk', c.walk ? 'Exit Walk (Esc)' : `Walk${keyTip('WK')}: walk through the model in first or third person`, !!c.walk, () => app.commands.run('walk')));
       el.append(this.sep());
     }
     if (v.kind !== 'schedule') {
       el.append(this.btn('isolate', 'Hide / Isolate Temporarily', !!c.temp, (e) => {
         const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
         shell().menu(r.left, r.top - 150, [
-          { label: 'Isolate Layer', key: 'IC', run: () => app.commands.run('isolateCategory') },
-          { label: 'Hide Layer', key: 'HC', run: () => app.commands.run('tempHideCategory') },
-          { label: 'Isolate Elements', key: 'HI', run: () => app.commands.run('isolateElements') },
-          { label: 'Hide Elements', key: 'HH', run: () => app.commands.run('tempHideElements') },
-          { label: 'Show All Again', key: 'HR', disabled: !c.temp, run: () => app.commands.run('resetTemp') },
+          { label: 'Isolate Layer', key: keyNow('IC'), run: () => app.commands.run('isolateCategory') },
+          { label: 'Hide Layer', key: keyNow('HC'), run: () => app.commands.run('tempHideCategory') },
+          { label: 'Isolate Elements', key: keyNow('HI'), run: () => app.commands.run('isolateElements') },
+          { label: 'Hide Elements', key: keyNow('HH'), run: () => app.commands.run('tempHideElements') },
+          { label: 'Show All Again', key: keyNow('HR'), disabled: !c.temp, run: () => app.commands.run('resetTemp') },
         ]);
       }));
       const temp = tempBarButton(this, v); // Temporary Settings (src/ui/viewLinks.js)
       if (temp) el.append(temp);
-      el.append(this.btn('thinlines', 'Hairlines (TL)', !!app.thinLines, () => app.commands.run('thinLines')));
-      el.append(this.btn('zoomfit', 'Zoom to Fit (ZF)', false, () => app.commands.run('zoomFit')));
+      el.append(this.btn('thinlines', `Hairlines${keyTip('TL')}`, !!app.thinLines, () => app.commands.run('thinLines')));
+      el.append(this.btn('zoomfit', `Zoom to Fit${keyTip('ZF')}`, false, () => app.commands.run('zoomFit')));
     }
     if (v.kind === 'plan') {
       const lvl = app.doc.level(v.levelId);

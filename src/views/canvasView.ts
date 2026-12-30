@@ -17,6 +17,7 @@ import { hasEnds, hasPoint } from '../model/fields.js';
 import type { DisplayList, SnapPt, SnapSeg, Temp } from './display.js';
 import { ctx2d } from '../ui/dom.js';
 import { entryIn } from '../core/lists.js';
+import { wheelMove } from '../ui/controls.js';
 
 /** A pointer event in a 2D view as tools get it: where it is (CSS px in the view, and model mm), the point to use (p: snapped where the tool snaps), and the keys held. */
 export interface ViewEvent {
@@ -84,6 +85,9 @@ const blue = () => (isDarkCanvas() ? '#5aa0ff' : '#1f6fe5');
 // Which of the elements under the pointer a click takes first, by the class of the item it was found
 // by: what the class says (pickPriority in categories.register), lowest first, 5 when not said.
 export const pickPriority = (cat: string) => categories.get(cat)?.pickPriority ?? 5;
+
+/** What snap reads and calls of its view: a 3D view, which is no CanvasView, snaps with it too, and has to have them all. */
+type Snapping = Pick<CanvasView, 'k' | 'recentPts' | 'toModel' | 'objectSnap' | 'angleSnap' | 'rememberPt'>;
 
 export class CanvasView {
   /** The canvas the view is drawn on, and the one over it (selection, tools, snaps). */
@@ -529,7 +533,9 @@ export class CanvasView {
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
       const r = el.getBoundingClientRect();
-      this.zoomAt(e.clientX - r.left, e.clientY - r.top, 1.0018 ** -e.deltaY);
+      const m = wheelMove(e);
+      if (m.to === 'zoom') this.zoomAt(e.clientX - r.left, e.clientY - r.top, m.by);
+      else { this.cx -= m.x / this.k; this.cy += m.y / this.k; this.schedule(true); this.saveCamera?.(); } // (nothing to orbit in a drawing)
       // what is under the pointer is looked at once the wheel stops, not on every step of a zoom
       clearTimeout(this.wheelT);
       this.wheelT = setTimeout(() => this.pointerMove(e), 90);
@@ -689,7 +695,7 @@ export class CanvasView {
   }
 
   // ---------------------------------------------------------------- snapping
-  snap(sx: number, sy: number, ref?: PointLike | null, opts: SnapOpts = {}): Snap {
+  snap(this: Snapping, sx: number, sy: number, ref?: PointLike | null, opts: SnapOpts = {}): Snap {
     const raw = this.toModel(sx, sy);
     const snapsOn = app.snaps.enabled !== false && app.snapOverride !== 'off';
     const best = this.objectSnap(raw, ref, opts, snapsOn);

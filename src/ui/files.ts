@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// Project files (open and save), browser autosave and recovery, recent projects, the start panel
-// shown when no view is open, and the model checks.
+// Project files (open and save), browser autosave and recovery, recent projects, the panel
+// shown when no view is open, and the model checks. (The start screen: src/ui/startScreen.js.)
 //
 // Built to cope with very large projects (several large IFC imports). A large project opens in steps
 // (src/io/openProject.js): a memory check first, a progress panel with Cancel, the open project kept
@@ -15,6 +15,7 @@ import { starters, categories, fileOpeners, projectFormats, projectExtras } from
 import { catLabel } from '../model/categories.js';
 import { browserCaches } from '../kernel/api.js'; // what plugins keep in this browser (files.browserCache)
 import { app, shell } from '../ctx.js';
+import { keyTip } from './controls.js';
 import * as G from '../core/geom.js';
 import { isProjectJSON } from '../model/doc.js';
 import { newProject } from '../model/template.js';
@@ -28,6 +29,9 @@ import { applyOp } from '../kernel/changes.js';
 import { packProject, readProject, zipEntries, ZIP_JSON, MB } from '../io/projectFile.js';
 import { OpenStopped, buildProject, sizeUp, fitOf, estimateNeed, staged, openingMark, yieldToPage, fmtMB } from '../io/openProject.js';
 import { busyCursor, statusProgress, progressPanel } from './busy.js';
+import { autosaveKey, clearRecent, fmtWhen, keepRecent, keptProjects, projectId, recentEntries, recentText, sessionOf } from './recent.js';
+import type { AutosaveEntry, KeptProject, RecentEntry } from './recent.js';
+import { openSample, starterList } from './samples.js';
 import type { Doc } from '../model/doc.js';
 import type { Regen } from '../geometry/regen.js';
 import type { ChangeSet, Op } from '../kernel/changes.js';
@@ -57,6 +61,9 @@ export interface OpenOptions {
   quiet?: boolean;
   /** Adds to the project after its extras are read, before it is shown: when it throws, the project is not opened. */
   prepare?: ((doc: Doc) => Promise<void>) | null;
+  /** The autosave it is opened from, which it takes over (adoptAutosave); unsaved: it holds work that is in no file. */
+  adopt?: AutosaveEntry | null;
+  unsaved?: boolean;
 }
 /** A kind of file the save picker offers: what it is called, and its type with its extensions. */
 interface PickerType { description: string; accept: Record<string, string[]> }
@@ -64,16 +71,12 @@ interface PickerType { description: string; accept: Record<string, string[]> }
 export interface SaveFormat { ext: string; label: string; badge: string; mime: string; types: PickerType[]; write: ProjectFormatDef['write'] | null; extras?: boolean }
 /** The project file as Save makes it: text, or a Blob when it is large (an edition's format may give bytes). */
 export type ProjectFileData = string | Uint8Array | Blob;
-/** An autosave as their list says it (autosaves): its key in the store, and what it is of. */
-export interface AutosaveEntry { key: string; title?: string; user?: string; seq?: number; time?: number; elements?: number; unsaved?: boolean }
 /** The autosave as the store loads it: its snapshot (the project's JSON text) and the change sets after it. */
 interface Autosave { snapshot: unknown; changes?: readonly { ops?: readonly Op[] }[]; [field: string]: unknown }
 /** The change sets committed in the open project since its autosave's snapshot (changeLog). */
 interface ChangeLog { doc: Doc; sets: ChangeSet[]; seq: number; key: string | null; large: boolean; broken: boolean; off?(): void }
 /** An open that a stopped tab left behind (openingMark.stopped). */
 interface StoppedOpen { name?: string; autosave?: string; time?: number }
-/** A project of Recent projects, as this browser keeps it: which project it is (recentId), its name and number, when, and its JSON text. */
-interface RecentProject { id?: string; name: string; number?: string; time: number; json: string }
 /** A kind of file Open takes (files.opener), as Open calls it: with the file, and the handle to save it back to. */
 interface Opener { open(file: File, handle: FileSystemFileHandle | null): unknown }
 /** A file Open was given: the file, and its handle where the browser gives one. */
@@ -113,8 +116,9 @@ export interface FileManager {
   restoredFrom?: { session: string; key: string } | null;
   log?: ChangeLog;
   confirmDiscard(): Promise<boolean>;
-  newProject(): Promise<void>;
+  newProject(named?: string): Promise<void>;
   openStarter(id: string): Promise<void>;
+  openSample(): void;
   open(): Promise<void>;
   openFile(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
   openProjectJSON(file: File, handle?: FileSystemFileHandle | null): Promise<void>;
@@ -144,12 +148,16 @@ export interface FileManager {
   storageDialog(): Promise<void>;
   adoptAutosave(doc: Doc, a: AutosaveEntry): void;
   autosavePending(): boolean;
-  listAutosave(key: string, info: Omit<AutosaveEntry, 'key'> | null): Promise<AutosaveEntry[]>;
+  listAutosave(key: string, info: Omit<AutosaveEntry, 'key'> | null, over?: string | null): Promise<AutosaveEntry[]>;
   autosaves(): Promise<AutosaveEntry[]>;
-  openAutosave(a: AutosaveEntry, opts?: { noViews?: boolean }): Promise<Doc | null>;
+  openAutosave(a: AutosaveEntry, opts?: { noViews?: boolean; fresh?: boolean }): Promise<Doc | null>;
+  openRecent(r: RecentEntry, opts?: { fresh?: boolean; adopt?: AutosaveEntry }): Promise<Doc | null>;
+  kept(): Promise<KeptProject[]>;
+  openKept(p: KeptProject, opts?: { noViews?: boolean }): Promise<Doc | null>;
   recoverDialog(list?: AutosaveEntry[] | null, note?: string): Promise<void>;
   remember(doc: Doc): Promise<void>;
   renderStart(el: HTMLElement): Promise<void>;
+  sayStopped(): Promise<Set<string>>;
   startup(): Promise<void>;
   reviewWarnings(): void;
 }
@@ -157,10 +165,6 @@ export interface FileManager {
 // ---------------------------------------------------------------- where projects are kept in this browser
 // (an edition whose earlier builds kept projects under another name reads them from there: src/kernel/namespace.js)
 const kv = idbKV(DATABASE, { legacy: formerDatabase() });
-const recentList = () => listAt<RecentProject>(kv, 'recent');
-const kvSet = (key: string, val: unknown) => kv.set(key, val);
-// The projects to start from, in the order they are offered.
-const starterList = () => starters.entries().map(([id, x]) => ({ id, ...x })).sort((p, q) => (p.order ?? 500) - (q.order ?? 500));
 
 /** The document store of this browser (src/kernel/store.js): the autosave is its latest snapshot. */
 export const store = new LocalDocumentStore(kv);
@@ -184,11 +188,6 @@ const LOG_MAX = 200, LOG_OPS_MAX = 5000;
 // What the browser keeps of recent projects is their text: a project larger than this is left out of the list
 // (its autosave and its file keep it).
 const RECENT_MAX_BYTES = 32 << 20;
-// Which project an entry of Recent projects is: the id of its first element (the first storey of a new
-// project), which its file keeps, so that two projects of one name are two entries. (An entry an earlier
-// build kept has none: it is told by its name.)
-const recentId = (doc: Doc): string | undefined => doc.c.elements.keys().next().value;
-const sameRecent = (a: RecentProject, b: RecentProject) => (a.id && b.id ? a.id === b.id : a.name === b.name);
 
 const download = saveFile;
 const safe = (s: unknown) => String(s || 'Project').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'Project';
@@ -202,12 +201,7 @@ const openTypes = (): PickerType[] => {
   return [{ description: fileOpeners.entries().map(([, def]) => def.label).join(' or ') || 'Project', accept }];
 };
 const openAccept = () => [...fileOpeners.keys(), '.zip'].join(',');
-const RECENT_MAX = 6;
-const fmtWhen = (t: number) => {
-  const d = new Date(t), now = new Date();
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return d.toDateString() === now.toDateString() ? `Today, ${time}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}, ${time}`;
-};
+const RECENT_SHOWN = 6; // (in the panel shown when no view is open: the start screen lists them all)
 
 /**
  * The project an autosave holds: its snapshot, with the change sets written after it (a large
@@ -310,35 +304,41 @@ export const files: FileManager = {
   nextNoViews: false,
 
   // ---------------------------------------------------------------- project lifecycle
-  // (what is discarded is kept: the project as it is goes to the top of Recent projects, on the start page)
+  // (what is discarded is kept: the project as it is goes to the top of Recent projects, on the start screen)
   async confirmDiscard() {
     if (!app.doc?.dirty) return true;
-    const ok = await app.dialogs.confirm('The current project has unsaved changes. Continue without saving them? (The project as it is now is kept in Recent projects, on the start page.)');
+    const ok = await app.dialogs.confirm('The current project has unsaved changes. Continue without saving them? (The project as it is now is kept in Recent projects, on the start screen.)');
     if (ok) await this.remember(app.doc);
     return ok;
   },
 
-  async newProject() {
+  /** A new project from the template: its name is asked for, unless it is given (named). */
+  async newProject(named) {
     if (!(await this.confirmDiscard())) return;
-    const name = await app.dialogs.prompt('New Project', 'Project name:', 'Project Name');
+    const name = named ?? await app.dialogs.prompt('New Project', 'Project name:', 'Project Name');
     if (name == null) return;
     this.handle = null;
     this.savedName = null;
     shell().attachDoc(newProject(app.identity, { name: name || 'Project Name' }), { fresh: true });
-    shell().toast(`New project created from the ${APP_NAME} architectural + structural template.`);
+    if (!named) shell().toast(`New project created from the ${APP_NAME} architectural + structural template.`);
   },
 
   /** Open one of the projects to start from (starters.register in src/kernel/api.js). */
   async openStarter(id) {
     const s = starters.get(id);
     if (!s || !(await this.confirmDiscard())) return;
-    const doc = await s.build(app.identity);
+    const doc: Doc = await s.build(app.identity);
     this.handle = null;
     this.savedName = null;
     shell().attachDoc(doc, { fresh: true });
+    const view = s.view && [...doc.c.views.values()].find((v) => v.name === s.view);
+    if (view) shell().openView(view.id);
     const said = typeof s.opened === 'function' ? s.opened(doc) : s.opened; // (it may depend on what the project holds)
     if (said) shell().toast(said);
   },
+
+  /** Choose one of them, and open it. */
+  openSample,
 
   /** Open a file of a kind the edition's plugins open (files.opener: an IFC project file or model), or a .zip holding one. */
   async open() {
@@ -400,6 +400,8 @@ export const files: FileManager = {
     const { name } = opts;
     try {
       const doc = await this.openSteps(opts);
+      if (opts.adopt) this.adoptAutosave(doc, opts.adopt);
+      if (opts.unsaved) { doc.markUnsaved(); shell().updateTitle(); }
       if (!opts.quiet) {
         this.remember(doc);
         shell().toast(opts.noViews ? `Opened ${name} with no views open: open a floor plan from the Project Explorer.` : `Opened ${name}.`);
@@ -678,7 +680,7 @@ export const files: FileManager = {
       if (!doc || this.autosaveFailed === doc) return;
       this.autosaveFailed = doc;
       const full = e?.name === 'QuotaExceededError' || /space|disk|full|quota/i.test(e?.message || '');
-      shell().toast(`This browser could not keep the autosave of "${doc.info.name}"${full ? ': its storage is full' : ` (${e?.message || e})`}. Your work is still open: save it to a file (Ctrl+S) to keep it. File > Browser Storage shows what this browser keeps, to free room.`, 'warn');
+      shell().toast(`This browser could not keep the autosave of "${doc.info.name}"${full ? ': its storage is full' : ` (${e?.message || e})`}. Your work is still open: save it to a file${keyTip('Ctrl+S')} to keep it. File > Browser Storage shows what this browser keeps, to free room.`, 'warn');
     });
     this.autosaving = run;
     return run;
@@ -688,8 +690,8 @@ export const files: FileManager = {
     if (!doc) return;
     clearTimeout(this.autosaveTimer);
     if (this.copyRefused === doc) return; // (too large for this browser to keep: said once)
-    const key = `autosave:${doc.session}`;
-    const info = { title: doc.info.name, user: doc.user, seq: doc.seq, time: Date.now(), elements: doc.c.elements.size, unsaved: doc.dirty };
+    const key = autosaveKey(doc.session);
+    const info = { title: doc.info.name, user: doc.user, seq: doc.seq, time: Date.now(), elements: doc.c.elements.size, unsaved: doc.dirty, project: projectId(doc), number: doc.info.number, client: doc.info.client };
     const log = this.changeLog(doc);
     const ops = log.sets.reduce((n, s) => n + s.ops.length, 0);
     if (log.key === key && log.large && !log.broken && log.sets.length <= LOG_MAX && ops <= LOG_OPS_MAX && !log.sets.some((s) => s.ops.some((op) => op.coll === 'assets'))) {
@@ -708,12 +710,13 @@ export const files: FileManager = {
       log.key = key;
       if (log.large && !this.persistAsked) { this.persistAsked = true; globalThis.navigator?.storage?.persist?.().catch(() => {}); } // (asked to keep this site's storage when the disk runs low)
     }
-    await this.listAutosave(key, info);
+    // a project opened from an autosave writes its own; the one it came from is let go once this holds it (so two tabs
+    // that both opened it each keep theirs), in one write of the list: a tab closed meanwhile leaves the project there once
+    const from = this.restoredFrom?.session === doc.session ? this.restoredFrom : null, over = from && from.key !== key ? from.key : null;
+    await this.listAutosave(key, info, over);
+    if (from && this.restoredFrom === from) this.restoredFrom = null;
+    if (over) await dropSlot(over);
     this.autosaved = { session: doc.session, epoch: doc.epoch };
-    // a project opened from an autosave writes its own; the one it came from is let go once this holds it
-    // (so two tabs that both opened it each keep theirs)
-    const from = this.restoredFrom;
-    if (from?.session === doc.session) { this.restoredFrom = null; if (from.key !== key) { await dropSlot(from.key); await this.listAutosave(from.key, null); } }
   },
   // The change sets committed in the open project since its autosave's snapshot (one project at a time):
   // { doc, sets, seq, key, large, broken }. A change that did not come from this tab's edits (another
@@ -732,7 +735,7 @@ export const files: FileManager = {
   cannotKeep(doc, e = null) {
     this.copyRefused = doc;
     if (e) console.warn('autosave: the project could not be kept in this browser', e);
-    shell().toast(`"${doc.info.name}" is too large for this browser to keep a copy of. Your work is still open: save it to a file (Ctrl+S) to keep it. File > Browser Storage shows what this browser keeps.`, 'warn');
+    shell().toast(`"${doc.info.name}" is too large for this browser to keep a copy of. Your work is still open: save it to a file${keyTip('Ctrl+S')} to keep it. File > Browser Storage shows what this browser keeps.`, 'warn');
   },
 
   /**
@@ -747,14 +750,14 @@ export const files: FileManager = {
     const render = async () => {
       const est = await globalThis.navigator?.storage?.estimate?.().catch(() => null);
       const persisted = await globalThis.navigator?.storage?.persisted?.().catch(() => false);
-      const [list, recent] = await Promise.all([this.autosaves(), recentList()]);
+      const [list, recent] = await Promise.all([this.autosaves(), recentEntries(kv)]);
       const kept = await Promise.all(caches().map(async ([id, def]) => [id, def, await Promise.resolve(def.info?.()).catch(() => null)] as const));
       if (!body) return;
       body.innerHTML = '';
       body.append(h('p', {}, est?.quota
         ? `${APP_NAME} keeps ${MB(est.usage || 0)} in this browser, of the ${MB(est.quota)} it may use. ${persisted ? 'The browser has agreed to keep it.' : 'The browser may clear it when the disk runs low: save your projects to files.'}`
         : `This browser does not say how much room ${APP_NAME} may use.`));
-      const mine = app.doc ? `autosave:${app.doc.session}` : null;
+      const mine = app.doc ? autosaveKey(app.doc.session) : null;
       const tbl = h('table', { class: 'grid store-table' }, h('tr', {}, ...['Autosaved project', 'Last change', 'Elements', ''].map((t) => h('th', {}, t))));
       for (const a of list) {
         tbl.append(h('tr', {},
@@ -765,11 +768,11 @@ export const files: FileManager = {
       }
       if (!list.length) tbl.append(h('tr', {}, h('td', { colspan: '4' }, 'No projects are autosaved in this browser.')));
       body.append(tbl);
-      const recentBytes = (recent || []).reduce((n: number, r: RecentProject | null) => n + (r?.json?.length || 0) * 2, 0);
-      if (recent?.length) {
+      const recentBytes = recent.reduce((n, r) => n + (r.size || 0) * 2, 0);
+      if (recent.length) {
         body.append(h('div', { class: 'row', style: 'gap:8px;align-items:center;margin-top:10px' },
           h('span', { style: 'flex:1' }, `Recent projects: ${recent.length} (${MB(recentBytes)})`),
-          h('button', { class: 'btn sm', onclick: async () => { await kvSet('recent', []); render(); } }, 'Clear Recent Projects')));
+          h('button', { class: 'btn sm', onclick: async () => { await clearRecent(kv); render(); } }, 'Clear Recent Projects')));
       }
       for (const [id, def, info] of kept) {
         if (!info?.count) continue;
@@ -795,9 +798,9 @@ export const files: FileManager = {
   /** Whether what is open has changes its autosave does not have yet. */
   autosavePending() { const doc: Doc | null = app.doc; return !!doc && !(this.autosaved?.session === doc.session && this.autosaved.epoch === doc.epoch); },
   // the list of autosaves, newest first: this one at the top; the oldest beyond the count kept, or older
-  // than the days kept, go (their snapshots with them)
-  async listAutosave(key, info) {
-    const list = (await listAt<AutosaveEntry>(store.kv, AUTOSAVES)).filter((a) => a.key !== key);
+  // than the days kept, go (their snapshots with them). over: the one it takes the place of
+  async listAutosave(key, info, over = null) {
+    const list = (await listAt<AutosaveEntry>(store.kv, AUTOSAVES)).filter((a) => a.key !== key && a.key !== over);
     if (info) list.unshift({ key, ...info });
     const cutoff = Date.now() - AUTOSAVE_DAYS * 864e5;
     const keep = list.filter((a) => (a.time || 0) >= cutoff).slice(0, AUTOSAVE_KEEP);
@@ -813,17 +816,37 @@ export const files: FileManager = {
     return list.sort((a, b) => (b.time || 0) - (a.time || 0));
   },
   /** Open an autosave from the list (Recover Autosaved, or a project that stopped the tab, with no views). */
-  async openAutosave(a, { noViews = false } = {}) {
+  async openAutosave(a, { noViews = false, fresh = true } = {}) {
     const auto = await store.load(a.key);
     if (!auto?.snapshot) { shell().toast('That autosave is no longer there.', 'warn'); return null; }
     this.handle = null;
-    const doc = await this.openStaged({
-      name: a.title || 'the autosaved project', noViews, mark: { autosave: a.key },
+    return this.openStaged({
+      name: a.title || 'the autosaved project', noViews, fresh, mark: { autosave: a.key }, adopt: a,
       sized: fitOf(estimateNeed({ text: (auto.snapshot as string).length })),
       read: () => { try { return autosaveJSON(auto); } catch { throw new Error('its autosave could not be read'); } },
     });
-    if (doc) this.adoptAutosave(doc, a);
-    return doc;
+  },
+  /** Open one of Recent projects, as it was kept: one with work that is in no file still has it. adopt: the autosave it is a newer copy of. */
+  async openRecent(r, { fresh = true, adopt } = {}) {
+    const text = await recentText(kv, r);
+    if (!text) { shell().toast(`${r.name} is no longer kept among the recent projects.`, 'err'); return null; }
+    this.handle = null;
+    return this.openStaged({
+      name: r.name, fresh, adopt, unsaved: r.unsaved,
+      read: () => { try { return JSON.parse(text); } catch { throw new Error('its copy could not be read'); } },
+    });
+  },
+  /** The projects this browser keeps, but for the open one (src/ui/recent.js): what the start screen lists. */
+  async kept() {
+    const from = this.restoredFrom, doc: Doc | null = app.doc;
+    const open = doc ? [doc.session, ...(from?.session === doc.session ? [sessionOf(from.key)] : [])] : [];
+    const [autosaves, recent] = await Promise.all([this.autosaves(), recentEntries(kv)]);
+    return keptProjects(autosaves, recent, open);
+  },
+  /** Open one of them where it was left: with the views it had, where they are still known. */
+  openKept(p, { noViews = false } = {}) {
+    if (p.recent && !noViews) return this.openRecent(p.recent, { fresh: false, adopt: p.autosave && { ...p.autosave, unsaved: p.unsaved } });
+    return p.autosave ? this.openAutosave(p.autosave, { noViews, fresh: false }) : Promise.resolve(null);
   },
   /** File > Recover Autosaved: every autosave of this browser, each to open or delete. */
   async recoverDialog(list = null, note = '') {
@@ -860,17 +883,18 @@ export const files: FileManager = {
     if (doc.approxBytes?.() > RECENT_MAX_BYTES) return;
     let json: string;
     try { json = JSON.stringify(doc.toJSON()); } catch { return; }
-    const list = await recentList();
-    const entry: RecentProject = { id: recentId(doc), name: doc.info.name, number: doc.info.number, time: Date.now(), json };
-    const next = [entry, ...list.filter((x) => !sameRecent(x, entry))].slice(0, RECENT_MAX);
-    try { await kvSet('recent', next); } catch (e) { console.warn('recent projects: not kept', e); } // (a convenience: what was asked goes on)
+    // (opened from an autosave and not changed since, it is still that autosave's)
+    const from = this.restoredFrom, session = (from?.session === doc.session && sessionOf(from.key)) || doc.session;
+    const { name, number, client } = doc.info;
+    const entry: RecentEntry = { id: projectId(doc), name, number, client, time: Date.now(), session, unsaved: doc.dirty, elements: doc.c.elements.size };
+    try { await keepRecent(kv, entry, json); } catch (e) { console.warn('recent projects: not kept', e); } // (a convenience: what was asked goes on)
   },
 
   // ---------------------------------------------------------------- no view open: start panel
   // (the panel keeps each recent project's id, name and time alone, as it stays while hidden: its text is
   // read from storage when it is clicked)
   async renderStart(el) {
-    const recent = (await recentList()).map(({ id, name, time }): Omit<RecentProject, 'json'> => ({ id, name, time }));
+    const recent = (await recentEntries(kv)).slice(0, RECENT_SHOWN);
     el.innerHTML = `
       <div class="start-card">
         <div class="start-ic">${uiIcon('model', 24)}</div>
@@ -880,33 +904,36 @@ export const files: FileManager = {
           <button class="btn primary" data-a="3d">3D View</button>
           <button class="btn" data-a="new">${uiIcon('plus', 16)}New project</button>
           <button class="btn" data-a="open" title="Open a project file or a model (Ctrl+O)">${uiIcon('upload', 16)}Open file</button>
-          ${starterList().map((x) => `<button class="btn" data-a="start:${esc(x.id)}">${esc(x.label)}</button>`).join('\n          ')}
+          ${starterList().length ? '<button class="btn" data-a="sample">Open sample model</button>' : ''}
         </div>
         ${recent.length ? `<div class="recent-list"><div class="recent-h">Recent projects</div>${recent.map((r, i) => `
           <button class="recent-item" data-i="${i}">${fileIcon(18)}<span class="recent-nm">${esc(r.name)}<span class="dw-ext">${esc(this.saveFormat().ext)}</span></span><small>${fmtWhen(r.time)}</small></button>`).join('')}</div>` : ''}
       </div>`;
-    const act: Record<string, () => unknown> = { '3d': () => app.commands.run('view3d'), new: () => this.newProject(), open: () => this.open() };
+    const act: Record<string, () => unknown> = {
+      '3d': () => app.commands.run('view3d'), new: () => this.newProject(), open: () => this.open(), sample: openSample,
+    };
     for (const b of el.querySelectorAll<HTMLElement>('[data-a]')) {
-      const a = b.dataset.a ?? '';
-      b.onclick = () => (a.startsWith('start:') ? this.openStarter(a.slice(6)) : act[a]?.());
+      b.onclick = () => act[b.dataset.a ?? '']?.();
     }
     for (const it of el.querySelectorAll<HTMLElement>('.recent-item')) {
       it.onclick = async () => {
         const r = recent[Number(it.dataset.i)];
-        if (!r || !(await this.confirmDiscard())) return;
-        const kept = (await recentList()).find((x) => sameRecent(x, { ...r, json: '' }));
-        if (kept) await this.loadText(kept.json, kept.name);
-        else { shell().toast(`${r.name} is no longer kept among the recent projects.`, 'err'); this.renderStart(el); }
+        if (r && (await this.confirmDiscard()) && !(await this.openRecent(r))) this.renderStart(el);
       };
     }
   },
 
-  async startup() {
-    // a project the tab stopped on while opening it (most often: out of memory) is not opened again by
-    // itself, or the tab would stop again at every start: the user is told, and offered to open it lightly
-    const stopped = await openingMark.stopped().catch(() => []);
-    const skip = new Set(stopped.map((m) => m.autosave).filter(Boolean));
+  // a project the tab stopped on while opening it (most often: out of memory) is not opened again by
+  // itself, or the tab would stop again at every start: the user is told, and offered to open it lightly.
+  // Resolves the keys of the autosaves it stopped on.
+  async sayStopped() {
+    const stopped: StoppedOpen[] = await openingMark.stopped().catch(() => []);
     if (stopped.length) setTimeout(() => this.afterStop(stopped[0]), 300);
+    return new Set(stopped.map((m) => m.autosave || '').filter(Boolean));
+  },
+
+  async startup() {
+    const skip = await this.sayStopped();
     const list = await this.autosaves();
     for (const a of list) {
       if (skip.has(a.key)) continue;

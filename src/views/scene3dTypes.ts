@@ -81,6 +81,8 @@ export interface SceneObj {
   typeKey?: string;
   /** Whether its triangles are in the merged batches too. */
   batched?: boolean;
+  /** Its meshes whose edges are not made yet: leaves and the like, drawn without them when shaded (Scene3D.addSoftEdges). */
+  soft?: Mesh[];
   /** The shapes held for it, placed by matrices. */
   shapes?: HeldShape[];
   /** An object its plugin builds (views.object3d), with what the plugin's build returned. */
@@ -143,7 +145,7 @@ export interface PrepareOpts {
 export type Override3d = NonNullable<ReturnType<typeof override3d>>;
 
 /** An element's look in a frame worked out once for all of them (prepare, styleEl). */
-export interface StyleCtx { style: string; edges: boolean; sel: Set<string>; themed: boolean; inkEdges: boolean; ink: ColourMaterial; batch: boolean; opts: PrepareOpts }
+export interface StyleCtx { style: string; edges: boolean; softEdges: boolean; sel: Set<string>; themed: boolean; inkEdges: boolean; ink: ColourMaterial; batch: boolean; opts: PrepareOpts }
 
 /** An element inside a placed link picked out (markLinked): the link element, the element in it, and why. */
 export interface LinkMark { id: string; sub: number; kind: 'sel' | 'hover' }

@@ -14,6 +14,7 @@ import { subRef } from '../model/nested.js';
 import { lockedMembers, boxUnits, isPinned } from '../model/groups.js';
 import { hostOf } from '../model/hosts.js';
 import { selectable } from '../ui/selectable.js';
+import { dragMode, wheelMove } from '../ui/controls.js';
 import type { Vector3 } from './scene3d.js';
 import { compassAt, cubeFacetAt } from './navCube.js';
 import { commitShapeDrag, shapeDragZ, shapeGripAt, overlaysShown } from './grips3d.js';
@@ -29,7 +30,8 @@ export function bindInput(vw: View3D): void {
   el.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = el.getBoundingClientRect();
-    vw.zoom(1.0018 ** -e.deltaY, e.clientX - r.left, e.clientY - r.top);
+    const m = wheelMove(e);
+    if (m.to === 'zoom') vw.zoom(m.by, e.clientX - r.left, e.clientY - r.top); else if (m.to === 'pan') vw.pan(m.x, m.y); else vw.orbit(m.x, m.y);
     clearTimeout(vw.saveT); vw.saveT = setTimeout(() => vw.saveCamera(), 300);
   }, { passive: false });
   el.addEventListener('pointerdown', (e) => {
@@ -40,8 +42,7 @@ export function bindInput(vw: View3D): void {
     try { el.setPointerCapture(e.pointerId); } catch { /* synthetic or lost pointer */ }
     // double-clicking the scroll wheel zooms to fit
     if (e.button === 1 && CanvasView.prototype.middleDouble.call(vw, e)) { e.preventDefault(); vw.zoomToFit(); return; }
-    const orbitMode = (e.button === 1 && e.shiftKey) || (e.button === 0 && app.navMode === 'orbit') || (e.button === 2 && e.shiftKey);
-    const panMode = (e.button === 1 && !e.shiftKey) || (e.button === 0 && app.navMode === 'pan');
+    const mode = dragMode(e), orbitMode = mode === 'orbit', panMode = mode === 'pan';
     if (orbitMode || panMode) {
       let pivot: Vector3 | null = null;
       if (orbitMode) {

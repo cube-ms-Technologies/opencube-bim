@@ -13,13 +13,18 @@ export function samplePlumbing({ doc, storeys }: { doc: Doc; storeys: ElementRec
   const run = sampleRun(doc, L1.id);
   doc.run('Plumbing fit-out', () => {
     ensureMEP(doc);
-    // toilets: water closets and basins on the north wall, cold water dropping from the ceiling
-    const fixtures: [string, number, number][] = [['pf-wc', 13500, 11620], ['pf-basin', 14400, 11675], ['pf-wc', 16500, 11620], ['pf-basin', 17400, 11675]];
-    for (const [t, x, y] of fixtures) add({ cat: 'plumbFixture', typeId: t, levelId: L1.id, p: [x, y], rot: 0, offset: 0 });
+    // toilets: a water closet and a basin on each side of the wall between the two, and inside it their cold water, from
+    // the outside wall and down to each
+    const quarter = Math.PI / 2;
+    const fixtures: [string, number, number, number][] = [['pf-wc', 14670, 10600, -quarter], ['pf-basin', 14725, 9400, quarter],
+      ['pf-wc', 15330, 11000, quarter], ['pf-basin', 15275, 9400, -quarter]];
+    for (const [typeId, x, y, rot] of fixtures) add({ cat: 'plumbFixture', typeId, levelId: L1.id, p: [x, y], rot, offset: 0 });
     const DCW = (d: number) => ({ typeId: 'pt-copper', system: 'sys-dcw', d });
-    const taps = [[13500, 11390, 1000], [14320, 11495, 600], [16500, 11390, 1000], [17320, 11495, 600]];
-    const xs = [12300, ...taps.map((t) => t[0])];
-    for (let i = 1; i < xs.length; i++) run('pipe', [[xs[i - 1], 11000, 3000], [xs[i], 11000, 3000]], DCW(25));
-    for (const [x, y, z] of taps) run('pipe', [[x, 11000, 3000], [x, y, 3000], [x, y, z]], DCW(15));
+    let from = 11950;
+    for (const [y, z] of [[11000, 1000], [10600, 1000], [9480, 600], [9320, 600]]) {
+      run('pipe', [[15000, from, 3000], [15000, y, 3000]], DCW(25));
+      run('pipe', [[15000, y, 3000], [15000, y, z]], DCW(15));
+      from = y;
+    }
   });
 }

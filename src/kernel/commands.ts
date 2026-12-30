@@ -8,6 +8,7 @@
 import { app, shell } from '../ctx.js';
 import { commandReason } from './permissions.js';
 import { shortcuts, viewKinds } from './api.js';
+import { defaultKeys, keysNow, type KeyKind } from './keymap.js';
 import type { CommandDefinition, CommandState, CommandStateRequest, RegisteredCommand } from '../plugin-api/commands.js';
 import type { PluginTool } from '../plugin-api/tools.js';
 import { entryIn } from '../core/lists.js';
@@ -16,6 +17,8 @@ import { entryIn } from '../core/lists.js';
 export type Command = RegisteredCommand & { readonly [field: string]: unknown };
 
 const C: Map<string, Command> = new Map();
+/** The keys a command was registered with: its own, and those of shortcuts.register(keys, commandId). */
+const given = (c: Command): string[] => [...(c.keys || []), ...shortcuts.entries().filter(([, id]) => id === c.id).map(([k]) => k)];
 
 // States set from outside (setState): id -> { hidden, disabled, reason }.
 const STATES: Map<string, CommandStateRequest[]> = new Map();
@@ -90,21 +93,35 @@ export const commands = {
     if (!['undo', 'redo', 'delete', 'save', 'zoomFit', 'select', 'copyClipboard', 'paste', 'typeProps', 'props'].includes(id)) shell().lastCommand = id;
     return out;
   },
-  shortcutMap() {
+  /** The keys of a kind that run a command now: the ones chosen for it, or the ones it comes with (src/kernel/keymap.js). */
+  keysOf(id: string, kind: KeyKind): string[] {
+    const c = C.get(id);
+    return c ? keysNow(id, kind, given(c), (other) => C.has(other)) : [];
+  },
+  /** The keys of a kind that a command comes with. */
+  defaultKeysOf(id: string, kind: KeyKind): string[] {
+    const c = C.get(id);
+    return c ? defaultKeys(id, kind, given(c)) : [];
+  },
+  /** Which command each key runs now: the letters typed one after another, and the function keys and those held with Ctrl or Alt. */
+  shortcutMap(kinds: readonly KeyKind[] = ['pairs', 'chords']) {
     const m: Map<string, string> = new Map();
-    for (const c of C.values()) for (const k of c.keys || []) m.set(k, c.id);
-    for (const [k, id] of shortcuts.entries()) if (C.has(id)) m.set(k, id); // shortcuts.register(keys, commandId)
+    for (const kind of kinds) for (const id of C.keys()) for (const k of this.keysOf(id, kind)) m.set(k, id);
+    // (where two commands come with one key, it is the one of shortcuts.register(keys, commandId))
+    for (const [k, id] of shortcuts.entries()) if (kinds.some((kind) => this.keysOf(id, kind).includes(k))) m.set(k, id);
     return m;
   },
   search(q: string) {
     const out: Command[] = [];
+    const keys = new Map([...C.keys()].map((id) => [id, [...this.keysOf(id, 'pairs'), ...this.keysOf(id, 'chords')]]));
+    const exact = (c: Command) => !!keys.get(c.id)?.some((k) => k.toLowerCase() === q);
     for (const c of C.values()) {
       // where it is in the ribbon too (mode, tab, panel), so "analyze" finds what that mode holds
       // and its other names (`also`: "Line Weights" finds Line Styles)
-      const hay = `${c.label} ${(c.also || []).join(' ')} ${c.keys.join(' ')} ${c.path || ''} ${app.ribbon?.where?.(c.id) || ''}`.toLowerCase();
-      if (hay.includes(q) || c.keys.some((k) => k.toLowerCase() === q)) out.push(c);
+      const hay = `${c.label} ${(c.also || []).join(' ')} ${keys.get(c.id)?.join(' ')} ${c.path || ''} ${app.ribbon?.where?.(c.id) || ''}`.toLowerCase();
+      if (hay.includes(q)) out.push(c);
     }
-    return out.sort((a, b) => (a.keys.some((k) => k.toLowerCase() === q) ? -1 : 0) - (b.keys.some((k) => k.toLowerCase() === q) ? -1 : 0));
+    return out.sort((a, b) => (exact(a) ? -1 : 0) - (exact(b) ? -1 : 0));
   },
 };
 

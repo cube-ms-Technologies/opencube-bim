@@ -7,6 +7,7 @@
 //   { head: 'Export', order }               a heading
 //   { separator: true, order }              a line
 import { fileMenu } from '../kernel/api.js';
+import { keyNow } from './controls.js';
 import { commands } from '../kernel/commands.js';
 
 /** An entry of fileMenu as this reads it: any of the kinds fileMenu.add takes. */
@@ -27,7 +28,7 @@ export function fileMenuItems(): FileMenuItem[] {
     else if (e.when && !e.when()) continue;
     else if (e.command) {
       const cmd = e.command, c = commands.get(cmd);
-      if (c) items.push({ label: text(e.label) || c.label, key: e.key, run: () => commands.run(cmd) });
+      if (c) items.push({ label: text(e.label) || c.label, key: keyNow(e.key), run: () => commands.run(cmd) });
     } else if (typeof e.run === 'function') items.push({ label: text(e.label), key: e.key, run: e.run });
   }
   // no line or heading with nothing under it, no two lines together, no line first or last

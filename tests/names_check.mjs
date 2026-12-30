@@ -17,7 +17,7 @@
 //               an annotated tag's message, a branch's or a tag's name (and one REF_NAMES gives), and with
 //               --all a branch HEAD does not reach; each is said by where, never by the name. Without
 //               names it passes by hand, fails in CI, fails on Dependabot saying how to add the secret,
-//               and passes on a pull request from a fork
+//               and passes on a pull request from a fork and in a fork, which names.yml tells it of
 //   packages    a file vendor/manifest.json says is a published package's (which CI checks against it)
 //               is left out; the repository's own files in vendor/ are read
 // Git runs with no global or system configuration (GIT_CONFIG_GLOBAL=/dev/null, GIT_CONFIG_NOSYSTEM=1), so
@@ -161,6 +161,8 @@ r = t.run({ FORBIDDEN_NAMES: '', CI: 'true', FROM_FORK: 'false', FROM_DEPENDABOT
 ok(r.status === 1 && /Dependabot/.test(r.stdout) && /MAINTAINERS\.md/.test(r.stdout), 'without names on a Dependabot pull request it fails, saying how a maintainer adds the secret for Dependabot');
 r = t.run({ FORBIDDEN_NAMES: '', CI: 'true', FROM_FORK: 'true' });
 ok(r.status === 0 && /from a fork/.test(r.stdout), 'but on a pull request from a fork, which gets no secrets, it passes and says so');
+ok(/^ +FROM_FORK: \$\{\{ github\.event\.repository\.fork \|\| \(github\.event_name == 'pull_request' && /m.test(fs.readFileSync(new URL('../.github/workflows/names.yml', import.meta.url), 'utf8')),
+  'and so it does in a fork, which has no such secret: names.yml says when a run is in one');
 // a package's file, as the manifest maps it, is left out; a file of the same component that is the repository's own is read
 t = repo();
 t.write('vendor/manifest.json', JSON.stringify({ components: [{ id: 'pkg', files: ['vendor/pkg/'], npm: { package: 'pkg@1.0.0', tarball: 'https://registry.npmjs.org/pkg/-/pkg-1.0.0.tgz', integrity: 'sha512-x', files: { 'vendor/pkg/lib.js': 'dist/lib.js' } } }] }));

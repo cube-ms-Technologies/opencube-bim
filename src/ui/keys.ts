@@ -3,7 +3,9 @@
 
 // The keyboard, for the whole window: what a key does when no field has it. Shell.onKey hands every
 // key here; the steps run in order, and the first that takes the key ends it.
+import { startScreenKey } from './startScreen.js';
 import { app } from '../ctx.js';
+import { keyStyle, runChord } from './controls.js';
 import type { Shell } from './shell.js';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -14,7 +16,7 @@ export function shellKey(ui: Shell, e: KeyboardEvent) {
   const k = e.key;
   if (ctrl && k.toLowerCase() === 'k') { e.preventDefault(); $('search').focus(); $<HTMLInputElement>('search').select(); return; }
   if (k === 'Escape') { e.preventDefault(); ui.closeMenus(); ui.keyBuf = ''; ui.escape(); return; }
-  if (functionKey(e, k, ctrl)) return;
+  if (!ctrl && runChord(e)) return;
   if (app.tool?.onKey?.(e)) { ui.activeView?.schedule?.(); return; }
   if (ctrl) { ctrlKey(ui, e, k); return; }
   // walking: the letters that reach here (src/views/walk.js keeps its own) run only the shortcuts
@@ -54,17 +56,9 @@ function notOurKey(e: KeyboardEvent): boolean {
   // (a dialog open: Escape closes the one on top, and the key goes no further, so it closes no other;
   // one pressed in a dialog is the dialog's, whose fields may use it first: src/ui/dialogs.js)
   if (document.querySelector('.modal-back')) { if (e.key === 'Escape' && !t?.closest?.('.modal-back')) { e.stopPropagation(); app.dialogs.closeTop(); } return true; }
+  if (startScreenKey(e)) return true; // (nothing behind the start screen is worked from the keyboard)
   // (the Object Editor takes the keys first while it is in use, and not while it is minimised or another
   // window was clicked last: plugins/object-editor/editor.ts)
-  return false;
-}
-
-/** A function key with a command of its own (F8: the 3D views' overlays). */
-function functionKey(e: KeyboardEvent, k: string, ctrl: boolean): boolean {
-  if (/^F\d{1,2}$/.test(k) && !ctrl && !e.altKey && !e.shiftKey) {
-    const id = app.commands.shortcutMap().get(k);
-    if (id) { e.preventDefault(); app.commands.run(id); return true; }
-  }
   return false;
 }
 
@@ -76,11 +70,8 @@ function ctrlKey(ui: Shell, e: KeyboardEvent, k: string) {
     app.commands.nudgeUp(k === 'ArrowUp' ? inc : -inc);
     return;
   }
-  const lk = k.toLowerCase();
-  const map: { [key: string]: string } = { z: 'undo', y: 'redo', s: e.shiftKey ? 'saveAs' : 'save', o: 'open', c: 'copyClipboard', x: 'cutClipboard', v: 'paste', p: 'print', a: 'selectAllVisible' };
-  if (lk === 'z' && e.shiftKey) { e.preventDefault(); app.commands.run('redo'); return; }
   if (k === 'Tab') { e.preventDefault(); ui.cycleView(e.shiftKey ? -1 : 1); return; }
-  if (map[lk] && app.commands.get(map[lk])) { e.preventDefault(); app.commands.run(map[lk]); }
+  runChord(e);
 }
 
 /** Delete, and Enter: the last command again, or the end of the tool with the command line on. */
@@ -116,6 +107,14 @@ function nudgeKey(ui: Shell, e: KeyboardEvent, k: string): boolean {
 function typedKey(ui: Shell, e: KeyboardEvent, k: string): boolean {
   // the command line takes what is typed (Settings > Command line); F2 opens its history
   if (k === 'F2' && app.cmdline?.on && app.selection.size !== 1) { e.preventDefault(); app.cmdline.toggleHistory(); return true; }
+  // one letter starts a tool, where that was chosen (File > Set Up the Interface), unless the command line is asking something
+  if (keyStyle() === 'single' && !app.cmdline?.sub && /^[a-zA-Z]$/.test(k) && !e.altKey) {
+    e.preventDefault();
+    const id = app.commands.shortcutMap(['single']).get(k.toUpperCase());
+    if (!id) ui.setPrompt(`${k.toUpperCase()} starts no tool. Ctrl+K finds any command.`);
+    else if (!e.repeat) app.commands.run(id);
+    return true;
+  }
   if (app.cmdline?.takeKey(e)) return true;
   // typed lengths while drawing
   if (/^[0-9.=-]$/.test(k) && app.tool?.acceptsLength && ui.activeView?.cursor) {

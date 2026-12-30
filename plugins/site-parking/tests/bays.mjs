@@ -12,7 +12,7 @@
 //   ifc         it is written to IFC as an IfcBuildingElementProxy named Parking bay, with its body
 //   unloaded    the core has none of it; a project keeps its bays, which draw nothing; loading the
 //               plugin again draws them as before
-import { requirers, dependants } from '../../../tests/harness.mjs';
+import { dependants } from '../../../tests/harness.mjs';
 import fs from 'node:fs';
 
 const { app, actions } = await import('../../../src/plugin.js');
@@ -110,8 +110,8 @@ if (actions.list().some((a) => a.id === 'io.exportIFC')) {
 } else console.log('SKIP IFC: this edition has no IFC export');
 
 // ---------------------------------------------------------------- unloaded
-if (requirers(ID).length) console.log(`SKIP unloading: ${requirers(ID).join(', ')} require it`);
-else {
+// (after the plugins that require it: the sample clinic and hospital have a car park)
+{
   const order = dependants(ID);
   for (const id of order) await plugins.deactivate(id);
   await plugins.deactivate(ID);

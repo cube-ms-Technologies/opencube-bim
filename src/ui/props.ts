@@ -6,6 +6,7 @@
 // a card per group, a find box and chips to jump between groups); or the active tool's type, or
 // the active view's properties when nothing is selected.
 import { app, shell } from '../ctx.js';
+import { keyTip } from './controls.js';
 import { fieldReason } from '../kernel/permissions.js';
 import { propertySections, nested, categories, selectedKind, objectRuntime, viewKinds } from '../kernel/api.js';
 import { propSheet, catIcon, idCard } from './propsheet.js';
@@ -207,8 +208,8 @@ export class Props {
     }));
     // what plugins add under a class's properties: properties.addSection(cat, { id, render(els, ctx) })
     for (const c of new Set(els.map((e) => e.cat))) for (const sec of propertySections.of(c)) { const node = sec.render(els.filter((e) => e.cat === c), this.ctx()); if (node) body.append(node); }
-    if (els.some((e) => e.pinned)) body.append(note('Pinned elements cannot be moved. Unpin (UP) to edit their position.'));
-    if (this.lockAll) body.append(note(`Part of the group "${app.doc.type(app.doc.el(unitOf(els[0].id))?.typeId)?.name || ''}", so read-only here: Edit Group (EG) changes it in every copy.`));
+    if (els.some((e) => e.pinned)) body.append(note(`Pinned elements cannot be moved. Unpin${keyTip('UP')} to edit their position.`));
+    if (this.lockAll) body.append(note(`Part of the group "${app.doc.type(app.doc.el(unitOf(els[0].id))?.typeId)?.name || ''}", so read-only here: Edit Group${keyTip('EG')} changes it in every copy.`));
     if (els.length === 1 && els[0].id) body.append(this.foot(els[0]));
   }
 

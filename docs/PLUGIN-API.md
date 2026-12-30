@@ -226,6 +226,7 @@ Written by `node tools/plugin-api.mjs --write`; tests/plugin_module.mjs checks i
 - `ctx2d` (`src/ui/dom.js`): A canvas's 2D drawing context.
 - `describe` (`src/ui/hovercard.js`): What an element is, for the card.
 - `download` (`src/ui/widgets.js`)
+- `dragMode` (`src/ui/controls.js`): Whether a drag orbits or pans, or neither.
 - `esc` (`src/ui/widgets.js`): Text made safe to put in HTML.
 - `h` (`src/ui/widgets.js`): Makes an element of a tag, its attributes (ElementAttrs) and its children (nodes, or text).
 - `icon` (`src/ui/icons.js`): White fills take the theme's paper colour, so icons work in dark mode.
@@ -247,6 +248,7 @@ Written by `node tools/plugin-api.mjs --write`; tests/plugin_module.mjs checks i
 - `viewIcon` (`src/ui/shell.js`)
 - `viewKindLabel` (`src/ui/props.js`)
 - `viewTitle` (`src/ui/shell.js`)
+- `wheelMove` (`src/ui/controls.js`): What a turn of the wheel does.
 - `ViewController` (type, `src/ui/shell.js`): A view's controller as the shell and the window layout drive it (what views.registerKind's controller(viewId) makes).
 
 ## `src/plugin/views.js` (provisional)
@@ -351,7 +353,10 @@ Written by `node tools/plugin-api.mjs --write`; tests/plugin_module.mjs checks i
 - `evaluateFamily` (`plugins/families-runtime/build.js`): Full evaluation of a family for a set of input values.
 - `formulaEditing` (`plugins/families-runtime/formulas.js`)
 - `isPlainNumber` (`plugins/families-runtime/expr.js`): True when a field is a literal number (so it can be dragged/edited directly).
+- `leaveOut` (`plugins/families-runtime/sample.js`): Leaves elements out of the plans, sections and elevations a project has.
 - `paramNames` (`plugins/families-runtime/build.js`)
+- `plantHedge` (`plugins/families-runtime/sample.js`): A clipped hedge, w along x and d along y.
+- `plantTree` (`plugins/families-runtime/sample.js`): A tree of a height.
 - `profileLoops` (`plugins/families-runtime/forms.js`): A sweep's profile from its spec.
 - `resolveValues` (`plugins/families-runtime/build.js`): Resolve every parameter for a set of input values (type values + instance values).
 - `FamilyDraft` (type, `plugins/families-runtime/build.js`): An object definition that may not be in a project yet.

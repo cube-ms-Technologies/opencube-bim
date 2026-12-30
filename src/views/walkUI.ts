@@ -5,6 +5,7 @@
 // through the same contribution points plugins use. Its commands are in src/ui/commands.js; the
 // walk itself is src/views/walk.js.
 import { app } from '../ctx.js';
+import { keyNow } from '../ui/controls.js';
 import { settingsSections, contextMenus } from '../kernel/api.js';
 import { PEOPLE, DEFAULT_PERSON, personOf, personThumb, thirdPersonOffered } from './people.js';
 import { branding } from '../ui/brand.js';
@@ -49,7 +50,7 @@ function walkFromHere({ view: v, event: e }: MenuCtx): ContextMenuItem[] | null 
   const r = v.over?.getBoundingClientRect?.();
   if (!r) return null;
   const p = v.toModel(e.clientX - r.left, e.clientY - r.top), levelId = v.view.levelId;
-  return ['-', { label: 'Walk from Here', key: 'WK', run: () => app.commands.run('walkFrom', { p, levelId, yaw: Math.PI / 2 }) }];
+  return ['-', { label: 'Walk from Here', key: keyNow('WK'), run: () => app.commands.run('walkFrom', { p, levelId, yaw: Math.PI / 2 }) }];
 }
 
 settingsSections.add({ key: 'walk', title: 'Walk', order: 100, rows: settingsRows });

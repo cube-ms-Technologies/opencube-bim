@@ -90,8 +90,9 @@ export function mepCompParts(g: CompGeo) {
       out[0] = cyl(0, 0, Math.min(W, D), 0, H);
       break;
     case 'wc':
-      B(0, D - 120, 300 + 60, W * 0.9, 100, 60);
-      out.push(cyl(0, -D * 0.2, Math.min(W, D * 0.7), 300, 420, g.mat));
+      // on the wall: its body, the bowl in front of it, and the seat
+      B(0, D - 130, H * 0.6, W * 0.65, 130, H * 0.4);
+      out.push(cyl(0, -D * 0.2, Math.min(W, D * 0.7) * 0.8, H * 0.35, H * 0.95, g.mat), cyl(0, -D * 0.2, Math.min(W, D * 0.7), H * 0.95, H * 1.05, g.mat));
       break;
     case 'basin':
       B(0, 0, H - 75, W, D, 75);

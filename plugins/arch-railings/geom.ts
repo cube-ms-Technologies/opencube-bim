@@ -101,11 +101,8 @@ export function railingParts(g: RailingGeo | null): PartData[] {
       box(null, [x, y, z + H / 2], X, Y, Z, bs / 2, bs / 2, H / 2, rail);
     }
     carry = (sp - ((L2 - carry) % sp)) % sp;
-    if (glass) {
-      const dz = 100;
-      const quad = (pp: Vec3, qq: Vec3) => glass.quad([pp[0], pp[1], pp[2] + dz], [qq[0], qq[1], qq[2] + dz], [qq[0], qq[1], qq[2] + H - 80], [pp[0], pp[1], pp[2] + H - 80]);
-      quad(p, q);
-    }
+    // (a pane 12 mm thick, as a railing built on profiles has)
+    if (glass && H > 230) glass.pos.push(...sweepPos([p, q], { outer: [[-6, 100], [6, 100], [6, H - 80], [-6, H - 80]], holes: [] }, { mode: 'vertical', joins: 'butt' }));
   }
   if (glass) parts.push(glass);
   return parts;

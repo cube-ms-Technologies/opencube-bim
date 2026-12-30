@@ -425,6 +425,15 @@ format, Save writes the project's JSON (`.json`).
 The third setting is `"walkPeople": false`, for an edition that leaves Walk's people out (models
 this repository does not carry, so the open edition says it): Walk is then in first person only.
 
+The fourth is `"startScreen": false`, for an edition that opens a project at once: the one this
+browser autosaved last, or else the sample. The app otherwise starts on the start screen
+(`src/ui/startScreen.js`), which offers the project left last, the others the browser keeps, a new
+project, a file and the projects to start from (`starters.register`), after a first visit's choice of
+layout, theme, mouse and keyboard (`src/ui/setup.js`), and says who the edition is from
+its `branding`: its `about` in the welcome, its `links` at the foot, and, where `sourceUrl` is a
+repository on GitHub, that repository's documentation and issues. The event `ready` comes when a
+project is open, not when the screen shows. File > Start Screen shows it in either kind of edition.
+
 ### What an edition's earlier builds kept
 
 The app keeps its settings in the browser under one name, `opencube` (`opencube.prefs`,
@@ -965,6 +974,10 @@ lines between them; at the end without one). `views.explorerItem` adds an entry 
 Explorer's menu of a view of a kind, which runs its command with the view's id (or with
 `arg(view)`); entries go by `order` around the kernel's own (Export PDF at 20, Export to CSV for a
 schedule), and a sheet's end with a line.
+A command's `keys`, and those of `shortcuts.register`, are what it comes with: two or three letters or digits
+(`'KI'`), a function key (`'F9'`) or a key with Ctrl or Alt (`'Ctrl+Shift+E'`, `'Alt+K'`; Ctrl is also a Mac's
+Command). Whoever uses the app may choose others in Keyboard Shortcuts, and a key they chose for another command is
+that command's, so a plugin's text should not promise a key.
 `commands.setState` is how anything hides or switches off a command; the ribbon, shortcuts, the
 command line and command search all follow it. A panel is a part of the window that docks, tabs
 and floats with the others; `spot` says where it opens the first time, and `app.ui.win.toggle(id)`
@@ -1170,7 +1183,7 @@ api.views.graphics((doc, view) => ({ hidden: (el) => false, ov: (el) => override
 api.project.location((doc) => ({ lat, lon, elevation, north }) || null);
 api.catalog.library({ family: (type) => family || null, conns: (type) => connectors });
 api.sample.contribute(({ doc, storeys, add, made }) => { doc.run('Sample kiosk', () => { made.kiosk = add({ cat: 'kiosk', ... }); }); }, { order: 250 });
-api.starters.register('kiosk-mall', { label: 'Kiosk mall', order: 30, build: (identity) => doc, opened: 'Kiosk mall opened.' });
+api.starters.register('kiosk-mall', { label: 'Kiosk mall', about: 'Forty kiosks on two floors', elements: 900, order: 30, build: (identity) => doc, opened: 'Kiosk mall opened.' });
 ```
 
 A plan kind is a kind of plan besides the floor plan (`planView(doc, levelId, 'kiosks')`): its cut

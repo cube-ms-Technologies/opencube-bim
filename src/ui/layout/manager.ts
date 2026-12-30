@@ -9,6 +9,7 @@
 // are blocked; they run on this page's JavaScript and model, so edits show everywhere at once.
 import { panels } from '../../kernel/api.js';
 import { app } from '../../ctx.js';
+import { keyNow } from '../controls.js';
 import * as M from './model.js';
 import { icon } from '../icons.js';
 import { viewIcon, blockNativeMenu } from '../shell.js';
@@ -190,6 +191,11 @@ export class LayoutManager {
   spot(item: string): Spot {
     if (isView(item)) return { doc: true };
     const s: Spot = { ...(this.panels.get(item)?.spot || { dock: 'left' }) };
+    // with the tool palette down the left, Properties is at the right, and the other panels keep the left to themselves
+    if (app.prefs?.uiMode === 'palette') {
+      if (item === 'properties') return { dock: 'right' };
+      if (s.below) s.below = s.below.filter((i) => i !== 'properties');
+    }
     if (s.corner === 'br' && this.G && s.w && s.h) { s.x = Math.max(12, this.G.model.w - s.w - 12); s.y = Math.max(12, this.G.model.h - s.h - 12); }
     return s;
   }
@@ -296,6 +302,17 @@ export class LayoutManager {
     if (!L) return null;
     for (const p of L.pops) p.kind = 'page'; // browser windows cannot reopen by themselves
     return M.separate(L, (item) => this.spot(item)); // older saved layouts may mix panels and views
+  }
+  /** Properties to the side the layout of the tools has it on (Ribbon.setLayout), unless it was put somewhere else. */
+  placeProperties() {
+    if (this.preset !== 'default') return;
+    if (!this.edited && app.doc) { this.applyPreset('default'); return; }
+    const right = app.prefs?.uiMode === 'palette', fid = M.frameOf(this.L, 'properties');
+    if (!fid || this.posOf(fid) !== (right ? 'left' : 'right')) return;
+    const under = M.frameOf(this.L, 'browser');
+    const to: Target = !right && under && this.posOf(under) === 'left' ? { type: 'split', fid: under, dir: 'top' }
+      : { type: 'dock', side: right ? 'right' : 'left' };
+    this.commit(M.move(this.L, ['properties'], 'properties', to));
   }
   startLayout() {
     let L = M.blank();
@@ -820,7 +837,7 @@ export class LayoutManager {
       { label: 'Float', run: () => { this.commit(M.move(this.L, [item], item, { type: 'float', x: 60, y: 40 }), { edit: true }); this.afterMove(item); } },
       { label: 'Close', run: () => this.close(item) },
     ];
-    if (isView(item)) items.push({ label: 'Close other views', run: () => this.shell.closeInactive() }, '-', { label: 'Tile views', key: 'WT', run: () => this.tile() }, { label: 'Tab views', key: 'TW', run: () => this.tabs() });
+    if (isView(item)) items.push({ label: 'Close other views', run: () => this.shell.closeInactive() }, '-', { label: 'Tile views', key: keyNow('WT'), run: () => this.tile() }, { label: 'Tab views', key: keyNow('TW'), run: () => this.tabs() });
     this.shell.menu(e.clientX, e.clientY, items);
   }
 

@@ -21,6 +21,7 @@ import { HoverCard } from './hovercard.js';
 import { SEL_TOGGLES, selOn, setSel } from './selectable.js';
 import { viewMenuItems } from './viewLinks.js';
 import { APP_NAME, showBrand, uiIcon, WIN_MAX, WIN_RESTORE } from './brand.js';
+import { sideways } from './sideways.js';
 import { esc } from './widgets.js';
 import { shellKey } from './keys.js';
 import type { ChangeEvent, Doc, LevelRec, ViewRec } from '../model/doc.js';
@@ -31,6 +32,7 @@ import type { PluginTool, ToolOption } from '../plugin-api/tools.js';
 import type { Bbox, Tool } from '../tools/tool.js';
 import type { DisplayList, SectionGeometry } from '../views/display.js';
 import type { Walk } from '../views/walk.js';
+import { keyNow, keysOf, keyTip } from './controls.js';
 
 // (the page's own elements: they are there from the start)
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -190,7 +192,9 @@ export class Shell {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && app.files?.autosavePending?.()) app.files.autosaveNow(); });
     $('search').addEventListener('keydown', (e) => this.onSearchKey(e));
     $('search').addEventListener('input', () => this.showSearch());
-    $('search').addEventListener('blur', () => setTimeout(() => this.closeMenus(), 150));
+    $('search').addEventListener('blur', () => setTimeout(() => {
+      if (!document.activeElement?.closest('.menu')) this.closeMenus(); // (Down goes into its list)
+    }, 150));
     // The shell: portal bar and project window header
     // (the edition's logo where it gives one, else the openCUBE mark where it names it; else the product's
     // name stands alone: showBrand in ui/brand.js)
@@ -292,7 +296,7 @@ export class Shell {
     const ver = $('dw-ver');
     const saved = app.files?.savedName;
     ver.textContent = dirty ? 'Unsaved changes' : saved ? `Saved to ${saved}` : 'No unsaved changes';
-    ver.title = 'Changes are kept in this browser as you work. Save (Ctrl+S) writes the project file.';
+    ver.title = `Changes are kept in this browser as you work. Save${keyTip('Ctrl+S')} writes the project file.`;
     ver.classList.toggle('dirty', dirty);
     document.title = `${name}${dirty ? ' *' : ''}${v ? ` · ${viewTitle(v)}` : ''} · ${APP_NAME}`;
   }
@@ -504,6 +508,7 @@ export class Shell {
     const av = this.activeView;
     const grid = document.createElement('div');
     grid.className = 'ob-grid';
+    sideways(grid);
     if (tool?.drawsIn3d && av?.kind === '3d') {
       // drawing in 3D: the storey of the working plane
       grid.appendChild(this.optionControl({ kind: 'select', label: 'Storey:', value: av.drawLevelId?.() || '', options: app.doc.levels().map((l: LevelRec) => [l.id, l.name]), onChange: (id) => av.setDrawLevel?.(id) }));
@@ -705,7 +710,9 @@ export class Shell {
 
   menu(x: number, y: number, items: readonly MenuItem[], cls = '') {
     const opener = document.activeElement;
-    const fromKeyboard = (() => { try { return !!opener?.matches?.(':focus-visible') && opener !== document.body; } catch { return false; } })();
+    // (not the command search, which is still being typed in as its list shows)
+    const fromKeyboard = opener?.id !== 'search'
+      && (() => { try { return !!opener?.matches?.(':focus-visible') && opener !== document.body; } catch { return false; } })();
     this.closeMenus();
     const m = document.createElement('div');
     m.className = `menu ${cls}`;
@@ -819,7 +826,7 @@ export class Shell {
     // what is added to the menu (contextMenu.add in src/kernel/api.js): Walk from Here in a plan, and what plugins add
     for (const add of contextMenus.all()) { const more = add({ view: v, event: e, selection: sel }); if (more?.length) items.push(...more as MenuItem[]); } // ('-' the only text: a separator)
     items.push('-', { label: 'Properties', run: () => { return this.win.show('properties'); } });
-    this.menu(e.clientX, e.clientY, items);
+    this.menu(e.clientX, e.clientY, items.map((it) => (typeof it === 'object' && it.key ? { ...it, key: keyNow(it.key) } : it)));
     void v;
   }
 
@@ -841,7 +848,7 @@ export class Shell {
   shortcutKey(k: string, allow: ((id: string) => unknown) | null = null) {
     clearTimeout(this.keyTimer);
     this.keyBuf = (this.keyBuf + k.toUpperCase()).slice(-3);
-    const sc = app.commands.shortcutMap();
+    const sc = app.commands.shortcutMap(['pairs']);
     if (allow) for (const [s, id] of [...sc]) if (!allow(id)) sc.delete(s);
     const hit = [this.keyBuf, this.keyBuf.slice(-2)].find((b) => b.length >= 2 && sc.has(b));
     const id = hit && sc.get(hit);
@@ -864,11 +871,15 @@ export class Shell {
     const hits: Command[] = app.commands.search(q).slice(0, 12);
     const r = $('search').getBoundingClientRect();
     this.searchHits = hits;
-    this.menu(r.left, r.bottom + 2, hits.length ? hits.map((c) => ({ label: c.label, key: c.keys?.[0], run: () => { $<HTMLInputElement>('search').value = ''; app.commands.run(c.id); } })) : [{ label: 'No matching command', disabled: true }]);
+    this.menu(r.left, r.bottom + 2, hits.length ? hits.map((c) => ({ label: c.label, key: keysOf(c.id)[0], run: () => { $<HTMLInputElement>('search').value = ''; app.commands.run(c.id); } })) : [{ label: 'No matching command', disabled: true }]);
   }
   onSearchKey(e: KeyboardEvent) {
     e.stopPropagation();
     if (e.key === 'Enter' && this.searchHits?.length) { const c = this.searchHits[0]; $<HTMLInputElement>('search').value = ''; this.closeMenus(); $('search').blur(); app.commands.run(c.id); }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      document.querySelector<HTMLElement>('.menu [role=menuitem]:not([aria-disabled=true])')?.focus();
+    }
     if (e.key === 'Escape') { $<HTMLInputElement>('search').value = ''; this.closeMenus(); $('search').blur(); }
   }
 

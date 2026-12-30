@@ -31,7 +31,7 @@ export interface Member {
   obj: Mesh | Edges;
   /** The element. */
   id: string;
-  /** Its batch: 'm|<material>' for faces, 'e' for edges. */
+  /** Its batch: 'm|<material>' for faces, 'e' for edges, 'e|soft' for those of materials drawn without them when shaded. */
   key: string;
   /** Its geometry's box (mm, from the scene's origin). */
   box: Box3;
@@ -77,7 +77,7 @@ export interface Chunk {
 }
 
 /** How the batches draw a frame (Batches.style): which show, the faces' material by material id, the edges' material, and the smallest element drawn (mm). */
-export interface BatchStyle { meshes: boolean; edges: boolean; mat(matId: string): Material; edgeMat: Material; minSize?: number }
+export interface BatchStyle { meshes: boolean; edges: boolean; softEdges: boolean; mat(matId: string): Material; edgeMat: Material; minSize?: number }
 
 export const CHUNK_VERTS = 180000; // 60 000 triangles, or 90 000 edges
 
@@ -180,7 +180,7 @@ export class Batches {
       for (const m of spatialOrder(list)) {
         let c = chunks[chunks.length - 1];
         if (!c || c.verts + m.count > CHUNK_VERTS) {
-          c = { key, kind: key === 'e' ? 'line' : 'mesh', members: new Set(), verts: 0, obj: null, order: [] } as Partial<Chunk> as Chunk;
+          c = { key, kind: key[0] === 'e' ? 'line' : 'mesh', members: new Set(), verts: 0, obj: null, order: [] } as Partial<Chunk> as Chunk;
           chunks.push(c);
         }
         c.members.add(m);
@@ -308,11 +308,11 @@ export class Batches {
   }
 
   // Before a frame: which batches show and with what material. mat(key) -> the faces' material.
-  style({ meshes, edges, mat, edgeMat, minSize = 0 }: BatchStyle): void {
+  style({ meshes, edges, softEdges, mat, edgeMat, minSize = 0 }: BatchStyle): void {
     for (const [key, list] of this.chunks) {
       for (const c of list) {
         if (!c.obj) continue;
-        const on = c.kind === 'mesh' ? meshes : edges;
+        const on = c.kind === 'mesh' ? meshes : edges && (softEdges || key === 'e');
         c.obj.visible = !!on;
         // flags changed since the last frame: those ranges, or the whole buffer when many changed
         if (c.all || c.ranges.length) {

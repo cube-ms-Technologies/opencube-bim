@@ -14,7 +14,11 @@ import { deleteElements, moveElements, raiseElements } from '../model/ops.js';
 import { view3d } from '../model/views.js';
 import { defaultSectionBox } from './props.js';
 import { catOf } from '../model/categories.js';
+import { openStartScreen } from './startScreen.js';
+import { setupDialog } from './setup.js';
+import { takeTour } from './tour.js';
 import { cycleTheme } from './theme.js';
+import { keyTip } from './controls.js';
 import { APP_NAME } from './brand.js';
 import { parseSubRef } from '../model/nested.js';
 import * as groupUI from './groups.js';
@@ -48,6 +52,8 @@ const sel = () => [...app.selection].filter((id) => app.doc.el(id));
 
 // ---------------------------------------------------------------- file
 def('new', 'New Project', 'new', () => app.files.newProject(), { path: 'File' });
+def('tour', 'Take the Tour', 'help', () => takeTour(), { path: 'File' });
+def('startScreen', 'Start Screen', 'open', () => openStartScreen(), { path: 'File' });
 def('open', 'Open...', 'open', () => app.files.open(), { path: 'File' });
 def('save', 'Save', 'save', () => app.files.save(), { path: 'File' });
 def('saveAs', 'Save As...', 'save', () => app.files.save(true), { path: 'File' });
@@ -81,7 +87,7 @@ def('delete', 'Delete', 'delete', () => {
   // (the action model.delete: src/model/actions.js; pinned elements and a group's members picked on their own stay)
   return actions.run('model.delete', { ids: real }).then(({ deleted, pinned, locked }) => {
     if (pinned.length) shell().toast(`${pinned.length} pinned element(s) were not deleted. Unpin them first.`, 'warn');
-    if (locked.length) shell().toast('That belongs to a group: delete it in Edit Group (EG), or select the whole group.', 'warn');
+    if (locked.length) shell().toast(`That belongs to a group: delete it in Edit Group${keyTip('EG')}, or select the whole group.`, 'warn');
     if (!deleted && (pinned.length || locked.length)) return;
     shell().setSelection([]);
     shell().setPrompt(`${deleted} element(s) deleted.`);
@@ -90,7 +96,7 @@ def('delete', 'Delete', 'delete', () => {
 def('copyClipboard', 'Copy to Clipboard', 'copyclip', () => clipboard(false), { path: 'Edit > Clipboard' });
 def('cutClipboard', 'Cut to Clipboard', 'cut', () => clipboard(true), { path: 'Edit > Clipboard' });
 def('paste', 'Paste', 'paste', () => {
-  if (!app.clip) { shell().toast('Copy something first (Ctrl+C).', 'warn'); return; }
+  if (!app.clip) { shell().toast(`Copy something first${keyTip('Ctrl+C')}.`, 'warn'); return; }
   shell().setTool(new PasteTool(app.clip));
 }, { path: 'Edit > Clipboard' });
 def('pasteSame', 'Paste in Place', 'paste', () => {
@@ -105,7 +111,7 @@ def('pasteSame', 'Paste in Place', 'paste', () => {
 }, { path: 'Edit > Clipboard' });
 def('pasteLevels', 'Paste to Storeys', 'paste', async () => {
   const clip = app.clip;
-  if (!clip) { shell().toast('Copy something first (Ctrl+C).', 'warn'); return; }
+  if (!clip) { shell().toast(`Copy something first${keyTip('Ctrl+C')}.`, 'warn'); return; }
   const lv = await app.dialogs.pickLevels();
   if (!lv?.length) return;
   const made: string[] = [];
@@ -160,7 +166,7 @@ def('matchType', 'Match Type', 'matchtype', tool(MatchTypeTool), { keys: ['MA'],
 def('props', 'Properties', 'props', () => shell().win.show('properties'), { keys: ['PP'], path: 'Edit > Properties' });
 def('typeProps', 'Type Settings', 'typeprops', () => {
   const el = app.doc.el(sel()[0]);
-  if (el?.cat === 'group') { shell().toast('A group\'s type is its members: Edit Group (EG) changes them; rename or duplicate it under Groups in the Project Explorer.'); return; }
+  if (el?.cat === 'group') { shell().toast(`A group's type is its members: Edit Group${keyTip('EG')} changes them; rename or duplicate it under Groups in the Project Explorer.`); return; }
   const tId = el?.typeId || (app.tool?.typeCat && shell().toolType(app.tool.typeCat));
   if (tId) app.dialogs.typeProperties(tId, { assignTo: el ? sel().filter((id) => app.doc.el(id)?.cat === el.cat) : [] });
   else shell().toast('Select an element that has a type.', 'warn');
@@ -192,9 +198,12 @@ def('closeInactive', 'Close Other Views', 'closeinactive', () => shell().closeIn
 def('tileViews', 'Tile Views', 'tile', () => shell().win.tile(), { keys: ['WT'], path: 'Views > Workspace' });
 // Minimal UI: one slim row of icons instead of the ribbon, or back (src/ui/ribbon.js)
 def('minimalUI', 'Minimal UI', 'uimin', () => app.ribbon?.setMinimal(!app.ribbon.minimal), { keys: ['MU'], path: 'Views > Workspace' });
+def('toolNames', 'Tool Names', 'uinames', () => app.ribbon?.setNames(!app.ribbon.namesIn(app.ribbon.layout)),
+  { path: 'Views > Workspace', tip: 'Show the tools\' names with their icons, or the icons only' });
+def('setupUI', 'Set Up the Interface...', 'uipalette', () => setupDialog(), { path: 'File' });
 // the 3D views' navigation cube, a walk's bar, map and cross, grips and markers, hidden or shown together
 def('overlays3d', '3D View Overlays', 'overlays', lazyFrom(() => import('../views/view3d.js'), 'toggleOverlays'), { keys: ['F8'], path: 'Views > Workspace' });
-def('commandLine', 'Command Line', 'cmdline', () => { const on = !app.cmdline?.on; app.cmdline?.setOn(on); shell().toast(on ? 'Command line on: type a command and press Enter or Space.' : 'Command line off. CI, or Settings > Command line, turns it on again.'); }, { keys: ['CI'], path: 'Views > Workspace' });
+def('commandLine', 'Command Line', 'cmdline', () => { const on = !app.cmdline?.on; app.cmdline?.setOn(on); shell().toast(on ? 'Command line on: type a command and press Enter or Space.' : `Command line off. Settings > Command line${keyTip('CI')} turns it on again.`); }, { keys: ['CI'], path: 'Views > Workspace' });
 def('tabViews', 'Tab Views', 'tabviews', () => shell().win.tabs(), { keys: ['TW'], path: 'Views > Workspace' });
 def('popOutView', 'Open View in New Window', 'popout', () => { const v = shell().activeView; if (v) shell().win.popOut(v.id); }, { path: 'Views > Workspace' });
 // panels: each button opens its panel at its default spot, or closes it wherever it is
@@ -232,7 +241,7 @@ function boxAround(ids: string[]) {
 // selected, it fits them.
 def('sectionBox', 'Clipping Box', 'sectionbox', () => {
   const v = shell().activeView;
-  if (v?.kind !== '3d') { shell().toast('The Clipping Box works in 3D views. Select elements and use Clip to Selection (BX) to see them in 3D.', 'warn'); return; }
+  if (v?.kind !== '3d') { shell().toast(`The Clipping Box works in 3D views. Select elements and use Clip to Selection${keyTip('BX')} to see them in 3D.`, 'warn'); return; }
   const box = v.view?.sectionBox ? null : boxAround(sel()) || defaultSectionBox();
   app.doc.run('Clipping Box', () => app.doc.patch('views', v.id, { sectionBox: box }));
   if (box) shell().setSelection([`sbox:${v.id}`]);
@@ -244,7 +253,7 @@ def('selectionBox', 'Clip to Selection', 'sectionbox', () => {
   let v = shell().activeView;
   if (!ids.length) {
     if (v?.kind === '3d') { app.commands.run('sectionBox'); return; }
-    shell().toast('Select elements first: Clip to Selection (BX) shows them in the 3D view inside a clipping box.', 'warn');
+    shell().toast(`Select elements first: Clip to Selection${keyTip('BX')} shows them in the 3D view inside a clipping box.`, 'warn');
     return;
   }
   const box = boxAround(ids);

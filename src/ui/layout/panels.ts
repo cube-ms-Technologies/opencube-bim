@@ -10,6 +10,7 @@ import { icon } from '../icons.js';
 import { catLabel } from '../../model/categories.js';
 import { isCatVisible } from '../../views/display.js';
 import { PREFS_KEY, applyTheme } from '../theme.js';
+import { keyTip } from '../controls.js';
 import { SEL_TOGGLES, selOn, setSel } from '../selectable.js';
 import { esc } from '../widgets.js';
 import type { Doc, ElementRec } from '../../model/doc.js';
@@ -232,18 +233,24 @@ class Settings extends LivePanel {
       part<HTMLButtonElement>(row, '.sw').onclick = () => { set(!on); this.render(); };
       return row;
     };
+    const button = (label: string, run: () => unknown, note: string) => {
+      const row = div('lp-switch', `<span><span class="lp-note">${esc(note)}</span></span>`);
+      row.prepend(Object.assign(document.createElement('button'), { className: 'btn sm', textContent: label, onclick: run }));
+      return row;
+    };
     section('snaps', 'Snaps', SNAPS.map(([k, l]) => sw(l, app.snaps[k] !== false, (v) => { app.snaps[k] = v; app.prefs.snaps = app.snaps; }, k === 'enabled' ? 'Hold Alt to ignore snaps for one pick' : '')));
     const theme = app.prefs.theme || 'system';
     section('display', 'Display', [
-      sw('Hairlines', app.thinLines, () => app.commands.run('thinLines'), 'Draw every line one pixel wide (TL)'),
+      sw('Hairlines', app.thinLines, () => app.commands.run('thinLines'), `Draw every line one pixel wide${keyTip('TL')}`),
       sw('Dark theme', theme === 'dark', (v) => applyTheme(v ? 'dark' : 'light'), theme === 'system' ? 'Following the system now' : ''),
-      sw('Minimal UI', app.prefs.uiMode === 'minimal', (v) => app.ribbon?.setMinimal(v), 'The tools as small icons on one slim row instead of the ribbon, for more room (MU)'),
+      button('Set up the interface...', () => app.commands.run('setupUI'), 'Light or dark, where the tools are, and how the mouse and the keyboard work'),
     ]);
     // the command line under the views (src/ui/cmdline.js): on unless turned off
     const cl = app.cmdline;
     section('cmdline', 'Command line', [
-      sw('Command line', cl?.on ?? app.prefs.cmdline !== false, (v) => cl?.setOn(v), 'Type commands, points (x,y  @dx,dy  @length<angle), lengths and tool options under the views; Enter or Space runs them (CI)'),
-      sw('Shortcuts without Enter', !!app.prefs.cmdlineInstant, (v) => { app.prefs.cmdlineInstant = v; }, 'Two-letter shortcuts (WA, DR, ...) run as soon as they are typed; longer names then need picking from the list'),
+      sw('Command line', cl?.on ?? app.prefs.cmdline !== false, (v) => cl?.setOn(v), `Type commands, points (x,y  @dx,dy  @length<angle), lengths and tool options under the views; Enter or Space runs them${keyTip('CI')}`),
+      sw('Shortcuts without Enter', !!app.prefs.cmdlineInstant, (v) => { app.prefs.cmdlineInstant = v; app.prefs.oneLetter = false; }, 'Two-letter shortcuts (WA, DR, ...) run as soon as they are typed; longer names then need picking from the list'),
+      button('Keyboard shortcuts...', () => app.commands.run('shortcuts'), 'See every shortcut, and choose your own'),
     ]);
     // what a click or a window can select (src/ui/selectable.js); also the switches at the right of the status bar
     const NOTES: { [key: string]: string } = {

@@ -166,7 +166,8 @@ const fakeIDB = () => {
 files.store.kv = kv0; // (the browser's own, where Recent projects are kept)
 {
   globalThis.indexedDB = fakeIDB();
-  const recent = async () => (await files.store.kv.get('recent')) || [];
+  const { recentEntries, recentText } = await import('../src/ui/recent.js');
+  const recent = async () => Promise.all((await recentEntries(files.store.kv)).map(async (r) => ({ ...r, json: await recentText(files.store.kv, r) })));
   const first = newProject({ clientId: 'save04', user: 'Asha' }, { name: 'Project Name' });
   first.run('Edit', () => first.patchMeta('info', { client: 'First' }));
   await files.remember(first); // (as File > New does with the project it discards)

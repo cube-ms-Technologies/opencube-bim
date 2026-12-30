@@ -12,9 +12,9 @@ export const PLUMBING_TYPES = [
   { id: 'pt-pvc', cat: 'pipe', family: 'Pipe', name: 'PVC - DWV', material: 'pvc', mat: 'm-pvc', bend: 1.0, d: 100 },
   // sanitary fixtures (z: floor)
   { id: 'pf-wc', cat: 'plumbFixture', family: 'Water Closet', name: 'Wall Hung - Concealed Cistern', shape: 'wc', w: 380, d: 560, h: 400, mat: 'm-porcelain', offset: 0, flow: 0.1,
-    conns: [C(0, -230, 1000, UP, 'pipe', 'DomesticColdWater', 15, 'Cold Water'), C(0, -180, 0, DOWN, 'pipe', 'Sanitary', 100, 'Sanitary')] },
+    conns: [C(0, 330, 1000, UP, 'pipe', 'DomesticColdWater', 15, 'Cold Water'), C(0, 330, 0, DOWN, 'pipe', 'Sanitary', 100, 'Sanitary')] },
   { id: 'pf-basin', cat: 'plumbFixture', family: 'Wash Basin', name: '550 x 450 Counter', shape: 'basin', w: 550, d: 450, h: 850, mat: 'm-porcelain', offset: 0, flow: 0.1,
-    conns: [C(-80, -180, 600, UP, 'pipe', 'DomesticColdWater', 15, 'Cold Water'), C(80, -180, 600, UP, 'pipe', 'DomesticHotWater', 15, 'Hot Water'), C(0, -150, 0, DOWN, 'pipe', 'Sanitary', 40, 'Waste')] },
+    conns: [C(-80, -275, 600, UP, 'pipe', 'DomesticColdWater', 15, 'Cold Water'), C(80, -275, 600, UP, 'pipe', 'DomesticHotWater', 15, 'Hot Water'), C(0, -275, 0, DOWN, 'pipe', 'Sanitary', 40, 'Waste')] },
   { id: 'pf-sink', cat: 'plumbFixture', family: 'Kitchen Sink', name: 'Single Bowl 1000 x 500', shape: 'sink', w: 1000, d: 500, h: 900, mat: 'm-steel', offset: 0, flow: 0.2,
     conns: [C(-80, -200, 650, UP, 'pipe', 'DomesticColdWater', 15, 'Cold Water'), C(80, -200, 650, UP, 'pipe', 'DomesticHotWater', 15, 'Hot Water'), C(0, -150, 0, DOWN, 'pipe', 'Sanitary', 50, 'Waste')] },
   { id: 'pf-fd', cat: 'plumbFixture', family: 'Floor Drain', name: '150 Square', shape: 'drain', w: 150, d: 150, h: 10, mat: 'm-steel', offset: 0, flow: 0.5,
