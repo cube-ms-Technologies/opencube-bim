@@ -13,12 +13,12 @@
 // that are not true of it (its manifest's "kernel": { "whatsNew": { "leaveOut": ["<entry id>:<place>"] } }:
 // setLeftOut); a note left out does not count against its entry, which shows whole without it.
 import { app } from '../ctx.js';
-import { SPARKLE, APP_NAME, branding } from './brand.js';
+import { SPARKLE, APP_NAME } from './brand.js';
+import { OLDER, sheets } from './whatsnewOlder.js';
 import { whatsNewNotes, whatsNewEntries } from '../kernel/api.js';
 import { esc } from './widgets.js';
 import { storageKey } from '../kernel/namespace.js';
 import { part } from './dom.js';
-import { EARLIER, sheets } from './whatsnewEarlier.js';
 import { entryIn } from '../core/lists.js';
 
 /** A title or a note: its text, or what makes it (for what names the edition). */
@@ -32,14 +32,17 @@ export interface ShownEntry { id: string; date: string; title: string; items: st
 
 const text = (t: Text): string => (typeof t === 'function' ? t() : t);
 
-// newest first (the oldest are in whatsnewEarlier.js); ids are unique and never reused. count: notes in all, the plugins' among them;
-// notes: the core's own, [place in the entry, text]
+// newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
+// notes: the core's own, [place in the entry, text]. Those of November 2026 are in whatsnewOlder.ts.
 export const WHATS_NEW: CoreEntry[] = [
   { id: '2026-12-30-main-menu', date: '2026-12-30', title: 'A main menu in groups, and a logo that leads to the start screen', count: 2, notes: [
     [0, 'The menu under the file badge shows all of its entries at once, in groups with pictures: files, export and import, objects, the project,'
       + ' the interface and help. The theme is chosen in it.'],
     [1, () => `The ${APP_NAME} logo at the top left opens the start screen. Your project stays open behind it: Back to it, or Escape, returns to it.`],
   ] },
+  { id: '2026-12-30-large-screens', date: '2026-12-30', title: 'A start screen for large monitors', count: 1, notes: [[0, 'The start screen fills a'
+    + ' large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown by a picture of its model, taken'
+    + ' while it is open, so one you have not opened since this update shows a cube.']] },
   { id: '2026-12-30-site-counts-visits', date: '2026-12-30', title: 'Where the site turns it on, its page counts visits', count: 1, notes: [
     [0, () => `Where the site that serves ${APP_NAME} turns on Google Analytics, its page counts visits: when, for how long, the site you came from, your`
       + ' browser, device and rough place. It is never told the name of a project or a file, what you type or make, or who you are. The app you run'
@@ -483,132 +486,7 @@ export const WHATS_NEW: CoreEntry[] = [
     count: 13,
     notes: [],
   },
-  {
-    id: '2026-11-29-plain-names-neutral-sample',
-    date: '2026-11-29',
-    title: 'Plain names, a neutral sample, and an unset site',
-    count: 3,
-    notes: [
-      [0, 'Materials and types have plain names that mean the same everywhere: Concrete Slab 150mm, Concrete Wall - 200mm, Metal - Steel, Porcelain Tile, Wood - Hardwood. A new project also starts with steel sections in plain sizes: I 300 x 150, H 300 x 300, C 200 x 75, L 75 x 75 x 8.'],
-      [1, 'The sample project is a plain Sample Office, and a new project\'s site is Not set until you enter its latitude and longitude.'],
-      [2, 'About says who makes the app and what files it saves projects as.'],
-    ],
-  },
-  {
-    id: '2026-11-28-opencube-mark',
-    date: '2026-11-28',
-    title: 'The openCUBE mark',
-    count: 1,
-    notes: [
-      // (where the mark is in both: an edition's own logo or icon takes its place there)
-      [0, 'openCUBE has its own mark: a slab with a square pit stepping into it, built on the CUBE mark. It is in the top bar and on the browser tab.', () => branding().mark === 'opencube' && !branding().logo && !branding().icon],
-    ],
-  },
-  {
-    id: '2026-11-28-sharper-text-and-icons',
-    date: '2026-11-28',
-    title: 'Sharper text and icons',
-    count: 1,
-    notes: [
-      [0, 'Text in the ribbon, the panels and the dialogs is darker and fuller on a Mac: it is drawn with the system\'s own smoothing, not in thin grey strokes. Icons are a shade darker with slightly firmer lines, and the boxes around the ribbon\'s panels have a clearer edge.'],
-    ],
-  },
-  {
-    id: '2026-11-21-opening-large-projects',
-    date: '2026-11-21',
-    title: 'Large projects open with a progress panel, and the tab no longer stops',
-    count: 5,
-    notes: [
-      [0, 'Opening a project (File > Open, Recent projects, or the one brought back when the page starts) now shows each step in a progress panel with Cancel, and the page keeps responding. The open project stays as it is until the new one is ready, so Cancel loses nothing.'],
-      [1, 'Large projects open about three times faster: a 125,000-element project in about 7 seconds instead of 19, most of which the page spent frozen.'],
-      [2, () => `Before opening, ${APP_NAME} checks how much memory the project needs against what the browser tab has free. If it may not fit, it says so with both figures, and you can open it anyway, open it with no views open (which needs the least), or leave it. While it opens, it stops safely before the tab runs out of memory.`],
-      [3, 'If the tab stops while a project is opening, the next start does not open that project again by itself, so the tab cannot get stuck stopping at every start. It offers to open it with no views open instead.'],
-      [4, 'The first 3D view of a large project is made a part at a time with a note saying how far it has got, instead of freezing the page, and it uses about a quarter less memory.'],
-    ],
-  },
-  {
-    id: '2026-11-20-large-ifc-and-federated-models',
-    date: '2026-11-20',
-    title: 'Large IFC files and federated models: import in the background, save safely, navigate smoothly',
-    count: 9,
-    notes: [
-      [2, () => `Saving large projects is much faster and the files much smaller. Save asks where to save before it writes, and changes you make while it saves stay marked unsaved. If something goes wrong, ${APP_NAME} says what and offers Save As or Download instead of losing your work.`],
-      [3, 'The autosave of a large project writes only what changed since the last one. File > Browser Storage shows what this browser keeps (autosaves, recent projects, copies of linked models) and frees what you no longer need.'],
-      [4, 'Large models stay responsive when you zoom, pan and orbit: elements that share a material are drawn together.'],
-      [6, 'While you move a very large model, the view draws a lighter picture (no edges, the smallest items left out, slightly softer) and the full picture returns the moment you stop.'],
-      [7, 'Quick properties under the pointer appear at once in large models, and large projects use about half the memory they did.'],
-    ],
-  },
-  {
-    id: '2026-11-20-tester-feedback-measure-locks-sheets',
-    date: '2026-11-20',
-    title: 'From your feedback: 3D measure snaps, locks in every view, movable layout grids',
-    count: 9,
-    notes: [
-      [0, 'Measure (MS) in 3D views snaps to corners, edge midpoints, and points on the edges and faces you can see, with a marker and the snap\'s name at the cursor.'],
-      [6, 'Line Styles and Dash Patterns are large buttons on Settings > Lines (and on Drafting > Lines & Hatch), and search finds them as line patterns or line types.'],
-    ],
-  },
-  {
-    id: '2026-11-18-faster-edits',
-    date: '2026-11-18',
-    title: 'Faster edits on large projects',
-    count: 2,
-    notes: [
-      [0, 'On a large project an edit works out again only what it reaches: changing a wall\'s height takes a few milliseconds instead of a fifth of a second, and renaming a room one.'],
-      [1, () => `${sheets() ? 'Renaming a sheet, or changing another view or a schedule' : 'Renaming or changing a view or a schedule'}, no longer makes every plan draw itself again.`],
-    ],
-  },
-  {
-    id: '2026-11-17-review-fixes',
-    date: '2026-11-17',
-    title: 'Safer files, and fixes from a review of the code',
-    count: 53,
-    notes: [
-      [0, 'Opening a file that cannot be made a project now says why, and the project you had open stays open.'],
-      [1, 'Starting or opening another project while this one has unsaved changes keeps this one, as it is, at the top of Recent projects on the start page.'],
-      [2, () => `If this browser's autosave cannot be restored when ${APP_NAME} starts, it now says so and keeps the autosave aside instead of writing over it.`],
-      [3, 'Undo now takes away a wall you drew even after you changed its shape, such as straightening an arc. Before, it could stay, reported as changed by others.'],
-      [4, 'A command that fails after it has started now says why, instead of failing without a word.'],
-      [5, 'The keyboard works the control it is on: Tab moves between controls, Enter and Space press the one in focus, Delete no longer deletes the selection from there, and the arrows stay in an open menu instead of moving what is selected.'],
-      [6, 'Dialogs are announced as dialogs, keep the focus inside them and give it back when they close. Escape closes only the dialog on top, even from a field in it, and a question closed that way counts as Cancel.'],
-      [7, 'A command clicked twice before its dialog appears opens it once.'],
-      [8, 'A project file of the wrong shape is refused, with the reason, before it replaces the project you have open. If a project fails as it opens, the one you had stays.'],
-      [9, 'Saving over a file that can no longer be written now says so, and downloads a copy instead.'],
-      [10, 'Plans no longer freeze on coordinates that are not numbers, and very large ones no longer bring up error boxes. One element whose 3D shape cannot be made no longer empties the rest of the 3D view.'],
-      [23, 'Editing walls and beams in a large model is many times faster: an edit works out again what it touches, found near it, instead of looking through the whole model.'],
-      [24, 'Menus, the Project Explorer and the ribbon\'s tabs work from the keyboard: the arrows move through them, Enter runs a command, opens a view or opens a tab, Right and Left open and fold the Project Explorer, and Escape gives the focus back.'],
-      [25, 'Each project you work on, in each browser tab, now keeps an autosave of its own, so two tabs no longer write over each other. When the app starts, the newest is restored and the others with unsaved work are offered. File > Recover Autosaved lists them all, to open or delete.'],
-      [26, 'Closing or reloading a tab that has unsaved work now asks first.'],
-      [30, 'Model Checks is many times faster on a large model: at 8,000 walls it takes a fraction of a second instead of several.'],
-      [32, 'A 3D view no longer builds what it hides: anything you hide in the view takes no memory until it is shown.'],
-      [33, 'Undoing a delete puts the elements back where they were in the order of the project (which draws first in a plan, and the order in the file), not after everything else.'],
-      [34, 'The app\'s typefaces now come with it instead of from a font service on the internet, so it looks the same without a connection and asks nothing of other sites as it starts.'],
-      [35, 'Undo takes far less memory: it keeps what each edit changed rather than two copies of the element, so editing a very large element, such as a detailed terrain, many times no longer runs out of memory.'],
-      [36, 'On windows 900 px wide or less, such as phones and tablets, the panels fold away so the view has the whole window, and a new Panels button in the project header shows and hides them. Save stays in view, and the Selected tab no longer hides under the Minimal UI switch.'],
-      [38, () => `A model placed at survey coordinates, far from the project's zero, now looks steady and whole in 3D views, ${sheets() ? 'sections and sheets' : 'plans and sections'}, and picks and measures to the millimetre.`],
-      [43, 'The ribbon no longer shows empty panels for tools this edition does not have.'],
-      [45, 'After an edit, a plan draws again only what the edit changed, so the plans of large projects keep up while you work.'],
-      [46, 'A wall that ends against the side of another at an angle, or in a building turned off the plan axes, now always splits the rooms on its two sides; before, the two rooms were often found as one.'],
-      [47, 'Undo in a project shared live puts what it brings back in its place for everyone, and every copy of the project keeps the same order of elements.'],
-      [48, 'Rooms are found many times faster on a large storey: 1,200 walls take a tenth of a second instead of four.'],
-      [50, 'Leaning walls that meet at a point with others close it in 3D, with no thin gaps between them.'],
-      [51, () => `${sheets() ? 'Sheets, the walk view\'s map' : 'The walk view\'s map'}, Tag All and the annotations in a plan draw again only what an`
-        + ` edit changes${sheets() ? ': on a large project a sheet updates several times faster' : ', several times faster on a large project'}.`],
-      [52, 'A slab, ceiling or roof whose holes share an edge, such as a plaza round buildings side by side, is a closed solid: the holes are cut as one.'],
-    ],
-  },
-  {
-    id: '2026-11-16-hosts-projects',
-    date: '2026-11-16',
-    title: 'Keynotes follow their elements, and projects open with every element they hold',
-    count: 6,
-    notes: [
-      [3, 'A project that uses tools this build does not have now opens with everything in it. Those elements are drawn as they were saved and can be selected, hidden, moved, rotated, mirrored, copied and deleted, and Properties shows their values, read-only, with the tools they need. Opened again where those tools are, everything done to them is applied, and nothing is lost.'],
-      [4, 'When the app cannot start, the page now says why.'],
-    ],
-  },
-  ...EARLIER,
+  ...OLDER,
 ];
 
 const KEY = storageKey('whatsnew');
@@ -715,10 +593,10 @@ export function showWhatsNew(): HTMLDivElement | null {
   return el;
 }
 
-/** The newest entries, as the start screen lists them: each one's title and day, and whether it is unseen. */
-export function latestNews(n: number): { title: string; day: string; unseen: boolean }[] {
+/** The newest entries, as the start screen lists them: each one's title, day and first note, and whether it is unseen. */
+export function latestNews(n: number): { title: string; day: string; about: string; unseen: boolean }[] {
   const shown = entries(), fresh = unseen(shown);
-  return shown.slice(0, n).map((e) => ({ title: e.title, day: fmt(e.date), unseen: fresh.includes(e) }));
+  return shown.slice(0, n).map((e) => ({ title: e.title, day: fmt(e.date), about: e.items[0], unseen: fresh.includes(e) }));
 }
 /** The entries up to now count as seen: the start screen listed them, or nobody has used this browser before. */
 export function newsSeen() { const latest = entries()[0]; if (latest) markSeen(latest.id); }
