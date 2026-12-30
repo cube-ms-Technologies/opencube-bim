@@ -146,6 +146,7 @@ export interface FileManager {
   autosaveNow(): Promise<void>;
   writeAutosave(): Promise<void>;
   changeLog(doc: Doc): ChangeLog;
+  letGo(): void;
   cannotKeep(doc: Doc, e?: unknown): void;
   storageDialog(): Promise<void>;
   adoptAutosave(doc: Doc, a: AutosaveEntry): void;
@@ -179,10 +180,7 @@ const AUTOSAVES = 'autosaves';
 const AUTOSAVE_KEEP = 12, AUTOSAVE_DAYS = 30;
 const AUTOSAVE_SET_ASIDE = 'autosave-set-aside'; // (one that could not be restored, kept for the user)
 // (where an earlier build's database is read through, a deleted key is kept as null: src/kernel/store.js)
-const dropSlot = async (key: string) => {
-  await store.kv.delete(key);
-  await store.kv.delete(`${key}/changes`);
-};
+const dropSlot = async (key: string) => { await store.kv.delete(key); await store.kv.delete(`${key}/changes`); };
 // A large project's autosave: its snapshot is written whole once, and after that only the change sets
 // made since (appendChanges), until there are this many of them or one is large: then a new snapshot.
 const LOG_FROM = 16 << 20; // (a snapshot of this many characters or more makes it a large project)
@@ -738,6 +736,8 @@ export const files: FileManager = {
     this.log = log;
     return log;
   },
+  // Another project is open: what the autosave kept of the one before would hold all of it in memory.
+  letGo() { this.log?.off?.(); Object.assign(this, { log: undefined, copyRefused: undefined, autosaveFailed: null }); },
   // The browser cannot keep a copy of this project (too large to make into one text): said once, with what to do.
   cannotKeep(doc, e = null) {
     this.copyRefused = doc;
