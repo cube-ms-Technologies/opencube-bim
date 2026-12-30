@@ -115,7 +115,9 @@ let table, tableType, door, doorType, custom, base;
   ok(at(quarter[0], 0) && at(quarter.at(-1), 90) && at(full.at(-1), 0) && full.length === 49 && at(back.at(-1), 360) && back.length === 37 && wide.length <= 49,
     `an object's arc is drawn as points along it, one turn at most whatever its angles (${wide.length} points for an arc from -1e5 radians)`);
 }
-const drawnHere = () => items().filter((it) => [table.id, door.id, custom.id].includes(it.id)).length;
+const ours = (it) => [table.id, door.id].includes(it.id) || inPlace.has(it.id); // (the sample has custom objects too: its hedges)
+const inPlace = new Set(doc.byCat('inplace').map((e) => e.id));
+const drawnHere = () => items().filter(ours).length;
 const drawn0 = drawnHere(), rest = items().length - drawn0, ifc0 = ifc(), families0 = doc.c.families.size;
 
 // ------------------------------------------------ without it
@@ -136,8 +138,8 @@ regen.reset();
     'a type made from an object has no geometry of its definition, and shows only the settings every type has; schedules offer no object properties');
   let threw = '', left = [];
   try { left = quiet(items); } catch (err) { threw = err.message; }
-  ok(!threw && !noise.length && !left.some((it) => it.id === custom.id) && left.length - left.filter((it) => [table.id, door.id].includes(it.id)).length === rest,
-    `the plan draws everything else as before, without the custom object, and nothing throws or fails${threw || noise.length ? ` (${threw} ${noise[0] || ''})` : ''}`);
+  ok(!threw && !noise.length && inPlace.has(custom.id) && !left.some((it) => inPlace.has(it.id)) && left.length - left.filter(ours).length === rest,
+    `the plan draws everything else as before, without the custom objects, and nothing throws or fails${threw || noise.length ? ` (${threw} ${noise[0] || ''})` : ''}`);
   let now = null, ifcThrew = '';
   try { now = quiet(ifc); } catch (err) { ifcThrew = err.message; }
   ok(!ifcThrew && !noise.length && now.plinth === 0 && now.walls === ifc0.walls, `the IFC file is written without the custom object${ifcThrew ? ` (${ifcThrew})` : ''}`);

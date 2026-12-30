@@ -13,13 +13,14 @@
 // Whatever opens a project closes it: it listens for the project being shown (docattach), so a file, a dialog or a
 // plugin needs to know nothing of it. While it is up the editor behind it is inert. Styles: styles/start.css.
 import { app, shell } from '../ctx.js';
-import { fileOpeners, starters } from '../kernel/api.js';
+import { fileOpeners } from '../kernel/api.js';
 import { storageKey } from '../kernel/namespace.js';
 import { UNFILLED } from '../model/template.js';
 import { APP_NAME, branding, COMMIT, fileIcon, sourceOf, startArt, themeNames, uiIcon, VERSION } from './brand.js';
-import { busyCursor } from './busy.js';
+import { once } from './busy.js';
 import { byId } from './dom.js';
 import { fmtWhen } from './recent.js';
+import { choice, icon, openSample, starterList } from './samples.js';
 import { applyTheme, THEME_ICONS } from './theme.js';
 import { endTour, takeTour, tourSteps } from './tour.js';
 import { cleanName } from './welcome.js';
@@ -128,12 +129,6 @@ const DROPS: [string, EventListener][] = [
 ];
 
 // ---------------------------------------------------------------- its parts
-const icon = (svg: string) => {
-  const i = h('span', { class: 'ss-ic', 'aria-hidden': 'true' });
-  i.innerHTML = svg;
-  return i;
-};
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const count = (n: number) => `${n.toLocaleString()} element${n === 1 ? '' : 's'}`;
 const unsavedPill = () => h('span', { class: 'ss-pill' }, 'Not saved to a file');
@@ -143,22 +138,6 @@ export function calledBy(name: string): string {
   const first = name.split(' ')[0];
   return /\.$/.test(first) || first.length < 2 ? name : first;
 }
-
-/** Run what a button does once at a time: opening a project takes a moment, and a second click would open it twice. */
-let working = false;
-async function once(run: () => unknown) {
-  if (working) return;
-  working = true;
-  busyCursor(true);
-  try { await run(); } finally { working = false; busyCursor(false); }
-}
-
-/** The projects to start from, in the order they are offered, the one a first visit is offered first. */
-const startFrom = () => starters.entries().map(([id, d]) => ({ id, ...d }))
-  .sort((a, b) => Number(!!b.startup) - Number(!!a.startup) || (a.order ?? 500) - (b.order ?? 500));
-const starterButton = (s: { id: string; label: string }, label: string, cls: string) => h('button', {
-  type: 'button', class: `btn ${cls}`, 'data-do': `starter:${s.id}`, onclick: () => once(() => app.files.openStarter(s.id)),
-}, icon(uiIcon('model', 20)), label);
 
 /** The kinds of file Open takes, in words: "IFC, IFCZIP or ZIP". */
 function openTakes(): string {
@@ -181,19 +160,18 @@ const tour = () => once(() => {
   return takeTour();
 });
 
-/** What someone new is offered first: the tour, and the finished projects there are to look around in. */
+/** What someone new is offered first: the tour, and the sample models there are to look around in. */
 function hero(): HTMLElement {
-  const [first, ...rest] = startFrom();
+  const some = starterList().length > 0;
   return card('ss-hero', picture(), h('div', { class: 'ss-pitch' },
     h('h2', {}, 'New here? Take the tour'),
-    h('p', {}, `${upper(tourSteps())} in a new project, from drawing a wall to saving your work.${first ? ' Or look around in a finished one first.' : ''}`),
-    h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: tour }, icon(uiIcon('play', 20)), 'Take the tour'),
-    first ? starterButton(first, `Open the ${lower(first.label)}`, 'ss-big') : null, ...rest.map((s) => starterButton(s, s.label, 'ss-big'))));
+    h('p', {}, `${upper(tourSteps())} in a new project, from drawing a wall to saving your work.`,
+      some ? ' Or look around in a finished building first.' : null),
+    h('div', { class: 'ss-starts' },
+      h('button', { type: 'button', class: 'btn primary ss-big', 'data-do': 'tour', onclick: tour }, icon(uiIcon('play', 20)), 'Take the tour'),
+      some ? h('button', { type: 'button', class: 'btn ss-big', 'data-do': 'samples', onclick: openSample },
+        icon(uiIcon('model', 20)), 'Open sample model') : null)));
 }
-
-const choice = (act: string, ic: string, title: string, sub: string, run: () => unknown) => h('button', {
-  type: 'button', class: 'ss-card ss-choice', 'data-do': act, onclick: run,
-}, icon(uiIcon(ic, 24)), h('span', {}, h('b', {}, title), h('small', {}, sub)));
 
 /** The project to go on with: the open one, else the one kept last. */
 function goOn(p: KeptProject | null, stopped: ReadonlySet<string>): HTMLElement {
@@ -342,7 +320,7 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
     main.append(h('h1', {}, name ? `Welcome back, ${calledBy(name)}` : 'Welcome back'), h('div', { class: 'ss-cols' },
       h('div', { class: 'ss-left' }, goOn(last, stopped), h('div', { class: 'ss-choices' },
         choice('new', 'plus', 'New project', 'Standard template', make), choice('open', 'folder', 'Open a file', openTakes(), open),
-        ...startFrom().map((s) => choice(`starter:${s.id}`, 'model', s.label, 'To try things out', () => once(() => app.files.openStarter(s.id))))),
+        starterList().length ? choice('samples', 'model', 'Open sample model', 'To try things out', openSample) : null),
       projects(rest, kept, discard)),
       h('div', { class: 'ss-right' }, name ? null : nameCard(), learn(), whatsNew())), foot());
   } else {

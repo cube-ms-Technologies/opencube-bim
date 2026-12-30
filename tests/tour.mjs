@@ -71,7 +71,7 @@ try {
   // from the start screen, step by step
   let page = await opened();
   is(await page.$$eval('.ss-hero button, .ss-learn-row b', (els) => els.map((e) => e.textContent)),
-    ['Take the tour', 'Open the sample office', 'Take the tour', 'Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'the start screen offers the tour first, and in Learn');
+    ['Take the tour', 'Open sample model', 'Take the tour', 'Keyboard shortcuts', 'Features and documentation', 'Write a plugin'], 'the start screen offers the tour first, and in Learn');
   ok(/Six short steps in a new project/.test(await page.textContent('.ss-hero')) && /Six short steps in a new project/.test(await page.textContent('.ss-learn')), 'and both say how long it is, and where');
 
   // where the card goes

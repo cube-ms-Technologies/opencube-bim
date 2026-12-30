@@ -128,7 +128,7 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
   const groups = [
     ['Architecture', /^arch-/], ['Structure', /^struct-/], ['Building services', /^mep-/], ['Site and massing', /^(civil|massing|site)-/],
     ['Documentation', /^(annotate-|datums|views-|schedules|print-)/], ['Objects', /^(families-|object-|profiles)/],
-    ['Exchange', /^io-/], ['Project', /^sample-project/],
+    ['Exchange', /^io-/], ['Project', /^sample-/],
   ];
   const groupOf = (p) => p.group || groups.find(([, re]) => re.test(p.id))?.[0] || 'Other';
   const titles = [...groups.map(([t]) => t), ...new Set(plugins.map(groupOf).filter((t) => t !== 'Other' && !groups.some(([g]) => g === t)))];

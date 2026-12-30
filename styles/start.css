@@ -186,6 +186,14 @@
   font-size: 16px;
   color: var(--ink-2);
 }
+/* (one under the other, each as wide as the widest) */
+.ss-starts {
+  display: grid;
+  gap: 14px;
+}
+.ss-starts .btn {
+  justify-content: flex-start;
+}
 .ss-choices {
   display: flex;
   flex-wrap: wrap;
@@ -229,6 +237,102 @@
 .ss-choice .ss-ic {
   width: 44px;
   height: 44px;
+}
+
+/* the sample models (src/ui/samples.js), side by side, light to heavy */
+.ss-samples {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 16px;
+}
+.ss-sample {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: var(--ink);
+  font: var(--text-weight) 14px / 1.4 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.ss-sample:hover {
+  background: var(--accent-050);
+  border-color: var(--press-border);
+}
+.ss-sample:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.ss-sample-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 8 / 5;
+  padding: 10px;
+  background: #edf4f9;
+  color: #1f5f80;
+}
+.ss-sample-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ss-sample-in {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px 16px;
+}
+.ss-sample-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+}
+.ss-sample b {
+  font: 700 18px / 1.35 var(--font-head);
+}
+.ss-sample small {
+  font-size: 14px;
+}
+.ss-tag {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ss-size {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.ss-size strong {
+  font-weight: 600;
+}
+.ss-bar {
+  height: 10px;
+  margin-top: 2px;
+  border-radius: 5px;
+  background: var(--border-2);
+  overflow: hidden;
+}
+.ss-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--accent);
+}
+:root[data-theme="dark"] .ss-sample-art {
+  background: #c9d6e2; /* (the models are drawn with dark lines) */
 }
 
 /* the picture: open cubes (startArt in src/ui/brand.js), a tone for each side of one and for the two walls seen inside it */
@@ -624,6 +728,21 @@
 @media (max-width: 760px) {
   .ss h1 {
     font-size: 28px;
+  }
+  .ss-samples {
+    grid-auto-flow: row;
+  }
+  .ss-sample {
+    flex-direction: row;
+  }
+  .ss-sample-art {
+    width: 118px;
+    box-sizing: border-box;
+    aspect-ratio: auto;
+    padding: 5px;
+  }
+  .ss-sample-in {
+    padding: 12px 14px;
   }
   .ss-hero {
     min-height: 480px;

@@ -7,6 +7,7 @@
 import { familyGeometry, familyTypeParams, familyInstanceParams } from './eval.js';
 import { raiseField, turnOver } from '../../src/model/ops.js';
 import { inPlaceGeo, dropInPlaceFamily, copyInPlaceFamily, clipFamily, INPLACE_INSTANCE, INPLACE_CATS, familyField, familyFieldKeys, planInPlaceObjects, ifcInPlace } from './inplace.js';
+import { sampleGarden } from './sample.js';
 import WHATS_NEW_NOTES from './whatsnew.js';
 import type { Plugin } from '../../src/plugin-api/index.js';
 import type { Values } from './build.js';
@@ -49,6 +50,7 @@ export default {
     api.ifc.export.register('inplace', { order: 120, run: ifcInPlace });
     // what goes with one: its definition and type are deleted with it, a copy gets a definition of its own,
     // and so does one pasted, from the definition it carried to the clipboard
+    api.sample.contribute(sampleGarden, { order: 410 }); // the sample office's trees, hedges and solar panels
     api.ops.onDelete('inplace', (e, { doc }) => { return dropInPlaceFamily(doc, e); });
     api.ops.onCopy('inplace', (c, _e, { doc }) => copyInPlaceFamily(doc, c));
     api.ops.clip('inplace', { carry: (el, { doc }) => clipFamily(doc, el), paste: (c, carried, { doc }) => copyInPlaceFamily(doc, c, carried) });

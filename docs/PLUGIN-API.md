@@ -351,7 +351,10 @@ Written by `node tools/plugin-api.mjs --write`; tests/plugin_module.mjs checks i
 - `evaluateFamily` (`plugins/families-runtime/build.js`): Full evaluation of a family for a set of input values.
 - `formulaEditing` (`plugins/families-runtime/formulas.js`)
 - `isPlainNumber` (`plugins/families-runtime/expr.js`): True when a field is a literal number (so it can be dragged/edited directly).
+- `leaveOut` (`plugins/families-runtime/sample.js`): Leaves elements out of the plans, sections and elevations a project has.
 - `paramNames` (`plugins/families-runtime/build.js`)
+- `plantHedge` (`plugins/families-runtime/sample.js`): A clipped hedge, w along x and d along y.
+- `plantTree` (`plugins/families-runtime/sample.js`): A tree of a height.
 - `profileLoops` (`plugins/families-runtime/forms.js`): A sweep's profile from its spec.
 - `resolveValues` (`plugins/families-runtime/build.js`): Resolve every parameter for a set of input values (type values + instance values).
 - `FamilyDraft` (type, `plugins/families-runtime/build.js`): An object definition that may not be in a project yet.
