@@ -7,11 +7,13 @@ import { LOCATION_LINES } from '../../src/model/catalog.js';
 import { arcFromBulge, bulgeFromCenter, WALL_SECTIONS } from '../../src/geometry/regen.js';
 import { facade } from './facade.js';
 import { lenP, boolP, ro, levelP, angleP, IDENT, wallLen, TYPE_IDENT, wallArea } from '../../src/model/params.js';
-import { WRAPS } from './wrap.js';
 import type { Layer } from '../../src/plugin/geometry.js';
 import type { Param } from '../../src/plugin/model.js';
 import type { ElementRecord, TypeRecord } from '../../src/plugin-api/declared.js';
 import { hasEnds } from '../../src/plugin/model.js';
+
+/** Which finish layers of a wall type turn in (its Wrap Layers at Openings, and at Ends). */
+const WRAPS: [string, string][] = [['none', 'None'], ['exterior', 'Exterior'], ['interior', 'Interior'], ['both', 'Both']];
 
 // Radius of a curved wall's location line; editing it keeps the ends and the side it bows to.
 const radiusP: Param = {

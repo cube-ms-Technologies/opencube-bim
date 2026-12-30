@@ -16,8 +16,8 @@ import type { BBox, PointLike } from '../../src/core/geom.js';
 import type { Layer, Regen, Shape, Vec2, WallArc, WallBase, WallGeo, WallLean, WallLocation, WallTaperEnd } from '../../src/plugin/geometry.js';
 import type { Doc, ElementRec, TypeRec } from '../../src/plugin/model.js';
 import type { Change } from '../../src/plugin-api/declared.js';
-import { wrapKey, wrapOf } from './wrap.js';
-import type { Wrap } from './wrap.js';
+import { wrapKey, wrapOf } from './parts.js';
+import type { Wrap } from './parts.js';
 import type { FacadeOf } from './facade.js';
 import { entryIn, hasEnds } from '../../src/plugin/model.js';
 
@@ -51,7 +51,7 @@ export interface WallG extends WallB, WallGeo {
   /** Its top where it runs under a roof, slab or ceiling: [u, z] along it. */
   topProfile: Vec2[] | null;
   shape2d: Shape[];
-  /** Its finish layers turned in at its openings (wrap.js), where its type says so. */
+  /** Its finish layers turned in at its openings (parts.js), where its type says so. */
   wrap: Wrap | null;
   /** Where its left and its right face start and end, along it. */
   uL: number[];

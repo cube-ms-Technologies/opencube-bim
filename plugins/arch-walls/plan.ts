@@ -11,7 +11,7 @@ import { wallFrame, wallBand, wallCover, wallGaps, arcPoints, wallSection, wallE
 import { cutKey } from '../../src/model/overrides.js';
 import { PAT_COLOR, BLACK, sameValue } from '../../src/views/display.js';
 import { drawCurtain } from './curtain.js';
-import type { Turned } from './wrap.js';
+import type { Turned } from './parts.js';
 import type { PointLike } from '../../src/core/geom.js';
 import type { Shape as ClipShape } from '../../src/core/clip.js';
 import type { Regen, Shape, Vec2 } from '../../src/plugin/geometry.js';
