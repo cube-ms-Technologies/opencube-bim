@@ -4,7 +4,7 @@
 // Reads an IFC file away from the page (./probe.js): web-ifc opens it and works out its geometry, and the
 // page is told it is done, or why not. A file web-ifc never finishes is stopped by the page, which ends
 // this worker.
-import { tameTrims } from './trims.js';
+import { shareShells, tameTrims } from './trims.js';
 import type { WebIfc } from './ifcImport.js';
 
 self.onmessage = async ({ data }) => {
@@ -17,7 +17,7 @@ self.onmessage = async ({ data }) => {
     try { api.SetLogLevel?.(W.LogLevel?.LOG_LEVEL_OFF ?? 6); } catch { /* older builds */ }
     const model = api.OpenModel(data.bytes, { COORDINATE_TO_ORIGIN: false });
     if (model < 0) throw new Error('The file could not be read as IFC.');
-    tameTrims(api, W, model); // (as the import does)
+    tameTrims(api, W, model); shareShells(api, W, model); // (as the import does)
     let meshes = 0;
     api.StreamAllMeshes(model, () => { meshes++; });
     try { api.CloseModel(model); } catch { /* already closed */ }

@@ -29,9 +29,9 @@
 // Without FORBIDDEN_NAMES there is nothing to check. In CI (CI set) that is an error, exit code 1, so a
 // missing secret cannot pass for a clean repository; on a pull request from Dependabot (FROM_DEPENDABOT=true,
 // set by the workflow), whose runs get Dependabot's secrets and not the repository's, it says how a maintainer
-// adds FORBIDDEN_NAMES there, and still fails. A pull request from a fork, which GitHub gives no secrets
-// (FROM_FORK=true, set by the workflow), passes and says so: the push after it is merged is checked. Run by
-// hand, it says so and exits 0.
+// adds FORBIDDEN_NAMES there, and still fails. A pull request from a fork, which GitHub gives no secrets, and
+// a run in a fork, which has none of its own (FROM_FORK=true, set by the workflow, for both), pass and say so:
+// the push after a pull request is merged is checked. Run by hand, it says so and exits 0.
 //
 // Left out: the files vendor/manifest.json says are files of a package published on npm, at the paths it
 // gives them, in every version the history has. tools/notices.mjs --upstream checks them in CI, byte for
@@ -227,7 +227,7 @@ export function check(names, refs, { leaveOut = new Set(), extraRefNames = [] } 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const names = namesFrom(process.env.FORBIDDEN_NAMES);
   if (!names.length) {
-    if (process.env.FROM_FORK === 'true') { console.log('No FORBIDDEN_NAMES: a pull request from a fork gets no secrets. The push after it is merged is checked.'); process.exit(0); }
+    if (process.env.FROM_FORK === 'true') { console.log('No FORBIDDEN_NAMES: a fork has none, and a pull request from a fork gets no secrets. The push after it is merged is checked.'); process.exit(0); }
     if (process.env.FROM_DEPENDABOT === 'true') {
       console.log('::error::FORBIDDEN_NAMES is not set for Dependabot: its pull requests get the Dependabot secrets, not the repository\'s. A maintainer adds FORBIDDEN_NAMES under Settings, Secrets and variables, Dependabot (the same list as the Actions secret; MAINTAINERS.md says how), then re-runs this check.');
       process.exit(1);

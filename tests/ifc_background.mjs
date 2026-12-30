@@ -6,8 +6,10 @@
 // web-ifc takes minutes over some files, or never returns, and the page stops responding meanwhile. Here
 // SLOW is seventy proxies sharing one shape that holds two of the shape below it, sixteen deep: 65,536
 // boxes each, worked out afresh for each proxy (about 30 s in web-ifc 0.0.81; before 0.0.81, a text never
-// closed was enough, and it now refuses such a file at once). Its 4,587,520 boxes are within what the import
-// takes from a file (plugins/io-ifc-import/ifcShapes.ts: a thousand such proxies are refused as the file is read). The app is served from this folder (serve.py)
+// closed was enough, and it now refuses such a file at once). Its 4,587,520 boxes are more than the import
+// takes from a file of 9 KB (plugins/io-ifc-import/ifcShapes.ts), so it refuses SLOW as the file is read; the background
+// reader, which only opens it and works out its shapes, still takes as long. SLOW_IN_LIMITS is the same file with a long
+// comment, large enough (500 KB) for its boxes to be taken. The app is served from this folder (serve.py)
 // and opened in headless Chromium:
 //   - the background reader (plugins/io-ifc-import/probe.js) reads a whole file, and stops one that has
 //     not finished within its time limit while the page goes on responding
@@ -58,6 +60,7 @@ const SLOW = (() => {
   n(`IFCPROJECT('0YvctVUKr0kugbFTf53O9L',$,'x',$,$,$,$,(${ctx}),$)`);
   return ifc(`${L.join('\n')}\n`);
 })();
+const SLOW_IN_LIMITS = SLOW.replace('DATA;', `/*${'x'.repeat(480 * 1024)}*/\nDATA;`);
 
 const browser = pageCoverage(await chromium.launch());
 try {
@@ -127,7 +130,7 @@ try {
   await frozen.evaluate(() => { while (document.querySelector('.modal-back')) window.opencubeApp.dialogs.closeTop(); localStorage.removeItem('ifc-opening'); });
   // (web-ifc opens it at once: the time goes on its shapes, which an import converting it to native elements, the
   // first choice, works out on the page)
-  frozen.evaluate((text) => { window.opencubeApp.files.openFile(new File([text], 'slow.ifc')); }, SLOW).catch(() => {});
+  frozen.evaluate((text) => { window.opencubeApp.files.openFile(new File([text], 'slow.ifc')); }, SLOW_IN_LIMITS).catch(() => {});
   await frozen.waitForFunction(() => /Import IFC: slow\.ifc/.test(document.querySelector('.dialog .dialog-head span')?.textContent || ''), null, { timeout: 30000 });
   await frozen.evaluate(() => [...document.querySelectorAll('.dialog .dialog-foot button')].find((b) => b.textContent === 'Import').click());
   await page.waitForTimeout(3000);

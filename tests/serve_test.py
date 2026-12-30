@@ -9,6 +9,8 @@
               not served by another name either: Windows opens one with dots or spaces after its name or a
               stream after a colon, and by its short name (GIT~1 for .git), as a link names another file
   odd paths   a path with a NUL byte in it is answered 404, not dropped
+  waiting     a page's requests can wait while the server is busy: on Windows one that finds no room is
+              refused, and the app does not start without the file it was for
   stripping   a stripper that does not answer is stopped after STRIP_SECONDS, the module is answered with an
               error, and the next module starts a new stripper
 """
@@ -72,6 +74,18 @@ spec.loader.exec_module(serve)
 aliases = ["/serve.py.", "/serve.py%20", "/serve.py.%20.", "/serve.py::$DATA", "/.git./config", "/.git%20/config", "/plugins/x/Private./notes.txt"]
 ok(all(serve._hidden(p) for p in aliases) and not any(serve._hidden(p) for p in ["/index.html", "/src/main.js", "/docs/PLUGINS.md"]),
    "a file that is not served is not served with dots or spaces after its name, or a stream after it; the app's files are")
+
+# ------------------------------------------------------------ waiting (a server that takes no connection, as a busy one)
+room, asked = [], 50
+with serve.Server(("127.0.0.1", 0), serve.Handler) as busy:
+    try:
+        for _ in range(asked):
+            room.append(socket.create_connection(busy.server_address, timeout=3))
+    except OSError:
+        pass
+    for s in room:
+        s.close()
+ok(len(room) == asked, f"{asked} connections can wait while the server is busy ({len(room)} could)")
 
 work = Path(tempfile.mkdtemp(prefix="serve-"))
 proc = None

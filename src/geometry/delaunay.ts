@@ -72,6 +72,8 @@ function orientExact(ax: number, ay: number, bx: number, by: number, cx: number,
 // > 0 when a, b, c turn counter-clockwise, < 0 clockwise, exactly 0 when collinear.
 function orient(M: Mesh, a: number, b: number, c: number): number {
   const X = M.x, Y = M.y;
+  // (three points on one line along an axis, as those put along a rectangular boundary are: collinear, with nothing to work out)
+  if ((Y[a] === Y[b] && Y[b] === Y[c]) || (X[a] === X[b] && X[b] === X[c])) return 0;
   const l = (X[b] - X[a]) * (Y[c] - Y[a]), r = (Y[b] - Y[a]) * (X[c] - X[a]);
   const det = l - r;
   if (Math.abs(det) > 1e-15 * (Math.abs(l) + Math.abs(r))) return det;
