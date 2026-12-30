@@ -204,11 +204,12 @@ files each one is; `node tools/notices.mjs --upstream` downloads those packages 
 against them (the tests on GitHub run it). After adding or replacing a vendored file on purpose (a new
 release, say), record where it came from in the manifest, run `node tools/notices.mjs --upstream` for one
 from npm (or check it by hand against the release it comes from), then `node tools/notices.mjs --hashes`.
-Each week `node tools/notices.mjs --advisories` asks npm's advisory database whether an advisory affects
-the version carried of any of those packages, and says which are behind their latest release
-(`.github/workflows/advisories.yml`). The same workflow fails while the gitleaks that the secret scan
-downloads is behind gitleaks' latest release (`node tools/gitleaks-version.mjs`): Dependabot does not
-follow that download, so change both of its lines in `.github/workflows/secrets.yml` by hand.
+For one from npm, run `node tools/notices.mjs --advisories` too: it asks npm's advisory database whether an
+advisory affects the version carried of any of those packages, and says which are behind their latest
+release. It also runs each week (`.github/workflows/advisories.yml`). The same workflow fails while the
+gitleaks that the secret scan downloads is behind gitleaks' latest release
+(`node tools/gitleaks-version.mjs`): Dependabot does not follow that download, so change both of its lines
+in `.github/workflows/secrets.yml` by hand.
 
 Some tests hold a measure of the code that is not to get worse, against a file beside them: modules
 over 1,000 lines, functions of a cyclomatic complexity over 50 and lines over 160 characters
@@ -275,9 +276,10 @@ maintainer may reword a commit message or a comment when merging.
 - Run `node tools/run-tests.mjs` before you open one; the workflow runs it again.
 - Keep a pull request to one change, and say in it what the change does and how you checked it.
 - GitHub scans it too: the code and the workflows with CodeQL (`.github/workflows/codeql.yml`), and the
-  packages it brings in against the GitHub Advisory Database (`.github/workflows/dependency-review.yml`). A
-  serious finding in what it changes, or a package version with a known vulnerability, is dealt with
-  before it is merged.
+  packages it brings in through `package.json` and `tests/requirements.txt` against the GitHub Advisory
+  Database (`.github/workflows/dependency-review.yml`). A serious finding in what it changes, or a package
+  version with a known vulnerability, is dealt with before it is merged. Until something of yours has been
+  merged here, these checks wait for a maintainer to read the pull request first.
 - Someone without write access can have three pull requests open at a time, drafts among them.
 - Every pull request needs the contributor licence agreement to be signed (`docs/cla/individual.md`). A
   bot asks for it on your first pull request (CLA Assistant) and records the answer; once signed, it

@@ -258,15 +258,18 @@ ok(has('.github/workflows/tests.yml', /pip install --require-hashes --only-binar
   ok(['github-actions', 'npm', 'pip'].every((k) => kinds.some((x) => x.startsWith(k))) && kinds.every((x) => /cooldown:\s*\n\s+default-days: 7/.test(x) && /update-types: \[minor, patch\]/.test(x))
     && /dependency-name: typescript\s*\n\s+update-types: \['version-update:semver-major'\]/.test(bot) && /package-ecosystem: pip\s*\n\s+directory: \/tests/.test(bot),
     `Dependabot proposes Actions, the test tools and the Python packages a week after a release, minor and patch updates together and majors each on their own (${kinds.length} kinds)`);
+  // CodeQL and the package check below judge what a pull request changes against the branch it is made to: as they run
+  // for main alone, one made to another branch first and then moved to main has no pass from before to show
+  const toMain = /^ {2}pull_request:\n {4}branches: \[main\]$/m;
   ok(has('.github/dependabot.yml', 'package-ecosystem: github-actions')
-    && has('.github/workflows/codeql.yml', 'github/codeql-action/analyze', /^\s+language: \[javascript-typescript, python, actions\]$/m, 'security-events: write'),
+    && has('.github/workflows/codeql.yml', 'github/codeql-action/analyze', toMain, /^\s+language: \[javascript-typescript, python, actions\]$/m, 'security-events: write'),
   'Dependabot keeps the actions current, and CodeQL scans the code and the workflows');
   // a weekly run too, which is not told whether the repository is public, so a first job asks GitHub
   ok(has('.github/workflows/codeql.yml', /schedule:\s*\n\s*- cron:/, /gh api "repos\/\$GITHUB_REPOSITORY" --jq '\.private == false'/, "needs.visibility.outputs.public == 'true'"),
     'CodeQL also runs each week, and in a public repository only, which a first job asks GitHub about');
   // package.json names every package as a development one, which the action passes over unless it is told not to; a
-  // private copy and a fork, whose packages GitHub does not compare, are left out
-  ok(has('.github/workflows/dependency-review.yml', /^ {2}pull_request:$/m, 'actions/dependency-review-action@', /^\s+fail-on-scopes: runtime, development, unknown$/m,
+  // private copy and a fork, whose packages GitHub may not compare, are left out
+  ok(has('.github/workflows/dependency-review.yml', toMain, 'actions/dependency-review-action@', /^\s+fail-on-scopes: runtime, development, unknown$/m,
     /^ {4}if: \$\{\{ !github\.event\.repository\.private && !github\.event\.repository\.fork \}\}$/m),
   'a workflow fails a pull request that brings in a package with a known vulnerability, a development package as any other');
   // gitleaks reads every commit, from a release whose download is checked against its published SHA-256
