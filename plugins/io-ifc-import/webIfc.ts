@@ -61,3 +61,6 @@ export function readFailure(e: unknown, opening = false): Error {
   if (e instanceof Error && (opening || e instanceof WebAssembly.RuntimeError)) return new Error(`The file could not be read as IFC (${e.message}).`);
   return e instanceof Error ? e : new Error('The file could not be read as IFC: web-ifc stopped on a part of it that it could not work out.');
 }
+
+/** How many bytes a file has. */
+export const sizeOf = (file: Uint8Array | Blob) => (file instanceof Uint8Array ? file.byteLength : file.size);

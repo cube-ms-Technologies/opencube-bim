@@ -40,6 +40,8 @@ export const WHATS_NEW: CoreEntry[] = [
   { id: '2026-12-30-large-screens', date: '2026-12-30', title: 'A start screen for large monitors', count: 1, notes: [
     [0, 'The start screen fills a large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown'
       + ' by a picture of its model, taken while it is open, so one you have not opened since this update shows a cube.']] },
+  { id: '2026-12-30-long-terrains-and-detailed-facades', date: '2026-12-30',
+    title: 'Long terrains keep their levels, and glazed facades with detailed outlines open at once', count: 6, notes: [] },
   {
     id: '2026-12-30-own-shortcuts', date: '2026-12-30', title: 'Choose your own shortcuts', count: 2, notes: [
       [0, 'Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or'

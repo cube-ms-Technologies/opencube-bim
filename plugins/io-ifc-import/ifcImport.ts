@@ -17,7 +17,7 @@
 import * as G from '../../src/core/geom.js';
 import { ifcImport as readers, ifcPsets } from '../../src/kernel/api.js';
 import { arcParam } from '../../src/core/arcs.js';
-import { tameTrims } from './trims.js';
+import { shareShells, tameTrims } from './trims.js';
 import { planView, hasEnds } from '../../src/plugin/model.js';
 import { addType, findType, knownTypes } from './typeLists.js';
 import { v3, fx, IDENT, round1 } from '../../src/io/ifcMath.js';
@@ -25,7 +25,7 @@ import { PSET_PREFIX, psetName } from '../../src/plugin/io.js';
 import type { Doc, LevelRec, MaterialRec, ProjectData, TypeRec } from '../../src/plugin/model.js';
 import type { Vec2, Vec3 } from '../../src/plugin/geometry.js';
 import type { Frame } from '../../src/plugin/io.js';
-import { loadWebIFC, readFailure, type WebIfc, type WebIfcApi } from './webIfc.js';
+import { loadWebIFC, readFailure, sizeOf, type WebIfc, type WebIfcApi } from './webIfc.js';
 export { loadWebIFC, releaseWebIFC, readFailure, type WebIfc, type WebIfcApi } from './webIfc.js';
 import type {
   Extrusion, FlatMesh, Id, IfcAttr, IfcEntity, ImportLayer, ImportOptions, ImportResult, MaterialLook, MeshColor,
@@ -123,8 +123,8 @@ export async function importIFC(bytes: Uint8Array | ArrayBuffer | Blob, doc: Doc
   try { model = openModel(api, bytes); } catch (e) { throw readFailure(e, true); }
   if (model < 0) throw new Error('The file could not be read as IFC.');
   try {
-    tameTrims(api, W, model);
-    const ctx = new Importer(api, W, model, doc, opts);
+    tameTrims(api, W, model); shareShells(api, W, model);
+    const ctx = new Importer(api, W, model, doc, { ...opts, size: sizeOf(bytes) });
     let result!: ImportResult;
     doc.run('Import IFC', () => { result = ctx.run(); });
     result.ms = Date.now() - t0;
@@ -170,8 +170,8 @@ export async function readProjectFile(bytes: Uint8Array | ArrayBuffer, opts: { a
   try { model = api.OpenModel(bytes, { COORDINATE_TO_ORIGIN: false }); } catch (e) { throw readFailure(e, true); }
   if (model < 0) throw new Error('The file could not be read as IFC.');
   try {
-    tameTrims(api, W, model);
-    const imp = new Importer(api, W, model, null, opts);
+    tameTrims(api, W, model); shareShells(api, W, model);
+    const imp = new Importer(api, W, model, null, { ...opts, size: sizeOf(bytes) });
     indexRelations(imp); checkShapes(imp); // (before its geometry is worked out below)
     const projectId = imp.ids(W.IFCPROJECT)[0];
     const head = (imp.psetsOf.get(projectId) || []).find((p) => p.name === psetName('Project'));

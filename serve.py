@@ -458,12 +458,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return self._json(404, {"error": "Not found"})
 
 
+class Server(http.server.ThreadingHTTPServer):
+    """The server, with room for a page's requests to wait their turn.
+
+    The page asks for some 450 files as it starts, each on a connection of its own. Before Python 3.15 only
+    five connections can wait to be taken; Windows refuses the next one at once, and the app does not start
+    without the file it was for. (macOS and Linux keep trying, so there it is only slower.)
+    """
+    request_queue_size = 128
+
+
 if __name__ == "__main__":
     if not node_ready():
         raise SystemExit(NODE_NEEDED)
     os.chdir(ROOT)
     sys.path.insert(0, str(ROOT))
-    with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as httpd:
+    with Server(("127.0.0.1", PORT), Handler) as httpd:
         url = f"http://127.0.0.1:{PORT}"
         print(f"Serving at {url}  (Ctrl+C to stop)" + (f", with the overlay {OVERLAY}" if OVERLAY else "") + (f", the {EDITION} edition" if EDITION else ""))
         if "--no-browser" not in sys.argv:

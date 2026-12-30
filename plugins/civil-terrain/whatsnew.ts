@@ -4,6 +4,12 @@
 // What's new of this plugin: its notes in the app's entries, [entry, place in it, text]
 // (src/ui/whatsnew.js has the entries; a build shows a note where its plugin is loaded).
 export default [
+  ['2026-12-30-long-terrains-and-detailed-facades', 0, 'A long, narrow terrain, such as a corridor of many kilometres, again has a point along its'
+    + ' boundary for each step of its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by'
+    + ' tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model Checks now says so.'],
+  ['2026-12-30-long-terrains-and-detailed-facades', 1, 'A terrain boundary that crosses the triangles of its survey hundreds of thousands of times is not'
+    + ' drawn, and Model Checks says why; one given as more than 1,000 shapes is refused as the project is opened. Before, such a file could stop the page'
+    + ' for a minute.'],
   ['2026-12-18-crafted-files', 0, 'A terrain boundary with spikes that cross it more than 1,000 times is not drawn, and Model Checks'
     + ' says why. Before, such a boundary could keep the page busy for a minute or two.'],
   ['2026-12-17-terrain-boundaries', 1, 'A terrain whose boundary runs far from its survey points opens in a second or two.'

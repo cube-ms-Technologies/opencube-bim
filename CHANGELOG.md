@@ -21,6 +21,15 @@ Below are the changes users have seen on the way to it, newest first.
 
 - The start screen fills a large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown by a picture of its model, taken while it is open, so one you have not opened since this update shows a cube.
 
+### 2026-12-30: Long terrains keep their levels, and glazed facades with detailed outlines open at once
+
+- A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model Checks now says so.
+- A terrain boundary that crosses the triangles of its survey hundreds of thousands of times is not drawn, and Model Checks says why; one given as more than 1,000 shapes is refused as the project is opened. Before, such a file could stop the page for a minute.
+- A glazed facade with many panels and an outline of thousands of points is worked out in well under a second. Before, it could stop the page for a minute or more each time it was drawn. Its panels are the same as before. An outline whose edges run through more panels than can be worked out is drawn as a plain curtain wall, and Model Checks says why.
+- A glazed facade set in a wall is held to the same limits where its outline is cut from the wall. One that crosses itself more than 1,000 times is not drawn, the wall is drawn without that opening, and Model Checks lists both with the reason. Before, such a file could stop the page for two minutes with no message.
+- What an IFC file may ask Import IFC to build now depends on its size: 10,000 items and 20,000 triangles for each kilobyte, and at least 100,000 items and 400,000 triangles whatever its size. A file of 9 KB that placed 4.6 million boxes stopped the page for 40 seconds, and is now refused at once, with the element and the limit named. The densest of fifty sample files from other programs asks for one item and 55 triangles a kilobyte.
+- Import IFC builds a solid once where a shape lists many solids made of the same faces in the same style, and says so. A file with 20,000 of them stopped the page for half a minute, and now opens in about a second.
+
 ### 2026-12-30: Choose your own shortcuts
 
 - Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or keys held with Ctrl or Alt. It says when a key is taken, and puts one or all of them back.
