@@ -134,6 +134,50 @@
 .lf-multi .lf-tab.on {
   box-shadow: inset 0 -2px 0 var(--cube-blue-500, #4794ba);
 }
+/* a tab's cross: its room is kept, so no tab changes width as it shows (a frame's only tab has the
+   frame's own close button) */
+.lf-tab-x {
+  display: none;
+}
+.lf-multi .lf-tab {
+  padding-right: 4px;
+}
+.lf-multi .lf-tab-x {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -2px;
+  border-radius: 5px;
+  opacity: 0;
+}
+.lf-tab:hover .lf-tab-x,
+.lf-tab:focus-visible .lf-tab-x {
+  opacity: 1;
+}
+.lf-tab .lf-tab-x svg {
+  width: 14px;
+  height: 14px;
+  color: var(--fg-3, #6b757d);
+}
+.lf-tab .lf-tab-x:hover {
+  background: var(--danger-bg, #fbeae8);
+}
+.lf-tab .lf-tab-x:hover svg {
+  color: var(--danger, #c4342a);
+}
+/* a finger does not hover: the front tab shows its cross, larger */
+@media (any-pointer: coarse) {
+  .lf-multi .lf-tab-x {
+    width: 28px;
+    height: 28px;
+  }
+  .lf-tab.on .lf-tab-x {
+    opacity: 1;
+  }
+}
 .lf-tab.lf-dragging {
   opacity: 0.55;
 }
@@ -163,6 +207,9 @@
 /* tabs that do not fit fold into "+N" (as many show as fit, the active one always) */
 .lf-tab.lf-off {
   display: none;
+}
+.lf-alone .lf-tab.on {
+  flex: 0 1 auto;
 }
 .lf-narrow .lf-more {
   display: inline-flex;
@@ -201,6 +248,9 @@
   }
   .lf-tab {
     padding: 0 6px;
+  }
+  .lf-alone .lf-tab-x {
+    display: none;
   }
 }
 /* the view that tools and the keyboard act on, when several views are on screen */

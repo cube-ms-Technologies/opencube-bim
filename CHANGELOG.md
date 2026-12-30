@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: Close any tab from the tab itself
+
+- Where views or panels share a space as tabs, each tab shows a cross while the mouse is over it, which closes that tab and leaves the one in front where it is. On a touch screen the tab in front shows its cross. From the keyboard, Delete closes the tab that has the focus.
+
 ### 2026-12-30: Long terrains keep their levels, and glazed facades with detailed outlines open at once
 
 - A long, narrow terrain, such as a corridor of many kilometres, again has a point along its boundary for each step of its survey. Since 17 December the points were spread more thinly there, and levels near the boundary could be out by tens of centimetres. Where a boundary is so much longer than its survey that its points are still spread out, Model Checks now says so.

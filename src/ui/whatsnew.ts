@@ -37,6 +37,9 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-30-tab-close', date: '2026-12-30', title: 'Close any tab from the tab itself', count: 1, notes: [
+    [0, 'Where views or panels share a space as tabs, each tab shows a cross while the mouse is over it, which closes that tab and leaves'
+      + ' the one in front where it is. On a touch screen the tab in front shows its cross. From the keyboard, Delete closes the tab that has the focus.']] },
   { id: '2026-12-30-long-terrains-and-detailed-facades', date: '2026-12-30',
     title: 'Long terrains keep their levels, and glazed facades with detailed outlines open at once', count: 6, notes: [] },
   {
@@ -81,21 +84,13 @@ export const WHATS_NEW: CoreEntry[] = [
     ],
   },
   {
-    id: '2026-12-29-darker-light-theme',
-    date: '2026-12-29',
-    title: 'Text is darker in the light theme',
-    count: 1,
-    notes: [
+    id: '2026-12-29-darker-light-theme', date: '2026-12-29', title: 'Text is darker in the light theme', count: 1, notes: [
       [0, 'In the light theme, the text of the ribbon, the panels, the menus and the dialogs is darker, its labels and hints most of'
         + ' all, and its thinnest text a little thicker again. The dark theme is as it was, and so is what you draw and print.'],
     ],
   },
   {
-    id: '2026-12-29-thicker-text',
-    date: '2026-12-29',
-    title: 'Text is thicker and darker',
-    count: 1,
-    notes: [
+    id: '2026-12-29-thicker-text', date: '2026-12-29', title: 'Text is thicker and darker', count: 1, notes: [
       [0, 'The thinnest text of the ribbon, the panels, the menus and the dialogs is drawn a step thicker, and the grey of labels'
         + ' and hints is darker in the light theme; in the dark theme the grey of hints is lighter. What you draw and print is as it was.'],
     ],

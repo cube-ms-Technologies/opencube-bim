@@ -6,7 +6,7 @@
 // The app is served from this folder (serve.py) and opened in headless Chromium:
 //   - the typefaces load from the app itself, with every request outside it refused
 //   - a button focused from the keyboard is pressed by Enter (not the last command run again), and
-//     Delete with it focused deletes nothing that is selected
+//     Delete with it focused deletes nothing that is selected; Delete on a tab closes that tab
 //   - with a menu open, the arrows do not move the selected elements
 //   - a dialog is one (role, modal, named by its title); Escape in a field that keeps its keys closes it;
 //     one Escape closes one of two dialogs, and a confirm closed so says Cancel; an Escape that a field or
@@ -165,6 +165,17 @@ try {
   ok(strip.name && strip.tabs.length >= 2 && strip.tabs.filter(([, t]) => t === 0).length === 1 && moved === `v:${second.at}` && frameOpened.active === second.at
     && frameOpened.focus === `v:${second.at}` && frameOpened.selected === 'true',
   `a frame's tabs are a named tab list ("${strip.name}", ${strip.tabs.length} tabs, one in the Tab order): an arrow moves to the other view's tab, Enter opens that view and keeps the focus on its tab`);
+
+  // Delete closes the tab focused from the keyboard, and deletes nothing in the model; the tab in front stays, and the focus stays on the tabs
+  await page.evaluate((id) => window.opencubeApp.ui.setSelection([id]), wallId);
+  await page.focus(`.lf-tab[data-item="v:${second.at}"]`);
+  await page.keyboard.press(strip.tabs[0]?.[0] === `v:${second.other}` ? 'ArrowLeft' : 'ArrowRight');
+  const toClose = await page.evaluate(() => document.activeElement?.dataset?.item);
+  await page.keyboard.press('Delete');
+  await page.waitForTimeout(300);
+  const closed = await page.evaluate((id) => ({ wall: !!window.opencubeApp.doc.el(id) && window.opencubeApp.selection.has(id), open: window.opencubeApp.ui.win.isOpen(document.activeElement?.dataset?.item), views: [...window.opencubeApp.ui.controllers.keys()], active: window.opencubeApp.ui.activeView.id, focus: document.activeElement?.dataset?.item }), wallId);
+  ok(toClose === `v:${second.other}` && !closed.views.includes(second.other) && closed.active === second.at && closed.open && closed.focus?.startsWith('v:') && closed.wall,
+    `Delete on a tab closes it (${toClose}), leaves the one in front (${closed.active}) and the model as they were, and the focus on a tab (${closed.focus})`);
 
   // ------------------------------------------------------------------ dialogs
   await page.evaluate(() => {

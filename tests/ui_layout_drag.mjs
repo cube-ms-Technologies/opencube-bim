@@ -9,6 +9,8 @@
 //   - Esc in the middle of a drag leaves the layout as it was, and takes the compass and ghost away
 //   - a panel let go on the compass's middle floats, and a floating window dragged by its header moves
 //   - a tab dragged along its own strip changes places with the tab beside it
+//   - a tab's cross shows while the mouse is over the tab, which keeps its width, and closes that tab alone;
+//     a drag may start on it; a finger closes the front tab with it, and only brings another tab to the front
 //   - a dock's handle dragged makes the dock wider
 // It needs Playwright with Chromium, and Python 3; without them it says so and is skipped.
 import net from 'node:net';
@@ -160,6 +162,60 @@ try {
     const after = (await where(order[0])).tabs;
     ok(after.indexOf(order[0]) === 1 && after.indexOf(order[1]) === 0, `a tab dragged past the next along its strip changes places with it (${after.slice(0, 2).join(', ')})`);
   } else ok(false, `two views open as tabs of one frame to reorder (${JSON.stringify(strip.tabs)})`);
+
+  // ------------------------------------------------------------------ the cross on each tab
+  const tab = (it) => page.locator(`.lf-tab[data-item="${it}"]`);
+  const cross = (it) => tab(it).locator('.lf-tab-x');
+  const shows = (it) => cross(it).evaluate((x) => getComputedStyle(x).display !== 'none' && getComputedStyle(x).opacity === '1');
+  const state = () => page.evaluate(() => { const ui = window.opencubeApp.ui; return { active: `v:${ui.activeView.id}`, open: [...ui.controllers.keys()].map((id) => `v:${id}`) }; });
+  await page.evaluate((id) => {
+    const app = window.opencubeApp, more = [...app.doc.c.views.values()].filter((v) => !app.ui.controllers.has(v.id)).slice(0, 2);
+    for (const v of more) app.ui.openView(v.id);
+    app.ui.activateView(id);
+  }, views[0].slice(2));
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(500);
+  const tabs = (await where(views[0])).tabs;
+  const [back, other] = tabs.filter((t) => t !== views[0]);
+  const hidden = !(await shows(back)) && !(await shows(views[0]));
+  const w0 = (await tab(back).boundingBox()).width;
+  await tab(back).hover();
+  await settle();
+  const w1 = (await tab(back).boundingBox()).width;
+  ok(hidden && (await shows(back)) && !(await shows(other)) && w0 === w1, `a tab's cross shows while the mouse is over that tab, which keeps its width (${w0}, ${w1})`);
+  await cross(back).click();
+  await page.waitForTimeout(300);
+  const s1 = await state();
+  ok(!s1.open.includes(back) && s1.active === views[0] && s1.open.length === tabs.length - 1, `the cross closes its tab (${back}), and the one in front stays there (${s1.active})`);
+
+  // a drag that starts on the cross moves the tab, and closes nothing
+  const at0 = (await where(other)).tabs, i0 = at0.indexOf(other), beside = at0[i0 ? i0 - 1 : 1];
+  const bb = await tab(beside).boundingBox();
+  const [cx, cy] = centre(await cross(other).boundingBox());
+  await page.mouse.move(cx, cy); await page.mouse.down();
+  await page.mouse.move(bb.x + bb.width * (i0 ? 0.15 : 0.85), cy, { steps: 10 }); await settle();
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const at1 = (await where(other)).tabs;
+  ok(at1?.length === at0.length && at1.indexOf(other) !== i0, `a drag that starts on the cross moves the tab and does not close it (${at0.join(', ')} to ${at1?.join(', ')})`);
+
+  // a finger: the cross of a tab at the back, which it cannot see, brings the tab to the front; the front one's closes it
+  const tap = (it) => cross(it).evaluate((x) => x.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'touch' })));
+  await tap(other);
+  await page.waitForTimeout(300);
+  const s2 = await state();
+  await tap(other);
+  await page.waitForTimeout(300);
+  const s3 = await state();
+  ok(s2.active === other && s2.open.length === s1.open.length && !s3.open.includes(other), `a tap on the cross of a tab at the back brings it to the front (${s2.active}); on the front one's, it closes it`);
+
+  // the last tab of a frame has no cross of its own: the frame's close button is beside it
+  await page.evaluate(() => window.opencubeApp.ui.closeInactive());
+  await page.waitForTimeout(300);
+  const last = (await state()).active;
+  await tab(last).hover();
+  await settle();
+  ok(!(await shows(last)), 'a tab alone in its frame shows no cross');
 } finally {
   await browser.close();
   server.kill();
