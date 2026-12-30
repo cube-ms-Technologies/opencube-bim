@@ -126,7 +126,7 @@ export function resizeStart(lm: LayoutManager, e: PointerEvent, el: HandleEl) {
 
 // ---------------------------------------------------------------- dragging frames and tabs
 export function press(lm: LayoutManager, e: PointerEvent, frameEl: HTMLElement) {
-  if (e.button !== 0 || (e.target as Element).closest('button')) return;
+  if (e.button !== 0 || (e.target as Element).closest('button')) return; // (a tab's cross is no button: a drag may start on it)
   const fid = frameEl.dataset.fid;
   const f = fid ? lm.L.frames[fid] : undefined;
   if (!fid || !f) return;

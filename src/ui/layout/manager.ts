@@ -18,7 +18,7 @@ import { openingViewId, firstViewId } from '../../model/openingView.js';
 import { esc, whenResized } from '../widgets.js';
 import { NS, storageKey } from '../../kernel/namespace.js';
 import type { Container, Handle, Layout, Measured, Pop, Rect, Spot, Target } from './model.js';
-import { fitTabs, frameTabKeys, tabStripName } from './frameTabs.js';
+import { fitTabs, frameTabKeys, onCross, tabStripName } from './frameTabs.js';
 import type { MenuItem, Shell } from '../shell.js';
 import type { Doc } from '../../model/doc.js';
 import type { PanelDefinition, PanelObject } from '../../plugin-api/panels.js';
@@ -525,8 +525,13 @@ export class LayoutManager {
     part<HTMLButtonElement>(el, '.lf-x').onclick = () => { const f = this.L.frames[fid]; if (f?.active) this.close(f.active); };
     part<HTMLButtonElement>(el, '.lf-more').onclick = (e) => this.tabList(fid, e.currentTarget as HTMLElement);
     const strip = el.querySelector<HTMLElement>('.lf-tabs');
-    if (strip) frameTabKeys(strip, (item) => this.activateItem(item));
-    el.addEventListener('pointerdown', () => { const active = this.L.frames[fid]?.active; if (active && isView(active) && this.shell.activeView?.id !== viewId(active)) this.shell.activateView(viewId(active)); });
+    if (strip) frameTabKeys(strip, (item) => this.activateItem(item), (item) => this.close(item));
+    // (a press on a tab's cross closes that tab, and leaves the view the tools act on as it is)
+    el.addEventListener('pointerdown', (e) => {
+      if ((e.target as Element).closest('.lf-tab-x')) return;
+      const active = this.L.frames[fid]?.active;
+      if (active && isView(active) && this.shell.activeView?.id !== viewId(active)) this.shell.activateView(viewId(active));
+    });
     this.frames.set(fid, el);
     this.fitRO.observe(el);
     return el;
@@ -543,12 +548,15 @@ export class LayoutManager {
       // (a tab focused from the keyboard keeps the focus when the strip is drawn again: on the active one)
       const focused = strip.contains(strip.ownerDocument.activeElement);
       strip.setAttribute('aria-label', tabStripName(f.tabs, isView));
-      strip.innerHTML = f.tabs.map((it) => `<div class="lf-tab${it === f.active ? ' on' : ''}" role="tab" aria-selected="${it === f.active}" tabindex="${it === f.active ? 0 : -1}" data-item="${esc(it)}" title="${esc(this.label(it))}">${icon(this.iconOf(it), 16)}<span>${esc(this.label(it))}</span></div>`).join('');
+      strip.innerHTML = f.tabs.map((it) => `<div class="lf-tab${it === f.active ? ' on' : ''}" role="tab" aria-selected="${it === f.active}" tabindex="${it === f.active ? 0 : -1}" aria-keyshortcuts="Delete" data-item="${esc(it)}" title="${esc(this.label(it))}">${icon(this.iconOf(it), 16)}<span>${esc(this.label(it))}</span><span class="lf-tab-x" aria-hidden="true" title="Close ${esc(this.label(it))}">${I.close}</span></div>`).join('');
       if (focused) strip.querySelector<HTMLElement>('.lf-tab.on')?.focus();
       for (const t of strip.children as HTMLCollectionOf<HTMLElement>) {
         const item = t.dataset.item;
         if (!item) continue;
-        t.onclick = () => { if (Date.now() - (this.dragEnd || 0) > 80) this.activateItem(item); };
+        t.onclick = (e) => {
+          if (Date.now() - (this.dragEnd || 0) <= 80) return;
+          if (onCross(e, t)) this.close(item); else this.activateItem(item);
+        };
         t.onauxclick = (e) => { if (e.button === 1) this.close(item); };
         t.oncontextmenu = (e) => { e.preventDefault(); this.tabMenu(item, e); };
       }
