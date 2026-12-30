@@ -37,6 +37,8 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-30-long-terrains-and-detailed-facades', date: '2026-12-30',
+    title: 'Long terrains keep their levels, and glazed facades with detailed outlines open at once', count: 6, notes: [] },
   {
     id: '2026-12-30-own-shortcuts', date: '2026-12-30', title: 'Choose your own shortcuts', count: 2, notes: [
       [0, 'Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or'

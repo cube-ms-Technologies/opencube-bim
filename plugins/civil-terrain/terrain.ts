@@ -97,6 +97,10 @@ export function topoGeo(regen: Regen, el: TopoRecord): TopoGeo | null {
   const { tin: existing, err } = existingGround(regen, el);
   if (err) throw new Error(`its surface could not be made from its points (${err instanceof Error ? err.message : String(err)})`);
   if (!existing?.tris?.length) return null;
+  if (existing._info?.widened) {
+    partFailed('its boundary runs far past its survey points, or has far more corners than there are points, so it is laid out with points'
+      + ` ${(existing._info.widened / 1000).toFixed(1)} m apart, wider than the survey's, and its levels beyond the survey are less exact`);
+  }
   const doc = regen.doc;
   const t: Partial<TypeRecord> = doc.type(el.typeId) || {};
   const regions = el.noGrading ? [] : regionsOn(regen, el, existing.bbox);
