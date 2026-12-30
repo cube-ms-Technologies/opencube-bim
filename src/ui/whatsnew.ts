@@ -41,6 +41,7 @@ export const WHATS_NEW: CoreEntry[] = [
     [0, 'Where views or panels share a space as tabs, each tab shows a cross while the mouse is over it, which closes that tab and leaves'
       + ' the one in front where it is. It takes the place of the cross at the far right, which stays where there is one tab.'
       + ' On a touch screen the tab in front shows its cross. From the keyboard, Delete closes the tab that has the focus.']] },
+  { id: '2026-12-30-feedback', date: '2026-12-30', title: 'Tell us what you think', count: 1, notes: [] },
   { id: '2026-12-30-long-terrains-and-detailed-facades', date: '2026-12-30',
     title: 'Long terrains keep their levels, and glazed facades with detailed outlines open at once', count: 6, notes: [] },
   {
