@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: Where the site turns it on, its page counts visits
+
+- Where the site that serves openCUBE BIM turns on Google Analytics, its page counts visits: when, for how long, the site you came from, your browser, device and rough place. It is never told the name of a project or a file, what you type or make, or who you are. The app you run yourself counts nothing.
+
 ### 2026-12-30: Tell us what you think
 
 - Feedback, at the top right, opens a report on GitHub, or an email, about a problem or an idea. You see everything before it goes, and your project and a picture of the view go only if you add them.

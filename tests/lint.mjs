@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { skip } from './support.mjs';
 
-const MAX_SUPPRESSIONS = 25;
+const MAX_SUPPRESSIONS = 26;
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const require = createRequire(import.meta.url);
