@@ -29,6 +29,7 @@ import { applyOp } from '../kernel/changes.js';
 import { packProject, readProject, zipEntries, ZIP_JSON, MB } from '../io/projectFile.js';
 import { OpenStopped, buildProject, sizeUp, fitOf, estimateNeed, staged, openingMark, yieldToPage, fmtMB } from '../io/openProject.js';
 import { busyCursor, statusProgress, progressPanel } from './busy.js';
+import { tidyPictures } from './pictures.js';
 import { autosaveKey, clearRecent, fmtWhen, keepRecent, keptProjects, projectId, recentEntries, recentText, sessionOf } from './recent.js';
 import type { AutosaveEntry, KeptProject, RecentEntry } from './recent.js';
 import { openSample, starterList } from './samples.js';
@@ -752,6 +753,7 @@ export const files: FileManager = {
       const persisted = await globalThis.navigator?.storage?.persisted?.().catch(() => false);
       const [list, recent] = await Promise.all([this.autosaves(), recentEntries(kv)]);
       const kept = await Promise.all(caches().map(async ([id, def]) => [id, def, await Promise.resolve(def.info?.()).catch(() => null)] as const));
+      void tidyPictures(); // (those of what was removed here)
       if (!body) return;
       body.innerHTML = '';
       body.append(h('p', {}, est?.quota

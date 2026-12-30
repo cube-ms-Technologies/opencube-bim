@@ -37,6 +37,9 @@ const sheets = () => viewKinds.values().some((d) => d.holds);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-30-large-screens', date: '2026-12-30', title: 'A start screen for large monitors', count: 1, notes: [
+    [0, 'The start screen fills a large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown'
+      + ' by a picture of its model, taken while it is open, so one you have not opened since this update shows a cube.']] },
   {
     id: '2026-12-30-own-shortcuts', date: '2026-12-30', title: 'Choose your own shortcuts', count: 2, notes: [
       [0, 'Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or'
@@ -976,10 +979,10 @@ export function showWhatsNew(): HTMLDivElement | null {
   return el;
 }
 
-/** The newest entries, as the start screen lists them: each one's title and day, and whether it is unseen. */
-export function latestNews(n: number): { title: string; day: string; unseen: boolean }[] {
+/** The newest entries, as the start screen lists them: each one's title, day and first note, and whether it is unseen. */
+export function latestNews(n: number): { title: string; day: string; about: string; unseen: boolean }[] {
   const shown = entries(), fresh = unseen(shown);
-  return shown.slice(0, n).map((e) => ({ title: e.title, day: fmt(e.date), unseen: fresh.includes(e) }));
+  return shown.slice(0, n).map((e) => ({ title: e.title, day: fmt(e.date), about: e.items[0], unseen: fresh.includes(e) }));
 }
 /** The entries up to now count as seen: the start screen listed them, or nobody has used this browser before. */
 export function newsSeen() { const latest = entries()[0]; if (latest) markSeen(latest.id); }

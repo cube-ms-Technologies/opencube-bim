@@ -17,6 +17,10 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-30: A start screen for large monitors
+
+- The start screen fills a large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown by a picture of its model, taken while it is open, so one you have not opened since this update shows a cube.
+
 ### 2026-12-30: Choose your own shortcuts
 
 - Keyboard Shortcuts (Views > Workspace) now changes them: press a shortcut to give the command another, or + to add one, letters or keys held with Ctrl or Alt. It says when a key is taken, and puts one or all of them back.

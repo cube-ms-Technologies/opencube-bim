@@ -206,28 +206,36 @@ export function fileIcon(size = 18) {
   return `<svg class="ico ft-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--ft-bim)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10.5l3.5 2v4L12 18.5l-3.5-2v-4z"/><path d="M8.5 12.5l3.5 2 3.5-2M12 14.5v4"/></svg>`;
 }
 
-/** The start screen's picture: rows of open cubes, the mark's own shape, fading in from the left. Three are a shade stronger. */
-export function startArt(): string {
-  const A = 88, WALL = 12, DX = A * Math.cos(Math.PI / 6); // (a cube's side, its wall, and half its width as drawn)
-  const TONES: { [at: string]: string } = { '1 2': 'deep', '0 3': 'mid', '2 3': 'mid' }; // (by row and place in it)
-  const cube = (cx: number, cy: number) => {
-    const at = (x: number, y: number, z: number) => `${(cx + (x - y) * DX / A).toFixed(1)} ${(cy + (x + y) / 2 - z).toFixed(1)}`;
-    const face = (part: string, ...pts: [number, number, number][]) => `<path class="sa-${part}" d="M${pts.map((p) => at(...p)).join('L')}Z"/>`;
-    const i = WALL, o = A - WALL;
-    // (it is as deep as it is wide: all that shows of its inside is the two far walls, each half of the opening)
-    return face('left', [0, A, A], [A, A, A], [A, A, 0], [0, A, 0]) + face('right', [A, 0, A], [A, A, A], [A, A, 0], [A, 0, 0])
-      + face('rim', [0, 0, A], [A, 0, A], [A, A, A], [0, A, A]) + face('in1', [i, i, A], [i, o, A], [o, o, A]) + face('in2', [i, i, A], [o, i, A], [o, o, A]);
-  };
+const CUBE = 88, CUBE_DX = CUBE * Math.cos(Math.PI / 6); // (the side of a cube below, and half its width as drawn)
+/** An open cube, the mark's own shape, with the middle of its opening at cx, cy: its sides are coloured by class (styles/start.css). */
+function openCube(cx: number, cy: number): string {
+  const at = (x: number, y: number, z: number) => `${(cx + (x - y) * CUBE_DX / CUBE).toFixed(1)} ${(cy + (x + y) / 2 - z).toFixed(1)}`;
+  const face = (part: string, ...pts: [number, number, number][]) => `<path class="sa-${part}" d="M${pts.map((p) => at(...p)).join('L')}Z"/>`;
+  const A = CUBE, i = 12, o = A - i; // (its wall is 12 thick)
+  // (it is as deep as it is wide: all that shows of its inside is the two far walls, each half of the opening)
+  return face('left', [0, A, A], [A, A, A], [A, A, 0], [0, A, 0]) + face('right', [A, 0, A], [A, A, A], [A, A, 0], [A, 0, 0])
+    + face('rim', [0, 0, A], [A, 0, A], [A, A, A], [0, A, A]) + face('in1', [i, i, A], [i, o, A], [o, o, A]) + face('in2', [i, i, A], [o, i, A], [o, o, A]);
+}
+/** Rows of open cubes on a sheet of w by h, fading in from the left between two places. `tones` names those a shade stronger, by row and place in it. */
+function cubeRows(cls: string, w: number, h: number, from: number, full: number, tones: { [at: string]: string }): string {
   let cubes = '';
-  for (let row = -1; row < 4; row++) {
-    for (let n = 0; n < 5; n++) {
-      const x = 348 + (2 * n + Math.abs(row % 2)) * DX, tone = TONES[`${row} ${n}`];
-      const shows = tone ? 1 : Math.min(1, (x - 400) / 230);
-      if (shows > 0.05) cubes += `<g class="sa-${tone ?? 'pale'}" opacity="${shows.toFixed(2)}">${cube(x, 44 + row * A * 1.5)}</g>`;
+  for (let row = -1; row * CUBE * 1.5 < h; row++) {
+    for (let n = 0; ; n++) {
+      const x = w - 532 - 6 * CUBE_DX + (2 * n + Math.abs(row % 2)) * CUBE_DX, tone = tones[`${row} ${n}`];
+      if (x > w + CUBE_DX) break;
+      const shows = tone ? 1 : Math.min(1, (x - from) / (full - from));
+      if (shows > 0.05) cubes += `<g class="sa-${tone ?? 'pale'}" opacity="${shows.toFixed(2)}">${openCube(x, 44 + row * CUBE * 1.5)}</g>`;
     }
   }
-  return `<svg class="ss-art" viewBox="0 0 880 440" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">${cubes}</svg>`;
+  return `<svg class="ss-art ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">${cubes}</svg>`;
 }
+/** The start screen's picture: rows of open cubes, three of them a shade stronger. There are more of them, not larger ones, on a large screen. */
+export function startArt(): string {
+  return cubeRows('ss-art-small', 880, 440, 400, 630, { '1 5': 'deep', '0 6': 'mid', '2 6': 'mid' })
+    + cubeRows('ss-art-large', 1500, 640, 560, 1060, { '2 5': 'deep', '1 4': 'mid', '3 6': 'mid', '0 7': 'mid' });
+}
+/** What stands for a project that has no picture: one open cube. */
+export const cubeTile = () => `<svg class="ss-art" viewBox="-200 -120 400 280" aria-hidden="true"><g class="sa-mid">${openCube(0, 0)}</g></svg>`;
 
 /** A sparkle: the mark of What's new. */
 export const SPARKLE = '<svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.6 4.6 4.6 1.6-4.6 1.6L12 15.9l-1.6-4.6-4.6-1.6 4.6-1.6z"/><path d="M18.5 14.5l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg>';
