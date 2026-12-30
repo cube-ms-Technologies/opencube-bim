@@ -43,6 +43,9 @@
   margin: 0;
   color: var(--ink-2);
 }
+.fb p a {
+  color: var(--accent-ink);
+}
 .fb h3,
 .fb-main > label {
   margin: 0;

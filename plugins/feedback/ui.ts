@@ -64,7 +64,7 @@ export function openFeedback() {
   if (to.form) {
     const frame = h('iframe', { src: to.form, title: 'Feedback form', referrerpolicy: 'no-referrer', allow: 'clipboard-write' });
     const main = h('div', { class: 'fb-main' }, frame,
-      h('p', {}, 'The form is a page of another site and gets only what you put in it. If it does not show, ',
+      h('p', {}, 'The form is a page of another site, which sees that you opened it. The app adds nothing to it. If it does not show, ',
         h('a', { href: to.form, target: '_blank', rel: 'noopener noreferrer' }, 'open it in a new tab'), '.'));
     const both = h('div', { class: 'fb fb-form' }, main, aside);
     return modal({ title: 'Send Feedback', width: 'min(1120px, 96vw)', build: (b) => b.append(both), buttons: [{ label: 'Close', primary: true }] });

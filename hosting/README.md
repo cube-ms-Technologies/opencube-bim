@@ -32,8 +32,8 @@ yourself reports nothing.
 ## Feedback
 
 The editor's Feedback button opens the form of `FEEDBACK_FORM` inside the editor. The form is its own site's page: the
-browser asks for it only when someone presses the button, and it gets only what they type, paste or upload there. The
-editor offers them technical details to copy (the version, the browser, the size of the project, the last steps and
+browser asks for it only when someone presses the button, and that site then sees the visit, as any site does, and may
+count it in its own way. Of the editor it gets only what they type, paste or upload there. The editor offers them technical details to copy (the version, the browser, the size of the project, the last steps and
 errors), which they can read and change first, and a picture of the view and the project only as files they save and add
 themselves. Without a form, as in the editor you run yourself, the button offers the email address and the public list of
 the edition's branding (`editions/open.json`): the person sends either from their own mail program or account.
