@@ -4,5 +4,5 @@
   "schemaVersion": 1,
   "requires": [],
   "optional": [],
-  "description": "The Feedback button: the site's feedback form where it gives one, else an email or a public report, with details and a picture people can add. It sends nothing by itself."
+  "description": "The Feedback button: a report on GitHub, or an email, with details and a picture people can add. It sends nothing by itself."
 }

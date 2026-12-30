@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
-// The Feedback dialog: the site's form, or a box to write in with the ways to send it, and beside it what the person can
-// add. The form is another site's page, which cannot see the app: details are copied into it, and files uploaded, by hand.
+// The Feedback dialog: a box to write in with the ways to send it, and beside it what the person can add. A picture and
+// the project are files they save and attach by hand.
 import { app } from '../../src/plugin.js';
 import { packProject, saveFile, zipFiles } from '../../src/plugin/io.js';
 import { APP_NAME, h, modal } from '../../src/plugin/ui.js';
@@ -52,23 +52,13 @@ export function openFeedback() {
   };
   const aside = h('aside', { class: 'fb-side' },
     h('h3', {}, 'Technical details'),
-    h('p', {}, 'These help us find a problem',
-      to.form ? '. The form cannot see them, so copy them into it.' : ', and go with your message.',
-      ' Change or delete anything you would rather not share.'),
+    h('p', {}, 'These help us find a problem, and go with your message. Change or delete anything you would rather not share.'),
     text, copy,
     h('h3', {}, 'Picture and project'),
-    h('p', {}, 'Not included unless you add them. Save them to your computer, then ', to.form ? 'upload the file in the form.' : 'attach the file.'),
+    h('p', {}, 'Not included unless you add them. Save them to your computer, then attach the file.',
+      to.issues ? ' On GitHub, anyone can open what you attach.' : ''),
     h('label', { class: 'fb-check' }, project, 'Include my project'),
     save, said);
-
-  if (to.form) {
-    const frame = h('iframe', { src: to.form, title: 'Feedback form', referrerpolicy: 'no-referrer', allow: 'clipboard-write' });
-    const main = h('div', { class: 'fb-main' }, frame,
-      h('p', {}, 'The form is a page of another site, which sees that you opened it. The app adds nothing to it. If it does not show, ',
-        h('a', { href: to.form, target: '_blank', rel: 'noopener noreferrer' }, 'open it in a new tab'), '.'));
-    const both = h('div', { class: 'fb fb-form' }, main, aside);
-    return modal({ title: 'Send Feedback', width: 'min(1120px, 96vw)', build: (b) => b.append(both), buttons: [{ label: 'Close', primary: true }] });
-  }
 
   const message = h('textarea', { id: 'fb-message', rows: '8', placeholder: 'What happened, or what would you like to see?' });
   // (links, their addresses written as they are followed, so that a mail program or a tab opens as from any page)
@@ -81,14 +71,13 @@ export function openFeedback() {
     return a;
   };
   const ways = h('div', { class: 'fb-ways' },
-    to.email ? way('fb-email', 'Write an Email', true, () => mailTo(to.email, message.value, text.value), false) : null,
-    to.issues ? way('fb-public', 'Post a Public Report', !to.email, () => reportAt(to.issues, message.value, text.value), true) : null);
+    to.issues ? way('fb-github', 'Report on GitHub', true, () => reportAt(to.issues, message.value, text.value), true) : null,
+    to.email ? way('fb-email', 'Send an Email Instead', !to.issues, () => mailTo(to.email, message.value, text.value), false) : null);
   const main = h('div', { class: 'fb-main' },
     h('label', { for: 'fb-message' }, 'Your feedback'), message, ways,
-    h('p', {}, 'Nothing is sent from here.',
-      to.email ? ` Write an Email opens your mail program with a message to ${to.email}, which you send.` : '',
-      to.issues ? ' Post a Public Report opens the project\'s list of reports in a new tab, where anyone can read what you post.' : '',
-      to.issues ? ' It needs an account there.' : ''));
+    h('p', {}, to.issues ? 'Report on GitHub opens a new tab with your message filled in. You need an account there, and anyone can read what you post.' : '',
+      to.email ? ` For something private, or without an account, send an email to ${to.email}.` : '',
+      ' Nothing is sent until you send it there.'));
   const all = h('div', { class: 'fb' }, main, aside);
   const dlg = modal({ title: 'Send Feedback', width: 'min(820px, 96vw)', build: (b) => b.append(all), buttons: [{ label: 'Close' }] });
   message.focus();

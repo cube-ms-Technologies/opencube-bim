@@ -7,15 +7,14 @@
 import { app } from '../../src/plugin.js';
 import { APP_NAME, BUILD, branding } from '../../src/plugin/ui.js';
 
-/** Where feedback can go: the site's form, an email address, and the page that starts a public report ('' for none of each). */
-export interface Places { form: string; email: string; issues: string }
+/** Where feedback can go: the page that starts a report on GitHub, and an email address ('' for none of each). */
+export interface Places { issues: string; email: string }
 
-/** The form the page gives, only as an https address; the email and the public list of the edition's branding. */
+/** The places of the edition's branding. */
 export function places(): Places {
-  const given = typeof document === 'undefined' ? '' : document.querySelector<HTMLMetaElement>('meta[name="opencube-feedback"]')?.content ?? '';
   const { email, sourceUrl } = branding();
   const repo = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+?(?=(?:\.git)?\/?$)/.exec(sourceUrl)?.[0];
-  return { form: /^https:\/\/\S+$/.test(given) ? given : '', email, issues: repo ? `${repo}/issues/new` : '' };
+  return { issues: repo ? `${repo}/issues/new` : '', email };
 }
 
 const MOST_STEPS = 30, MOST_ERRORS = 5;
@@ -95,7 +94,7 @@ export function mailTo(to: string, message: string, more: string): string {
   const body = fitting(both(message, more), 1800).replaceAll('\n', '\r\n');
   return `mailto:${to}?subject=${encodeURIComponent(`${APP_NAME} feedback`)}&body=${encodeURIComponent(body)}`;
 }
-/** The address that opens a public report with the feedback written in it. */
+/** The address that opens a report on GitHub with the feedback written in it. */
 export const reportAt = (issues: string, message: string, more: string) => `${issues}?body=${encodeURIComponent(fitting(both(message, more), 6000))}`;
 
 /** The view that is open as a picture (JPEG, at most 1600 pixels wide); null for a view that is a table. */

@@ -43,9 +43,6 @@
   margin: 0;
   color: var(--ink-2);
 }
-.fb p a {
-  color: var(--accent-ink);
-}
 .fb h3,
 .fb-main > label {
   margin: 0;
@@ -80,7 +77,7 @@
 }
 .fb-ways {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 10px;
 }
 .fb-ways .btn {
@@ -90,14 +87,6 @@
 }
 .fb-said {
   min-height: 1.4em;
-}
-.fb-form iframe {
-  flex: 1;
-  width: 100%;
-  min-height: min(64vh, 640px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #fff;
 }
 @media (max-width: 760px) {
   .fb {
