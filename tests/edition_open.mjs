@@ -151,7 +151,7 @@ const listed = EDITION.plugins;
   for (const id of listed) if (fs.existsSync(path.join(root, 'plugins', id))) walk(path.join(root, 'plugins', id));
   const said = [];
   for (const f of files) {
-    if (f.endsWith(path.join('src', 'ui', 'whatsnew.ts'))) continue;
+    if (/^whatsnew(Older)?\.ts$/.test(path.relative(path.join(root, 'src', 'ui'), f))) continue;
     fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
       for (const m of line.matchAll(/'((?:[^'\\]|\\.)*)'|`([^`]*)`/g)) {
