@@ -60,10 +60,16 @@ const drawn = () => page.evaluate(async () => {
   for (let i = 0; i < 200 && v.frame; i++) await frame();
   await frame();
 });
-const press = async (sel) => { await page.locator(sel).first().tap(); await drawn(); };
+/** Does what taps the page, and waits until the page has heard of it (`type`): a busy computer may tell it only afterwards. */
+const heard = async (type, act) => {
+  await page.evaluate((t) => { window.heard = false; window.addEventListener(t, () => { window.heard = true; }, { capture: true, once: true }); }, type);
+  await act();
+  await page.waitForFunction(() => window.heard, null, { timeout: 10000 });
+};
+const press = async (sel) => { await heard('click', () => page.locator(sel).first().tap()); await drawn(); };
 const tool = (id) => press(`.mv-t[data-tool="${id}"]`);
 /** A tap on the view, clear of the last one (two at one spot are a double tap). */
-const tap = async (x, y) => { await page.waitForTimeout(420); await page.touchscreen.tap(x, y); await drawn(); };
+const tap = async (x, y) => { await page.waitForTimeout(420); await heard('pointerup', () => page.touchscreen.tap(x, y)); await drawn(); };
 /** A finger put down at one point and drawn to another, held there for a while. */
 const draw = async (from, to, hold = 0) => {
   const at = (p) => [{ x: p[0], y: p[1] }];
@@ -96,7 +102,7 @@ const spot = (cat = null) => page.evaluate((c) => {
   }
   return null;
 }, cat);
-const look = (name) => page.locator('.mv-view', { hasText: name }).first().tap().then(drawn);
+const look = (name) => heard('click', () => page.locator('.mv-view', { hasText: name }).first().tap()).then(drawn);
 
 try {
   await page.goto(`${base}/index.html?viewer`);
@@ -148,6 +154,7 @@ try {
     await press('.mv-acts .mv-b:nth-child(2)');
     is([await shown(), await page.locator('.mv-hid').count()], [whole, 0], 'the same button shows the rest again');
     await press('.mv-acts .mv-b:nth-child(1)');
+    await page.waitForFunction((id) => !window.opencubeApp.scene3d.objs.get(id)?.group.visible, at.id, { timeout: 5000 }).catch(() => {}); // (what is asked next says)
     const gone = await page.evaluate((id) => window.opencubeApp.scene3d.objs.get(id)?.group.visible || false, at.id);
     const said = [gone, await page.locator('.mv-details').count(), await texts('.mv-hid span:nth-child(2)')];
     is(said, [false, 0, ['1 element hidden']], 'Hide takes it away, with its sheet');
