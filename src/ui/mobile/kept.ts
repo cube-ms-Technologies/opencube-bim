@@ -9,11 +9,11 @@ import { app } from '../../ctx.js';
 import { projectPicture } from '../../views/picture.js';
 import { projectName } from './about.js';
 import { keepPicture, pictureOf, prunePictures, whenIdle } from '../pictures.js';
-import { startedWithout } from './hidden.js';
 import { clearRecent, forgetRecent, keepRecent, projectId, recentEntries, recentText } from '../recent.js';
 import type { RecentEntry } from '../recent.js';
 import type { KeyValueStore } from '../../kernel/store.js';
 import type { Doc } from '../../model/doc.js';
+import type { TempHide } from '../../views/scene3dTypes.js';
 
 const MOST = 8, ROOM = 96 << 20; // (how many, and the characters of all their texts)
 const LARGEST = 48 << 20; // (bytes of records: past it, making the text could take a phone's last memory)
@@ -70,17 +70,17 @@ const tidy = async () => {
 
 /**
  * Take a picture of the open project for its card, where it has none: once its first view is drawn and the page has
- * nothing else to do. Never fails: a card without one shows a cube.
+ * nothing else to do. without: what a heavy model started without (hidden.js). Never fails: a card without one shows a cube.
  */
-export function pictureSoon(doc: Doc, tries = 8): void {
+export function pictureSoon(doc: Doc, without: () => TempHide | null, tries = 8): void {
   setTimeout(() => whenIdle(async () => {
     const project = projectId(doc);
     if (app.doc !== doc || !project) return;
     try {
       if (await pictureFor(project)) return;
-      const canvas = app.doc === doc ? projectPicture(PICTURE.w, PICTURE.h, startedWithout()) : null;
+      const canvas = app.doc === doc ? projectPicture(PICTURE.w, PICTURE.h, without()) : null;
       if (canvas) await keepPicture(own, project, canvas.toDataURL('image/webp', 0.85));
-      else if (tries > 1) { pictureSoon(doc, tries - 1); return; } // (a large model's view is still being made)
+      else if (tries > 1) { pictureSoon(doc, without, tries - 1); return; } // (a large model's view is still being made)
       await tidy();
     } catch (e) { console.warn('the model has no picture', e); }
   }), 2500);

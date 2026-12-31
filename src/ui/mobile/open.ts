@@ -20,6 +20,7 @@ import type { KeptProject, RecentEntry } from '../recent.js';
 import { starterList } from '../samples.js';
 import { inProject } from '../startScreen.js';
 import { projectName } from './about.js';
+import { startedWithout } from './hidden.js';
 import { forgetFile, keepFile, keptFiles, keptText, pictureSoon } from './kept.js';
 
 /** Something opened before: a project the editor keeps in this browser, or a file opened in the viewer. */
@@ -119,7 +120,7 @@ async function show(id: string, name: string, run: () => unknown, again = 0): Pr
   app.files.autosaved = { session: doc.session, epoch: doc.epoch };
   // it has been on screen for a moment: it did not stop the page
   setTimeout(() => { if (open?.doc === doc) mark({ id: open.id, name: open.name, at: Date.now(), again }); }, 3000);
-  pictureSoon(doc);
+  pictureSoon(doc, startedWithout);
   return true;
 }
 
