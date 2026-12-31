@@ -189,10 +189,14 @@ export function seenIn(v: SnapView3d, P: PointLike, planes = v.clipPlanes()) {
 
 /**
  * The snap for screen point (sx, sy) in 3D view v: { P (mm), kind, id, line, normal } or null.
- * opts.ignoreIds: elements not to snap to.
+ * opts.ignoreIds: elements not to snap to. opts.reach: how many times further it reaches than for a pointer (a finger
+ * covers what it points at).
  */
-export function modelSnap(v: SnapView3d, sx: number, sy: number, opts: { ignoreIds?: ReadonlySet<string | null | undefined> } = {}): Snap3 | null {
+export function modelSnap(
+  v: SnapView3d, sx: number, sy: number, opts: { ignoreIds?: ReadonlySet<string | null | undefined>; reach?: number } = {},
+): Snap3 | null {
   if (!v.cam) return null;
+  const reach = opts.reach ?? 1;
   const S = app.snaps || {};
   const ov = app.snapOverride;
   const on = S.enabled !== false && ov !== 'off';
@@ -203,7 +207,7 @@ export function modelSnap(v: SnapView3d, sx: number, sy: number, opts: { ignoreI
     // the elements seen at the pointer and around it, within the snap distance
     const seen = new Set<string>();
     for (const [dx, dy] of AROUND) {
-      const h = v.pick(sx + dx * SNAP_PX, sy + dy * SNAP_PX);
+      const h = v.pick(sx + dx * SNAP_PX * reach, sy + dy * SNAP_PX * reach);
       const id = h?.object?.userData?.id;
       if (id && !opts.ignoreIds?.has(id)) seen.add(id);
     }
@@ -221,7 +225,7 @@ export function modelSnap(v: SnapView3d, sx: number, sy: number, opts: { ignoreI
       ray.ray.distanceSqToSegment(new THREE.Vector3(a[0] / 1000, a[1] / 1000, a[2] / 1000), new THREE.Vector3(b[0] / 1000, b[1] / 1000, b[2] / 1000), undefined, onSeg);
       return [onSeg.x * 1000, onSeg.y * 1000, onSeg.z * 1000];
     };
-    cands = snapCandidates({ lines, points, sx, sy, project: (P) => v.project(P), onLine, allow });
+    cands = snapCandidates({ lines, points, sx, sy, project: (P) => v.project(P), onLine, allow, tolPt: SNAP_PX * reach, tolEdge: EDGE_PX * reach });
   }
   // the nearest that can be seen (a few tries: each is a ray through the model)
   for (const c of cands.slice(0, 12)) if (seenIn(v, c.P, planes)) return c;

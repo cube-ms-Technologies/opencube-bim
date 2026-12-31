@@ -41,14 +41,14 @@ export default {
     // reads and bakes one in a worker with the caller's bake module (core: its URL; ./ifcBackground.js)
     api.files.opener('.ifc', {
       label: 'IFC model', mime: 'application/x-step',
-      open: async (file, handle?: FileSystemFileHandle | null) => (await dialog()).openIFCFile(file, handle),
+      open: async (file, handle?: FileSystemFileHandle | null, opts?: { asks?: boolean }) => (await dialog()).openIFCFile(file, handle, opts),
       read: async (bytes, doc, opts?: ImportOptions) => (await importer()).importIFC(bytes, doc as Doc, opts),
       bake: async (file: File, name: string, opts: { core?: string | URL; onProgress?: (p: Progress) => void; signal?: AbortSignal }) => (await background()).bakeInBackground(file, name, opts),
     });
     // an IFC file in a ZIP (.ifczip), as some programs export
     api.files.opener('.ifczip', {
       label: 'Zipped IFC model', mime: 'application/zip',
-      open: async (file, handle?: FileSystemFileHandle | null) => (await dialog()).openIFCFile(file, handle),
+      open: async (file, handle?: FileSystemFileHandle | null, opts?: { asks?: boolean }) => (await dialog()).openIFCFile(file, handle, opts),
       read: async (bytes, doc, opts?: ImportOptions) => (await importer()).importIFC(await ifcBytes(bytes), doc as Doc, opts),
     });
   },

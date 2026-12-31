@@ -42,10 +42,12 @@ export type {
 } from './scene3dTypes.js';
 
 // Triangle parts by element, kept for when an element is drawn again (another detail level, a section view's cut) until another project is open (forgetParts),
-// and only up to PARTS_BUDGET bytes, the least recently used going first: once the 3D view has made its own (32-bit) copy, keeping every element's parts (in
+// and only up to partsBudget bytes, the least recently used going first: once the 3D view has made its own (32-bit) copy, keeping every element's parts (in
 // 64-bit numbers) was the largest use of memory in a large project's 3D view (520 MB of 2 GB for 125,000 elements).
 const partsCache = new Map<string, PartsEntry>(); // key -> { sig, parts, bytes, stamp }
-const PARTS_BUDGET = 128 * 1048576;
+let partsBudget = 128 * 1048576;
+/** Keep fewer of them (phones and tablets, whose browsers stop a page that takes much: src/views/view3d.js). */
+export function keepFewerParts(): void { partsBudget = 16 * 1048576; }
 let partsBytes = 0, partsStamp = 0, partsQueue: (string | number)[] = [], partsHead = 0; // use order: [key, stamp, ...]
 const partsSize = (parts: Part3D[]) => { let s = 0; for (const p of parts) s += (p.pos as Float32Array)?.byteLength ?? (p.pos?.length || 0) * 8; return s; };
 function touchParts(key: string, e: PartsEntry): void { e.stamp = ++partsStamp; partsQueue.push(key, e.stamp); }
@@ -57,7 +59,7 @@ function keepParts(key: string, entry: PartsEntry): void {
   partsBytes += entry.bytes;
   touchParts(key, entry);
   // the least recently used go first (a use later in the queue makes an earlier mark stale)
-  while (partsBytes > PARTS_BUDGET && partsHead < partsQueue.length) {
+  while (partsBytes > partsBudget && partsHead < partsQueue.length) {
     const k = partsQueue[partsHead] as string, stamp = partsQueue[partsHead + 1];
     partsHead += 2;
     const e = partsCache.get(k);

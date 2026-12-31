@@ -7,6 +7,7 @@
 // the active view's properties when nothing is selected.
 import { app, shell } from '../ctx.js';
 import { keyTip } from './controls.js';
+import { viewing } from './device.js';
 import { fieldReason } from '../kernel/permissions.js';
 import { propertySections, nested, categories, selectedKind, objectRuntime, viewKinds } from '../kernel/api.js';
 import { propSheet, catIcon, idCard } from './propsheet.js';
@@ -58,7 +59,7 @@ export class Props {
   }
 
   refresh() {
-    if (this.frame) return;
+    if (this.frame || viewing()) return; // (the viewer on phones and tablets has no Properties: src/ui/mobile/details.js)
     this.frame = requestAnimationFrame(() => { this.frame = 0; this.render(); });
   }
 

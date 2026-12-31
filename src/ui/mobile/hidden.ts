@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 CDBE Technologies Private Limited
+
+// What is hidden in the viewer for now: the layers switched off (src/ui/mobile/layers.js), and the elements hidden or
+// isolated from their details (src/ui/mobile/details.js). It is the view's temporary hiding (Shell.setTemp), so no record
+// changes. It goes on to the next view that is shown, and ends with the project, or with the viewer.
+import { app, shell } from '../../ctx.js';
+import { viewing } from '../device.js';
+import { h } from '../widgets.js';
+import { showIcon } from './icons.js';
+
+const layers = new Set<string>(), elements = new Map<string, string[]>(); // (an element hidden, and what goes with it)
+// the classes a heavy model starts without in 3D (lighten), until someone switches any of them
+const heavy = new Set<string>();
+let only: Set<string> | null = null;
+
+/** An element and what is in it: a wall and its windows. */
+const withParts = (id: string): string[] => [id, ...(app.regen?.hostedOf(id) || []).map((e: { id: string }) => e.id)];
+const lighter = () => heavy.size > 0 && app.ui?.activeView?.kind === '3d';
+const any = () => layers.size > 0 || lighter() || elements.size > 0 || !!only;
+
+/** The classes switched off in the view on screen. */
+export const hiddenLayers = (): ReadonlySet<string> => (lighter() ? new Set([...layers, ...heavy]) : layers);
+/** Whether these elements are the only ones shown. */
+export const isolated = (id: string): boolean => !!only?.has(id);
+
+function apply() {
+  if (!viewing() || !app.ui?.activeView) return;
+  shell().setTemp(any() ? { hideCats: new Set(hiddenLayers()), hideIds: new Set([...elements.values()].flat()), ...(only ? { isoIds: new Set(only) } : {}) } : null);
+  drawHidden();
+  app.bus.emit('mobile-hidden');
+}
+
+/** Switch classes off, or on again. */
+export function setLayers(cats: readonly string[], on: boolean): void {
+  if (cats.some((c) => heavy.has(c))) { for (const c of heavy) layers.add(c); heavy.clear(); }
+  for (const c of cats) if (on) layers.delete(c); else layers.add(c);
+  apply();
+}
+/** Leave these classes, the services of a very heavy model, out of its 3D views to begin with. */
+export function lighten(cats: readonly string[]): void {
+  for (const c of cats) heavy.add(c);
+  apply();
+}
+/** Hide an element, with what is in it. (The only one shown: the rest is shown again then.) */
+export function hideElement(id: string): void {
+  elements.set(id, withParts(id));
+  only?.delete(id);
+  if (!only?.size) only = null;
+  apply();
+}
+/** Show an element, with what is in it, without the rest. */
+export function isolateElement(id: string): void {
+  only = new Set(withParts(id));
+  apply();
+}
+export function showEverything(): void {
+  layers.clear(); heavy.clear(); elements.clear(); only = null;
+  apply();
+}
+
+/** What is hidden, in a few words ('' for nothing). */
+export function hiddenText(): string {
+  const n = layers.size, m = elements.size;
+  const parts = [only ? 'Isolated' : '', lighter() ? 'Services hidden' : '', n ? `${n} ${n === 1 ? 'layer' : 'layers'} hidden` : '', m ? `${m} ${m === 1 ? 'element' : 'elements'} hidden` : ''];
+  return parts.filter(Boolean).join(', ');
+}
+
+/** While something is hidden, a button over the view says so and shows it again (what is missing is not to be mistaken for the model). */
+export function drawHidden(): void {
+  const stage = document.querySelector('.mv-stage');
+  stage?.querySelector('.mv-hid')?.remove();
+  if (!stage || !any()) return;
+  stage.append(h('button', { type: 'button', class: 'mv-hid', onclick: showEverything, 'aria-label': `${hiddenText()}. Show everything` },
+    h('span', { html: showIcon(20) }), h('span', {}, hiddenText()), h('b', {}, 'Show all')));
+}
+
+// (another project starts with nothing hidden; another view of this one hides the same)
+app.bus.on('docattach', () => { layers.clear(); heavy.clear(); elements.clear(); only = null; });
+app.bus.on('viewactivate', () => { if (any()) apply(); });

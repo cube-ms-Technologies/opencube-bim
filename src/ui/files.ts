@@ -29,6 +29,7 @@ import { applyOp } from '../kernel/changes.js';
 import { packProject, readProject, zipEntries, ZIP_JSON, MB } from '../io/projectFile.js';
 import { OpenStopped, buildProject, sizeUp, fitOf, estimateNeed, staged, openingMark, yieldToPage, fmtMB } from '../io/openProject.js';
 import { busyCursor, statusProgress, progressPanel } from './busy.js';
+import { viewing } from './device.js';
 import { tidyPictures } from './pictures.js';
 import { autosaveKey, clearRecent, fmtWhen, keepRecent, keptProjects, projectId, recentEntries, recentText, sessionOf } from './recent.js';
 import type { AutosaveEntry, KeptProject, RecentEntry } from './recent.js';
@@ -80,7 +81,7 @@ interface ChangeLog { doc: Doc; sets: ChangeSet[]; seq: number; key: string | nu
 /** An open that a stopped tab left behind (openingMark.stopped). */
 interface StoppedOpen { name?: string; autosave?: string; time?: number }
 /** A kind of file Open takes (files.opener), as Open calls it: with the file, and the handle to save it back to. */
-interface Opener { open(file: File, handle: FileSystemFileHandle | null): unknown }
+interface Opener { open(file: File, handle: FileSystemFileHandle | null, opts?: { asks?: boolean }): unknown }
 /** A file Open was given: the file, and its handle where the browser gives one. */
 interface PickedFile { file: File; handle: FileSystemFileHandle | null }
 /** An answer of choose(): its id, its button's label, and whether that is the primary one. */
@@ -115,7 +116,7 @@ export interface FileManager {
   /** What the last autosave holds: the document's session, and its epoch then. */
   autosaved?: { session: string; epoch: number };
   /** The autosave the open project was opened from. */
-  restoredFrom?: { session: string; key: string } | null;
+  restoredFrom?: { session: string; key: string; time?: number } | null;
   log?: ChangeLog;
   confirmDiscard(): Promise<boolean>;
   newProject(named?: string): Promise<void>;
@@ -306,7 +307,7 @@ export const files: FileManager = {
   // ---------------------------------------------------------------- project lifecycle
   // (what is discarded is kept: the project as it is goes to the top of Recent projects, on the start screen)
   async confirmDiscard() {
-    if (!app.doc?.dirty) return true;
+    if (!app.doc?.dirty || (viewing() && !this.autosavePending())) return true; // (in the viewer, nothing is lost of what this browser keeps)
     const ok = await app.dialogs.confirm('The current project has unsaved changes. Continue without saving them? (The project as it is now is kept in Recent projects, on the start screen.)');
     if (ok) await this.remember(app.doc);
     return ok;
@@ -362,7 +363,7 @@ export const files: FileManager = {
     }
     // the plugin that opens this kind of file: an IFC project file opens as its project, any other IFC file is imported
     const opener = fileOpeners.entries().find(([ext]) => file.name.toLowerCase().endsWith(ext))?.[1] as Opener | undefined;
-    if (opener) { await opener.open(file, handle); setUpOnFirst(was); return; }
+    if (opener) { await opener.open(file, handle, { asks: !viewing() }); setUpOnFirst(was); return; }
     shell().toast(`${file.name} is not a kind of file ${APP_NAME} opens.`, 'err');
   },
 
@@ -679,6 +680,7 @@ export const files: FileManager = {
    * cannot be written (the browser's storage full, most often) is said once, with what to do, until one is.
    */
   autosaveNow() {
+    if (viewing()) return Promise.resolve(); // (what is only looked at is kept as it was)
     const run = (this.autosaving || Promise.resolve()).then(() => this.writeAutosave()).then(() => { this.autosaveFailed = null; }, (e) => {
       console.warn('autosave', e);
       const doc: Doc | null = app.doc;
@@ -717,7 +719,10 @@ export const files: FileManager = {
     }
     // a project opened from an autosave writes its own; the one it came from is let go once this holds it (so two tabs
     // that both opened it each keep theirs), in one write of the list: a tab closed meanwhile leaves the project there once
-    const from = this.restoredFrom?.session === doc.session ? this.restoredFrom : null, over = from && from.key !== key ? from.key : null;
+    const from = this.restoredFrom?.session === doc.session ? this.restoredFrom : null;
+    let over = from && from.key !== key ? from.key : null;
+    // (written to since: another tab works on in it, and what it changed is nowhere else)
+    if (over && ((await this.autosaves()).find((a) => a.key === over)?.time ?? 0) > (from?.time ?? Infinity)) over = null;
     await this.listAutosave(key, info, over);
     if (from && this.restoredFrom === from) this.restoredFrom = null;
     if (over) await dropSlot(over);
@@ -800,7 +805,7 @@ export const files: FileManager = {
   },
   // what was opened from an autosave: the slot it came from, and work that was in no file is still unsaved
   adoptAutosave(doc, a) {
-    this.restoredFrom = { session: doc.session, key: a.key };
+    this.restoredFrom = { session: doc.session, key: a.key, time: a.time };
     if (a.unsaved) { doc.markUnsaved(); shell().updateTitle?.(); }
   },
   /** Whether what is open has changes its autosave does not have yet. */
@@ -888,7 +893,7 @@ export const files: FileManager = {
   },
   // (a project larger than RECENT_MAX_BYTES is not kept here as text: its autosave and its file keep it)
   async remember(doc) {
-    if (doc.approxBytes?.() > RECENT_MAX_BYTES) return;
+    if (viewing() || doc.approxBytes?.() > RECENT_MAX_BYTES) return;
     let json: string;
     try { json = JSON.stringify(doc.toJSON()); } catch { return; }
     // (opened from an autosave and not changed since, it is still that autosave's)

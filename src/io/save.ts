@@ -5,6 +5,7 @@
 // Family take a .zip holding the file, as people often send models zipped).
 import { app } from '../ctx.js';
 import { APP_NAME } from '../ui/brand.js';
+import { device } from '../ui/device.js';
 import { zipEntries, entryStream } from './projectFile.js';
 import { projectFormats } from '../kernel/api.js';
 import { storageKey } from '../kernel/namespace.js';
@@ -36,7 +37,11 @@ function chooser(accept: string) {
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = accept;
-    inp.onchange = () => resolve(inp.files?.[0] || null);
+    inp.hidden = true;
+    const done = (file: File | null) => { inp.remove(); resolve(file); };
+    inp.onchange = () => done(inp.files?.[0] || null);
+    inp.oncancel = () => done(null);
+    document.body.append(inp); // (some phones say nothing of what is chosen in one that is not in the page)
     inp.click();
   });
 }
@@ -60,9 +65,11 @@ function chooseAgain(accept: string) {
 }
 
 /** Ask for a file to open: { file, handle (null without one) }, or null when cancelled.
- *  types: the File System Access picker's types; accept: the same as an input's accept. */
+ *  types: the File System Access picker's types; accept: the same as an input's accept. A phone or a tablet is asked for
+ *  any file: many know no .ifc and would grey out the very files that open here (Open says what a wrong one is). */
 export async function pickFileToOpen({ types, accept }: { types: { description?: string, accept: Record<string, string[]> }[], accept: string }): Promise<PickedFile | null> {
-  if (window.showOpenFilePicker && !framed() && !fsaRefused()) {
+  const any = device() !== 'computer';
+  if (!any && window.showOpenFilePicker && !framed() && !fsaRefused()) {
     let handle: FileSystemFileHandle;
     try {
       [handle] = await window.showOpenFilePicker({ types });
@@ -78,7 +85,7 @@ export async function pickFileToOpen({ types, accept }: { types: { description?:
       return chooseAgain(accept);
     }
   }
-  const file = await chooser(accept);
+  const file = await chooser(any ? '' : accept);
   return file ? { file, handle: null } : null;
 }
 

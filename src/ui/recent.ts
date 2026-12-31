@@ -22,6 +22,8 @@ export interface AutosaveEntry {
  */
 export interface RecentEntry {
   id?: string; name: string; number?: string; client?: string; time: number; session?: string; unsaved?: boolean; elements?: number; size?: number;
+  /** The name of the file it was read from (in the viewer's list: src/ui/mobile/kept.js). */
+  file?: string;
 }
 /** A project the browser keeps, as the start screen lists it: from its autosave, or from the recent projects. */
 export interface KeptProject {
@@ -120,23 +122,32 @@ function inTurn(write: () => Promise<void>): Promise<void> {
   return run;
 }
 
-/** Keep a project at the top of them, in place of its older copy: the oldest beyond the count or the room go. */
-export const keepRecent = (kv: KeyValueStore, entry: RecentEntry, json: string): Promise<void> => inTurn(async () => {
+/** Keep a project at the top of them, in place of its older copy: the oldest beyond the count (most) or the room (in characters) go. */
+export const keepRecent = (
+  kv: KeyValueStore, entry: RecentEntry, json: string, { most = RECENT_MAX, room: all = RECENT_ROOM }: { most?: number; room?: number } = {},
+): Promise<void> => inTurn(async () => {
   await kv.set(textKey(entry), json);
   const list = await listAt<Listed>(kv, LIST);
   const keep: RecentEntry[] = [{ ...entry, size: json.length }];
-  let room = RECENT_ROOM - json.length;
+  let room = all - json.length;
   for (const { json: old, ...r } of list) {
     if (sameRecent(r, entry)) continue;
     const size = r.size ?? old?.length ?? 0;
     room -= size;
-    if (room < 0 || keep.length >= RECENT_MAX) break;
+    if (room < 0 || keep.length >= most) break;
     if (old !== undefined) await kv.set(textKey(r), old);
     keep.push({ ...r, size });
   }
   await kv.set(LIST, keep);
   const held = new Set(keep.map(textKey));
   for (const x of list) if (!held.has(textKey(x))) await kv.delete(textKey(x));
+});
+
+/** Let go of one of them. */
+export const forgetRecent = (kv: KeyValueStore, r: RecentEntry): Promise<void> => inTurn(async () => {
+  const list = await listAt<Listed>(kv, LIST), gone = list.filter((x) => sameRecent(x, r));
+  await kv.set(LIST, list.filter((x) => !gone.includes(x)));
+  for (const x of gone) await kv.delete(textKey(x));
 });
 
 /** Let go of all of them. */

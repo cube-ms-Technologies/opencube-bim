@@ -436,6 +436,18 @@ its `branding`: its `about` in the welcome, its `links` at the foot, and, where 
 repository on GitHub, that repository's documentation and issues. The event `ready` comes when a
 project is open, not when the screen shows. File > Start Screen shows it in either kind of edition.
 
+The fifth is `"mobileViewer": false`, for an edition that starts in the editor on every device. The app
+otherwise starts in a viewer (`src/ui/mobile/viewer.js`) on a phone or a tablet, which it knows by a
+finger as the main pointer and by the size of the screen, never by the browser's name
+(`src/ui/device.js`). It says, once on each device, that the app is made for laptops and desktops, and
+then has models to open and look at: views, layers, a cut at any height, measuring, a walk, and the
+details of what is tapped. Nothing in it changes a project: the editor's commands, keys and tools do not
+run there, an edit made in any other way is refused, and what the browser keeps of a project stays as
+it is. Its menu goes on to the full editor, and the main menu there comes back (Back to the Viewer).
+`?viewer` in the address shows it on a computer too, and `?nostart` leaves it out. A plugin does nothing
+for it: its elements and its kinds of view show there as in the editor, and its commands, tools and
+panels stay in the editor.
+
 ### What an edition's earlier builds kept
 
 The app keeps its settings in the browser under one name, `opencube` (`opencube.prefs`,
@@ -859,9 +871,10 @@ from it; what nothing reads comes in as generic geometry. The frames and roundin
 reader works with (`IDENT`, `fx`, `round1`, `round2`, `round6`, `lowOf`, `highOf`) are in
 `src/plugin/io.js`, and its vectors in `src/core/vec3.js`. `files.opener` is for a kind of file besides the
 app's own: Open offers it in its dialog (by `label` and `mime`), looks for it in a zip, and hands
-the file to `open` with the handle to save it back to (`open(file, handle)`; the handle is null
-where the browser gives none, or the file came out of a zip); `read`, where the kind has it, reads
-one into a document (a linked model is read this way). An `.ifc` file is opened and read through it
+the file to `open` with the handle to save it back to (`open(file, handle, { asks })`; the handle is null
+where the browser gives none, or the file came out of a zip; `asks: false` says that the file is only to be
+looked at, in the viewer on a phone or a tablet: open it as it is, with no questions and no report but of
+what failed); `read`, where the kind has it, reads one into a document (a linked model is read this way). An `.ifc` file is opened and read through it
 by the plugin `io-ifc-import`: an IFC project file opens as the project it carries, any other IFC
 file is imported.
 

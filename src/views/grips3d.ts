@@ -17,24 +17,50 @@ import { fmtLen } from '../core/units.js';
 import { lockedMembers } from '../model/groups.js';
 import type { WallBase } from '../geometry/regen.js';
 import type { Walk } from './walk.js';
-import type { Drag, EndGrip, ShapeDrag, ShapeGrip, View3D } from './view3d.js';
+import type { Drag, EndGrip, SectionBox, ShapeDrag, ShapeGrip, View3D } from './view3d.js';
 import { hasEnds } from '../model/fields.js';
+import { viewing } from '../ui/device.js';
 
 // F8 (3D View Overlays) hides the views' own controls for a clear look at the model: navigation
 // cube and Home, a walk's bar, map, keys and cross, grips, temporary dimensions, the clipping box
 // outline and plugins' markers. Tool feedback stays. Session only, not saved.
+// The viewer on phones and tablets shows none of them (src/ui/mobile/viewer.js): it has its own.
 let overlays = true;
-export const overlaysShown = (): boolean => overlays;
-export function toggleOverlays(on = !overlays): boolean {
-  overlays = !!on;
+export const overlaysShown = (): boolean => overlays && !viewing();
+/** Take the open 3D views' own controls off them, or put them back where F8 has not hidden them (as the viewer starts and ends). */
+export function bareViews(on: boolean): void {
   for (const c of app.ui?.controllers?.values?.() || []) {
     if (c.kind !== '3d') continue;
-    c.el.classList.toggle('bare', !overlays);
+    c.el.classList.toggle('bare', on || !overlays);
     if (c.walk) { (c.walk as Walk).sig = ''; (c.walk as Walk).aimKey = null; }
     c.schedule();
   }
+}
+export function toggleOverlays(on = !overlays): boolean {
+  overlays = !!on;
+  bareViews(viewing());
   app.ui?.toast?.(overlays ? '3D view overlays shown.' : '3D view overlays hidden. F8 shows them again.');
   return overlays;
+}
+
+// The clipping box: its edges, and, while it is selected, an arrow on each face that drags it.
+export function drawSectionBox(vw: View3D, ctx: CanvasRenderingContext2D, sb: SectionBox): void {
+  const corners: number[][] = [];
+  for (const x of [sb.min[0], sb.max[0]]) for (const y of [sb.min[1], sb.max[1]]) for (const z of [sb.min[2], sb.max[2]]) corners.push(vw.project([x, y, z]));
+  const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const picked = app.selection.has(`sbox:${vw.id}`);
+  ctx.strokeStyle = picked ? '#1f6fe5' : '#5a6b7d';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const [i, j] of edges) { ctx.moveTo(corners[i][0], corners[i][1]); ctx.lineTo(corners[j][0], corners[j][1]); }
+  ctx.stroke();
+  if (!picked) return;
+  for (const gp of vw.sectionBoxGrips()) {
+    const L = Math.hypot(gp.dir[0], gp.dir[1]) || 1;
+    ctx.save(); ctx.translate(gp.s[0], gp.s[1]); ctx.rotate(Math.atan2(gp.dir[1] / L, gp.dir[0] / L));
+    ctx.fillStyle = '#2a7de1'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(0, -6); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
 }
 
 // Grids: at the storey the view's "Show Grids" names, and on the working plane while drawing
@@ -168,7 +194,7 @@ export function drawSelectionDims(vw: View3D, ctx: CanvasRenderingContext2D): vo
 // ---------------------------------------------------------------- wall ends and drag-move
 // Grips at the ends of a selected straight or curved wall, on its base.
 export function endGrips(vw: View3D): EndGrip[] {
-  if (!overlays || !vw.cam || app.tool?.name !== 'select' || app.selection.size !== 1 || lockedMembers([...app.selection]).length) return [];
+  if (!overlaysShown() || !vw.cam || app.tool?.name !== 'select' || app.selection.size !== 1 || lockedMembers([...app.selection]).length) return [];
   const id = [...app.selection][0];
   const el = app.doc.el(id);
   if (!el || el.pinned || el.cat !== 'wall') return [];
@@ -214,7 +240,7 @@ export function drawEndDrag(vw: View3D, ctx: CanvasRenderingContext2D, d: Extrac
 // Arrows at the middle of a selected wall's (or column's) top and bottom, dragged to change
 // its height. Storey elevations snap.
 export function shapeGrips(vw: View3D): ShapeGrip[] {
-  if (!overlays || !vw.cam || app.tool?.name !== 'select' || app.selection.size !== 1 || lockedMembers([...app.selection]).length) return [];
+  if (!overlaysShown() || !vw.cam || app.tool?.name !== 'select' || app.selection.size !== 1 || lockedMembers([...app.selection]).length) return [];
   const id = [...app.selection][0];
   const el = app.doc.el(id);
   if (!el || el.pinned || !['wall', 'column', 'acolumn'].includes(el.cat)) return [];

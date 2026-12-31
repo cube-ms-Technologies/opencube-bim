@@ -45,6 +45,11 @@ export interface Prefs {
   theme?: 'system' | 'light' | 'dark';
   /** Whether the app starts on the start screen (it does until its box there is cleared: src/ui/startScreen.js). */
   startScreen?: boolean;
+  /** The viewer on phones and tablets (src/ui/mobile/viewer.js): whether its message was read, where its tools are ('bar',
+   *  the default, along the bottom), and whether a tablet was moved on to the full editor (src/ui/device.js). */
+  mobileTold?: boolean;
+  viewerTools?: 'bar' | 'button' | 'column';
+  fullEditor?: boolean;
   /** Where the tools are (src/ui/ribbon.js): the ribbon in full, small icons on one slim row, or a palette at the left with that row above. */
   uiMode?: 'minimal' | 'full' | 'palette';
   /** Whether the tools' names show with their icons, by layout (unsaid: in the ribbon only). */

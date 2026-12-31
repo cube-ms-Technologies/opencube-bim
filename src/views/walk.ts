@@ -40,6 +40,7 @@ import { heightText, loadPerson, makeAvatar, makePerson, northRadius, radarToMod
 import type { Avatar, Person3D, RadarAt } from './walkFigures.js';
 import { hasPoint } from '../model/fields.js';
 import { ctx2d, part } from '../ui/dom.js';
+import { viewing } from '../ui/device.js';
 
 /** A spot to walk from, picked in a plan: its plan point (mm), its storey and the way to face. */
 export interface WalkSpot { p?: readonly number[]; levelId?: string; yaw?: number }
@@ -201,6 +202,8 @@ export class Walk {
   declare raf: number;
   /** The 3D view's camera before the walk, put back when it stops. */
   declare saved: { target: Vector3; pos: Vector3; size: number };
+  /** Where a thumb pushes them (the viewer on phones and tablets): ahead and to the right, -1 to 1 each, and whether they run. */
+  declare stick?: { f: number; s: number; run?: boolean } | null;
   /** What the last frame drawn showed: the view is drawn again when it changes. */
   declare sig?: string;
   /** The storeys there is somewhere to stand on (standable), and what they were worked out for. */
@@ -215,7 +218,7 @@ export class Walk {
     this.third = false;
     this.twoPoint = !!app.prefs?.walkTwoPoint;
     this.personId = personOf(app.prefs?.walkPerson || DEFAULT_PERSON).id;
-    this.mapOn = app.prefs?.walkMinimap !== false;
+    this.mapOn = !viewing() && app.prefs?.walkMinimap !== false;
     this.mapSpan = MAP.span;
     this.back = 3.4;
     this.keys = new Set();
@@ -260,7 +263,7 @@ export class Walk {
     const v = this.v, cam = v.camera();
     const rc = new THREE.Raycaster();
     rc.setFromCamera(new THREE.Vector2(0, 0), cam);
-    const sb = v.view?.sectionBox;
+    const sb = v.cut || v.view?.sectionBox;
     const inside = (p: Vector3) => !sb || [p.x, p.y, p.z].every((c, i) => c * 1000 >= sb.min[i] - 1 && c * 1000 <= sb.max[i] + 1);
     const catOf = (o: Object3D) => app.doc.el(o.userData?.id)?.cat;
     const hit: Hit | undefined = (rc.intersectObjects<Mesh>(app.scene3d.meshes(), false) as Hit[]).find((h: Hit) => inside(h.point) && !passes(catOf(h.object)));
@@ -298,12 +301,12 @@ export class Walk {
     v.setHover?.(null);
     app.ui?.focusCanvas?.(); // the keys go to the walk, not to the button that started it
     v.el.classList.add('walking');
-    this.hud();
-    this.bind();
+    // (in the viewer on phones and tablets the walk is worked with its thumb pad and a finger: src/ui/mobile/)
+    if (!viewing()) { this.hud(); this.bind(); }
     this.on = true;
     this.last = performance.now();
     this.raf = v.win().requestAnimationFrame((t) => this.tick(t));
-    shell().setPrompt?.(`Walking: W A S D to walk, the mouse to look (click the view first; then a click selects what the cross is on), Shift to run, Space to jump, ${thirdPersonOffered() ? 'V for third person, ' : ''}F8 hides the overlays, Esc to stop.`);
+    if (!viewing()) shell().setPrompt?.(`Walking: W A S D to walk, the mouse to look (click the view first; then a click selects what the cross is on), Shift to run, Space to jump, ${thirdPersonOffered() ? 'V for third person, ' : ''}F8 hides the overlays, Esc to stop.`);
     app.viewbar?.refresh?.();
   }
 
@@ -361,11 +364,12 @@ export class Walk {
 
   input(): WalkInput {
     const k = this.keys, on = (...c: string[]) => c.some((x) => k.has(x));
+    const push = (n?: number) => (n ? Math.max(-1, Math.min(1, n)) : 0);
     const inp = {
-      f: (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0),
-      s: (on('KeyD') ? 1 : 0) - (on('KeyA') ? 1 : 0),
+      f: push((on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0) + push(this.stick?.f)),
+      s: push((on('KeyD') ? 1 : 0) - (on('KeyA') ? 1 : 0) + push(this.stick?.s)),
       turn: (on('ArrowLeft') ? 1 : 0) - (on('ArrowRight') ? 1 : 0),
-      run: on('ShiftLeft', 'ShiftRight'),
+      run: on('ShiftLeft', 'ShiftRight') || !!this.stick?.run,
       jump: this.jump,
     };
     this.jump = false;

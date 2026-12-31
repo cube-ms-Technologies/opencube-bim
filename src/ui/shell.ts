@@ -33,6 +33,7 @@ import type { Bbox, Tool } from '../tools/tool.js';
 import type { DisplayList, SectionGeometry } from '../views/display.js';
 import type { Walk } from '../views/walk.js';
 import { keyNow, keysOf, keyTip } from './controls.js';
+import { viewing } from './device.js';
 
 // (the page's own elements: they are there from the start)
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -183,7 +184,8 @@ export class Shell {
     blockNativeMenu(document);
     // leaving with work that is in no file: its autosave is written, and the browser asks first
     window.addEventListener('beforeunload', (e) => {
-      if (!app.doc?.dirty) return;
+      // (what is only looked at is as it was kept, unless it was edited before and is in no autosave)
+      if (!app.doc?.dirty || (viewing() && !app.files?.autosavePending?.())) return;
       app.files?.autosaveNow?.();
       e.preventDefault();
       e.returnValue = '';
@@ -611,6 +613,7 @@ export class Shell {
   tabPosition(i: number, n: number) { this.setPrompt(`${this.prompt.textContent} · ${i + 1} of ${n} under the pointer (Tab: next)`); }
 
   toast(msg: string, kind: ToastKind = '') {
+    if (viewing() && !kind) return; // (the viewer says what matters there itself: src/ui/mobile/stage.js say)
     const t = document.createElement('div');
     t.className = `toast ${kind}`;
     t.textContent = msg;
@@ -775,6 +778,7 @@ export class Shell {
   }
 
   contextMenu(e: MouseEvent, v: ViewController | null | undefined) {
+    if (viewing()) return; // (it is made of edits)
     const sel = [...app.selection];
     const group = selectedGroup(sel); // a model group is selected as one
     const one = sel.length === 1 ? app.doc.el(sel[0]) : group ? app.doc.el(group) : null;

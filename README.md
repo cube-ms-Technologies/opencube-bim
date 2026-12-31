@@ -46,6 +46,16 @@ import maps, module workers, WebGL 2, WebAssembly, IndexedDB and CSS `:has()`). 
 came from is Chrome's and Edge's: in Firefox and Safari, Save downloads the file.
 The interface is in English only, for now.
 
+### On a phone or a tablet
+
+The app is made for laptops and desktops, and says so the first time it is opened on a phone or a tablet. There it is a
+viewer: open a sample model or a file, turn it with one finger, move and zoom with two, and tap an element to read its
+sizes and properties. It cuts the building open at any height, measures between two points, walks through it, and shows
+its plans, sections and elevations. Nothing in it changes the project. The tools are in a bar along the bottom, behind one
+round button, or in a column at the side: Tool position, in its menu. The menu also opens the full editor on the same
+screen, and the main menu there goes back to the viewer. With `?viewer` at the end of the address a computer shows the
+viewer too, and with `?nostart` a phone opens the editor.
+
 ## How it is made
 
 <img src="docs/images/architecture.svg" alt="How it is made: an edition names its plugins; a small kernel with contribution points; plugins by discipline" width="100%">

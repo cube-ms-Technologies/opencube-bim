@@ -230,6 +230,28 @@ export function weld(src: Float32Array, count = Math.floor(src.length / 3)): Wel
 // but with numbers in typed arrays instead of a text key per corner: several times faster and with
 // hardly any garbage. A large project's first 3D view spent 25 s in EdgesGeometry.
 // -> Float32Array of segment ends (x, y, z, x, y, z, ...).
+// (What it works in is kept from one element to the next: making it anew for each of a project's thousands of small
+// elements took longer than the work.)
+let corners = scratchCorners(1024), sides = scratchSides(1024);
+function scratchCorners(nv: number) {
+  const places = () => new Float64Array(nv), indices = () => new Uint32Array(nv);
+  return { nv, table: new Int32Array(nv * 4), qx: places(), qy: places(), qz: places(), vi: indices(), sa: indices(), sb: indices() };
+}
+function scratchSides(size: number) {
+  const keys = () => new Int32Array(size), normals = () => new Float32Array(size), ends = () => new Uint32Array(size);
+  return { size, ka: keys(), kb: keys(), st: new Uint8Array(size), nx: normals(), ny: normals(), nz: normals(), c0: ends(), c1: ends() };
+}
+const KEEP = 1 << 16; // (corners: what one very large mesh needs is let go of again)
+function cornersFor(nv: number) {
+  if (nv > KEEP) return scratchCorners(nv);
+  if (nv > corners.nv) corners = scratchCorners(nv * 2);
+  return corners;
+}
+function sidesFor(size: number) {
+  if (size > KEEP * 4) return scratchSides(size);
+  if (size > sides.size) sides = scratchSides(size);
+  return sides;
+}
 export function creaseEdges(src: Numbers, angleDeg = 25): Float32Array {
   const pos = src instanceof Float32Array ? src : Float32Array.from(src);
   const nv = Math.floor(pos.length / 3), nt = Math.floor(nv / 3);
@@ -239,9 +261,8 @@ export function creaseEdges(src: Numbers, angleDeg = 25): Float32Array {
   let size = 16;
   while (size < nv * 2) size *= 2;
   let mask = size - 1;
-  const table = new Int32Array(size).fill(-1);
-  const qx = new Float64Array(nv), qy = new Float64Array(nv), qz = new Float64Array(nv);
-  const vi = new Uint32Array(nv);
+  const { table, qx, qy, qz, vi, sa, sb } = cornersFor(nv);
+  table.fill(-1, 0, size);
   let u = 0;
   for (let i = 0; i < nv; i++) {
     const a = Math.round(pos[i * 3] * P), b = Math.round(pos[i * 3 + 1] * P), c = Math.round(pos[i * 3 + 2] * P);
@@ -258,11 +279,9 @@ export function creaseEdges(src: Numbers, angleDeg = 25): Float32Array {
   size = 16;
   while (size < nt * 6) size *= 2;
   mask = size - 1;
-  const ka = new Int32Array(size).fill(-1), kb = new Int32Array(size), st = new Uint8Array(size);
-  const nx = new Float32Array(size), ny = new Float32Array(size), nz = new Float32Array(size), c0 = new Uint32Array(size), c1 = new Uint32Array(size);
-  // segments found, as pairs of corners (at most one per face side)
-  const sa = new Uint32Array(nt * 3), sb = new Uint32Array(nt * 3);
-  let ns = 0;
+  const { ka, kb, st, nx, ny, nz, c0, c1 } = sidesFor(size);
+  ka.fill(-1, 0, size);
+  let ns = 0; // segments found (sa, sb), as pairs of corners (at most one per face side)
   for (let t = 0; t < nt; t++) {
     const p = t * 9;
     const w = [vi[t * 3], vi[t * 3 + 1], vi[t * 3 + 2]];

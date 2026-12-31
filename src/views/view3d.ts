@@ -11,7 +11,7 @@
 // how it answers the pointer and keys (input3d.js), and its snaps while drawing (snap3d.js).
 import { overlays3d, sunStudies, markers3d, scene3dStyles, viewWorkPlane, categories, drawnKey } from '../kernel/api.js';
 import * as THREE from 'three';
-import { blitTo, sizeRenderer } from './scene3d.js';
+import { blitTo, keepFewerParts, sizeRenderer } from './scene3d.js';
 import { NavQuality, HOLD, minSizeMm } from './navQuality.js';
 import { app } from '../ctx.js';
 import { CanvasView } from './canvasView.js';
@@ -40,12 +40,14 @@ import type { Walk } from './walk.js';
 import { compassAt, cubeFacetAt, drawCube } from './navCube.js';
 import type { CompassHit, CubeFace } from './navCube.js';
 import {
-  drawArrow, drawDot, drawEndDrag, drawGrids, drawOutlines, drawSelectionDims, drawShapeDrag, drawWorkPlane,
+  drawArrow, drawDot, drawEndDrag, drawGrids, drawOutlines, drawSectionBox, drawSelectionDims, drawShapeDrag, drawWorkPlane,
   endGrips, shapeGrips, overlaysShown,
 } from './grips3d.js';
 import { bindInput } from './input3d.js';
 import { snap3d, snapPts3d } from './snap3d.js';
 import { ctx2d } from '../ui/dom.js';
+import { device, pixelRatio, viewing } from '../ui/device.js';
+import { rendererFor, sliceFor, waited } from './phone3d.js';
 // (F8's switch lives with what it hides: src/ui/commands.js loads toggleOverlays from here)
 export { overlaysShown, toggleOverlays } from './grips3d.js';
 
@@ -108,6 +110,14 @@ type Building = SyncState & { what?: string; unit?: string };
 
 const UP = new THREE.Vector3(0, 0, 1);
 
+/** The elements inside links to mark: the selected ones, and the one under the pointer after Tab. */
+function linkMarks(hover: string | null, hoverSub: number | null): LinkMark[] {
+  const marks: LinkMark[] = [];
+  for (const id of app.selection) { const r = parseSubRef(id, app.doc); if (r) marks.push({ ...r, kind: 'sel' }); }
+  if (hover && hoverSub != null && !app.selection.has(subRef(hover, hoverSub))) marks.push({ id: hover, sub: hoverSub, kind: 'hover' });
+  return marks;
+}
+
 export class View3D {
   /** The window being dragged out to select (CSS px). */
   declare box: { a: number[]; b: number[] } | null;
@@ -143,8 +153,9 @@ export class View3D {
   declare dpr: number;
   declare drag: Drag | null;
   declare el: HTMLDivElement;
-  /** The frame asked for (requestAnimationFrame), 0 when none. */
+  /** The frame asked for (requestAnimationFrame), 0 when none, and when it was asked for. */
   declare frame: number;
+  declare asked: number;
   /** The elements a drawing preview stands in for. */
   declare ghostHide: Set<string> | null;
   /** This view's copy of the shared renderer's frame. */
@@ -172,6 +183,8 @@ export class View3D {
   /** The canvas over the view: overlays, and the pointer's events. */
   declare over: HTMLCanvasElement;
   declare pendingHome: boolean;
+  /** Whether it is on a phone or a tablet. */
+  declare phone: boolean;
   /** The plan of the working plane's storey (displayList): what it is kept for, and its cache. */
   declare planCache: ReturnType<typeof planCache>;
   declare planDL: { key: string; dl: ReturnType<typeof indexById> } | null;
@@ -196,6 +209,8 @@ export class View3D {
   declare xrayIds: Set<string> | null;
   /** What the view hides for the while (Hide / Isolate Temporarily), set by the shell. */
   declare temp?: TempHide | null;
+  /** A box to cut the model open with for the while (the viewer on phones and tablets), in place of the view's own clipping box (mm): never kept. */
+  declare cut?: SectionBox | null;
   /** The walk going on in this view (src/views/walk.js), if any. */
   declare walk?: Walk | null;
   snap(sx: number, sy: number, ref?: PointLike | null, opts: SnapOpts = {}): Snap3 {
@@ -228,7 +243,9 @@ export class View3D {
     this.home.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 8 8 2.5 14 8M4 7v6.5h3v-4h2v4h3V7" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
     this.home.onclick = () => this.homeView();
     this.el.append(this.holder, this.over, this.cube, this.home);
-    this.W = 100; this.H = 100; this.dpr = window.devicePixelRatio || 1;
+    this.W = 100; this.H = 100; this.dpr = pixelRatio();
+    this.phone = device() !== 'computer';
+    if (this.phone) keepFewerParts();
     this.target = new THREE.Vector3();
     this.camPos = new THREE.Vector3();
     this.size = 20; // ortho half-height in metres
@@ -262,7 +279,7 @@ export class View3D {
   resize() {
     const rc = this.el.getBoundingClientRect();
     if (rc.width < 2) return;
-    this.W = rc.width; this.H = rc.height; this.dpr = this.win().devicePixelRatio || 1;
+    this.W = rc.width; this.H = rc.height; this.dpr = pixelRatio(this.win());
     this.over.width = Math.round(this.W * this.dpr); this.over.height = Math.round(this.H * this.dpr);
     this.cube.width = Math.round(120 * this.dpr); this.cube.height = Math.round(120 * this.dpr);
     if (this.pendingHome) { this.pendingHome = false; this.homeView(false); }
@@ -272,6 +289,7 @@ export class View3D {
   invalidate() { this.schedule(); }
   schedule() {
     if (this.frame) return;
+    this.asked = performance.now();
     this.frame = this.win().requestAnimationFrame(() => { this.frame = 0; this.render(); });
   }
 
@@ -290,6 +308,7 @@ export class View3D {
     this.target.copy(c);
     this.camPos.copy(c).addScaledVector(dir, r * 3);
     this.size = r * 0.75;
+    if (this.phone && this.W < this.H) { this.zoomToBox(box); return; } // (higher than it is wide: the model's sides would be cut off)
     this.saveCamera();
     this.schedule();
   }
@@ -302,7 +321,7 @@ export class View3D {
     const c: SavedCam = { target: this.target.toArray(), pos: this.camPos.toArray(), size: this.size };
     app.cams?.set(this.id, c);
     const v = this.view;
-    if (v) v.cam = c; // view state, deliberately outside undo
+    if (v && !viewing()) v.cam = c; // view state, deliberately outside undo (and left as it is in a project only looked at)
   }
 
   camera(): Camera {
@@ -403,13 +422,17 @@ export class View3D {
     if (right.lengthSq() < 1e-9) right.set(1, 0, 0);
     right.normalize();
     const up = new THREE.Vector3().crossVectors(right, dir.clone().negate()).normalize();
-    let hu = 0, hr = 0;
+    const tan = Math.tan((25 * Math.PI) / 180), aspect = this.W / this.H || 1;
+    let hu = 0, hr = 0, far = 0;
     for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
       const d = new THREE.Vector3(x - c.x, y - c.y, z - c.z);
       hu = Math.max(hu, Math.abs(d.dot(up)));
       hr = Math.max(hr, Math.abs(d.dot(right)));
+      far = Math.max(far, d.dot(dir) + Math.max(Math.abs(d.dot(up)), Math.abs(d.dot(right)) / aspect) / tan);
     }
-    this.size = Math.max(hu, hr / (this.W / this.H || 1), 0.5) * 1.15;
+    this.size = Math.max(hu, hr / aspect, 0.5) * 1.15;
+    // perspective on a phone, in a view higher than it is wide: as far away as its sides need
+    if (this.phone && this.view?.persp && aspect < 1) this.camPos.copy(c).addScaledVector(dir, Math.max(far * 1.06, 2));
     this.saveCamera();
     this.schedule();
   }
@@ -425,7 +448,7 @@ export class View3D {
 
   // ---------------------------------------------------------------- rendering
   clipPlanes() {
-    const sb = this.view?.sectionBox;
+    const sb = this.cut || this.view?.sectionBox;
     if (!sb) return [];
     const mn = sb.min.map((v: number) => v / 1000), mx = sb.max.map((v: number) => v / 1000);
     return [
@@ -449,10 +472,11 @@ export class View3D {
     const t0 = performance.now();
     const look = this.walk ? { light: false, scale: 1, edges: true, minPx: 0 } : this.nav.plan(t0); // light while the camera moves
     const sc: Scene3D = app.scene3d;
-    const r = sc.getRenderer();
+    const r = rendererFor(this, sc);
+    if (!r) return; // (the graphics are gone for the moment: the view keeps its last picture)
     // (what the view hides is not built) a large project's elements are made a slice a frame: the
     // page keeps answering, and a note says how far it has got (the view draws once the scene is complete)
-    const st = sc.sync(app.doc, app.regen, v.detail || 'medium', { view: v, temp: this.temp, budget: 40 });
+    const st = sc.sync(app.doc, app.regen, v.detail || 'medium', { view: v, temp: this.temp, budget: sliceFor(this) });
     if (!st.done) { this.showBuilding(st); this.schedule(); return; }
     // what the drawing tool would create, previewed in translucent blue
     const ghEls = app.tool?.drawsIn3d && app.ui?.activeView === this ? app.tool.ghosts?.(this) as GhostDraft[] | undefined : null;
@@ -476,7 +500,7 @@ export class View3D {
       shiftIds = new Set(moving.ids);
       for (const id of [...shiftIds]) for (const h of app.regen.hostedOf(id)) shiftIds.add(h.id);
     }
-    sc.prepare(app.doc, v, { selection: app.selection, temp: this.temp, style: v.style, themed: true, xray, overlay3d, view3d: true, batch: true, batchBudget: 40, ...(shiftIds ? { solo: shiftIds } : {}), hover, hoverSub, hoverIds: groupHoverIds(hover), ...ghost, ...(app.tool?.sceneOpts?.(this) || Object.assign({}, ...scene3dStyles.all().map((fn) => fn(this)))) });
+    sc.prepare(app.doc, v, { selection: app.selection, temp: this.temp, style: v.style, themed: true, xray, overlay3d, view3d: true, batch: true, batchBudget: sliceFor(this), ...(shiftIds ? { solo: shiftIds } : {}), hover, hoverSub, hoverIds: groupHoverIds(hover), ...ghost, ...(app.tool?.sceneOpts?.(this) || Object.assign({}, ...scene3dStyles.all().map((fn) => fn(this)))) });
     // a large project's batches are built a slice a frame, and the model drawn once they are all
     // there (drawing it after each slice was far slower where the browser draws without a graphics card)
     if (sc.batchesLeft) {
@@ -486,11 +510,7 @@ export class View3D {
       return;
     }
     this.showBuilding({ done: true });
-    // elements inside links: the selected ones, and the one under the pointer after Tab
-    const marks: LinkMark[] = [];
-    for (const id of app.selection) { const r = parseSubRef(id, app.doc); if (r) marks.push({ ...r, kind: 'sel' }); }
-    if (hover && hoverSub != null && !app.selection.has(subRef(hover, hoverSub))) marks.push({ id: hover, sub: hoverSub, kind: 'hover' });
-    sc.markLinked(marks, app.regen);
+    sc.markLinked(linkMarks(hover, hoverSub), app.regen);
     // the sun, where a plugin shows it in this view (views.sun in src/kernel/api.js), casting shadows
     const sun = sunStudies.all().map((fn) => fn(app.doc, v)).find(Boolean) || null;
     if (sun) {
@@ -517,7 +537,7 @@ export class View3D {
     if (sun) sc.setSun(null);
     for (const gr of shifted) { gr.position.set(0, 0, 0); gr.updateMatrix(); gr.updateMatrixWorld(); }
     blitTo(this.glc, r, this.W, this.H, this.dpr);
-    this.nav.record(performance.now() - t0, look.light);
+    this.nav.record(performance.now() - t0, look.light, waited(this, t0));
     // after a light frame, the full one once the camera has stopped
     clearTimeout(this.settleT);
     if (look.light) this.settleT = setTimeout(() => this.schedule(), HOLD + 20); else this.warmPicking();
@@ -596,26 +616,7 @@ export class View3D {
     ctx.clearRect(0, 0, this.W, this.H);
     this.hot = [];
     const v = this.view;
-    if (v?.sectionBox && overlaysShown()) {
-      const sb = v.sectionBox;
-      const corners: number[][] = [];
-      for (const x of [sb.min[0], sb.max[0]]) for (const y of [sb.min[1], sb.max[1]]) for (const z of [sb.min[2], sb.max[2]]) corners.push(this.project([x, y, z]));
-      const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
-      ctx.strokeStyle = app.selection.has(`sbox:${this.id}`) ? '#1f6fe5' : '#5a6b7d';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (const [i, j] of edges) { ctx.moveTo(corners[i][0], corners[i][1]); ctx.lineTo(corners[j][0], corners[j][1]); }
-      ctx.stroke();
-      if (app.selection.has(`sbox:${this.id}`)) {
-        for (const gp of this.sectionBoxGrips()) {
-          const L = Math.hypot(gp.dir[0], gp.dir[1]) || 1;
-          const d = [gp.dir[0] / L, gp.dir[1] / L];
-          ctx.save(); ctx.translate(gp.s[0], gp.s[1]); ctx.rotate(Math.atan2(d[1], d[0]));
-          ctx.fillStyle = '#2a7de1'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(0, -6); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
-          ctx.restore();
-        }
-      }
-    }
+    if (v?.sectionBox && overlaysShown()) drawSectionBox(this, ctx, v.sectionBox);
     drawGrids(this, ctx);
     drawOutlines(this, ctx);
     if (overlaysShown()) drawClipZones3d(ctx, this); // Clip Zones as boxes (src/views/viewLinksDraw.js)

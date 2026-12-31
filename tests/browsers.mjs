@@ -7,7 +7,8 @@
 // of Playwright's Firefox and WebKit that is installed, and checks what a first visit does: the sample
 // project opens in a 3D view, over its floor plan, the start screen takes a name, the ribbon's modes switch, a 3D
 // view draws (WebGL 2), the project is saved in the page's storage and comes back after a reload, and
-// nothing fails on the page. README.md (Running it) says which browsers the app is for.
+// nothing fails on the page. Then the viewer for phones, on a phone's screen: every browser on an iPhone or
+// an iPad draws with WebKit. README.md (Running it) says which browsers the app is for.
 // The tests on GitHub install both (npx playwright install --with-deps chromium firefox webkit), and
 // run under a virtual display (xvfb-run): there Firefox opens a window on it, as headless Firefox on a
 // machine without a graphics card has no WebGL at all. It
@@ -46,6 +47,40 @@ for (let i = 0; i < 100 && !(await up()); i++) await new Promise((r) => setTimeo
 // there it is told to keep it on, and in CI with a display (xvfb-run) it opens a window rather than run
 // headless: the test is of the app in Firefox, not of the runner's graphics.
 const options = { firefox: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false }, headless: !(process.env.CI && process.env.DISPLAY) } };
+
+/** The viewer for phones and tablets (src/ui/mobile/), on a phone's screen and worked with taps. (Firefox emulates no phone: there it is a small window with touch.) */
+async function viewer(browser, B, name) {
+  const size = { width: 390, height: 844 };
+  const context = await browser.newContext({ viewport: size, screen: size, hasTouch: true, ...(name === 'firefox' ? {} : { isMobile: true }) });
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
+  await page.goto(`${base}/index.html?viewer`);
+  await page.tap('[data-do=continue]', { timeout: 90000 }); // (the message of the first visit)
+  await page.tap('[data-do="starter:sample"]');
+  await page.waitForSelector('.mv-stage', { timeout: 90000 });
+  await page.waitForFunction(() => window.opencubeApp.scene3d.objs.size > 100 && !window.opencubeApp.ui.activeView.frame, null, { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(195, 400);
+  const title = await page.waitForSelector('.mv-details h2', { timeout: 15000 }).then((e) => e.textContent(), () => '');
+  ok(!!title, `${B}: on a phone's screen a sample opens in the viewer, and a tap says what an element is (${title || 'nothing'})`);
+  await page.tap('.mv-x');
+  await page.tap('[data-tool=cut]');
+  await page.tap('.mv-chip:last-child');
+  const cut = await page.waitForFunction(() => window.opencubeApp.ui.activeView.cut?.max[2] < 4000, null, { timeout: 15000 }).then(() => true, () => false);
+  await page.tap('[data-tool=walk]');
+  const walks = await page.waitForFunction(() => window.opencubeApp.ui.activeView.walk?.on, null, { timeout: 30000 }).then(() => true, () => false);
+  await page.tap('[data-tool=walk]');
+  ok(cut && walks, `${B}: Cut opens the model at a storey (${cut}), and Walk walks (${walks})`);
+  const same = await page.evaluate(() => {
+    const { doc } = window.opencubeApp, name = doc.meta('info').name;
+    doc.run('Rename', () => doc.patch('meta', 'info', { name: 'Changed' }));
+    return doc.meta('info').name === name;
+  });
+  ok(same && !errors.length, `${B}: nothing there changes the project, and nothing fails on the page${errors.length ? `: ${errors.slice(0, 3).join('; ')}` : ''}`);
+  await context.close();
+}
+
 for (const name of engines) {
   const browser = pageCoverage(await pw[name].launch(options[name] || {}));
   try {
@@ -112,6 +147,8 @@ for (const name of engines) {
     const kept = await page.evaluate(() => window.opencubeApp.doc.meta('info')?.name);
     ok(kept === 'Kept Here', `${B}: the project is kept in the page's storage and comes back after a reload (${kept})`);
     ok(!errors.length, `${B}: nothing fails on the page${errors.length ? `: ${errors.slice(0, 3).join('; ')}` : ''}${observers.length ? ` (the observers that ran last: ${observers.slice(0, 2).join('; ')})` : ''}`);
+    await context.close();
+    await viewer(browser, B, name);
   } finally { await browser.close(); }
 }
 

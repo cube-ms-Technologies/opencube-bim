@@ -1,0 +1,558 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 CDBE Technologies Private Limited */
+
+/* The viewer's tools and the details of what is tapped (src/ui/mobile/tools.ts, details.ts). What they stand on (the
+   sheets, the card of a tool, its chips, the buttons and rows) is in viewer.css. */
+
+/* ---------------------------------------------------------------- views */
+.mv-views .mv-body {
+  padding-bottom: calc(var(--mv-b) + 18px);
+}
+.mv-vlist h3,
+.mv-all h3 {
+  margin: 20px 0 2px;
+  font: 700 14.5px / 1.3 var(--font);
+  color: var(--accent-strong);
+}
+.mv-vlist h3:first-child,
+.mv-all section:first-child h3 {
+  margin-top: 6px;
+}
+.mv .mv-find {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: 100%;
+  height: 48px;
+  margin-bottom: 10px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font: var(--text-weight) 16px / 1.2 var(--font);
+}
+.mv .mv-find::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.mv .mv-view {
+  min-height: 54px;
+}
+.mv-view .ic {
+  flex: none;
+  display: grid;
+  color: var(--icon-ink);
+}
+.mv-vname {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mv .mv-view.on {
+  margin: 0 -10px;
+  width: calc(100% + 20px);
+  padding: 8px 10px;
+  border-bottom-color: transparent;
+  border-radius: 13px;
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+}
+.mv-view.on .ic {
+  color: var(--accent-strong);
+}
+.mv-none {
+  margin: 18px 0;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- layers */
+.mv-sheet.mv-layers {
+  max-height: min(58%, 520px);
+}
+.mv-lstate {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-2);
+  color: var(--ink-2);
+}
+.mv .mv-lstate .mv-b {
+  flex: none;
+  min-height: 44px;
+}
+.mv .mv-lstate .mv-b:disabled {
+  visibility: hidden;
+}
+.mv-tgroup {
+  border-bottom: 1px solid var(--border-2);
+}
+.mv-tgroup:last-child {
+  border-bottom: 0;
+}
+.mv-trade {
+  display: flex;
+  align-items: center;
+}
+.mv .mv-tname {
+  flex: 1;
+  min-width: 0;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  color: var(--ink);
+}
+.mv-tname .ic {
+  flex: none;
+  display: grid;
+  color: var(--icon-ink);
+}
+.mv-tname > span:nth-child(2) {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  min-width: 0;
+}
+.mv-tname b {
+  font: 650 16.5px / 1.25 var(--font);
+}
+.mv-tname small,
+.mv-sub small {
+  color: var(--muted);
+  font: var(--text-weight) 14.5px / 1.2 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.mv-down {
+  display: grid;
+  color: var(--icon-ink);
+  transition: transform 160ms ease;
+}
+.mv-tname.open .mv-down {
+  transform: rotate(180deg);
+}
+/* a switch: the whole of it is 56 by 48 to press, and what is drawn is smaller */
+.mv .mv-sw {
+  flex: none;
+  width: 62px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+}
+.mv-sw i {
+  position: relative;
+  display: block;
+  width: 50px;
+  height: 30px;
+  border-radius: 99px;
+  background: var(--border);
+  transition: background 140ms ease;
+}
+.mv-sw i::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(14, 30, 51, 0.4);
+  transition: transform 140ms ease;
+}
+.mv-sw[aria-checked="true"] i,
+[aria-checked="true"] > .mv-sw i {
+  background: var(--accent-btn);
+}
+.mv-sw[aria-checked="true"] i::after,
+[aria-checked="true"] > .mv-sw i::after {
+  transform: translateX(20px);
+}
+.mv-sw[aria-checked="mixed"] i {
+  background: linear-gradient(90deg, var(--accent-btn) 50%, var(--border) 50%);
+}
+.mv-sw[aria-checked="mixed"] i::after {
+  transform: translateX(10px);
+}
+.mv-subs {
+  margin: 0 0 10px;
+  padding: 2px 0 2px 14px;
+  border-radius: 14px;
+  background: var(--panel-2);
+}
+.mv .mv-sub {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  font: 600 15.5px / 1.25 var(--font);
+  color: var(--ink);
+}
+.mv-sub > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mv-sub small {
+  flex: 1;
+}
+
+/* what is hidden, over the view while something is */
+.mv .mv-hid {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--mv-t) + 64px);
+  transform: translateX(-50%);
+  max-width: calc(100% - var(--mv-l) - var(--mv-r));
+  min-height: 44px;
+  padding: 0 16px 0 13px;
+  border-radius: 99px;
+  background: var(--panel);
+  box-shadow: var(--mv-float);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 600 14.5px / 1.2 var(--font);
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.mv-hid span {
+  display: grid;
+  color: var(--ink);
+}
+.mv-hid b {
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+/* (what is said for a moment goes under it) */
+.mv-stage:has(.mv-hid) .mv-note {
+  top: calc(var(--mv-t) + 118px);
+}
+
+/* ---------------------------------------------------------------- cut */
+.mv-slide {
+  position: absolute;
+  right: calc(var(--mv-r) + 4px);
+  width: 56px;
+  padding: 30px 0;
+  border-radius: 28px;
+  background: var(--panel);
+  box-shadow: var(--mv-float);
+  touch-action: none;
+  cursor: ns-resize;
+  pointer-events: auto;
+}
+[data-tools="column"] .mv-slide {
+  right: auto;
+  left: calc(var(--mv-l) + 4px);
+}
+.mv-rail {
+  position: relative;
+  width: 6px;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: 6px;
+  background: var(--border);
+}
+.mv-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 6px;
+  background: var(--accent-btn);
+}
+/* (a storey's floor) */
+.mv-rail > i {
+  position: absolute;
+  left: 11px;
+  width: 8px;
+  height: 2px;
+  margin-bottom: -1px;
+  border-radius: 2px;
+  background: var(--muted);
+}
+.mv-thumb {
+  position: absolute;
+  left: 50%;
+  width: 42px;
+  height: 42px;
+  margin: 0 0 -21px -21px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--accent-btn);
+  box-shadow: 0 3px 10px rgba(14, 30, 51, 0.38);
+}
+.mv-slide.held .mv-thumb {
+  background: var(--accent-strong);
+}
+.mv-slabel {
+  position: absolute;
+  right: 48px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: #10233a;
+  color: #fff;
+  font: 650 15px / 1.1 var(--font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-tools="column"] .mv-slabel {
+  right: auto;
+  left: 48px;
+}
+/* (the tool says that the model is still cut while another one is on) */
+.mv-cutopen .mv-t[data-tool="cut"]:not(.on) {
+  position: relative;
+}
+.mv-cutopen .mv-t[data-tool="cut"]:not(.on)::after {
+  content: "";
+  position: absolute;
+  left: calc(50% + 9px);
+  top: 6px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--accent-btn);
+}
+
+/* ---------------------------------------------------------------- measure */
+.mv-measure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 4px;
+}
+.mv-said {
+  min-width: 0;
+}
+.mv-said p,
+.mv-tip {
+  margin: 0;
+  font: 600 15.5px / 1.35 var(--font);
+  color: var(--ink);
+}
+.mv-tip {
+  padding: 6px 4px;
+}
+.mv-said > b {
+  display: block;
+  font: 700 26px / 1.1 var(--font-head);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.mv-said dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 16px;
+  margin: 6px 0 0;
+}
+.mv-said dl div {
+  display: flex;
+  gap: 6px;
+  font: 600 14.5px / 1.3 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.mv-said dt {
+  color: var(--muted);
+}
+.mv-said dd {
+  margin: 0;
+}
+.mv-measure .mv-b {
+  flex: none;
+}
+.mv-measure .mv-b[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- walk */
+.mv-stick {
+  position: absolute;
+  left: calc(var(--mv-l) + 8px);
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  box-shadow:
+    inset 0 0 0 2px var(--panel),
+    var(--mv-float);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  pointer-events: auto;
+}
+/* (which way it can be pushed) */
+.mv-stick::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  background:
+    conic-gradient(from 135deg at 50% 0, var(--ink-2) 90deg, transparent 0) 50% 0 / 14px 7px no-repeat,
+    conic-gradient(from -45deg at 50% 100%, var(--ink-2) 90deg, transparent 0) 50% 100% / 14px 7px no-repeat,
+    conic-gradient(from 45deg at 0 50%, var(--ink-2) 90deg, transparent 0) 0 50% / 7px 14px no-repeat,
+    conic-gradient(from -135deg at 100% 50%, var(--ink-2) 90deg, transparent 0) 100% 50% / 7px 14px no-repeat;
+}
+.mv-knob {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--accent-btn);
+  box-shadow: 0 4px 12px rgba(14, 30, 51, 0.4);
+  transition: transform 120ms ease-out;
+}
+.mv-stick.held .mv-knob {
+  transition: none;
+}
+.mv-stick.run .mv-knob {
+  background: var(--accent-strong);
+}
+.mv-storeys {
+  min-height: 46px;
+}
+
+/* ---------------------------------------------------------------- details */
+.mv-details .mv-title p {
+  min-height: 1.35em;
+}
+.mv-figs {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.mv-figs > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 13px;
+  background: var(--panel-2);
+}
+.mv-figs dt {
+  font: var(--text-weight) 13.5px / 1.25 var(--font);
+  color: var(--muted);
+}
+.mv-figs dd {
+  margin: 2px 0 0;
+  font: 700 16.5px / 1.2 var(--font-head);
+  overflow-wrap: anywhere;
+}
+.mv-acts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.mv .mv-acts .mv-b {
+  padding: 0 8px;
+}
+.mv .mv-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border-2);
+  font: 700 15.5px / 1.2 var(--font);
+  color: var(--accent-strong);
+}
+.mv-more svg {
+  color: var(--icon-ink);
+  transform: rotate(180deg);
+}
+.mv-more[aria-expanded="true"] svg {
+  transform: none;
+}
+.mv-all {
+  display: none;
+  padding-bottom: 10px;
+}
+.tall .mv-all {
+  display: block;
+}
+.mv-all .mv-dl {
+  grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+  gap: 0;
+}
+.mv-all dt {
+  padding-right: 16px;
+}
+/* (the space for three buttons in a row, and for a long name in one of them) */
+@media (max-width: 374px) {
+  .mv .mv-acts .mv-b {
+    padding: 0 4px;
+    gap: 6px;
+    font-size: 15px;
+  }
+  .mv-figs > div {
+    padding: 9px 9px;
+  }
+}
+/* (the round button says it too, and its list beside the picture) */
+.mv .mv-cutopen .mv-fab:not(.lit)::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--accent-btn);
+  border-radius: 50%;
+  background: #fff;
+}
+.mv-cutopen .mv-list .mv-t[data-tool="cut"]:not(.on)::after {
+  left: 31px;
+  top: 9px;
+}
+/* (sideways: the pad and the slider are what has the least height to spare, and a sheet stands at the side) */
+@media (max-height: 480px) {
+  .mv-cutopen[data-tools="bar"] .mv-t[data-tool="cut"]:not(.on)::after {
+    left: calc(50% - 10px);
+    top: 7px;
+  }
+  .mv-slide {
+    padding: 26px 0;
+  }
+  .mv-measure {
+    min-height: 44px;
+  }
+  .mv-said > b {
+    font-size: 22px;
+  }
+  .mv-said dl {
+    margin-top: 3px;
+  }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+  .mv-sheet.mv-layers {
+    max-height: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-down,
+  .mv-sw i,
+  .mv-sw i::after,
+  .mv-knob {
+    transition: none;
+  }
+}

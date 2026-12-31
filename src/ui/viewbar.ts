@@ -3,6 +3,7 @@
 
 // View Control Bar at the bottom of the drawing area.
 import { app, shell } from '../ctx.js';
+import { viewing } from './device.js';
 import { viewKinds } from '../kernel/api.js';
 import { icon } from './icons.js';
 import { tempBarButton } from './viewLinks.js';
@@ -18,6 +19,7 @@ export class ViewBar {
   constructor(el: HTMLElement) { this.el = el; }
 
   refresh() {
+    if (viewing()) return; // (not on screen in the viewer)
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => { this.frame = 0; this.render(); });
   }

@@ -226,14 +226,15 @@ function showSummary(results: FileResult[]) {
 /**
  * An .ifc (or .ifczip) file opened with Open: an IFC project file opens as the project it carries (what
  * another tool added to it is read from its geometry, as an import is); any other IFC file goes to the
- * Import IFC dialog. The page lets web-ifc go once it has read the file (as importOnPage does).
+ * Import IFC dialog, or, with asks: false (a file opened to look at, on a phone), straight into a project
+ * of its own. The page lets web-ifc go once it has read the file (as importOnPage does).
  */
-export async function openIFCFile(given?: File | null, handle: FileSystemFileHandle | null = null) {
+export async function openIFCFile(given?: File | null, handle: FileSystemFileHandle | null = null, { asks = true }: { asks?: boolean } = {}) {
   const file = await unpack(given instanceof Blob ? given : (await pickFiles(false))[0], ['.ifc']);
   if (!file) return;
   let project: Awaited<ReturnType<typeof readProjectFile>> = null, bytes: Uint8Array | null;
   try { bytes = new Uint8Array(await file.arrayBuffer()); } catch (e) { shell().toast(`Could not read the file: ${(e as Error).message}`, 'err'); return; }
-  if (!(await readyToRead(file, bytes))) return;
+  if (!asks) markOpening(file); else if (!(await readyToRead(file, bytes))) return;
   try {
     shell().setPrompt(`Reading ${file.name}…`);
     project = await readProjectFile(bytes);
@@ -243,7 +244,7 @@ export async function openIFCFile(given?: File | null, handle: FileSystemFileHan
     shell().toast(`Could not open ${file.name}: ${(err as Error).message}`, 'err');
     return;
   }
-  if (!project) { clearOpening(); releaseWebIFC(); bytes = null; await importIFCDialog(file); return; }
+  if (!project) { clearOpening(); releaseWebIFC(); bytes = null; await (asks ? importIFCDialog(file) : openToLook(file)); return; }
   try {
     if (app.files?.confirmDiscard && !(await app.files.confirmDiscard())) return;
     // (a project file is one by its own mark, openCUBE_Project: its data is this app's project, whatever
@@ -262,6 +263,30 @@ export async function openIFCFile(given?: File | null, handle: FileSystemFileHan
     const doc = await app.files.loadProject(project, file.name, file === given ? handle : null, { prepare });
     if (doc && n) shell().toast(`${n} element${n === 1 ? '' : 's'} another program added to the file ${n === 1 ? 'was' : 'were'} read from ${n === 1 ? 'its' : 'their'} geometry.`);
   } finally { clearOpening(); releaseWebIFC(); }
+}
+
+/**
+ * An IFC file opened to look at: into a project of its own with nothing to choose, and a summary only where it
+ * failed. Always as native elements: they have their types, sizes and kinds, to read and to hide by, and of a file
+ * of 17.7 MB they took less time (11 s against 15 s, on a processor slowed four times) and less memory (117 MB
+ * against 181 MB) than the reference import. One that did not finish the last time is read again without a question:
+ * the viewer says so before it is asked to (src/ui/mobile/open.js).
+ */
+async function openToLook(file: File) {
+  const panel = progressPanel({ title: `Opening ${file.name}`, note: 'A large file can take a minute, and the screen may stand still while it is read.' });
+  const say = (phase: string) => panel.set(phaseLabel(phase));
+  try {
+    const doc = newProject(app.identity, { name: file.name.replace(/\.(ifc|ifczip|zip)$/i, ''), levels: [] });
+    const res = await importOnPage(file, doc, { mode: 'native', say });
+    if (!res || panel.signal.aborted) return;
+    doc.undoStack = []; doc.redoStack = [];
+    app.files.handle = null; app.files.savedName = null;
+    shell().attachDoc(doc, { fresh: true });
+    for (const c of shell().controllers.values()) c.zoomToFit?.();
+  } catch (e) {
+    console.error(e);
+    showSummary([{ name: file.name, error: failureText((e as Error)?.message || String(e)) }]);
+  } finally { panel.close(); }
 }
 
 /**

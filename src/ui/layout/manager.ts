@@ -14,7 +14,8 @@ import * as M from './model.js';
 import { icon } from '../icons.js';
 import { viewIcon, blockNativeMenu } from '../shell.js';
 import { PANELS } from './panels.js';
-import { openingViewId, firstViewId } from '../../model/openingView.js';
+import { openingViewId, firstViewId, modelViewId } from '../../model/openingView.js';
+import { viewing } from '../device.js';
 import { esc, whenResized } from '../widgets.js';
 import { NS, storageKey } from '../../kernel/namespace.js';
 import type { Container, Handle, Layout, Measured, Pop, Rect, Spot, Target } from './model.js';
@@ -44,12 +45,16 @@ const KEY = storageKey('layout');
 // button in the window header shows them over the views and hides them again (the styles use the
 // same width for that button)
 const NARROW = '(max-width: 900px)';
+const isNarrow = () => viewing() || matchMedia(NARROW).matches; // (the viewer on phones and tablets is the views alone)
 const PRESETS = [['default', 'Default Layout'], ['split', 'Plan and 3D'], ['coord', 'Coordination']];
 const isView = (item: string) => item.startsWith('v:');
 const viewId = (item: string) => item.slice(2);
 // the items in the docks around the views area
 const docked = (L: Layout) => new Set(L.rings.flatMap((r) => r.lines.flatMap((ln) => ln.frames.flatMap((f) => L.frames[f]?.tabs || []))));
-const place = (el: HTMLElement, r: Rect) => Object.assign(el.style, { left: `${Math.round(r.x)}px`, top: `${Math.round(r.y)}px`, width: `${Math.round(r.w)}px`, height: `${Math.round(r.h)}px` });
+const px = (n: number) => `${Math.round(n)}px`;
+// (in the viewer the one view fills the screen, whatever its size: styles/viewer.css)
+const place = (el: HTMLElement, r: Rect) => Object.assign(el.style, viewing()
+  ? { left: '0', top: '0', width: '100%', height: '100%' } : { left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) });
 const rel = (r: Rect, o: { x: number; y: number }): Rect => ({ x: r.x - o.x, y: r.y - o.y, w: r.w, h: r.h });
 const svg = (body: string, s = 16) => `<svg viewBox="0 0 16 16" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const I = {
@@ -175,7 +180,7 @@ export class LayoutManager {
       pick.onclick = () => (this.pickWasOpen ? this.closeMenus() : this.presetMenu(pick));
     }
     // narrow windows: the docks start folded away; the Panels button shows them over the views
-    this.narrow = matchMedia(NARROW).matches;
+    this.narrow = isNarrow();
     this.drawer = false;
     const fold = document.getElementById('panels-btn');
     if (fold) { fold.innerHTML = I.dock; fold.onclick = () => this.setDrawer(!this.drawer); }
@@ -284,12 +289,12 @@ export class LayoutManager {
    *  person picks a view from the Project Explorer). */
   attach(doc: Doc, snap: Snapshot | null, { fresh = false, noViews = false }: { fresh?: boolean; noViews?: boolean } = {}) {
     this.attached = true;
-    const same = !noViews && snap?.doc && snap.doc === docKey(doc) && !(fresh && openingViewId(doc));
+    const same = !noViews && !viewing() && snap?.doc && snap.doc === docKey(doc) && !(fresh && openingViewId(doc));
     let L = this.restore(snap?.layout, (i) => this.panels.has(i) || (same && isView(i) && !!doc.view(viewId(i)))) || this.startLayout();
     for (const it of M.openItems(L)) if (isView(it)) this.shell.ensureController(viewId(it));
     if (!L.doc.lines.length && !noViews) {
-      // the Opening View, else the first floor plan
-      const first = firstViewId(doc);
+      // the Opening View, else the first floor plan (in the viewer, the whole model)
+      const first = viewing() ? modelViewId(doc) : firstViewId(doc);
       if (first && this.shell.ensureController(first)) L = M.open(L, `v:${first}`, { doc: true });
     }
     this.commit(L, { save: false });
@@ -361,6 +366,7 @@ export class LayoutManager {
   }
   save(now = false) {
     clearTimeout(this.saveT);
+    if (viewing()) return; // (the viewer shows one view and no panels: not how the editor is to come back)
     const write = () => {
       try {
         const { preset, edited, side, L: layout } = this;
@@ -441,7 +447,7 @@ export class LayoutManager {
     if (!W || !H) return;
     // narrow windows: the views take the whole area and the docks lie over them, folded away until
     // the Panels button shows them (a window that becomes narrow starts with them folded)
-    const mobile = matchMedia(NARROW).matches;
+    const mobile = isNarrow();
     if (mobile !== this.narrow || !L.rings.length) { this.narrow = mobile; this.drawer = false; } // (with no docks left, nothing is shown)
     const folded = mobile && !this.drawer;
     const G = M.measure(L, W, H, mobile);

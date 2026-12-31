@@ -25,6 +25,7 @@ function didNotStart(err: unknown) {
   inner.append(head, why);
   box.append(inner);
   document.body.append(box);
+  document.body.classList.add('started');
 }
 
 const named = new URLSearchParams(location.search).get('edition') || document.querySelector<HTMLMetaElement>('meta[name="opencube-edition"]')?.content || 'open';
