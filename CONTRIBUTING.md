@@ -311,20 +311,19 @@ day a build was made from (`tools/build.mjs` stamps them). Versions follow seman
   that cannot open what an earlier one saved changes them.
 
 A release that takes something out of these or changes what it means is a breaking release; one that
-adds to them is a minor release; one that does neither is a patch. Until 1.0.0, a breaking release
-raises the minor version (0.1.0 to 0.2.0) and its notes say what breaks; from 1.0.0 it raises the major
-version. The core's own modules and the plugins' own files, which the above do not include, can change
-in any release. Until the first release, `VERSION` is 0.1.0, the version that release will have.
+adds to them is a minor release; one that does neither is a patch. A breaking release raises the major
+version (1.4.0 to 2.0.0) and its notes say what breaks. The core's own modules and the plugins' own
+files, which the above do not include, can change in any release. The first release is 1.0.0.
 
 A release is made from `main`, with its checks passing:
 
 1. Set `VERSION` in `src/ui/brand.ts` to the new version, and add the release at the top of
-   `RELEASES` in `src/ui/whatsnew.ts` with the day: `{ version: '0.2.0', date: '2027-01-15' }`. What
+   `RELEASES` in `src/ui/whatsnew.ts` with the day: `{ version: '1.1.0', date: '2027-01-15' }`. What
    the release is, in a few sentences for someone new to the app, goes in `RELEASE_SUMMARIES` beside it
-   (0.1.0's is there); `CHANGELOG.md` gives it above the release's entries.
+   (1.0.0's is there); `CHANGELOG.md` gives it above the release's entries.
 2. Run `node tools/readme.mjs --write`: `CHANGELOG.md` puts the entries of What's new made since the
-   last release under the new version. Commit the three files as "Release 0.2.0".
-3. Tag that commit (`git tag -a v0.2.0 -m "openCUBE BIM 0.2.0"`) and push the tag.
+   last release under the new version. Commit the three files as "Release 1.1.0".
+3. Tag that commit (`git tag -a v1.1.0 -m "openCUBE BIM 1.1.0"`) and push the tag.
 4. Publish a GitHub release from the tag, with the version's section of `CHANGELOG.md` as its notes.
 
 `tests/repo_docs.mjs` checks that the releases are newest first, each a version and a day, and that the

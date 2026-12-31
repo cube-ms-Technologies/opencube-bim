@@ -5,7 +5,7 @@ What's new), with the notes this edition's plugins bring: `node tools/readme.mjs
 `src/ui/whatsnew.ts` and the plugins' `whatsnew.ts`, so a change is described there and not here. Versions follow
 semantic versioning, as `CONTRIBUTING.md` (Versions and releases) says.
 
-## 0.1.0 (unreleased)
+## 1.0.0 (2026-12-31)
 
 The first release: building information modelling that runs in a desktop browser, as free software under the AGPL-3.0-only.
 
@@ -14,6 +14,8 @@ A building is modelled in 3D, storey by storey, from walls and curtain walls, do
 Projects are saved as IFC4 files that other openBIM programs open, and that open again here as the same project. IFC files from other programs can be imported, a DXF drawing linked or a PDF page put under a plan, and the model exported as OBJ. What you make stays on your computer: projects, settings and autosaves are kept in the browser.
 
 The app is a small kernel and plugins, and anyone can write a plugin for it (`docs/PLUGIN-TUTORIAL.md`). Its interface is in English only, for now.
+
+From this release on, a project you save opens in every later 1.x release, and what the stable part of the plugin API and the actions offer stays as it is until 2.0.0. The provisional part of the plugin API, which most plugins use too, can still change in any release (`CONTRIBUTING.md`, Versions and releases).
 
 Below are the changes users have seen on the way to it, newest first.
 

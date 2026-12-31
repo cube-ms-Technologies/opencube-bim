@@ -87,7 +87,7 @@ export const branding = () => ({ name: APP_NAME, about, links, maker, mark, copy
 export const NOTICES_PAGE = 'THIRD-PARTY-NOTICES.md';
 /** The names of the light and dark themes: the maker's ("Acme Light"), or plain where there is none. */
 export const themeNames = () => ({ light: `${maker ? `${maker} ` : ''}Light`, dark: `${maker ? `${maker} ` : ''}Dark` });
-export const VERSION = '0.1.0';
+export const VERSION = '1.0.0';
 /** Version, commit and build date, where a build of the site stamps them in the page; plain VERSION when run from the repo. */
 export const BUILD = (typeof document !== 'undefined' && document.querySelector<HTMLMetaElement>('meta[name="opencube-build"]')?.content) || `${VERSION} (local)`;
 /** The commit a build was made from, where tools/build.mjs stamped one (a checkout with no changes): '' otherwise. */
