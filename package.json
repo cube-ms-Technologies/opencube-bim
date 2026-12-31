@@ -15,11 +15,11 @@
     "build": "node tools/build.mjs --bundle"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.12",
     "@sentry/browser": "10.78.2",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "typescript": "6.0.3"
   }
 }
