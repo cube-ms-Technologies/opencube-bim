@@ -211,6 +211,10 @@
               "type": "boolean",
               "description": "false: the app opens a project at once, not the start screen."
             },
+            "mobileViewer": {
+              "type": "boolean",
+              "description": "false: a phone or a tablet starts in the editor, not in the viewer."
+            },
             "shapes": {
               "type": "array",
               "items": {

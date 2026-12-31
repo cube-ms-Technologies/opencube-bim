@@ -1,0 +1,696 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 CDBE Technologies Private Limited */
+
+/* The viewer on phones and tablets (src/ui/mobile/viewer.js): loaded with it, never by the editor alone. Here: the app's
+   window reduced to the view, the stage over it (its bar at the top, the tools in their three places), the sheets and
+   the menu. What fingers touch is at least 44 px, text at least 13 px, and everything keeps clear of a screen's notch
+   and rounded corners (env(safe-area-inset-...)). */
+
+/* ---------------------------------------------------------------- the app's window, reduced to the view */
+body.viewing {
+  position: fixed;
+  inset: 0;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.viewing #app,
+.viewing .pmain,
+.viewing .docwin,
+.viewing #workspace,
+.viewing #viewer,
+.viewing #view-host,
+.viewing #view-host > .lf.lf-view,
+.viewing #view-host > .lf.lf-view > .lf-body {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.viewing #titlebar,
+.viewing #app .dw-head,
+.viewing #ribbon-tabs,
+.viewing #ribbon-row,
+.viewing #palette,
+.viewing #statusbar,
+.viewing #cmdline,
+.viewing #app .lr,
+.viewing #app .lh,
+.viewing #app .lw,
+.viewing #app .lf-head,
+.viewing #app .lf:not(.lf-view),
+.viewing #app .start-page,
+.viewing #app .isolate-frame,
+.viewing #app #feedback-btn,
+.viewing .hovercard,
+.viewing #feedback-btn,
+.viewing .wn,
+.viewing .lp,
+.viewing .row-arrow,
+.viewing .fe-root,
+.viewing .fe-chip {
+  display: none;
+}
+.viewing #view-host {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* (how far a large model has got: in the middle of the empty screen, on as many lines as it takes) */
+.viewing .v3d-building {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+  width: max-content;
+  max-width: min(calc(100vw - 32px), 360px);
+  padding: 14px 20px;
+  border-radius: 20px;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+}
+.viewing .v3d-building .pg-bar {
+  width: 100%;
+}
+.viewing .toast {
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 32px);
+  font-size: 15px;
+}
+/* (the app's own dialogs, for the few the viewer opens: over the whole width of a phone) */
+.viewing .dialog {
+  min-width: 0;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+}
+.viewing .dialog-body {
+  font-size: 15px;
+}
+.viewing .dialog-head button {
+  width: 44px;
+  height: 44px;
+}
+.viewing .dialog-foot .btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+
+/* ---------------------------------------------------------------- the viewer's layer */
+.mv {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ink);
+  font: var(--text-weight) 15px / 1.4 var(--font);
+  user-select: none;
+  -webkit-user-select: none;
+  --mv-l: max(12px, env(safe-area-inset-left));
+  --mv-r: max(12px, env(safe-area-inset-right));
+  --mv-b: max(12px, env(safe-area-inset-bottom));
+  --mv-t: max(12px, env(safe-area-inset-top));
+  --mv-lift: 0 3px 12px rgba(14, 30, 51, 0.16);
+  --mv-float: 0 8px 26px rgba(14, 30, 51, 0.2);
+}
+:root[data-theme="dark"] .mv {
+  --mv-lift: 0 3px 12px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--border-2);
+  --mv-float: 0 8px 26px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-2);
+}
+.mv button {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mv button:focus-visible,
+.mv-sheet:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.mv-sheet:focus {
+  outline: none;
+}
+.mv-stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------------------------------------------------------------- the bar at the top */
+.mv-top {
+  position: absolute;
+  left: var(--mv-l);
+  right: var(--mv-r);
+  top: var(--mv-t);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mv-top > * {
+  pointer-events: auto;
+}
+.mv .mv-rb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--mv-lift);
+  color: var(--icon-ink);
+}
+.mv .mv-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 48px;
+  margin-right: auto;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--mv-lift);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.2;
+}
+.mv-name b,
+.mv-name small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mv-name b {
+  font: 700 15.5px / 1.25 var(--font-head);
+}
+.mv-name small {
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .mv .mv-name {
+    flex: 1;
+  }
+}
+.mv .mv-rb:active,
+.mv .mv-name:active,
+.mv .mv-row:active,
+.mv .mv-b:active {
+  background: var(--hover);
+}
+
+/* a word over the view for a moment */
+.mv-note {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--mv-t) + 62px);
+  width: max-content;
+  max-width: min(calc(100% - 32px), 460px);
+  transform: translate(-50%, -6px);
+  padding: 9px 16px;
+  border-radius: 14px;
+  background: var(--navy, #0e1e33);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    visibility 180ms;
+}
+.mv-note.on {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* ---------------------------------------------------------------- the tools, in their three places */
+.mv-tools > * {
+  pointer-events: auto;
+}
+.mv .mv-t {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  color: var(--ink-2);
+  font: 650 13px / 1 var(--font);
+}
+.mv .mv-t:active {
+  background: var(--hover);
+}
+.mv .mv-t.on {
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+}
+/* a bar along the bottom */
+[data-tools="bar"] .mv-tools {
+  position: absolute;
+  left: var(--mv-l);
+  right: var(--mv-r);
+  bottom: var(--mv-b);
+  max-width: 560px;
+  margin: 0 auto;
+  height: 70px;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--mv-float);
+  display: grid;
+  grid-template-columns: repeat(var(--tools), 1fr);
+  pointer-events: auto;
+}
+[data-tools="bar"] .mv-t {
+  flex-direction: column;
+  gap: 4px;
+}
+/* one round button, with the tools in a list over it */
+[data-tools="button"] .mv-fab {
+  position: absolute;
+  right: calc(var(--mv-r) + 4px);
+  bottom: calc(var(--mv-b) + 6px);
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 24px;
+  background: var(--accent-btn);
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(14, 30, 51, 0.34);
+}
+[data-tools="button"] .mv-fab svg {
+  color: #fff;
+}
+[data-tools="button"] .mv-fab.lit {
+  background: var(--panel);
+  color: var(--accent-strong);
+  box-shadow:
+    0 0 0 3px var(--accent-btn),
+    var(--mv-float);
+}
+[data-tools="button"] .mv-fab.lit svg {
+  color: var(--accent-strong);
+}
+.mv-list {
+  position: absolute;
+  right: calc(var(--mv-r) + 4px);
+  bottom: calc(var(--mv-b) + 84px);
+  min-width: 184px;
+  max-height: calc(100% - 170px);
+  overflow: auto;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--mv-float);
+}
+.mv-list .mv-t {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  justify-content: flex-start;
+  gap: 14px;
+  font-size: 16.5px;
+}
+/* a column of pictures at the side */
+[data-tools="column"] .mv-tools {
+  position: absolute;
+  right: var(--mv-r);
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: calc(100% - 150px);
+  overflow: auto;
+  width: 60px;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--mv-float);
+  display: grid;
+  gap: 4px;
+  pointer-events: auto;
+}
+[data-tools="column"] .mv-t {
+  width: 48px;
+  height: 50px;
+}
+
+/* what a tool shows: a card over the tools */
+.mv-panel {
+  position: absolute;
+  left: var(--mv-l);
+  right: var(--mv-r);
+  max-width: 560px;
+  margin: 0 auto;
+  bottom: calc(var(--mv-b) + 80px);
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--mv-float);
+  pointer-events: auto;
+}
+.mv-panel:empty {
+  display: none;
+}
+[data-tools="button"] .mv-panel {
+  right: calc(var(--mv-r) + 82px);
+  bottom: calc(var(--mv-b) + 6px);
+}
+[data-tools="column"] .mv-panel {
+  bottom: var(--mv-b);
+}
+.mv-chips {
+  display: flex;
+  gap: 8px;
+  margin: -3px;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mv-chips::-webkit-scrollbar {
+  display: none;
+}
+.mv .mv-chip {
+  flex: 1 0 auto;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: center;
+  font: 650 14.5px / 1.1 var(--font);
+  white-space: nowrap;
+}
+.mv .mv-chip.on {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: #fff;
+}
+
+/* (sideways there is little height: the bar is lower, with each name beside its picture) */
+@media (max-height: 480px) {
+  [data-tools="bar"] .mv-tools {
+    height: 56px;
+    padding: 4px;
+  }
+  [data-tools="bar"] .mv-t {
+    flex-direction: row;
+    gap: 8px;
+    font-size: 14px;
+  }
+  [data-tools="bar"] .mv-panel {
+    bottom: calc(var(--mv-b) + 64px);
+  }
+  [data-tools="column"] .mv-tools {
+    top: calc(var(--mv-t) + 58px);
+    transform: none;
+    max-height: calc(100% - var(--mv-t) - 58px - var(--mv-b));
+  }
+  .mv-panel {
+    padding: 8px 12px;
+  }
+  .mv-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------- sheets */
+.mv-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop, rgba(14, 30, 51, 0.42));
+  pointer-events: auto;
+}
+.mv-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 600px;
+  max-height: min(78%, 640px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px 24px 0 0;
+  background: var(--panel);
+  box-shadow: 0 -10px 34px rgba(14, 30, 51, 0.22);
+  pointer-events: auto;
+  transition: transform 200ms ease;
+}
+.mv-sheet.pulled {
+  transition: none;
+}
+.mv-sheet.tall {
+  max-height: calc(100% - var(--mv-t) - 56px);
+}
+.mv-pull {
+  flex: none;
+  padding: 10px 68px 10px calc(var(--mv-l) + 6px);
+  touch-action: none;
+  cursor: grab;
+}
+.mv-grab {
+  width: 42px;
+  height: 5px;
+  margin: 0 -50px 12px auto;
+  border-radius: 9px;
+  background: var(--border);
+}
+.mv-pull .mv-grab {
+  position: relative;
+  left: calc(-50% - 2px);
+}
+.mv-title h2 {
+  margin: 0;
+  font: 700 20px / 1.2 var(--font-head);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.mv-title p {
+  margin: 3px 0 0;
+  color: var(--muted);
+}
+.mv .mv-x {
+  position: absolute;
+  right: 12px;
+  top: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--hover);
+  display: grid;
+  place-items: center;
+  color: var(--icon-ink);
+}
+.mv-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 calc(var(--mv-r) + 6px) calc(var(--mv-b) + 10px) calc(var(--mv-l) + 6px);
+}
+
+/* rows, buttons */
+.mv .mv-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-2);
+  font: 650 16.5px / 1.25 var(--font);
+  color: var(--ink);
+}
+.mv .mv-row:last-child {
+  border-bottom: 0;
+}
+.mv-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--icon-ink);
+}
+.mv-what {
+  min-width: 0;
+}
+.mv-row small {
+  display: block;
+  margin-top: 2px;
+  font: var(--text-weight) 14px / 1.35 var(--font);
+  color: var(--muted);
+}
+.mv .mv-b {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 650 15.5px / 1.2 var(--font);
+  color: var(--ink);
+}
+.mv .mv-b.pri {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: #fff;
+}
+.mv .mv-b.pri svg {
+  color: #fff;
+}
+
+/* one of a few, in the menu */
+.mv-choice {
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--border-2);
+}
+.mv-choice b {
+  display: block;
+  margin-bottom: 8px;
+  font: 650 16.5px / 1.25 var(--font);
+}
+.mv-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mv .mv-seg button {
+  min-height: 76px;
+  padding: 9px 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  font: 600 13.5px / 1.2 var(--font);
+  color: var(--ink);
+}
+.mv .mv-seg button[aria-checked="true"] {
+  border-color: var(--accent-btn);
+  box-shadow: inset 0 0 0 1px var(--accent-btn);
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+}
+.mv-seg [aria-checked="true"] .mv-ic {
+  color: var(--accent-strong);
+}
+.mv-seg .mv-ic svg {
+  color: inherit;
+}
+.mv .mv-slim button {
+  min-height: 48px;
+  flex-direction: row;
+  gap: 7px;
+  padding: 0 6px;
+}
+.mv-menu {
+  max-height: calc(100% - var(--mv-t) - 12px);
+}
+.mv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 20px;
+  padding-top: 6px;
+}
+.mv .mv-foot button {
+  min-height: 44px;
+  font: 650 14.5px / 1.2 var(--font);
+  color: var(--accent-ink);
+}
+.mv-gestures .mv-ic {
+  width: 44px;
+  color: var(--accent-strong);
+}
+.mv-gestures .mv-ic svg {
+  color: inherit;
+}
+.mv-dl {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) 1fr;
+  gap: 0 16px;
+  margin: 0;
+}
+.mv-dl dt,
+.mv-dl dd {
+  margin: 0;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border-2);
+  overflow-wrap: anywhere;
+}
+.mv-dl dt {
+  color: var(--muted);
+}
+.mv-dl dd {
+  font-weight: 600;
+}
+.mv-dl dt:last-of-type,
+.mv-dl dd:last-of-type {
+  border-bottom: 0;
+}
+/* (sideways, or on a tablet: the sheet is a panel at the side, and the model stays in sight beside it) */
+@media (max-height: 480px) and (min-width: 600px) {
+  .mv-sheet {
+    left: auto;
+    right: 0;
+    top: 0;
+    width: min(400px, 56vw);
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border-radius: 24px 0 0 24px;
+  }
+  .mv-sheet.tall {
+    max-height: none;
+  }
+  /* (what it would cut in two is out of the way until it closes) */
+  .mv:has(> .mv-sheet) :is(.mv-tools, .mv-note, .mv-hid, .mv-panel, .mv-slide) {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-note,
+  .mv-sheet {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mv-sheet:not(.pulled) {
+    animation: mv-up 200ms ease-out;
+  }
+  .mv-veil {
+    animation: mv-dim 160ms ease-out;
+  }
+}
+@keyframes mv-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@keyframes mv-dim {
+  from {
+    opacity: 0;
+  }
+}

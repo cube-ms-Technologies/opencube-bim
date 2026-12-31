@@ -796,7 +796,7 @@ export function about() {
   const mark = B.mark === 'opencube' ? `<div class="about-mark">${openCubeMark(44)}</div>` : '';
   modal({
     title: `About ${B.name}`, width: 460,
-    build: (b) => b.append(h('div', { html: `${mark}<p><b>${esc(B.name)}</b> — ${esc(B.about)}</p>${links}<p class="note">Version ${esc(BUILD)}</p>${legalLines(B)}<p class="note">Runs entirely in the browser. ${projectLine()} ${esc(formatsLine())}</p><p class="note">${esc(`${app.doc.c.elements.size} elements · ${app.doc.c.types.size} types · ${app.doc.c.views.size} views`)}</p>` })),
+    build: (b) => b.append(h('div', { html: `${mark}<p><b>${esc(B.name)}</b> — ${esc(B.about)}</p>${links}<p class="note">Version ${esc(BUILD)}</p>${legalLines(B)}<p class="note">Runs entirely in the browser. ${projectLine()} ${esc(formatsLine())}</p>${app.doc ? `<p class="note">${esc(`${app.doc.c.elements.size} elements · ${app.doc.c.types.size} types · ${app.doc.c.views.size} views`)}</p>` : ''}` })),
     buttons: [{ label: 'Close', primary: true }],
   });
 }

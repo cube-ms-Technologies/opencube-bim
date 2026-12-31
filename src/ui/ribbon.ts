@@ -9,6 +9,7 @@
 // The tool palette puts the tab's tools in a strip down the left instead, where they stay while the
 // row above has Edit's tools, or the selection's or the running tool's. All three draw the same tabs.
 import { app, shell } from '../ctx.js';
+import { viewing } from './device.js';
 import { ribbonTabs, ribbonPanels, ribbonContextual, ribbonQuick, settingsDialogs, categories, selectedKind } from '../kernel/api.js';
 import { icon } from './icons.js';
 import { catLabel, catOf } from '../model/categories.js';
@@ -865,6 +866,7 @@ export class Ribbon {
 
   // Contextual tab from the running tool, or from the selection.
   refreshContext() {
+    if (viewing()) return; // (not on screen in the viewer, and brought up to date as it is left)
     const tool = app.tool;
     let ctx: RibbonContext | null = tool?.contextTab?.() || null;
     if (!ctx && tool && tool.name !== 'select') {
@@ -911,6 +913,7 @@ export class Ribbon {
   }
 
   refreshState() {
+    if (viewing()) return;
     const q = document.getElementById('qat');
     if (q && !q.dataset.built) {
       q.dataset.built = '1';

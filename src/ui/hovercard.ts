@@ -18,8 +18,8 @@ const DELAY = 600; // ms the pointer rests on an element before the card shows
 const MAX_PARAMS = 5;
 
 // The materials an element is made of: its own, then its type's (layers first, then any other
-// material the type names: frame, glass, panels...), by name.
-function materialsOf(el: ElementRec, t: TypeRec | undefined, doc: Doc) {
+// material the type names: frame, glass, panels...), by name. (The viewer's details show them too: src/ui/mobile/facts.js.)
+export function materialsOf(el: ElementRec, t: TypeRec | undefined, doc: Doc) {
   const named = (o: object | null | undefined) => Object.entries(o || {}).filter(([k, v]) => typeof v === 'string' && /(^m|M)at$/.test(k)).map(([, v]) => v);
   const ids = [el.mat, el.material, t?.mat, ...(t?.layers || []).filter((l: Layer) => l.fn !== 'membrane').map((l: Layer) => l.mat), ...named(t), ...named(t?.curtain)];
   const names: string[] = [];

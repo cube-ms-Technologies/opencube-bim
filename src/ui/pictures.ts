@@ -76,11 +76,11 @@ export async function takePicture(): Promise<boolean> {
 }
 
 // (Safari has no idle callback)
-const whenIdle = (fn: () => void) => { if ('requestIdleCallback' in globalThis) requestIdleCallback(fn); else setTimeout(fn, 200); };
+export const whenIdle = (fn: () => void) => { if ('requestIdleCallback' in globalThis) requestIdleCallback(fn); else setTimeout(fn, 200); };
 
 /**
  * Take one of each project that is opened, and again as it changes: once it is left alone for a moment, and not often.
- * `wanted`: whether the app has a start screen to show them on.
+ * `wanted`: whether the app has a start screen to show them on, and is not only looking at the project (the viewer).
  */
 export function initPictures(wanted: () => boolean): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -89,7 +89,9 @@ export function initPictures(wanted: () => boolean): void {
     if (!wanted()) return;
     const since = last && last.doc === app.doc ? Date.now() - last.time : APART;
     // (a large project's 3D view can still be making its meshes: a few times more, then not until the project changes)
-    timer = setTimeout(() => whenIdle(async () => { if (app.doc && !(await takePicture()) && tries > 1) soon(tries - 1); }), Math.max(SETTLED, APART - since));
+    timer = setTimeout(() => whenIdle(async () => {
+      if (app.doc && wanted() && !(await takePicture()) && tries > 1) soon(tries - 1);
+    }), Math.max(SETTLED, APART - since));
   };
   app.bus.on('docattach', () => { last = null; soon(TRIES); }); // (it would hold the project before)
   app.bus.on('docchange', () => soon(TRIES));

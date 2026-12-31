@@ -15,7 +15,8 @@ import { Ribbon } from './ui/ribbon.js';
 import { commands } from './ui/commands.js';
 import { dialogs } from './ui/dialogs.js';
 import { files } from './ui/files.js';
-import { initTheme, PREFS_KEY } from './ui/theme.js';
+import { initTheme, PREFS_KEY, savePrefs } from './ui/theme.js';
+import { startsInViewer } from './ui/device.js';
 import { uiIcon } from './ui/brand.js';
 import { askName, cleanName, paintAvatar, takeGivenName } from './ui/welcome.js';
 import { carryLayouts } from './ui/layout/manager.js';
@@ -46,9 +47,6 @@ declare global {
 
 function loadPrefs() {
   try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch { return {}; }
-}
-function savePrefs() {
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(app.prefs)); } catch { /* private mode */ }
 }
 
 // Who is using the app: the name they gave, kept in this browser, and an id for the documents this page makes
@@ -171,13 +169,20 @@ function boot() {
   });
   if (firstRun) newsSeen(); // (now: they may leave the start screen, or load it again, before a project opens)
   initStartScreen({ setUser, savePrefs });
-  const named = askNameFirst(); // over the project as it opens; the guide and What's new wait for it
-  // the start screen, until a project is opened from it, or a project at once (src/ui/startScreen.js says which)
-  (startsOnScreen() ? startOnScreen() : files.startup()).then(async () => {
+  // the editor: on the start screen, until a project is opened from it, or in a project at once (src/ui/startScreen.js
+  // says which), or in the one the viewer has open
+  const edit = async () => {
+    document.body.classList.add('started'); // (a phone or a tablet shows a mark until then: styles/start.css)
+    const named = askNameFirst(); // over the project as it opens; the guide and What's new wait for it
+    if (!app.doc) await (startsOnScreen() ? startOnScreen() : files.startup());
     await named;
     app.bus.emit('ready', { firstRun }); // a project is open
     showWhatsNew();
-  });
+  };
+  // a phone or a tablet starts in the viewer, which goes on to the editor where that is asked for; without its code
+  // (the connection lost, most often), in the editor
+  if (startsInViewer()) import('./ui/mobile/viewer.js').then((viewer) => viewer.startViewer(edit)).catch((e) => { console.error(e); return edit(); });
+  else edit();
 }
 
 /**

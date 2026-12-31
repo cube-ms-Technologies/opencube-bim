@@ -5723,6 +5723,7 @@ body.cl-on .toast {
   overflow: hidden;
 }
 .pg-fill {
+  display: block;
   height: 100%;
   width: 0;
   background: var(--accent);

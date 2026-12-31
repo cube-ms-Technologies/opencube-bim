@@ -1062,7 +1062,7 @@ for (const [i, kind] of BUDGET.entries()) {
     'plugins/schedules/scheduleView.ts': ['i', 'arrow', 'classes', 'ri', 'ci', 'cls', 'cells', 'head', "body.join('')", 'rowUI.noun[S.count === 1 ? 0 : 1]'],
   };
   // the icons, the product's marks and the setup's pictures are drawn from their own constants: they read no project
-  const DRAWN = ['src/ui/icons.ts', 'src/ui/annoIcons.ts', 'src/ui/brand.ts', 'src/ui/setupArt.ts'];
+  const DRAWN = ['src/ui/icons.ts', 'src/ui/annoIcons.ts', 'src/ui/brand.ts', 'src/ui/setupArt.ts', 'src/ui/mobile/icons.ts', 'src/ui/mobile/pictures.ts'];
   const drawnImports = DRAWN.flatMap((f) => [...fs.readFileSync(path.join(root, f), 'utf8').matchAll(/^import (?!type ).* from '([^']+)'/gm)].map((m) => m[1]).filter((m) => !['./annoIcons.js', './icons.js'].includes(m)).map((m) => `${f}: ${m}`));
   ok(!drawnImports.length, `the icon modules import nothing that could read a project (${drawnImports.join(', ') || 'none'})`);
   const bad = [], scanErrors = [], seen = new Set();

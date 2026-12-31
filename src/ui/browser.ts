@@ -3,6 +3,7 @@
 
 // Project Explorer: views by type, schedules, sheets and objects/types.
 import { app, shell } from '../ctx.js';
+import { viewing } from './device.js';
 import { viewKinds, explorerItems } from '../kernel/api.js';
 import { icon } from './icons.js';
 import { viewIcon } from './shell.js';
@@ -56,6 +57,7 @@ export class Browser {
   setActive(id: string | null) { this.active = id; this.refresh(); }
 
   refresh() {
+    if (viewing()) return; // (not on screen in the viewer, and brought up to date as it is left)
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => { this.frame = 0; this.render(); });
   }

@@ -17,6 +17,12 @@ The app is a small kernel and plugins, and anyone can write a plugin for it (`do
 
 Below are the changes users have seen on the way to it, newest first.
 
+### 2026-12-31: A viewer for phones and tablets
+
+- openCUBE BIM is made for laptops and desktops, and now says so on a phone or a tablet. There it opens as a viewer: open a sample or a file, turn the model with one finger, move and zoom with two, and tap an element for its details. You can cut the building open, measure, walk through it, and look at its plans and sections. Nothing in the viewer changes your project.
+- The viewer's tools are in a bar along the bottom. Tool position, in its menu, puts them behind one round button or in a column at the side.
+- The viewer's menu also opens the full editor on the small screen, and the main menu there goes back to the viewer.
+
 ### 2026-12-30: Railings turn on landings, and wall layers close at windows
 
 - Railings on a stair that turns now follow the edge of its landing. Before, they cut across the landing, where people walk. Their balusters now reach down to the treads.

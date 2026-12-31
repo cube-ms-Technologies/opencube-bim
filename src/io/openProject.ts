@@ -14,6 +14,7 @@ import type { ProjectData } from '../model/doc.js';
 import { Regen } from '../geometry/regen.js';
 import { NS, storageKey, OPENING_MARKS } from '../kernel/namespace.js';
 import { isZipFile, zipEntries, ZIP_JSON, ZIP_BIN } from './projectFile.js';
+import { device } from '../ui/device.js';
 import type { ElementRecord } from '../plugin-api/declared.js';
 
 /** Why an open stopped: cancelled, too little memory, or a file that is not a project. */
@@ -86,15 +87,26 @@ export function estimateNeed({ text = 0, bin = 0, zip = false }: { text?: number
   return Math.round(zip ? text * 6 + bin * 2.5 : text * 3);
 }
 
+// A phone or a tablet stops a page at a share of the memory it has, well before the limit that its browser names (where
+// it names one at all): what a project may take there is reckoned from the memory it says it has, or from that of a small one.
+const SMALL_GB = 3, SHARE = 0.15;
+
 /** How a project of `need` bytes fits in this tab: 'ok', 'tight' (opens, but it is a lot) or
- *  'too-big' (likely to run out). heap and deviceGB can be given (tests). */
-export function fitOf(need: number, heap = heapNow(), deviceGB = globalThis.navigator?.deviceMemory): MemoryFit {
-  const free = heap ? heap.limit - heap.used : null;
-  let level: MemoryFit['level'] = 'ok';
+ *  'too-big' (likely to run out). heap, deviceGB and what it is opened on can be given (tests). */
+export function fitOf(
+  need: number, heap = heapNow(), deviceGB = globalThis.navigator?.deviceMemory, on = globalThis.window ? device() : 'computer',
+): MemoryFit {
+  let free = heap ? heap.limit - heap.used : null, level: MemoryFit['level'] = 'ok';
   if (free != null) level = need > free * 0.85 ? 'too-big' : need > free * 0.5 ? 'tight' : 'ok';
   else if (need > 1.5 * 1024 * MiB) level = 'tight'; // the browser does not say: warn only for very large ones
   // a computer that says it has little memory (Chrome rounds down, 0.25 to 8 GB)
   if (deviceGB && need > deviceGB * 1024 * MiB * 0.4 && level === 'ok') level = 'tight';
+  if (on !== 'computer') {
+    const fair = (deviceGB || SMALL_GB) * 1024 * MiB * SHARE;
+    if (need > fair * 1.6) level = 'too-big';
+    else if (need > fair * 0.8 && level === 'ok') level = 'tight';
+    free = Math.min(free ?? fair, fair); // (what the person is told it has room for)
+  }
   return { need, free, limit: heap?.limit ?? null, level };
 }
 

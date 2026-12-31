@@ -18,6 +18,7 @@ import type { DisplayList, SnapPt, SnapSeg, Temp } from './display.js';
 import { ctx2d } from '../ui/dom.js';
 import { entryIn } from '../core/lists.js';
 import { wheelMove } from '../ui/controls.js';
+import { pixelRatio } from '../ui/device.js';
 
 /** A pointer event in a 2D view as tools get it: where it is (CSS px in the view, and model mm), the point to use (p: snapped where the tool snaps), and the keys held. */
 export interface ViewEvent {
@@ -160,7 +161,7 @@ export class CanvasView {
     this.el.append(this.base, this.over, this.layer);
     this.k = 0.04; // CSS px per mm
     this.cx = 10000; this.cy = 7000;
-    this.dpr = window.devicePixelRatio || 1;
+    this.dpr = pixelRatio();
     this.W = 100; this.H = 100;
     this.hot = [];
     this.temp = null;
@@ -209,7 +210,7 @@ export class CanvasView {
   resize() {
     const r = this.el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
-    this.dpr = this.win().devicePixelRatio || 1;
+    this.dpr = pixelRatio(this.win());
     this.W = r.width; this.H = r.height;
     for (const c of [this.base, this.over]) {
       c.width = Math.round(r.width * this.dpr);

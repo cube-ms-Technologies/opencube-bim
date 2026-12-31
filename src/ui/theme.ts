@@ -12,6 +12,10 @@ import type { Prefs } from '../ctx.js';
 type ThemePref = NonNullable<Prefs['theme']>;
 
 export const PREFS_KEY = storageKey('prefs');
+/** Keep the preferences in this browser as they are now (they are also kept every ten seconds, and as the page closes: src/app.js). */
+export function savePrefs() {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(app.prefs)); } catch { /* private mode */ }
+}
 const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 export function resolveTheme(pref: string): 'light' | 'dark' {
@@ -51,7 +55,7 @@ function updateButton(pref: string) {
 /** Show a theme and keep it. */
 export function chooseTheme(pref: ThemePref) {
   applyTheme(pref);
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(app.prefs)); } catch { /* private mode */ }
+  savePrefs();
 }
 
 export function cycleTheme() {

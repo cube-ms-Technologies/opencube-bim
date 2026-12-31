@@ -1,0 +1,490 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (C) 2026 CDBE Technologies Private Limited */
+
+/* The viewer's first page (src/ui/mobile/home.js) and the message of the first visit over it (src/ui/mobile/message.js).
+   Loaded with styles/viewer.css, whose buttons and margins (--mv-l and the others, clear of a screen's notch) they use. */
+
+/* ---------------------------------------------------------------- the first page */
+.mvh {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg);
+  pointer-events: auto;
+}
+.mvh-in {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: calc(var(--mv-t) + 8px) max(18px, var(--mv-r)) calc(var(--mv-b) + 18px) max(18px, var(--mv-l));
+}
+.mvh h1,
+.mvh h2,
+.mvh p {
+  margin: 0;
+}
+.mvh-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px 14px;
+}
+.mvh-title {
+  min-width: 0;
+}
+.mvh h1 {
+  font: 700 28px / 1.15 var(--font-head);
+  letter-spacing: -0.02em;
+}
+.mvh-title p {
+  margin-top: 2px;
+  font-size: 16.5px;
+  color: var(--ink-2);
+}
+.mvh .mvh-menu {
+  grid-row: 1;
+  grid-column: 2;
+}
+.mvh .mvh-file {
+  grid-column: 1 / -1;
+  min-height: 54px;
+  border-radius: 15px;
+  font-size: 17px;
+}
+.mvh-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.mvh-part {
+  margin-top: 22px;
+}
+.mvh-now {
+  margin-top: 16px;
+}
+.mvh h2 {
+  margin-bottom: 10px;
+  font: 700 17px / 1.25 var(--font-head);
+}
+
+/* what the last model came to, where it did not open */
+.mvh-word {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 16px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.mvh-word[role="status"] {
+  margin-top: 16px;
+}
+.mvh-word svg {
+  color: inherit;
+}
+
+/* a model to open: its picture, its name and what it is */
+.mvh-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 10px;
+}
+.mvh-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-2);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.mvh .mvh-go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px;
+  border-radius: 15px;
+  color: var(--ink);
+}
+.mvh .mvh-go:active {
+  background: var(--hover);
+}
+.mvh-pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 84px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #e8f2f9;
+  color: #0b5f8f;
+}
+.mvh-pic svg {
+  color: inherit;
+}
+.mvh-pic .ss-art {
+  width: 78px;
+  height: auto;
+}
+.mvh-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mvh-what {
+  min-width: 0;
+}
+.mvh-what b,
+.mvh-ask b {
+  display: block;
+  font: 700 17px / 1.22 var(--font-head);
+  overflow-wrap: anywhere;
+}
+.mvh-what small,
+.mvh-ask small {
+  display: block;
+  margin-top: 3px;
+  font: var(--text-weight) 14.5px / 1.32 var(--font);
+  color: var(--muted);
+}
+.mvh .mvh-rm {
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  border-radius: 15px;
+  color: var(--icon-ink);
+}
+.mvh .mvh-rm:active {
+  background: var(--hover);
+}
+.mvh-ask {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 14px 14px;
+}
+.mvh-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.mvh .mvh-yes {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.mvh .mvh-more {
+  width: 100%;
+  margin-top: 10px;
+}
+.mvh-none {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
+  border: 1.5px dashed var(--border);
+  border-radius: 16px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.mvh-none svg {
+  color: var(--icon-ink);
+}
+
+/* one of them opens: a ring turns on it (drawn apart from the page's script, so it turns while a model is made) */
+.mvh.busy .mvh-card,
+.mvh.busy .mvh-file,
+.mvh.busy .mvh-menu,
+.mvh.busy .mvh-none {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.mvh.busy .mvh-card:has(.on),
+.mvh.busy .mvh-file.on {
+  opacity: 1;
+}
+.mvh.busy .mvh-card:has(.on) {
+  border-color: var(--accent-btn);
+  box-shadow: 0 0 0 1px var(--accent-btn);
+}
+.mvh .on .mvh-says {
+  font-weight: 650;
+}
+.mvh .mvh-go.on .mvh-says {
+  color: var(--accent-strong);
+}
+.mvh .on::after {
+  content: "";
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0 8px 0 auto;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  color: var(--accent-strong);
+  will-change: transform;
+  animation: mvh-turn 900ms linear infinite;
+}
+.mvh .mvh-file.on::after {
+  width: 20px;
+  height: 20px;
+  margin: 0 0 0 4px;
+  color: #fff;
+}
+@keyframes mvh-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* (from the width of a phone held sideways on: the samples side by side, each under its picture) */
+@media (min-width: 600px) {
+  .mvh-head {
+    grid-template-columns: 1fr auto auto;
+  }
+  .mvh .mvh-menu {
+    grid-column: 3;
+  }
+  .mvh .mvh-file {
+    grid-column: 2;
+    min-height: 48px;
+    padding: 0 22px;
+  }
+  .mvh-samples {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .mvh-samples .mvh-card {
+    align-items: stretch;
+  }
+  .mvh .mvh-samples .mvh-go {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 9px 9px 13px;
+    position: relative;
+  }
+  .mvh-samples .mvh-pic {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+  .mvh-samples .mvh-what {
+    padding: 0 5px;
+  }
+  .mvh .mvh-samples .on::after {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+  }
+}
+@media (min-width: 600px) and (min-height: 600px) {
+  .mvh h1 {
+    font-size: 34px;
+  }
+  .mvh-in {
+    padding-top: calc(var(--mv-t) + 22px);
+  }
+  .mvh-part {
+    margin-top: 30px;
+  }
+  .mvh h2 {
+    font-size: 19px;
+  }
+}
+
+/* ---------------------------------------------------------------- the message of the first visit */
+.mvm-veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  background: var(--backdrop);
+  pointer-events: auto;
+}
+.mvm {
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 26px max(24px, var(--mv-r)) calc(var(--mv-b) + 20px) max(24px, var(--mv-l));
+  border-radius: 28px 28px 0 0;
+  background: var(--panel);
+  box-shadow: 0 -10px 34px rgba(14, 30, 51, 0.3);
+  outline: none;
+}
+.mvm-art {
+  display: block;
+  width: 100%;
+  height: min(22vh, 168px);
+}
+.mvm-case {
+  fill: #20344e;
+}
+.mvm-base {
+  fill: #b9c8d6;
+}
+.mvm-lip {
+  fill: #93a7b9;
+}
+.mvm-sky-a {
+  stop-color: #d5e9f7;
+}
+.mvm-sky-b {
+  stop-color: #f4f9fd;
+}
+.mvm-tick {
+  fill: #12855a;
+  stroke: var(--panel);
+  stroke-width: 5;
+}
+:root[data-theme="dark"] .mvm-case {
+  fill: #0a1524;
+  stroke: #46607c;
+  stroke-width: 1.6;
+}
+:root[data-theme="dark"] .mvm-base {
+  fill: #6d859c;
+}
+:root[data-theme="dark"] .mvm-lip {
+  fill: #4c647b;
+}
+.mvm h2 {
+  margin: 18px 0 0;
+  font: 700 27px / 1.15 var(--font-head);
+  letter-spacing: -0.02em;
+}
+.mvm p {
+  margin: 10px 0 0;
+  font-size: 17px;
+  line-height: 1.42;
+  color: var(--ink-2);
+}
+.mvm .mv-b {
+  width: 100%;
+  min-height: 54px;
+  margin-top: 12px;
+  border-radius: 15px;
+  font-size: 17px;
+}
+.mvm .mv-b.pri {
+  margin-top: 22px;
+}
+.mvm .mvm-said {
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 15.5px;
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mvm .mvm-said:empty {
+  display: none;
+}
+/* (a short screen: less picture, and the words closer) */
+@media (max-height: 700px) and (orientation: portrait) {
+  .mvm {
+    padding-top: 20px;
+    padding-bottom: calc(var(--mv-b) + 12px);
+  }
+  .mvm h2 {
+    margin-top: 14px;
+    font-size: 25px;
+  }
+  .mvm p {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  .mvm .mv-b {
+    min-height: 50px;
+    margin-top: 10px;
+  }
+  .mvm .mv-b.pri {
+    margin-top: 18px;
+  }
+}
+/* (held sideways: the picture beside the words) */
+@media (max-height: 560px) and (orientation: landscape) {
+  .mvm {
+    max-width: 860px;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto auto;
+    column-gap: 28px;
+    align-items: center;
+    padding-top: 20px;
+    padding-bottom: calc(var(--mv-b) + 8px);
+  }
+  .mvm-pic {
+    grid-row: 1 / 3;
+  }
+  .mvm-art {
+    height: auto;
+    max-height: 58vh;
+  }
+  .mvm h2 {
+    margin: 0;
+    font-size: 24px;
+  }
+  .mvm p {
+    margin-top: 6px;
+    font-size: 15.5px;
+  }
+  .mvm-acts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .mvm .mv-b,
+  .mvm .mv-b.pri {
+    min-height: 48px;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+  .mvm .mvm-said {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+/* (a tablet: in the middle, as a dialog is) */
+@media (min-width: 600px) and (min-height: 561px) {
+  .mvm-veil {
+    justify-content: center;
+  }
+  .mvm {
+    max-width: 480px;
+    padding: 30px 32px;
+    border-radius: 28px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mvm {
+    animation: mv-up 240ms ease-out;
+  }
+  .mvm-veil {
+    animation: mv-dim 180ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mvh .on::after {
+    animation-duration: 4s;
+  }
+}
+
+/* (what went wrong, said over the page: as wide as its words, up to the screen's width) */
+.viewing .toast {
+  width: max-content;
+}

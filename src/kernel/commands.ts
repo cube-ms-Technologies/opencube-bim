@@ -24,6 +24,8 @@ const given = (c: Command): string[] => [...(c.keys || []), ...shortcuts.entries
 const STATES: Map<string, CommandStateRequest[]> = new Map();
 
 export const commands = {
+  /** Where it is set, the only commands that run (the viewer on phones and tablets: src/ui/mobile/guard.js); any other does nothing. */
+  only: null as ((id: string) => boolean) | null,
   get: (id: string) => C.get(id),
   all: () => [...C.values()],
   /**
@@ -71,6 +73,7 @@ export const commands = {
   run(id: string, ...args: unknown[]) {
     const c = C.get(id);
     if (!c) { console.warn('unknown command', id); return; }
+    if (this.only && !this.only(id)) return undefined;
     // the same command again while its first run is still starting (its dialog not shown yet): a double
     // click, ignored (a second dialog over the first would undo, on its OK, what the first one did)
     const started = starting.get(id);

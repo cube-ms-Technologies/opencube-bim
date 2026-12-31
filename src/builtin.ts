@@ -22,6 +22,7 @@ import { setWalkPeople } from './views/people.js';
 import { settlePending } from './model/ops.js';
 import { whatsNewDialog, setLeftOut } from './ui/whatsnew.js';
 import { setStartScreen } from './ui/startScreen.js';
+import { setMobileViewer, viewerIsFor } from './ui/device.js';
 import { IFC_PASSES } from './io/ifcPasses.js';
 import { PLAN_PASSES, GENERIC_PLAN } from './views/display.js';
 import { SECTION_PASSES } from './views/sectionPasses.js';
@@ -102,6 +103,7 @@ const FILE_MENU: FileMenuEntry[] = [
   { order: 250, label: 'Keyboard Shortcuts', key: 'KS', command: 'shortcuts' },
   { order: 255, label: 'Set Up the Interface...', command: 'setupUI' },
   { order: 260, label: `Theme: System / ${themeNames().light} / ${themeNames().dark}`, command: 'theme' },
+  { order: 265, label: 'Back to the Viewer', icon: 'view3d', when: viewerIsFor, run: async () => (await import('./ui/mobile/viewer.js')).enterViewer() },
   { order: 400, head: 'More' }, // (what a plugin adds with no order)
   { order: 790, head: 'Help' },
   { order: 795, label: 'Take the Tour', command: 'tour' },
@@ -124,11 +126,12 @@ export default {
     for (const [id, def] of Object.entries(KERNEL_ACTIONS)) api.actions.register(id, def);
     // the edition's settings for the kernel: the plugins whose elements have their shapes saved,
     // the format Save writes, whether Walk has people for third person, whether the app starts on the
-    // start screen, and the What's new notes that are not true of it
+    // start screen, whether phones and tablets have the viewer, and the What's new notes that are not true of it
     setShapePlugins(api.config?.shapes);
     setProjectFile(api.config?.projectFile as string | undefined);
     setWalkPeople(api.config?.walkPeople); // (false: Walk in first person only, without the people's files)
     setStartScreen(api.config?.startScreen); // (false: the app opens a project at once, as with ?nostart)
+    setMobileViewer(api.config?.mobileViewer); // (false: phones and tablets start in the editor, as computers do)
     setLeftOut((api.config?.whatsNew as { leaveOut?: unknown } | undefined)?.leaveOut); // (["<entry id>:<place>"])
     // what was done to an element while its plugin was not loaded is done by its class's own rules as a project opens
     api.project.opening(settlePending as (json: ProjectJson) => void);

@@ -1,8 +1,8 @@
 {
-  "requests": 485,
+  "requests": 487,
   "megabytes": 7,
   "bundled": {
-    "requests": 120,
+    "requests": 124,
     "megabytes": 3.3
   }
 }

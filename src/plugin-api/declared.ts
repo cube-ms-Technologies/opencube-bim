@@ -418,8 +418,8 @@ export type FileMenuEntry =
 export interface FileOpenerDef {
   label: string;
   mime?: string;
-  /** Opens a file Open was given, with the handle to save it back to (null where the browser gives none, or the file came out of a zip). Open calls it for every file of the kind. */
-  open(file: File, handle: FileSystemFileHandle | null): unknown;
+  /** Opens a file Open was given, with the handle to save it back to (null where the browser gives none, or the file came out of a zip). Open calls it for every file of the kind. opts.asks false: the file is only to be looked at (the viewer on phones and tablets), so it opens as it is, with no questions and no report but of what failed. */
+  open(file: File, handle: FileSystemFileHandle | null, opts?: { asks?: boolean }): unknown;
   read?(bytes: Uint8Array | ArrayBuffer, doc: Doc, opts?: any): any;
   [field: string]: any;
 }

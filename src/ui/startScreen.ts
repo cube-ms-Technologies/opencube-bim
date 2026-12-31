@@ -17,11 +17,12 @@
 // Whatever opens a project closes it: it listens for the project being shown (docattach), so a file, a dialog or a
 // plugin needs to know nothing of it. While it is up the editor behind it is inert. Styles: styles/start.css.
 import { app, shell } from '../ctx.js';
-import { fileOpeners } from '../kernel/api.js';
+import { browserCaches, fileOpeners } from '../kernel/api.js';
 import { storageKey } from '../kernel/namespace.js';
 import { UNFILLED } from '../model/template.js';
 import { APP_NAME, branding, COMMIT, cubeTile, sourceOf, startArt, themeNames, uiIcon, VERSION } from './brand.js';
 import { once } from './busy.js';
+import { viewing } from './device.js';
 import { byId } from './dom.js';
 import { initPictures, pictureOf, takePicture, tidyPictures } from './pictures.js';
 import { fmtWhen, projectId } from './recent.js';
@@ -84,14 +85,25 @@ export function startsOnScreen(): boolean {
   try { return !sessionStorage.getItem(IN_PROJECT); } catch { return true; } // (storage off: there is no telling)
 }
 
-/** Listen for projects being opened, which close the screen (src/app.js, once). */
+/** A project is open in the editor: this tab, loaded again, goes back to it. */
+export function inProject(): void {
+  try { sessionStorage.setItem(IN_PROJECT, '1'); } catch { /* storage off */ }
+}
+
+/** Listen for projects being opened, which close the screen (src/app.js, once). One opened in the viewer is not the editor's. */
 export function initStartScreen(to: StartHost): void {
   host = to;
   app.bus.on('docattach', () => {
-    try { sessionStorage.setItem(IN_PROJECT, '1'); } catch { /* storage off */ }
+    if (!viewing()) inProject();
     closeStartScreen();
   });
-  initPictures(wanted);
+  initPictures(() => wanted() && !viewing());
+  // (File > Browser Storage lists what the viewer keeps too, and clears it; its module is loaded then)
+  const viewed = () => import('./mobile/kept.js');
+  browserCaches.register('viewer', {
+    label: 'Files opened in the viewer', order: 100, note: 'Kept so that a phone or a tablet opens them again without the file.',
+    info: async () => (await viewed()).keptSize(), clear: async () => (await viewed()).clearKept(),
+  });
 }
 
 /** Start on the screen: resolves once a project is open. */
@@ -142,7 +154,7 @@ export function startScreenKey(e: KeyboardEvent): boolean {
  * it. Dialogs of the opening itself come first. Not in the tour, nor where the app does not start on this screen.
  */
 export function setUpOnFirst(was: Doc | null): void {
-  if (!app.prefs || app.prefs.setUp || !edition || new URLSearchParams(location.search).has('nostart')) return;
+  if (!app.prefs || app.prefs.setUp || !edition || viewing() || new URLSearchParams(location.search).has('nostart')) return;
   if (busyWithDialog()) { setTimeout(() => setUpOnFirst(was), 100); return; }
   if (!app.doc || app.doc === was || el) return;
   // (what was said of the project as it opened would be over the dialog: it is said after)

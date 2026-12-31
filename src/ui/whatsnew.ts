@@ -35,6 +35,13 @@ const text = (t: Text): string => (typeof t === 'function' ? t() : t);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]. Those of November 2026 are in whatsnewOlder.ts.
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-31-viewer-on-phones', date: '2026-12-31', title: 'A viewer for phones and tablets', count: 3, notes: [
+    [0, () => `${APP_NAME} is made for laptops and desktops, and now says so on a phone or a tablet. There it opens as a viewer: open a sample or a`
+      + ' file, turn the model with one finger, move and zoom with two, and tap an element for its details. You can cut the building open, measure,'
+      + ' walk through it, and look at its plans and sections. Nothing in the viewer changes your project.'],
+    [1, 'The viewer\'s tools are in a bar along the bottom. Tool position, in its menu, puts them behind one round button or in a column at the side.'],
+    [2, 'The viewer\'s menu also opens the full editor on the small screen, and the main menu there goes back to the viewer.'],
+  ] },
   { id: '2026-12-30-railings-turn-with-the-stair', date: '2026-12-30',
     title: 'Railings turn on landings, and wall layers close at windows', count: 6, notes: [] },
   { id: '2026-12-30-tab-close', date: '2026-12-30', title: 'Close any tab from the tab itself', count: 1, notes: [
