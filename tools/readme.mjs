@@ -27,11 +27,22 @@ export const OWN_FILES = [README, CHANGELOG, 'LICENSE', 'CONTRIBUTING.md', 'SECU
   'docs/cla/individual.md', 'docs/cla/entity.md'];
 /** Where the file at path `f` of the open tree is kept in the folder `dir`: in OWN_DIR if it is one of the edition's own and that folder is there. */
 export const ownPath = (f, dir = ROOT) => (OWN_FILES.includes(f) && fs.existsSync(path.join(dir, OWN_DIR)) ? `${OWN_DIR}/${f}` : f);
-// The public repository, for its badges and links; the pictures the open README shows (docs/images/, made
-// to look like the app: conceptual, not screenshots).
+// The public repository, for its badges and links; the pictures the open README shows (docs/images/): drawings of
+// what the app does (IMAGES), and screenshots of it, with a sample model open (SHOTS). The app loads none of them.
 export const PUBLIC_REPO = 'cube-ms-Technologies/opencube-bim';
 export const MAKER_SITE = 'https://cube.ms';
 export const IMAGES = ['docs/images/hero.svg', 'docs/images/features.svg', 'docs/images/architecture.svg'];
+const shot = (file, alt, width = '100%') => `<img src="docs/images/${file}.webp" alt="${alt}" width="${width}">`;
+export const SHOTS = {
+  editor: shot('screen-hospital', 'The editor with the sample hospital in four views: the building in 3D, its ducts, pipes and trays, a floor plan and a section'),
+  dark: shot('screen-office-dark', 'The editor in its dark theme with the sample office: a wall selected in the plan and in 3D, its properties, and the room schedule'),
+  phone: shot('screens-phone', 'The viewer on a phone: its first page, the details of the green roof, the office cut open at a storey, and a walk to the clinic'),
+  samples: [
+    ['Office', 'about 300 elements', 'sample-office'], ['Clinic', 'about 4,000 elements', 'sample-clinic'], ['Hospital', 'about 18,000 elements', 'sample-hospital'],
+    ['The hospital\'s structure', 'foundations, frame and helipad', 'sample-hospital-structure'], ['Its services', 'air, water and power', 'sample-hospital-services'],
+    ['Its entrance', 'on a walk through the model', 'sample-hospital-entrance'],
+  ].map(([title, about, file]) => `    <td width="33%" align="center">${shot(file, `${title}: ${about}`)}<br><b>${title}</b><br><sub>${about}</sub></td>`),
+};
 
 /** What `body` prints last, as JSON, run where the tests' harness has loaded an edition in this folder (`at(...path)` names a module there). */
 function fromEdition(dir, edition, what, body) {
@@ -166,11 +177,19 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
   return [
     ...top,
     `${look ? `**${name}**` : name}: ${b.about || 'building information modelling in the browser.'}`, '',
-    'It works on openBIM: the model is made of IFC classes, storeys, types and properties, and is worked on through a',
-    'ribbon, a Properties palette, a project browser, temporary dimensions, grips, sketch mode, plan cut ranges, sections,',
-    'schedules and printed views. It is written in TypeScript and runs as plain ES modules with its types stripped: no',
-    'bundle, and nothing to compile while you work on it.', '',
-    ...(look ? [`<img src="${IMAGES[1]}" alt="What it does: model in 3D, draw from the model, openBIM exchange, schedules and print, plugins, runs in the browser" width="100%">`, ''] : []),
+    ...(look ? [SHOTS.editor, ''] : []),
+    'It works on openBIM: the model is made of IFC classes, storeys, types and properties, and is worked on in plans,',
+    'sections, elevations, 3D views and schedules, side by side, with a Properties panel, a Project Explorer, temporary',
+    'dimensions, grips and sketch mode. The tools are down the left, in a ribbon along the top or in one slim row, as you',
+    'choose. It is written in TypeScript and runs as plain ES modules with its types stripped: no bundle, and nothing to',
+    'compile while you work on it.', '',
+    ...(look ? [`<img src="${IMAGES[1]}" alt="What it does: model in 3D, draw from the model, openBIM exchange, schedules and print, plugins, runs in the browser" width="100%">`, '',
+      '## Sample models', '',
+      'Three buildings to look around in and to change, each with its architecture, structure and building services, and its',
+      'plans, sections and schedules. The first page offers them, and so does File > Open Sample Model.', '',
+      '<table>', '  <tr>', ...SHOTS.samples.slice(0, 3), '  </tr>', '  <tr>', ...SHOTS.samples.slice(3), '  </tr>', '</table>', '',
+      'The office in the dark theme, with a wall picked in the plan and in 3D, and the schedule of its rooms:', '',
+      SHOTS.dark, ''] : []),
     '## Running it', '',
     '```bash', 'python3 serve.py', '```', '',
     'and open http://127.0.0.1:8790 (or double-click `start.bat` on Windows, `start.command` on macOS). It needs Python 3 and',
@@ -185,6 +204,7 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     'came from is Chrome\'s and Edge\'s: in Firefox and Safari, Save downloads the file.',
     'The interface is in English only, for now.', '',
     '### On a phone or a tablet', '',
+    ...(look ? [SHOTS.phone, ''] : []),
     'The app is made for laptops and desktops, and says so the first time it is opened on a phone or a tablet. There it is a',
     'viewer: open a sample model or a file, turn it with one finger, move and zoom with two, and tap an element to read its',
     'sizes and properties. It cuts the building open at any height, measures between two points, walks through it, and shows',

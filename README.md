@@ -20,12 +20,37 @@
 
 **openCUBE BIM**: building information modelling in the browser for architects and engineers. Free and open source.
 
-It works on openBIM: the model is made of IFC classes, storeys, types and properties, and is worked on through a
-ribbon, a Properties palette, a project browser, temporary dimensions, grips, sketch mode, plan cut ranges, sections,
-schedules and printed views. It is written in TypeScript and runs as plain ES modules with its types stripped: no
-bundle, and nothing to compile while you work on it.
+<img src="docs/images/screen-hospital.webp" alt="The editor with the sample hospital in four views: the building in 3D, its ducts, pipes and trays, a floor plan and a section" width="100%">
+
+It works on openBIM: the model is made of IFC classes, storeys, types and properties, and is worked on in plans,
+sections, elevations, 3D views and schedules, side by side, with a Properties panel, a Project Explorer, temporary
+dimensions, grips and sketch mode. The tools are down the left, in a ribbon along the top or in one slim row, as you
+choose. It is written in TypeScript and runs as plain ES modules with its types stripped: no bundle, and nothing to
+compile while you work on it.
 
 <img src="docs/images/features.svg" alt="What it does: model in 3D, draw from the model, openBIM exchange, schedules and print, plugins, runs in the browser" width="100%">
+
+## Sample models
+
+Three buildings to look around in and to change, each with its architecture, structure and building services, and its
+plans, sections and schedules. The first page offers them, and so does File > Open Sample Model.
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/images/sample-office.webp" alt="Office: about 300 elements" width="100%"><br><b>Office</b><br><sub>about 300 elements</sub></td>
+    <td width="33%" align="center"><img src="docs/images/sample-clinic.webp" alt="Clinic: about 4,000 elements" width="100%"><br><b>Clinic</b><br><sub>about 4,000 elements</sub></td>
+    <td width="33%" align="center"><img src="docs/images/sample-hospital.webp" alt="Hospital: about 18,000 elements" width="100%"><br><b>Hospital</b><br><sub>about 18,000 elements</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/images/sample-hospital-structure.webp" alt="The hospital's structure: foundations, frame and helipad" width="100%"><br><b>The hospital's structure</b><br><sub>foundations, frame and helipad</sub></td>
+    <td width="33%" align="center"><img src="docs/images/sample-hospital-services.webp" alt="Its services: air, water and power" width="100%"><br><b>Its services</b><br><sub>air, water and power</sub></td>
+    <td width="33%" align="center"><img src="docs/images/sample-hospital-entrance.webp" alt="Its entrance: on a walk through the model" width="100%"><br><b>Its entrance</b><br><sub>on a walk through the model</sub></td>
+  </tr>
+</table>
+
+The office in the dark theme, with a wall picked in the plan and in 3D, and the schedule of its rooms:
+
+<img src="docs/images/screen-office-dark.webp" alt="The editor in its dark theme with the sample office: a wall selected in the plan and in 3D, its properties, and the room schedule" width="100%">
 
 ## Running it
 
@@ -47,6 +72,8 @@ came from is Chrome's and Edge's: in Firefox and Safari, Save downloads the file
 The interface is in English only, for now.
 
 ### On a phone or a tablet
+
+<img src="docs/images/screens-phone.webp" alt="The viewer on a phone: its first page, the details of the green roof, the office cut open at a storey, and a walk to the clinic" width="100%">
 
 The app is made for laptops and desktops, and says so the first time it is opened on a phone or a tablet. There it is a
 viewer: open a sample model or a file, turn it with one finger, move and zoom with two, and tap an element to read its
