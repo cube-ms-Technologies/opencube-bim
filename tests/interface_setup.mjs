@@ -62,11 +62,13 @@ try {
     ok(!(await asked(page)), 'a first visit starts on the start screen, with nothing over it');
     await make(page, () => page.click('[data-do=new]'));
     await page.waitForSelector('.su', { timeout: 60000 });
-    is(await chosen(page), ['full', 'system', 'shown', 'pan', 'typed'], 'the first project made asks, with today\'s ways chosen already');
+    is(await chosen(page), ['palette', 'system', 'shown', 'pan', 'typed'], 'the first project made asks, with the first of the layouts chosen already');
+    ok(await page.$eval('.su input[type=radio]', (e) => e.checked) && await page.isVisible('#palette [data-cmd=wall]'), 'which is the first listed, and the one in use behind it');
     await page.waitForTimeout(100);
-    ok(await page.evaluate(() => document.activeElement?.value === 'full' && !!document.querySelector('.dialog .su') && !!window.opencubeApp.doc), 'in a dialog over the project, with the focus on what is chosen');
+    ok(await page.evaluate(() => document.activeElement?.value === 'palette' && !!document.querySelector('.dialog .su') && !!window.opencubeApp.doc), 'in a dialog over the project, with the focus on what is chosen');
     is(await page.$$eval('.su legend', (els) => els.map((e) => e.firstChild.textContent)), ['Layout', 'Light or dark', 'Command line', 'Mouse', 'Shortcuts'], 'five questions');
     const picture = () => page.$eval('.su-view', (v) => v.innerHTML);
+    await page.click('.su input[value=full]');
     const seen = new Set([await picture()]);
     for (const press of ['input[value=minimal]', '[name=su-names]', 'input[value=hidden]', 'input[value=shown]', '[name=su-names]', 'input[value=full]']) { await page.click(`.su ${press}`); seen.add(await picture()); }
     is([await page.$$eval('.su-pic', (els) => els.length), seen.size], [1, 4], 'and one picture, which shows the layout, the names and the command line as they are chosen');
@@ -88,19 +90,16 @@ try {
     await page.close();
   }
   {
-    // a file, and the tour, which has the window to itself
+    // a file, once one could be opened
     const visit = await visitor();
     const page = await visit('');
     await started(page);
-    await page.click('.ss-learn-row:has-text("Take the tour")');
-    await page.waitForSelector('#tour .tr-card', { timeout: 60000 });
-    ok(!(await asked(page)), 'the tour does not ask');
+    await page.evaluate(() => window.opencubeApp.files.newProject('Mine'));
     const file = await page.evaluate(async () => { const { files } = window.opencubeApp; return { text: (await files.projectText()).text, ext: files.saveFormat().ext }; });
     await page.evaluate(() => { window.opencubeApp.doc.markSaved(); });
     const open = (text, name) => page.evaluate(([t, n]) => window.opencubeApp.files.openFile(new File([t], n)), [text, name]);
     await open('not a project', `broken${file.ext}`).catch(() => {});
-    ok(!(await asked(page)), 'nor does a file that could not be opened');
-    await page.keyboard.press('Escape');
+    ok(!(await asked(page)), 'a file that could not be opened does not ask');
     await open(file.text, `mine${file.ext}`);
     ok(await asked(page), 'the first file opened does');
     await page.close();
@@ -117,6 +116,25 @@ try {
     await page.keyboard.press('Escape');
     await page.waitForSelector('.su', { state: 'detached' });
     is([first, await said()], [[], ['Sample office']], 'what is said of the sample waits until it is closed');
+    await page.close();
+  }
+  {
+    // the first visit was left before anything was opened, and someone from before the setup, who never chose a layout
+    const visit = await visitor();
+    let page = await visit('');
+    await started(page);
+    await page.close();
+    page = await visit('');
+    await started(page);
+    is((await prefs(page))[0], 'palette', 'someone new who comes back before setting up still starts in the first layout');
+    await page.evaluate(() => { const p = window.opencubeApp.prefs; delete p.uiMode; delete p.setUp; });
+    await page.close({ runBeforeUnload: true });
+    await page.waitForEvent('close').catch(() => {});
+    page = await visit('');
+    await started(page);
+    await make(page, () => page.click('[data-do=new]'));
+    await page.waitForSelector('.su', { timeout: 60000 });
+    is([(await chosen(page))[0], (await prefs(page))[0] ?? null], ['full', null], 'someone who has used the app without choosing keeps the ribbon, and is asked with that chosen');
     await page.close();
   }
   // ---------------------------------------------------------------- later, over a project

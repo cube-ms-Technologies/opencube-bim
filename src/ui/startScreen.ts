@@ -78,7 +78,9 @@ export function setStartScreen(on: unknown): void { edition = on !== false; }
 export const editionStartsOnScreen = () => edition;
 export const startScreenShown = () => !!el;
 
-const wanted = () => edition && app.prefs.startScreen !== false && !new URLSearchParams(location.search).has('nostart');
+const wanted = () => asksSetup() && app.prefs.startScreen !== false;
+/** Whether this page asks how the interface is to be, with someone's first project. */
+export const asksSetup = () => edition && !new URLSearchParams(location.search).has('nostart');
 /** Whether the app starts here: not where the edition or the user turned it off, nor in a tab that had a project open. */
 export function startsOnScreen(): boolean {
   if (!wanted()) return false;
@@ -151,16 +153,20 @@ export function startScreenKey(e: KeyboardEvent): boolean {
 /**
  * The first project someone makes, or opens from a file or the samples (src/ui/files.ts), is where the interface is set
  * up: over it, so that each choice shows in it. `was`: the project open before, which is still open where nothing came of
- * it. Dialogs of the opening itself come first. Not in the tour, nor where the app does not start on this screen.
+ * it. Dialogs of the opening itself come first. Not where the app does not start on this screen. `then` (the tour) comes
+ * after it, or at once where it is not asked.
  */
-export function setUpOnFirst(was: Doc | null): void {
-  if (!app.prefs || app.prefs.setUp || !edition || viewing() || new URLSearchParams(location.search).has('nostart')) return;
-  if (busyWithDialog()) { setTimeout(() => setUpOnFirst(was), 100); return; }
+export function setUpOnFirst(was: Doc | null, then?: () => void): void {
+  if (!app.prefs || app.prefs.setUp || !asksSetup() || viewing()) { then?.(); return; }
+  if (busyWithDialog()) { setTimeout(() => setUpOnFirst(was, then), 100); return; }
   if (!app.doc || app.doc === was || el) return;
   // (what was said of the project as it opened would be over the dialog: it is said after)
   const said = [...document.querySelectorAll<HTMLElement>('.toast')];
   for (const t of said) t.remove();
-  setupDialog(() => { for (const t of said) shell().toast(t.textContent, t.matches('.err') ? 'err' : t.matches('.warn') ? 'warn' : ''); });
+  setupDialog(() => {
+    for (const t of said) shell().toast(t.textContent, t.matches('.err') ? 'err' : t.matches('.warn') ? 'warn' : '');
+    then?.();
+  });
 }
 
 // ---------------------------------------------------------------- a file dropped on it

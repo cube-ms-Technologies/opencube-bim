@@ -5223,7 +5223,7 @@ body.ui-min #optionsbar .ob-grid {
 body.ui-palette #workspace {
   grid-template-columns: auto minmax(0, 1fr);
 }
-body.ui-palette #palette {
+body.ui-palette:not(.viewing) #palette {
   display: block;
   box-sizing: border-box;
   padding: 6px;

@@ -11,7 +11,7 @@ import { CommandLine } from './ui/cmdline.js';
 import { Props } from './ui/props.js';
 import { Browser } from './ui/browser.js';
 import { ViewBar } from './ui/viewbar.js';
-import { Ribbon } from './ui/ribbon.js';
+import { LAYOUTS, Ribbon } from './ui/ribbon.js';
 import { commands } from './ui/commands.js';
 import { dialogs } from './ui/dialogs.js';
 import { files } from './ui/files.js';
@@ -22,7 +22,7 @@ import { askName, cleanName, paintAvatar, takeGivenName } from './ui/welcome.js'
 import { carryLayouts } from './ui/layout/manager.js';
 import { initMainMenu } from './ui/mainMenu.js';
 import { newsSeen, showWhatsNew } from './ui/whatsnew.js';
-import { editionStartsOnScreen, initStartScreen, startOnScreen, startsOnScreen } from './ui/startScreen.js';
+import { asksSetup, editionStartsOnScreen, initStartScreen, startOnScreen, startsOnScreen } from './ui/startScreen.js';
 import { initViewLinksUI } from './ui/viewLinks.js';
 import { Doc } from './model/doc.js';
 import { Presence } from './kernel/presence.js';
@@ -103,6 +103,8 @@ function boot() {
   // it is known whether anyone was here before, which the settings say; layouts saved under the name before come along
   const before = app.prefs.user, given = document.querySelector<HTMLMetaElement>('meta[name="opencube-user"]')?.content;
   if (takeGivenName(app.prefs, given)) { carryLayouts(before, app.prefs.user); savePrefs(); }
+  // someone new starts in the first of the layouts, which is what the setup then has chosen; whoever was here before keeps theirs
+  if (firstRun && asksSetup()) app.prefs.uiMode ??= LAYOUTS[0].id;
   app.identity = identity(app.prefs);
   app.snaps = { enabled: true, end: true, mid: true, int: true, center: true, perp: true, near: true, angle: true, length: true, ...(app.prefs.snaps || {}) };
   app.toolTypes = {};

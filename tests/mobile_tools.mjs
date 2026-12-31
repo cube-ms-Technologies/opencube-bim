@@ -313,7 +313,10 @@ try {
     is(await page.locator('.mv-details').count(), 0, 'nothing is selected by them');
     await tap(two.a[0], two.a[1]);
     is(await texts('.mv-said'), ['Now tap the second point.'], 'a third tap starts again');
-    await page.touchscreen.tap(two.a[0], two.a[1]);
+    await tap(two.b[0], two.b[1]);
+    await page.waitForTimeout(420);
+    await Promise.all([1, 2].map(() => page.touchscreen.tap(two.a[0], two.a[1]))); // (at once: a wait between them is longer on a slow machine)
+    await drawn();
     is(await texts('.mv-said'), ['Now tap the second point.'], 'and a double tap is one point, not two');
     await tool('measure');
     is(await page.evaluate(() => window.opencubeApp.tool.name), 'look', 'put away, nothing of it is left');
