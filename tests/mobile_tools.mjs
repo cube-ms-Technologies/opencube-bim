@@ -195,9 +195,11 @@ try {
         const v = window.opencubeApp.ui.activeView, real = Object.getPrototypeOf(v).render;
         v.render = function (...given) { const r = real.apply(this, given); for (const t = performance.now(); performance.now() - t < ms;) { /* busy */ } return r; };
       }, busy);
-      const sent = [];
+      const sent = [], from = Date.now() / 1000;
       for (let i = 0; i < taps * 2; i++) {
-        sent.push(finger.send('Input.dispatchTouchEvent', i % 2 ? { type: 'touchEnd', touchPoints: [] } : { type: 'touchStart', touchPoints: [{ x, y }] }));
+        // (when the finger did it is said with it: a busy computer sends them further apart than a finger's taps are)
+        const timestamp = from + (i * gap) / 1000;
+        sent.push(finger.send('Input.dispatchTouchEvent', i % 2 ? { type: 'touchEnd', touchPoints: [], timestamp } : { type: 'touchStart', touchPoints: [{ x, y }], timestamp }));
         await page.waitForTimeout(gap);
       }
       await Promise.all(sent);
