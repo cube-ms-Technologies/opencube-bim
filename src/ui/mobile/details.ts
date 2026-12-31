@@ -23,6 +23,7 @@ import type { Sheet } from './sheet.js';
 interface Pick { id: string; sub: number | null }
 
 const REACH = 9; // (CSS pixels round a tap in 3D where it met nothing: a railing or a pipe is thinner than a finger)
+const TWICE = 350, NEAR = 30; // (ms after a tap, and CSS pixels from it: a second one there is for the view, not for the sheet that came up under it)
 const ROUND = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]);
 
 /** What is under a tap: in a drawing, the nearest thing that is built, and the room where there is none near. */
@@ -47,20 +48,24 @@ function deepest(all: readonly { id: string; sub: number | null }[]): Pick | nul
 }
 
 let open: { at: Pick; sheet: Sheet } | null = null;
+let last = { t: -Infinity, x: 0, y: 0 }; // the tap that picked it: when, by the finger's own clock, and where in the window
 
 /** What was tapped (CSS pixels from the view's corner): it is selected and its details open, or, where there is nothing, they close. */
-export function tapped(x: number, y: number): void {
+export function tapped(x: number, y: number, t: number): void {
   const v = currentView(), at = v && pickAt(v, x, y);
   if (!v || !at) { closeDetails(); return; }
   show(at);
+  const c = v.el.getBoundingClientRect();
+  last = { t, x: x + c.left, y: y + c.top };
   bringOut(v, x, y);
 }
 
 /** Zoom to what was tapped twice, or to the whole model where there is nothing. */
-export function zoomTo(x: number, y: number): void {
+export function zoomTo(x: number, y: number, t: number): void {
   const v = currentView();
   if (!v || toolOn()?.id === 'walk') return;
-  const at = pickAt(v, x, y);
+  // (the first of the two taps picked it, and may have brought it out from under the sheet, so that it is no longer at this spot)
+  const at = open && t - last.t < TWICE ? open.at : pickAt(v, x, y);
   fit(v, at && [at.id]);
 }
 
@@ -82,6 +87,19 @@ function show(at: Pick) {
       onClose: () => { open = null; if (app.doc) shell().setSelection([]); },
     });
     open = { at, sheet };
+    // A second tap where the first was, which has the sheet under it by now, is for the view. (Told by when it was
+    // made: a busy phone hears of it late.)
+    let second = false;
+    const taken = (e: PointerEvent | MouseEvent) => {
+      if (e.type === 'pointerdown') {
+        second = e.timeStamp - last.t < TWICE && Math.hypot(e.clientX - last.x, e.clientY - last.y) < NEAR;
+        if (!second) last.t = -Infinity; // (another press came between)
+      }
+      if (!second) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.type === 'click') { second = false; zoomTo(0, 0, last.t); }
+    };
+    for (const type of ['pointerdown', 'pointerup', 'click'] as const) sheet.el.addEventListener(type, taken, true);
   }
   const { el, body } = open.sheet;
   open.at = at;

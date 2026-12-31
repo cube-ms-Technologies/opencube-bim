@@ -94,6 +94,13 @@ function drawAgain() {
   for (const c of shell().controllers.values()) { c.invalidate?.(); c.schedule(true); }
 }
 
+// (the browsers' own words for a part of the app that did not arrive, which name its address and nothing to do)
+const NOT_LOADED = /dynamically imported module|importing a module script failed|^(failed to fetch|load failed|networkerror)/i;
+const why = (e: unknown) => {
+  const message = (e as Error)?.message || String(e);
+  return NOT_LOADED.test(message) ? 'a part of the app did not arrive. Check the connection and try again, or load the page again.' : message;
+};
+
 /** Open a model with `run`: one at a time. Whether another model is open afterwards. */
 async function show(id: string, name: string, run: () => unknown, again = 0): Promise<boolean> {
   if (working) return false;
@@ -107,7 +114,7 @@ async function show(id: string, name: string, run: () => unknown, again = 0): Pr
     await run();
   } catch (e) {
     console.error(e);
-    shell().toast(`${name} could not be opened: ${(e as Error)?.message || e}`, 'err');
+    shell().toast(`${name} could not be opened: ${why(e)}`, 'err');
   } finally { working = false; }
   const doc = app.doc;
   if (!doc || doc === was) {

@@ -132,6 +132,9 @@ for (const [label, v] of variants) {
   ok((await ifcOf(new File([ifc], 'export (1).IFC.txt'))).file, 'an IFC file with an odd name is still read when it starts like one');
   ok(/not an IFC file/.test((await ifcOf(new File(['hello'], 'notes.txt'))).error || ''), 'other files are refused');
   ok(/out of memory/.test(failureText('RangeError: Array buffer allocation failed')), 'running out of memory is explained with what to do');
+  const away = failureText('Failed to fetch dynamically imported module: https://a.example/src/ifc.js');
+  ok(/Check the connection/.test(away) && !/example/.test(away), 'a part of the app that did not arrive is said without its address');
+  ok(failureText('Line 3 ends too soon') === 'Line 3 ends too soon', 'and anything else as it is');
 }
 
 console.log(fails ? `${fails} FAILED` : 'ALL PASS');

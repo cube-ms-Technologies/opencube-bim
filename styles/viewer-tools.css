@@ -525,11 +525,13 @@
   top: 9px;
 }
 /* (sideways: the pad and the slider are what has the least height to spare, and a sheet stands at the side) */
-@media (max-height: 480px) {
+@media (max-height: 480px) and (min-width: 400px) {
   .mv-cutopen[data-tools="bar"] .mv-t[data-tool="cut"]:not(.on)::after {
     left: calc(50% - 10px);
     top: 7px;
   }
+}
+@media (max-height: 480px) {
   .mv-slide {
     padding: 26px 0;
   }

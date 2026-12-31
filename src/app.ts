@@ -181,8 +181,13 @@ function boot() {
   };
   // a phone or a tablet starts in the viewer, which goes on to the editor where that is asked for; without its code
   // (the connection lost, most often), in the editor
-  if (startsInViewer()) import('./ui/mobile/viewer.js').then((viewer) => viewer.startViewer(edit)).catch((e) => { console.error(e); return edit(); });
-  else edit();
+  if (startsInViewer()) {
+    import('./ui/mobile/viewer.js').then((viewer) => viewer.startViewer(edit)).catch((e) => {
+      console.error(e);
+      app.ui?.toast('The viewer for phones and tablets could not be loaded. Check the connection, then load the page again.', 'err');
+      return edit();
+    });
+  } else edit();
 }
 
 /**

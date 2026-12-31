@@ -197,6 +197,7 @@ const UI: { [name: string]: string } = {
   plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
   out: '<path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/>',
   next: '<path d="M9 6l6 6-6 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
   cross: '<path d="M6 6l12 12M18 6L6 18"/>',
   expand: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
 };

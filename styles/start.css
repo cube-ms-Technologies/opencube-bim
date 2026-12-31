@@ -79,6 +79,31 @@
   flex-direction: column;
   gap: 18px;
 }
+/* (a phone or a tablet in the full editor) */
+.ss-viewer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 12px 14px 12px 18px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.ss-viewer p {
+  flex: 1 1 230px;
+}
+.ss .ss-viewer .btn {
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 8px 18px 8px 12px;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: normal;
+}
 .ss-hello {
   display: flex;
   flex-direction: column;
@@ -1521,17 +1546,25 @@
 
 /* ---------------------------------------------------------------- a phone or a tablet, until the app has started */
 /* (it starts in the viewer there: src/ui/mobile/viewer.js. The editor's panels would show for a moment first, so they
-   stay out of sight, with the app's cube in their place, until the page's body has the class "started") */
+   stay out of sight, with the app's cube in their place, until the page's body has the class "started". What starts it may
+   never arrive, and then nothing but this is there to say so: the words under the cube, which come after a while) */
 @media (pointer: coarse) {
   body:not(.started) #app {
     visibility: hidden;
   }
   body:not(.started)::before {
-    content: "";
+    content: "Still starting. If this goes on, check the connection and load the page again.";
     position: fixed;
     inset: 0;
     z-index: 860;
+    display: grid;
+    place-items: center;
+    padding: 200px 32px 0;
     background: var(--bg);
+    color: transparent;
+    font: var(--text-weight) 16px / 1.45 var(--font);
+    text-align: center;
+    animation: ss-late 400ms 12s forwards;
   }
   body:not(.started)::after {
     content: "";
@@ -1555,5 +1588,10 @@
   from {
     transform: scale(0.92);
     opacity: 0.55;
+  }
+}
+@keyframes ss-late {
+  to {
+    color: var(--ink);
   }
 }
