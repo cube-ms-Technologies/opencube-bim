@@ -1,10 +1,9 @@
 # The packages a pull request brings in, looked up in the GitHub Advisory Database with GitHub's own
 # dependency-review action: a version with a known vulnerability, of any severity, fails the run. The action
 # passes over development packages unless it is told not to (fail-on-scopes), and package.json names every
-# package as one: the tools of the build and the tests, and Sentry's browser SDK, which the hosted page
-# carries. It asks GitHub what the pull request changes, so nothing is checked out or installed, and it
-# only reads. The code of others in vendor/ is not in what GitHub compares: .github/workflows/advisories.yml
-# asks each week about what of it was taken from npm.
+# package as one: the tools of the build and the tests. It asks GitHub what the pull request changes, so
+# nothing is checked out or installed, and it only reads. The code of others in vendor/ is not in what GitHub
+# compares: .github/workflows/advisories.yml asks each week about what of it was taken from npm.
 #
 # GitHub makes the comparison only where the dependency graph is on (Settings, Advanced Security): it is on here,
 # and off in a new repository or a fork until its owner turns it on. A private repository needs a paid licence

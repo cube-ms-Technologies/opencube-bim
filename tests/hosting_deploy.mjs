@@ -6,10 +6,9 @@
 //   deploy   of all the workflows, only the job that uploads may ask for the deploy role. AWS gives it to any run of main,
 //            and a workflow that answers a pull request or a comment can be one. That job runs nothing of the build's
 //   secrets  where the site is and what its page is told come from the repository's secrets alone: the role, the region,
-//            the bucket, its folder, the CDN's id, the site's address, the cookie that names whom it signed in, where
-//            error reports go and the Google Analytics data stream that counts its visits. The workflow names no address
-//            of its own, and a repository without DEPLOY_ROLE (a fork among them) deploys nothing; one without the last
-//            three is warned of each
+//            the bucket, its folder, the CDN's id and the cookie that names whom the site signed in. The workflow names no
+//            address of its own, and a repository without DEPLOY_ROLE (a fork among them) deploys nothing; one without
+//            the cookie's name is warned
 import fs from 'node:fs';
 
 let fails = 0;
@@ -33,7 +32,7 @@ ok(!/\n {4}environment:/.test(publish), 'nor does it name an environment, under 
 const build = jobs.find((j) => j.startsWith('  build:')) || '', commit = jobs.find((j) => j.startsWith('  commit:')) || '';
 const from = (job, key) => new RegExp(`\\n {10}${key}: \\$\\{\\{ secrets\\.([A-Z_]+) \\}\\}\\n`).exec(job)?.[1];
 const SITE = { 'role-to-assume': 'DEPLOY_ROLE', 'aws-region': 'DEPLOY_REGION', BUCKET: 'DEPLOY_BUCKET', PREFIX: 'DEPLOY_PREFIX', DISTRIBUTION: 'DEPLOY_DISTRIBUTION' };
-const PAGE = { SITE_URL: 'SITE_URL', USER_COOKIE: 'USER_COOKIE', SENTRY_DSN: 'SENTRY_DSN', GA_MEASUREMENT_ID: 'GA_MEASUREMENT_ID' };
+const PAGE = { USER_COOKIE: 'USER_COOKIE' };
 const said = [...Object.entries(SITE).map(([k, v]) => [k, v, from(publish, k)]), ...Object.entries(PAGE).map(([k, v]) => [k, v, from(build, k)])];
 ok(said.every(([, want, got]) => got === want), `where the site is and what its page is told come from the secrets alone (${said.map(([k, , got]) => `${k}: ${got ?? 'not a secret'}`).join(', ')})`);
 ok(/bash hosting\/publish\.sh "\$RUNNER_TEMP\/site" "\$BUCKET" "\$PREFIX" "\$DISTRIBUTION" index\.html 'chunks\/\*'\n/.test(publish) && /\n {10}node hosting\/prepare\.mjs dist\n/.test(build),
@@ -42,10 +41,7 @@ ok(!/:\/\//.test(deploy) && !/\b[a-z]{2}-[a-z]+-\d\b/.test(deploy), 'the workflo
 ok(/HAS_SITE: \$\{\{ secrets\.DEPLOY_ROLE != '' \}\}\n/.test(commit) && /if \[ "\$HAS_SITE" != true \]; then\n[^\n]*\n {12}if \[ "\$GITHUB_EVENT_NAME" = workflow_dispatch \]; then echo "::error::\$said"; exit 1; fi\n {12}echo "::warning::\$said"\n {12}exit 0\n/.test(commit)
   && /\n {4}if: needs\.commit\.outputs\.sha != ''\n/.test(build),
   'without DEPLOY_ROLE (a fork, say) it picks no commit, so it builds and uploads nothing, and warns; started by hand so, it fails');
-const warns = (key) => new RegExp(`\\[ -n "\\$${key}" \\] \\|\\| echo "::warning::`).test(build);
-const unwarned = ['SENTRY_DSN', 'USER_COOKIE', 'GA_MEASUREMENT_ID'].filter((key) => !warns(key));
-ok(!unwarned.length, 'and a site with no address for reports, no cookie to name whom it signed in or no data stream to count its visits is warned of'
-  + `${unwarned.length ? ` (not of ${unwarned.join(', ')})` : ''}`);
+ok(/\[ -n "\$USER_COOKIE" \] \|\| echo "::warning::/.test(build), 'and a site with no cookie to name whom it signed in is warned of it');
 
 console.log(fails ? `\n${fails} FAILING` : '\nALL PASS');
 process.exit(fails ? 1 : 0);
