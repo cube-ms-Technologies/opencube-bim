@@ -439,7 +439,9 @@ export class Regen {
       // so the union does not leave a hair between them; and the regions are asked to be strictly simple,
       // as Clipper could return the rooms on both sides as one polygon touching itself along that end.
       // (Only the difference: asked of the union of many walls, it takes three times as long.)
-      const solid = C.union(C.sharePoints(obstacles));
+      // All run the same way round: a column and a wall over it that ran opposite ways would cancel out, and
+      // leave a gap where both stand.
+      const solid = C.union(C.sharePoints(obstacles.map((o) => G.ccw(o))));
       regions = C.boolean('difference', [big], solid, 'nonzero', true).filter((r: Shape) => !(Math.abs(G.bbox(r.outer).minX - (bb.minX - 10000)) < 1));
     }
     const data: Regions = { regions };
