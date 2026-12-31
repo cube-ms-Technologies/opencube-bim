@@ -3,9 +3,10 @@
 
 // Setting up the interface: where the tools are (src/ui/ribbon.js LAYOUTS), light or dark, whether the command line
 // shows, and how the mouse and the keyboard work (src/ui/controls.js). One picture of the window shows the first
-// three as they are chosen, beside it. The dialog opens by itself over the start screen of a first visit
-// (src/ui/startScreen.js), with something chosen already, so that Done is all it takes, and from File > Set Up the
-// Interface after that. A choice takes effect as it is made. Styles: styles/start.css (.su-*).
+// three as they are chosen, beside it. The dialog opens by itself over someone's first project, or before the tour
+// (src/ui/startScreen.js setUpOnFirst), with something chosen already, so that Done is all it takes, and from File >
+// Set Up the Interface after that. Someone new has the first layout until then (src/app.js).
+// A choice takes effect as it is made. Styles: styles/start.css (.su-*).
 import { app, shell } from '../ctx.js';
 import { keyStyle, mouseStyle, setKeyStyle, setCommandLine, setMouseStyle, type KeyStyle, type MouseStyle } from './controls.js';
 import { modal } from './dialogs.js';

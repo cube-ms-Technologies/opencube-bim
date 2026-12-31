@@ -138,6 +138,7 @@ export const measureTool: MobileTool = {
     if (spot) tape.spots = tape.spots.length === 1 ? [tape.spots[0], spot] : [spot];
     on.show(!spot);
     tape.redraw();
+    on.last.t = performance.now(); // (finding the corner takes a slow phone a while, which is not the finger's)
     return true;
   },
 };

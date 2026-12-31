@@ -4,6 +4,8 @@
 // The tour: six short steps for someone who has not used the app before. The start screen offers it, and File > Take
 // the Tour starts it at any time. It needs no project of its own: it runs in the one that is open, whatever is in it,
 // and in a new one where none is. It draws first, so that the steps after have something to show in an empty project.
+// Someone who has not set up the interface yet is asked to first (setUpOnFirst), and the steps follow what was chosen:
+// they say where the tools are in that layout, and name the keys and the mouse button that work there.
 //
 // Each step lights the part of the window it is about, with a card beside it that says what to do there. The app
 // works as always meanwhile: what the step says can be done, the card says so once it is, and Next goes on whether
@@ -15,7 +17,8 @@ import { app, shell } from '../ctx.js';
 import { firstViewId } from '../model/openingView.js';
 import { byId } from './dom.js';
 import { h } from './widgets.js';
-import { keyStyle, keysOf, keyTip, panHelp } from './controls.js';
+import { keyStyle, keysOf, keyTip, orbitHelp, panHelp } from './controls.js';
+import { setUpOnFirst } from './startScreen.js';
 
 interface Step {
   title: string;
@@ -39,6 +42,14 @@ const pane = () => view()?.el;
 const frameOf = (id: string) => byId(id).closest('.lf');
 /** A command's button, where the layout has it. */
 const button = (command: string) => document.querySelector(['#ribbon', '#palette', '#ribbon-tabs'].map((at) => `${at} [data-cmd="${command}"]`).join());
+/** Where a layout has its tools, in words. */
+const PLACE = { palette: 'in the tools at the left', full: 'in the ribbon', minimal: 'in the row at the top' };
+/** Where a command's button is, for a sentence that has named it: an icon without its name is told by its light. */
+const placeOf = (command: string): string => {
+  if (!button(command)) return '';
+  const { layout } = app.ribbon;
+  return app.ribbon.namesIn(layout) ? ` ${PLACE[layout]}` : `, the lit icon ${PLACE[layout]}`;
+};
 const count = (cat: string): number => app.doc?.byCat(cat).length ?? 0;
 /** What a plan looks at: its middle and its scale, once it has been zoomed to fit. */
 const look = () => { const v = view() as { cx?: number; cy?: number; k?: number; fitted?: boolean } | null; return v?.fitted ? [v.cx, v.cy, v.k].join() : ''; };
@@ -67,14 +78,19 @@ function toPlan(back = false) {
   home = plan.id;
   if (view()?.id !== home) shell().openView(home);
 }
-const drawing = (command: string) => () => { toPlan(); shell().setTool(null); app.ribbon.showCommand(command); };
+const drawing = (command: string) => () => {
+  toPlan();
+  shell().setTool(null);
+  app.ribbon.showCommand(command);
+  button(command)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // (a row or a palette with more than there is room for)
+};
 
 const STEPS: Step[] = [
   {
     title: 'Draw a wall',
     command: 'wall',
     plan: true,
-    text: () => `Choose Wall${typed('wall')}. Then click in the plan where it starts and where it ends.`,
+    text: () => `Choose Wall${placeOf('wall')}${typed('wall')}. Then click in the plan where it starts and where it ends.`,
     enter: drawing('wall'),
     lit: () => [button('wall'), pane()],
     done: (was) => (count('wall') > was.walls ? `You drew a wall. Escape puts the tool away, and Undo${keyTip('Ctrl+Z')} takes it out again.` : ''),
@@ -83,7 +99,7 @@ const STEPS: Step[] = [
     title: 'Add a door',
     command: 'door',
     plan: true,
-    text: () => (count('wall') ? `Choose Door${typed('door')}. Then click on a wall: the opening is cut for you.`
+    text: () => (count('wall') ? `Choose Door${placeOf('door')}${typed('door')}. Then click on a wall: the opening is cut for you.`
       : 'A door goes in a wall, and this project has none yet. Go back to draw one, or go on without.'),
     enter: drawing('door'),
     lit: () => [button('door'), pane()],
@@ -110,7 +126,11 @@ const STEPS: Step[] = [
       if (id) byId('browser').querySelector(`[data-view="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }); // (its place in a long list)
     },
     lit: () => [frameOf('browser'), pane()],
-    done: (was) => { const v = view(); return v?.view && v.id !== was.view ? `You opened ${shell().viewTitle(v.view)}.` : ''; },
+    done: (was) => {
+      const v = view();
+      if (!v?.view || v.id === was.view) return '';
+      return `You opened ${shell().viewTitle(v.view)}.${v.kind === '3d' ? ` ${orbitHelp()}` : ''}`;
+    },
   },
   {
     title: 'Change anything',
@@ -148,10 +168,14 @@ export async function takeTour(): Promise<void> {
   endTour();
   own = !!app.doc;
   if (!own) await app.files.newProject('Tour project');
-  if (!app.doc) return;
-  home = '';
-  before = lastStep();
-  begin();
+  // (a moment after the dialog has closed, which gives the focus back to what had it)
+  setUpOnFirst(null, () => setTimeout(() => {
+    if (!app.doc) return;
+    endTour();
+    home = '';
+    before = lastStep();
+    begin();
+  }));
 }
 export function endTour(): void { end?.(); }
 
@@ -160,7 +184,10 @@ interface Box { x: number; y: number; w: number; h: number }
 function boxOf(e: Element | null | undefined): Box | null {
   if (!e || e.ownerDocument !== document) return null; // (a view in a window of its own)
   const r = e.getBoundingClientRect();
-  const x = Math.max(0, r.left), y = Math.max(0, r.top), w = Math.min(innerWidth, r.right) - x, hh = Math.min(innerHeight, r.bottom) - y;
+  // (a tool scrolled out of its row or palette is not to be seen)
+  const o = e.closest('#palette, .rmin-tools, #ribbon')?.getBoundingClientRect() ?? { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  const x = Math.max(0, o.left, r.left), y = Math.max(0, o.top, r.top);
+  const w = Math.min(innerWidth, o.right, r.right) - x, hh = Math.min(innerHeight, o.bottom, r.bottom) - y;
   return w > 4 && hh > 4 ? { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(hh) } : null;
 }
 const placed = (b: Box) => ({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
