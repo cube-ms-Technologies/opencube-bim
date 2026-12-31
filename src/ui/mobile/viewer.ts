@@ -15,7 +15,9 @@
 import { app, shell } from '../../ctx.js';
 import { byId } from '../dom.js';
 import { h } from '../widgets.js';
+import { autosaveKey } from '../recent.js';
 import { savePrefs } from '../theme.js';
+import { endTour } from '../tour.js';
 import { chooseEditor, setViewing, viewing } from '../device.js';
 import { bareViews } from '../../views/grips3d.js';
 import { startBack } from './back.js';
@@ -25,6 +27,7 @@ import { hideHome, showHome } from './home.js';
 import { tellOnce } from './message.js';
 import { carryIn, carryOn, reopen } from './open.js';
 import { lock } from './guard.js';
+import { watchPage } from './touch.js';
 import { endTools } from './tools.js';
 import type { AppContext } from '../../ctx.js';
 import type { View3D } from '../../views/view3d.js';
@@ -59,17 +62,22 @@ export function enterViewer(): Promise<void> {
   return entering;
 }
 
+/** Whether this browser has all of the open project. (With its storage off, or gone while the page was open, it takes an autosave and keeps nothing.) */
+const isKept = async () => (await app.files.autosaves()).some((a) => a.key === autosaveKey(app.doc.session)) && !app.files.autosavePending();
+
 async function overTheEditor() {
   if (viewing()) return;
   await styles();
-  // What was edited so far is kept as the editor keeps it, as from here on nothing is. (Edited again meanwhile: once more.)
-  for (let i = 0; i < 3 && app.files.autosavePending(); i++) await app.files.autosaveNow();
-  if (app.doc?.dirty && app.files.autosavePending()) {
+  // What was edited so far is kept as the editor keeps it, as from here on nothing is. (Edited again meanwhile, or gone on with in another
+  // tab, which took this one's copy over: once more.)
+  for (let i = 0; i < 3 && (app.files.autosavePending() || (app.doc?.dirty && !(await isKept()))); i++) await app.files.autosaveNow();
+  if (app.doc?.dirty && !(await isKept())) {
     shell().toast('The viewer was not opened, as this browser could not keep your last changes. Save the project to a file first.', 'warn');
     return;
   }
   arrangement = app.doc ? { doc: app.doc, layout: shell().win.snapshot(), cams: new Map(app.cams) } : null;
   if (shell().activeView?.temp) shell().setTemp(null); // (hidden for a while in the editor: the viewer says what is hidden in it)
+  endTour(); // (its card would lie over the viewer, and speak of tools that are not there)
   chooseEditor(false);
   savePrefs();
   try { await enter(); } catch (e) { lift(); throw e; }
@@ -93,6 +101,7 @@ async function enter() {
   bareViews(true);
   offs = [
     lock(),
+    watchPage(),
     startBack({ any: () => sheetOpen() || stageShown(), one: back }),
     () => { bareViews(false); if (page && was) page.content = was; root.remove(); },
   ];

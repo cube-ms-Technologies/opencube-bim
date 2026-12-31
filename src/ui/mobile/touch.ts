@@ -19,10 +19,10 @@ import type { CanvasView } from '../../views/canvasView.js';
 export interface TouchUse {
   /** The view on screen. */
   view(): ViewController | null;
-  /** One finger tapped the view (CSS pixels from its corner). */
-  tap(x: number, y: number): void;
+  /** One finger tapped the view (CSS pixels from its corner), and when, by the finger's own clock. */
+  tap(x: number, y: number, t: number): void;
   /** And tapped it again at once, at the same spot. */
-  twice(x: number, y: number): void;
+  twice(x: number, y: number, t: number): void;
   /** One finger was drawn across it: true where the tool in use takes that, so that the view stays as it is. */
   drag(dx: number, dy: number): boolean;
 }
@@ -41,6 +41,27 @@ const OWN = ['touch-action', 'user-select', '-webkit-user-select', '-webkit-touc
 interface Finger { x: number; y: number; lx: number; ly: number; button: number }
 /** What the fingers are doing to the view. */
 type Doing = 'press' | 'turn' | 'move' | 'pinch' | 'tool' | 'rest';
+
+/** Whether the page itself is enlarged: two fingers did it on the first page or on a sheet, to read it, or the browser for a field to type in. */
+const enlarged = (win: Window): boolean => {
+  const v = win.visualViewport;
+  return !!v && v.width * 1.02 < win.document.documentElement.clientWidth;
+};
+/** Show an enlarged page whole again: over a model its buttons would be off the screen. */
+export function wholePage(win: Window = window): void {
+  const meta = win.document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (!meta || !enlarged(win)) return;
+  const was = meta.content;
+  meta.content = `${was}, maximum-scale=1`; // (what makes a browser do it; it may be enlarged again afterwards)
+  win.setTimeout(() => { meta.content = was; }, 300);
+}
+/** Say on the page (`.mv-large`, styles/viewer.css) while it is enlarged: one finger moves it then, and over a model two do. Returns what stops that. */
+export function watchPage(win: Window = window): () => void {
+  const page = win.document.documentElement, look = () => { page.classList.toggle('mv-large', enlarged(win)); };
+  win.visualViewport?.addEventListener('resize', look);
+  look();
+  return () => { win.visualViewport?.removeEventListener('resize', look); page.classList.remove('mv-large'); };
+}
 
 const is3d = (v: ViewController | null): v is ViewController & View3D => v?.kind === '3d';
 const flat = (v: ViewController) => v as unknown as CanvasView;
@@ -233,6 +254,7 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
     app.ui?.focusCanvas?.(); // (a field that has the keyboard up lets go of it)
     try { host.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer, or one already gone */ }
     if (frame) { win.cancelAnimationFrame(frame); frame = 0; apply(); }
+    if (large && fingers.size) { fingers.clear(); doing = 'rest'; rest(); return; } // (from the second finger on it is the page that they move)
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, button: e.button });
     if (fingers.size === 1) { on = v; from = { x: e.clientX, y: e.clientY }; doing = 'press'; } else if (fingers.size === 2) pinch();
   };
@@ -267,7 +289,7 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
     doing = 'rest';
     if (was === 'press') {
       if (after || gone || f.button !== 0) { after = false; if (on) rest(); return; }
-      tapped(f.x, f.y);
+      tapped(f.x, f.y, e.timeStamp);
       return;
     }
     after = false;
@@ -276,13 +298,14 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
     rest();
   };
 
-  const tapped = (x: number, y: number) => {
+  // (`t`: when the finger was lifted, which on a busy phone is well before the page hears of it)
+  const tapped = (x: number, y: number, t: number) => {
     const v = on;
     if (!v) return;
-    const c = corner(v), t = performance.now();
+    const c = corner(v);
     const again = t - lastTap.t < TWICE_MS && Math.hypot(x - lastTap.x, y - lastTap.y) < TWICE_PX;
     lastTap = again ? { t: -1e9, x, y } : { t, x, y };
-    if (again) use.twice(x - c.left, y - c.top); else use.tap(x - c.left, y - c.top);
+    if (again) use.twice(x - c.left, y - c.top, t); else use.tap(x - c.left, y - c.top, t);
   };
 
   let wheelT = 0;
@@ -297,8 +320,16 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
     wheelT = win.setTimeout(rest, 300);
   };
 
+  // On an enlarged page two fingers are the browser's, to move it and to shrink it: the buttons may be off the screen.
+  let large = false;
+  const look = () => {
+    large = enlarged(win);
+    host.style.setProperty('touch-action', large ? 'pinch-zoom' : 'none');
+  };
+
   const take = (e: Event) => {
     e.stopPropagation();
+    if (large && /^(touch|gesture|wheel)/.test(e.type)) return;
     if (e.cancelable && e.type !== 'pointermove') e.preventDefault();
     if (e.type === 'pointerdown') down(e as PointerEvent);
     else if (e.type === 'pointermove') move(e as PointerEvent);
@@ -309,6 +340,8 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
   };
   for (const type of EVENTS) host.addEventListener(type, take, { capture: true, passive: false });
   for (const name of OWN) host.style.setProperty(name, 'none');
+  win.visualViewport?.addEventListener('resize', look);
+  look();
 
   return () => {
     steady();
@@ -317,5 +350,6 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
     if (fingers.size) { fingers.clear(); rest(); }
     for (const type of EVENTS) host.removeEventListener(type, take, { capture: true });
     for (const name of OWN) host.style.removeProperty(name);
+    win.visualViewport?.removeEventListener('resize', look);
   };
 }

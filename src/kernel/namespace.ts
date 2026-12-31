@@ -35,13 +35,16 @@ export const OBJECT_FORMAT = `${NS}-object`;
 export const projectFormats = (): string[] => [PROJECT_FORMAT, ...(former ? [former] : [])];
 export const objectFormats = (): string[] => [OBJECT_FORMAT, ...(former ? [`${former}-family`] : [])];
 
+// (a browser told to keep nothing of a site throws where the property is read)
+const storage = () => { try { return globalThis.localStorage; } catch { return null; } };
+
 /**
  * Copy what the former namespace kept in localStorage ('<former>.<name>') to the new keys
  * ('opencube.<name>') that hold nothing yet, but for the marks of opens under way (the tab that wrote
  * one ends it, under its own key). The old keys stay as they are: an earlier build open in another tab
  * still reads them. Returns how many keys were copied.
  */
-export function carryOverStorage(ls: Storage | null | undefined = globalThis.localStorage): number {
+export function carryOverStorage(ls: Storage | null | undefined = storage()): number {
   if (!former || !ls) return 0;
   let copied = 0;
   try {

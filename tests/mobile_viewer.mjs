@@ -13,7 +13,9 @@
 //   Back            closes the sheet, then the tool, then the model, and only then leaves
 //   the way over    from the menu to the full editor, with the same project, which can be edited there; and back. A
 //                   phone keeps the editor for the tab, a tablet from then on. Neither way leaves anything behind (a
-//                   cut, what was hidden, a lock), and no change is lost on it
+//                   cut, what was hidden, a lock), and no change is lost on it. The editor's start screen leads back too
+//   bad luck        a page enlarged with two fingers, a picture the phone took away, a browser that keeps nothing of a
+//                   site, and code that does not arrive: the viewer can still be used, or it is said what to do
 //   heavy models    start without their services, and say so
 //   for fingers     what is touched is large enough and has a name, and nothing is wider than a small phone
 // (tests/mobile_home.mjs has its first page and what the browser keeps, tests/mobile_touch.mjs the fingers,
@@ -170,7 +172,24 @@ try {
   await page.reload();
   await model(page);
   is((await place())[0], 'column', 'the place chosen is kept');
-  await page.evaluate(async () => { window.opencubeApp.prefs.viewerTools = 'bar'; (await import('/src/ui/mobile/stage.js')).drawTools(); });
+  // (low and narrow: a small phone under its browser's bars, two apps on one screen, or a page enlarged with the browser's zoom)
+  const off = [];
+  for (const [width, height] of [[390, 844], [360, 640], [320, 454], [360, 450], [400, 470], [640, 360], [844, 390], [820, 1180]]) {
+    await page.setViewportSize({ width, height });
+    for (const way of ['button', 'bar']) {
+      off.push(...await page.evaluate(async (w) => {
+        window.opencubeApp.prefs.viewerTools = w;
+        (await import('/src/ui/mobile/stage.js')).drawTools();
+        if (!document.querySelector('.mv-tools .mv-t')) document.querySelector('.mv-fab').click();
+        const all = [...document.querySelectorAll('.mv-tools .mv-t')].map((e) => [e.textContent.trim(), e.getBoundingClientRect()]);
+        const bad = all.filter(([, r], i) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.height < 44 || r.width < 44
+          || all.some(([, o], k) => k > i && o.left < r.right - 1 && o.right > r.left + 1 && o.top < r.bottom - 1 && o.bottom > r.top + 1));
+        return [...bad.map(([name]) => `${name}, ${w} at ${innerWidth} by ${innerHeight}`), ...(all.length === 5 ? [] : [`${all.length} tools, ${w}`])];
+      }, way));
+    }
+  }
+  is(off, [], 'on every size of screen each of them is wholly on it, large enough for a finger and beside the others');
+  await page.setViewportSize(PHONE.viewport);
 
   // ---------------------------------------------------------------- Back
   await page.locator('[data-tool=measure]').tap();
@@ -243,6 +262,38 @@ try {
     await enterViewer();
     return [full, on(), app.files.autosavePending()];
   }), [[false, true], true, false], 'changes the browser has no room to keep are not left behind: the editor stays, and says so, until they are kept');
+  await goOut();
+  is(await page.evaluate(async () => {
+    const { files, doc } = window.opencubeApp, { store } = files, on = () => document.body.classList.contains('viewing');
+    const name = (n) => doc.run('Rename', () => doc.patch('meta', 'info', { name: n }));
+    // (the second edit is made while the first is being written: all of it, or what changed since)
+    let wait = true;
+    for (const way of ['saveSnapshot', 'appendChanges']) {
+      const real = store[way];
+      store[way] = async (...given) => { store[way] = real; if (wait) { wait = false; name('While it is written'); } return real.apply(store, given); };
+    }
+    name('Before it is written');
+    await files.autosaveNow();
+    const pending = files.autosavePending();
+    await (await import('/src/ui/mobile/viewer.js')).enterViewer();
+    const kept = await store.load(`autosave:${doc.session}`);
+    return [pending, on(), JSON.stringify(kept).includes('While it is written')];
+  }), [true, true, true], 'nor is one made while the one before it was being kept');
+  await goOut();
+  await page.evaluate(async () => { window.opencubeApp.prefs.setUp = true; await (await import('/src/ui/tour.js')).takeTour(); });
+  await page.locator('#tour .tr-card').waitFor();
+  await goIn();
+  is(await page.locator('#tour').count(), 0, 'the tour of the editor ends where the viewer begins');
+  await goOut();
+  is(await page.evaluate(async () => {
+    const app = window.opencubeApp, { files, doc } = app;
+    files.autosaves = async () => []; // (a browser with its storage off, or one that let go of it: it takes everything, and has nothing)
+    doc.run('Rename', () => doc.patch('meta', 'info', { name: 'Kept nowhere' }));
+    await (await import('/src/ui/mobile/viewer.js')).enterViewer();
+    const stays = [document.body.classList.contains('viewing'), /could not keep your last changes/.test(document.querySelector('.toast')?.textContent), doc.info.name];
+    delete files.autosaves;
+    return stays;
+  }), [false, true, 'Kept nowhere'], 'nor any, where the browser takes them and keeps nothing');
   await twice.context.close();
   {
     // one tab edits a project; another looks at it, and then goes on to the editor with what it was
@@ -268,6 +319,23 @@ try {
     });
     is(kept, ['The first', ['The first', 'The second']], 'and what another tab changed meanwhile stays kept beside it');
     await two.context.close();
+    // a list read before the other tab wrote to it once more: what is opened is what is kept now, and it is kept once
+    const pair = await device(COMPUTER), one = await pair.visit('?nostart'), other = await pair.visit('?nostart');
+    const change = (tab, what) => tab.evaluate(async (n) => { const { files, doc } = window.opencubeApp; doc.run('Rename', () => doc.patch('meta', 'info', n)); await files.autosaveNow(); }, what);
+    await one.evaluate(() => window.opencubeApp.files.openStarter('sample'));
+    await change(one, { client: 'Read' });
+    await other.evaluate(async () => { [window.read] = await window.opencubeApp.files.autosaves(); });
+    await change(one, { client: 'Written since' });
+    await other.evaluate(() => window.opencubeApp.files.openAutosave(window.read));
+    await change(other, { number: '7' });
+    is(await other.evaluate(async () => { const { files, doc } = window.opencubeApp; return [doc.info.client, (await files.autosaves()).length]; }), ['Written since', 1], 'a project gone on with in another tab, from a list read a little before, is not kept twice');
+    // (its entry was taken over by the tab that went on with it: the first tab has nothing to write, and yet has to)
+    is(await one.evaluate(async () => {
+      const { files } = window.opencubeApp, pending = files.autosavePending();
+      await (await import('/src/ui/mobile/viewer.js')).enterViewer();
+      return [pending, document.body.classList.contains('viewing'), (await files.autosaves()).length];
+    }), [false, true, 2], 'and the tab it was open in before goes back to the viewer, with its own copy kept again');
+    await pair.context.close();
   }
   {
     // a building with thousands of pipes, ducts and wires
@@ -292,7 +360,166 @@ try {
     await page.waitForSelector('#mv', { state: 'detached' });
     await page.waitForSelector('#start-screen');
     ok(!(await viewer(await tablet.visit())), 'a tablet moved on to the editor starts in it from then on, on its start screen');
+    await page.locator('#start-screen [data-do=viewer]').tap();
+    await page.waitForSelector('#mv .mvh');
+    ok(await viewer(await tablet.visit()), 'which has the way back to the viewer, for good as well');
+    await page.bringToFront();
+    await openOffice(page);
+    await goOut();
+    await page.setViewportSize({ width: 740, height: 300 });
+    await page.evaluate(async () => {
+      const { doc, files } = window.opencubeApp, there = (id) => !!document.getElementById(id);
+      window.theDoc = doc;
+      doc.run('Rename', () => doc.patch('meta', 'info', { name: 'Changed, and in no file' }));
+      await files.autosaveNow();
+      (await import('/src/ui/startScreen.js')).openStartScreen();
+      new MutationObserver(() => { if (!there('start-screen') && !there('mv')) window.bare = true; }).observe(document.body, { childList: true });
+    });
+    await page.locator('#start-screen [data-do=continue]').waitFor();
+    is(await page.evaluate(() => {
+      const [back, on] = ['viewer', 'continue'].map((to) => document.querySelector(`#start-screen [data-do=${to}]`));
+      return [document.activeElement === on, on.getBoundingClientRect().bottom > innerHeight, back.getBoundingClientRect().top > 0 && back.getBoundingClientRect().bottom < innerHeight];
+    }), [true, true, true], 'and over a project it is in sight, also where Continue, which has the focus, is further down than the screen');
+    await page.locator('#start-screen [data-do=viewer]').tap();
+    await model(page);
+    is(await page.evaluate(() => [window.opencubeApp.doc === window.theDoc, !!document.getElementById('start-screen'), document.getElementById('app').inert, !!window.bare]), [true, false, false, false], 'and goes there with that project, with the editor at no moment in between for a second tap to press');
     await tablet.context.close();
+    const desk = await device(COMPUTER);
+    page = await desk.visit();
+    await page.waitForSelector('#start-screen');
+    is(await page.locator('[data-do=viewer]').count(), 0, "a computer's start screen says nothing of it");
+    await desk.context.close();
+  }
+
+  // ---------------------------------------------------------------- bad luck
+  {
+    const hand = await device(PHONE);
+    page = await hand.visit();
+    const cdp = await hand.context.newCDPSession(page);
+    /** Fingers where they are on the glass, whatever the page is enlarged to by then. */
+    const touch = async (type, points = []) => {
+      const k = await page.evaluate(() => window.visualViewport.scale);
+      await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x: x / k, y: y / k, id })) });
+    };
+    const draw = async (at, steps) => {
+      await touch('touchStart', at(0));
+      for (let i = 1; i <= steps; i++) { await touch('touchMove', at(i / steps)); await page.waitForTimeout(16); }
+      await touch('touchEnd');
+      await page.waitForTimeout(400);
+    };
+    /** Two of them from so far apart to so far, about a point of the screen. */
+    const spread = (x, y, from, to) => draw((t) => { const d = from + (to - from) * t; return [[x - d / 2, y], [x + d / 2, y]]; }, 8);
+    /** One drawn sideways from a point (a tap: by nothing). */
+    const stroke = ([x, y], by) => draw((t) => [[x + by * t, y]], by ? 6 : 0);
+    /** How much the page is enlarged, and how many of the buttons over the model are wholly on the screen. */
+    const page1 = () => page.evaluate(() => {
+      const v = window.visualViewport, all = [...document.querySelectorAll('.mv-rb, .mv-t')].map((e) => e.getBoundingClientRect());
+      const on = all.filter((r) => r.left >= v.offsetLeft - 1 && r.right <= v.offsetLeft + v.width + 1 && r.top >= v.offsetTop - 1 && r.bottom <= v.offsetTop + v.height + 1);
+      return [Math.round(v.scale * 10) / 10, on.length];
+    });
+    await spread(195, 330, 150, 260);
+    const large = (await page1())[0], side = () => page.evaluate(() => window.visualViewport.offsetLeft), before = await side();
+    await stroke([290, 400], -160);
+    ok(large > 1.3 && await side() > before + 40, `two fingers enlarge the first page, to read it (${large} times), and one then moves it`);
+    await page.evaluate(() => document.querySelector('[data-do="starter:sample"]').click());
+    await model(page);
+    await page.waitForTimeout(600);
+    is(await page1(), [1, 7], 'a model opened from there has the whole screen, with every button on it');
+    await page.locator('[data-to=menu]').tap();
+    const sheet = await page.locator('.mv-sheet .mv-body').boundingBox();
+    await spread(195, sheet.y + 30, 120, 260); // (so that what is seen of the page has the model in it)
+    await page.evaluate(() => document.querySelector('.mv-x').click());
+    const look = () => page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return [v.size, ...v.camPos.toArray()]; });
+    const was = await look(), wide = (await page1())[0];
+    // (one finger is the model's all the same: where a computer's page is asked for, a page opened enlarged stays so, and would else be dead)
+    const stood = await page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return { target: v.target.toArray(), pos: v.camPos.toArray(), size: v.size }; });
+    const over = await page.evaluate(() => {
+      const v = window.opencubeApp.ui.activeView, s = window.visualViewport, right = s.offsetLeft + s.width - 60, low = s.offsetTop + s.height - 20;
+      for (let y = s.offsetTop + 20; y < low; y += 12) for (let x = s.offsetLeft + 20; x < right; x += 12) {
+        if (document.elementFromPoint(x, y)?.closest('#view-host') && [-6, 0, 6].every((d) => v.candidatesAt(x + d, y)[0])) return [(x - s.offsetLeft) * s.scale, (y - s.offsetTop) * s.scale];
+      }
+      return null;
+    });
+    await stroke(over, 0);
+    const told = await page.locator('.mv-details').count();
+    await page.evaluate((c) => { document.querySelector('.mv-details .mv-x')?.click(); const v = window.opencubeApp.ui.activeView; v.restoreCam(c); v.saveCamera(); }, stood);
+    await stroke(over, 60);
+    const turned = await look();
+    is([told, turned[0] === was[0], turned[1] !== was[1], (await page1())[0]], [1, true, true, wide], 'on an enlarged page a tap still picks and one finger still turns the model');
+    await page.evaluate((c) => { const v = window.opencubeApp.ui.activeView; v.restoreCam(c); v.saveCamera(); v.schedule(true); }, stood);
+    await spread(195, 420, 300, 60);
+    is([wide > 1.3, await page1(), await look()], [true, [1, 7], was], 'enlarged from a sheet over it, two fingers on the model shrink the page again, and leave the model as it is');
+    await spread(195, 420, 120, 240);
+    is([(await page1())[0], (await look())[0] < was[0] * 0.7], [1, true], 'and then they zoom the model');
+    // the picture is gone when the phone is looked at again (its graphics were taken away meanwhile)
+    const drawn = () => page.evaluate(() => {
+      const g = window.opencubeApp.ui.activeView.glc, c = Object.assign(document.createElement('canvas'), { width: 40, height: 80 }), k = c.getContext('2d');
+      k.drawImage(g, 0, 0, 40, 80);
+      return k.getImageData(0, 0, 40, 80).data.some((n) => n > 0);
+    });
+    const again = [];
+    for (const type of ['visibilitychange', 'pageshow']) {
+      await page.evaluate(() => { const g = window.opencubeApp.ui.activeView.glc; g.getContext('2d').clearRect(0, 0, g.width, g.height); });
+      again.push(await drawn());
+      await page.evaluate((t) => (t === 'pageshow' ? window : document).dispatchEvent(new Event(t)), type);
+      await page.waitForTimeout(300);
+      again.push(await drawn());
+    }
+    is(again, [false, true, false, true], 'a view that the phone emptied while it was put away is drawn again as it is looked at, also where it comes back with Back');
+    // a phone's browser enlarges the page for a field with smaller text in it
+    await menu(page, 'Send feedback');
+    await page.locator('#fb-message').waitFor();
+    is(await page.$$eval('.dialog :is(input, textarea, select)', (all) => [all.length > 1, all.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length]), [true, 0], 'the fields of Send feedback have text large enough for that not to happen');
+    await hand.context.close();
+  }
+  {
+    // a browser told to keep nothing of a site: reading any of its storage throws
+    const shut = await device(PHONE, { told: false });
+    await shut.context.addInitScript(() => {
+      for (const name of ['localStorage', 'sessionStorage', 'indexedDB']) Object.defineProperty(window, name, { get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } });
+    });
+    page = await shut.visit();
+    await page.getByRole('button', { name: /^Continue on this phone/ }).tap();
+    await openOffice(page);
+    ok(await viewer(page), 'a browser that lets a site keep nothing starts the viewer all the same, and opens a model in it');
+    await shut.context.close();
+  }
+  {
+    // the connection is lost on the way
+    const errors = wrong.length, lost = await device(PHONE), late = await lost.context.newPage();
+    await late.route('**/src/main.js*', (route) => route.abort());
+    await late.goto(`${base}/index.html`);
+    await late.waitForTimeout(300);
+    const says = () => late.evaluate(() => { const s = getComputedStyle(document.body, '::before'); return [/check the connection and load the page again/.test(s.content), /, 0\)$|transparent/.test(s.color)]; });
+    const first = await says();
+    await late.evaluate(() => { for (const a of document.getAnimations()) if (a.animationName === 'ss-late') a.finish(); });
+    is([first, await says()], [[true, true], [true, false]], 'where the app does not arrive, the page says after a while what to do');
+    await late.close();
+    await lost.context.route('**/src/ui/mobile/viewer.js*', (route) => route.abort());
+    page = await lost.visit();
+    await page.locator('.toast').waitFor();
+    is([await viewer(page), await page.locator('.toast').getAttribute('class'), await page.locator('.toast').textContent()],
+      [false, 'toast err', 'The viewer for phones and tablets could not be loaded. Check the connection, then load the page again.'], 'and where only the viewer does not, the editor opens and says why');
+    is(await page.evaluate(() => {
+      const { ui } = window.opencubeApp, real = window.setTimeout, given = [];
+      window.setTimeout = (run, ms) => { given.push(ms); return real(run, ms); };
+      for (const [says, kind] of [['x'.repeat(100), 'warn'], ['x'.repeat(100), ''], ['Too short', 'err']]) ui.toast(says, kind);
+      window.setTimeout = real;
+      return given.filter((ms) => ms !== 6000); // (the command line keeps what was said for that long)
+    }), [6600, 2800, 4200], 'in words that stay for as long as it takes to read them');
+    await lost.context.close();
+    const train = await device(PHONE);
+    page = await train.visit();
+    await train.context.setOffline(true);
+    await page.locator('[data-do="starter:clinic"]').tap();
+    await page.locator('.toast').waitFor();
+    is(await page.locator('.toast').textContent(), 'Clinic could not be opened: a part of the app did not arrive. Check the connection and try again, or load the page again.', 'a sample that cannot be fetched says so in plain words');
+    await train.context.setOffline(false);
+    await page.locator('[data-do="starter:clinic"]').tap();
+    await model(page);
+    ok(await viewer(page), 'and opens once the connection is back');
+    await train.context.close();
+    wrong.length = errors; // (what the browser says of files that did not arrive is meant to be there)
   }
 
   // ---------------------------------------------------------------- for fingers

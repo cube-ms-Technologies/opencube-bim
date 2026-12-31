@@ -697,11 +697,11 @@ export const files: FileManager = {
     if (!doc) return;
     clearTimeout(this.autosaveTimer);
     if (this.copyRefused === doc) return; // (too large for this browser to keep: said once)
-    const key = autosaveKey(doc.session);
+    const key = autosaveKey(doc.session), log = this.changeLog(doc);
+    const there = log.key === key && log.large && (await this.autosaves()).some((a) => a.key === key); // (another tab may have taken it over)
+    const at = doc.epoch, ops = log.sets.reduce((n, s) => n + s.ops.length, 0); // (what changes from here on, while it is written, is not in it)
     const info = { title: doc.info.name, user: doc.user, seq: doc.seq, time: Date.now(), elements: doc.c.elements.size, unsaved: doc.dirty, project: projectId(doc), number: doc.info.number, client: doc.info.client };
-    const log = this.changeLog(doc);
-    const ops = log.sets.reduce((n, s) => n + s.ops.length, 0);
-    if (log.key === key && log.large && !log.broken && log.sets.length <= LOG_MAX && ops <= LOG_OPS_MAX && !log.sets.some((s) => s.ops.some((op) => op.coll === 'assets'))) {
+    if (there && !log.broken && log.sets.length <= LOG_MAX && ops <= LOG_OPS_MAX && !log.sets.some((s) => s.ops.some((op) => op.coll === 'assets'))) {
       // a large project: only what changed since its snapshot (a blob added makes a new snapshot: it carries the data)
       const sets = log.sets.splice(0);
       if (sets.length) {
@@ -726,11 +726,10 @@ export const files: FileManager = {
     await this.listAutosave(key, info, over);
     if (from && this.restoredFrom === from) this.restoredFrom = null;
     if (over) await dropSlot(over);
-    this.autosaved = { session: doc.session, epoch: doc.epoch };
+    this.autosaved = { session: doc.session, epoch: at };
   },
-  // The change sets committed in the open project since its autosave's snapshot (one project at a time):
-  // { doc, sets, seq, key, large, broken }. A change that did not come from this tab's edits (another
-  // person's) breaks the list: the next autosave writes a new snapshot.
+  // The change sets committed in the open project since its autosave's snapshot (one project at a time): { doc, sets, seq, key, large,
+  // broken }. A change that did not come from this tab's edits (another person's) breaks the list: the next autosave writes a new snapshot.
   changeLog(doc) {
     if (this.log?.doc === doc) return this.log;
     this.log?.off?.();
@@ -830,6 +829,7 @@ export const files: FileManager = {
   },
   /** Open an autosave from the list (Recover Autosaved, or a project that stopped the tab, with no views). */
   async openAutosave(a, { noViews = false, fresh = true } = {}) {
+    a = (await this.autosaves()).find((x) => x.key === a.key) ?? a; // (another tab may have written to it since the list was read)
     const auto = await store.load(a.key);
     if (!auto?.snapshot) { shell().toast('That autosave is no longer there.', 'warn'); return null; }
     this.handle = null;
