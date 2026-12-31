@@ -28,20 +28,17 @@ export const OWN_FILES = [README, CHANGELOG, 'LICENSE', 'CONTRIBUTING.md', 'SECU
 /** Where the file at path `f` of the open tree is kept in the folder `dir`: in OWN_DIR if it is one of the edition's own and that folder is there. */
 export const ownPath = (f, dir = ROOT) => (OWN_FILES.includes(f) && fs.existsSync(path.join(dir, OWN_DIR)) ? `${OWN_DIR}/${f}` : f);
 // The public repository, for its badges and links; the pictures the open README shows (docs/images/): drawings of
-// what the app does (IMAGES), and screenshots of it, with a sample model open (SHOTS). The app loads none of them.
+// what it is (IMAGES), and screenshots of it, with a sample model open (SHOTS). The app loads none of them.
 export const PUBLIC_REPO = 'cube-ms-Technologies/opencube-bim';
 export const MAKER_SITE = 'https://cube.ms';
-export const IMAGES = ['docs/images/hero.svg', 'docs/images/features.svg', 'docs/images/architecture.svg'];
+export const IMAGES = ['docs/images/hero.svg', 'docs/images/architecture.svg'];
 const shot = (file, alt, width = '100%') => `<img src="docs/images/${file}.webp" alt="${alt}" width="${width}">`;
 export const SHOTS = {
   editor: shot('screen-hospital', 'The editor with the sample hospital in four views: the building in 3D, its ducts, pipes and trays, a floor plan and a section'),
-  dark: shot('screen-office-dark', 'The editor in its dark theme with the sample office: a wall selected in the plan and in 3D, its properties, and the room schedule'),
-  phone: shot('screens-phone', 'The viewer on a phone: its first page, the details of the green roof, the office cut open at a storey, and a walk to the clinic'),
+  phone: shot('screens-phone', 'The viewer on a phone: the details of the green roof, the office cut open at a storey, and a walk to the clinic', '60%'),
   samples: [
     ['Office', 'about 300 elements', 'sample-office'], ['Clinic', 'about 4,000 elements', 'sample-clinic'], ['Hospital', 'about 18,000 elements', 'sample-hospital'],
-    ['The hospital\'s structure', 'foundations, frame and helipad', 'sample-hospital-structure'], ['Its services', 'air, water and power', 'sample-hospital-services'],
-    ['Its entrance', 'on a walk through the model', 'sample-hospital-entrance'],
-  ].map(([title, about, file]) => `    <td width="33%" align="center">${shot(file, `${title}: ${about}`)}<br><b>${title}</b><br><sub>${about}</sub></td>`),
+  ].map(([title, about, file]) => `    <td width="33%" align="center">${shot(file, `The sample ${title.toLowerCase()}`)}<br><b>${title}</b><br><sub>${about}</sub></td>`),
 };
 
 /** What `body` prints last, as JSON, run where the tests' harness has loaded an edition in this folder (`at(...path)` names a module there). */
@@ -183,13 +180,24 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     'dimensions, grips and sketch mode. The tools are down the left, in a ribbon along the top or in one slim row, as you',
     'choose. It is written in TypeScript and runs as plain ES modules with its types stripped: no bundle, and nothing to',
     'compile while you work on it.', '',
-    ...(look ? [`<img src="${IMAGES[1]}" alt="What it does: model in 3D, draw from the model, openBIM exchange, schedules and print, plugins, runs in the browser" width="100%">`, '',
+    ...(look ? [
+      '## What you can do with it', '',
+      '- **Model a building.** Walls, doors, windows, slabs, roofs, stairs, ramps, railings and glazed facades; columns, beams and',
+      '  foundations; ducts, pipes, cable trays and the equipment they serve; terrain, parking and early massing studies.',
+      '- **Draw from the model.** Plans, sections and elevations are views of the one model, so a change shows in all of them.',
+      '  Dimensions, tags, text and hatches go on top, and a view prints or exports to PDF.',
+      '- **Take quantities.** Schedules of doors, rooms, walls, ducts and more are worked out from the model and export to CSV.',
+      '- **Exchange openBIM files.** A project is saved as an IFC4 file that other IFC tools open, and it opens here again as',
+      '  the same project. IFC files from elsewhere open too, PDF and DXF drawings go under a plan, and the model exports to OBJ.',
+      '- **Walk through it.** Go round the building at eye level, or cut it open with a clip zone.',
+      '- **Add to it.** Every feature is a plugin, and yours can add classes, tools, views and exporters the same way.', '',
       '## Sample models', '',
       'Three buildings to look around in and to change, each with its architecture, structure and building services, and its',
-      'plans, sections and schedules. The first page offers them, and so does File > Open Sample Model.', '',
-      '<table>', '  <tr>', ...SHOTS.samples.slice(0, 3), '  </tr>', '  <tr>', ...SHOTS.samples.slice(3), '  </tr>', '</table>', '',
-      'The office in the dark theme, with a wall picked in the plan and in 3D, and the schedule of its rooms:', '',
-      SHOTS.dark, ''] : []),
+      'plans, sections and schedules. The start screen offers them, and so does File > Open Sample Model.', '',
+      '<table>', '  <tr>', ...SHOTS.samples, '  </tr>', '</table>', '',
+      'The office is the quickest to open and the easiest to learn on. The clinic is a good first look at dense building',
+      'services. The hospital has seven levels, from a plant basement to a helipad, and shows how the app does with a large model:',
+      'it takes a few seconds to appear.', ''] : []),
     '## Running it', '',
     '```bash', 'python3 serve.py', '```', '',
     'and open http://127.0.0.1:8790 (or double-click `start.bat` on Windows, `start.command` on macOS). It needs Python 3 and',
@@ -204,7 +212,7 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     'came from is Chrome\'s and Edge\'s: in Firefox and Safari, Save downloads the file.',
     'The interface is in English only, for now.', '',
     '### On a phone or a tablet', '',
-    ...(look ? [SHOTS.phone, ''] : []),
+    ...(look ? ['<p align="center">', `  ${SHOTS.phone}`, '</p>', ''] : []),
     'The app is made for laptops and desktops, and says so the first time it is opened on a phone or a tablet. There it is a',
     'viewer: open a sample model or a file, turn it with one finger, move and zoom with two, and tap an element to read its',
     'sizes and properties. It cuts the building open at any height, measures between two points, walks through it, and shows',
@@ -213,7 +221,7 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     'screen, and the main menu there goes back to the viewer. With `?viewer` at the end of the address a computer shows the',
     'viewer too, and with `?nostart` a phone opens the editor.', '',
     '## How it is made', '',
-    ...(look ? [`<img src="${IMAGES[2]}" alt="How it is made: an edition names its plugins; a small kernel with contribution points; plugins by discipline" width="100%">`, ''] : []),
+    ...(look ? [`<img src="${IMAGES[1]}" alt="How it is made: an edition names its plugins; a small kernel with contribution points; plugins by discipline" width="100%">`, ''] : []),
     'A small kernel and plugins. The kernel holds the document (records, transactions, change sets, undo), the views, the',
     'tools, the shell and the contribution points; the features (the classes of element, the exporters, the panels) are',
     'plugins that register what they add and take it back out when they are unloaded. An edition is a manifest that names',
