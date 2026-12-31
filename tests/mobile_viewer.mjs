@@ -277,6 +277,9 @@ try {
     await model(page);
     const hides = () => page.evaluate(() => { const v = window.opencubeApp.ui.activeView, off = v.temp?.hideCats; return [!!off?.has('duct'), !!off?.has('wall'), document.querySelector('.mv-hid')?.textContent ?? '']; });
     is(await hides(), [true, false, 'Services hiddenShow all'], 'a very heavy model starts without its services in 3D, and says so');
+    // (its picture for the first page is taken a moment after it opened)
+    await page.waitForFunction(async () => { const { pictureFor } = await import('/src/ui/mobile/kept.js'), { projectId } = await import('/src/ui/recent.js'); return !!(await pictureFor(projectId(window.opencubeApp.doc))); }, null, { timeout: 60000, polling: 500 });
+    is(await page.evaluate(() => { const { objs } = window.opencubeApp.scene3d; return [objs.size > 1000, objs.size < 6000]; }), [true, true], 'nothing is made of them in the memory meanwhile, not for its picture either');
     await page.locator('.mv-hid').tap();
     is(await hides(), [false, false, ''], 'and one touch shows them');
     await heavy.context.close();

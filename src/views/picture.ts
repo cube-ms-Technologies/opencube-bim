@@ -10,6 +10,7 @@ import { ctx2d } from '../ui/dom.js';
 import { view3dCamera } from './paper.js';
 import { sizeRenderer } from './scene3d.js';
 import type { ViewRecord } from '../plugin-api/declared.js';
+import type { TempHide } from './scene3dTypes.js';
 
 const SMALL = 1500; // (elements: a project of this many or fewer is drawn whether a 3D view is open or not)
 const FINER = 2; // (drawn larger and scaled down, so that its lines are thin)
@@ -34,15 +35,15 @@ function fit(cam: THREE.OrthographicCamera, box: THREE.Box3, aspect: number): vo
   cam.updateProjectionMatrix();
 }
 
-/** The open project's model as a picture of w by h pixels, or null where there is none to draw (yet). */
-export function projectPicture(w: number, h: number): HTMLCanvasElement | null {
+/** The open project's model as a picture of w by h pixels, or null where there is none to draw (yet). temp: what it is drawn without. */
+export function projectPicture(w: number, h: number, temp: TempHide | null = null): HTMLCanvasElement | null {
   const { doc, regen, scene3d: sc } = app;
   const view = doc && seenIn();
   if (!view || sc.syncJob || sc.batchesLeft) return null; // (a view is making its meshes: later)
   const at = regen.modelBBox();
   const box = new THREE.Box3(new THREE.Vector3(at.minX, at.minY, at.minZ).divideScalar(1000), new THREE.Vector3(at.maxX, at.maxY, at.maxZ).divideScalar(1000));
   if (box.isEmpty() || !Number.isFinite(box.min.length() + box.max.length())) return null;
-  sc.sync(doc, regen, view.detail || 'medium', { view });
+  sc.sync(doc, regen, view.detail || 'medium', { view, temp });
   if (!sc.objs.size) return null;
   const { cam, planes } = view3dCamera({ kind: '3d', view: { ...view, cam: null }, scale: null, w, h });
   const cut = view.sectionBox;
@@ -51,7 +52,7 @@ export function projectPicture(w: number, h: number): HTMLCanvasElement | null {
   fit(cam, box, w / h);
   const r = sc.getRenderer(), ratio = r.getPixelRatio();
   try {
-    sc.prepare(doc, view, { selection: new Set(), style: view.style === 'wireframe' ? 'shaded' : view.style, view3d: true, batch: true });
+    sc.prepare(doc, view, { selection: new Set(), temp, style: view.style === 'wireframe' ? 'shaded' : view.style, view3d: true, batch: true });
     sizeRenderer(r, w * FINER, h * FINER, 1);
     r.setScissorTest(false);
     r.clippingPlanes = planes;

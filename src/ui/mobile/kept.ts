@@ -9,6 +9,7 @@ import { app } from '../../ctx.js';
 import { projectPicture } from '../../views/picture.js';
 import { projectName } from './about.js';
 import { keepPicture, pictureOf, prunePictures, whenIdle } from '../pictures.js';
+import { startedWithout } from './hidden.js';
 import { clearRecent, forgetRecent, keepRecent, projectId, recentEntries, recentText } from '../recent.js';
 import type { RecentEntry } from '../recent.js';
 import type { KeyValueStore } from '../../kernel/store.js';
@@ -77,7 +78,7 @@ export function pictureSoon(doc: Doc, tries = 8): void {
     if (app.doc !== doc || !project) return;
     try {
       if (await pictureFor(project)) return;
-      const canvas = app.doc === doc ? projectPicture(PICTURE.w, PICTURE.h) : null;
+      const canvas = app.doc === doc ? projectPicture(PICTURE.w, PICTURE.h, startedWithout()) : null;
       if (canvas) await keepPicture(own, project, canvas.toDataURL('image/webp', 0.85));
       else if (tries > 1) { pictureSoon(doc, tries - 1); return; } // (a large model's view is still being made)
       await tidy();

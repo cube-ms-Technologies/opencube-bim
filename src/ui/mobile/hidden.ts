@@ -12,6 +12,7 @@ import { showIcon } from './icons.js';
 const layers = new Set<string>(), elements = new Map<string, string[]>(); // (an element hidden, and what goes with it)
 // the classes a heavy model starts without in 3D (lighten), until someone switches any of them
 const heavy = new Set<string>();
+let without: readonly string[] = []; // (all of those, whatever was switched since)
 let only: Set<string> | null = null;
 
 /** An element and what is in it: a wall and its windows. */
@@ -40,8 +41,11 @@ export function setLayers(cats: readonly string[], on: boolean): void {
 /** Leave these classes, the services of a very heavy model, out of its 3D views to begin with. */
 export function lighten(cats: readonly string[]): void {
   for (const c of cats) heavy.add(c);
+  without = cats;
   apply();
 }
+/** What a heavy model started without, for what is drawn of it beside its views: it is not to be made for that alone. */
+export const startedWithout = (): { hideCats: Set<string> } | null => (without.length ? { hideCats: new Set(without) } : null);
 /** Hide an element, with what is in it. (The only one shown: the rest is shown again then.) */
 export function hideElement(id: string): void {
   elements.set(id, withParts(id));
@@ -76,5 +80,5 @@ export function drawHidden(): void {
 }
 
 // (another project starts with nothing hidden; another view of this one hides the same)
-app.bus.on('docattach', () => { layers.clear(); heavy.clear(); elements.clear(); only = null; });
+app.bus.on('docattach', () => { layers.clear(); heavy.clear(); without = []; elements.clear(); only = null; });
 app.bus.on('viewactivate', () => { if (any()) apply(); });
