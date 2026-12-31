@@ -69,7 +69,7 @@ Below are the changes users have seen on the way to it, newest first.
 
 ### 2026-12-30: Set up the interface your way
 
-- Your first project asks how you like to work, and File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new Tool palette (drawing tools at the left, panels at the right), light or dark, tool names on or off, what the mouse does, shortcuts of two letters or one, and the command line shown or hidden. With the mouse over tools wider than the window, arrows scroll them. Someone new is asked before the tour too, which then follows the layout, the mouse and the shortcuts chosen.
+- Your first project asks how you like to work, and File > Set Up the Interface asks again at any time: the ribbon, Minimal or the new Tool palette (drawing tools at the left, panels at the right), light or dark, tool names on or off, what the mouse does, shortcuts of two letters or one, and the command line shown or hidden. With the mouse over tools wider than the window, arrows scroll them. Someone new starts with the palette and its tools' names, and is asked before the tour too, which then follows the layout, the mouse and the shortcuts chosen.
 
 ### 2026-12-30: A sample clinic, a sample hospital and a new sample office
 
