@@ -19,7 +19,7 @@ Below are the changes users have seen on the way to it, newest first.
 
 ### 2026-12-31: Rooms beside a column have the right area
 
-- Where a column that bounds rooms stands in a wall, the rooms on both sides end at it. Before, a room could run on through the column into the next one, and both read the area of the two together, or a room's area could leave the column out. Areas in your projects can change for it.
+- Where a column that bounds rooms stands in a wall, the rooms on both sides end at it. Before, a room could run on through the column into the next one, and both read the area of the two together, or a room's area could leave the column out. Areas in your projects may change.
 
 ### 2026-12-31: A viewer for phones and tablets
 
