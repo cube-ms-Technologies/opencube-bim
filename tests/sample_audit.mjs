@@ -10,6 +10,7 @@
 //   steel          both ends of a beam or a brace are at something, and none reaches out past a roof
 //   glazing        no bar of it is inside a column
 //   chairs         one at a table faces it
+//   rooms          each has an area of its own: none runs on into the next one, and reads the area of both
 import './harness.mjs';
 import { away, corners, gap, samples, solidsOf, sub, within } from './samples/solids.mjs';
 
@@ -128,6 +129,14 @@ function check({ name, doc, regen }) {
     if (t && G.dot(front, G.norm(G.sub(mid(t), c))) < 0.3) away2.push(told(it));
   }
   say(away2, 'chairs at a table face it');
+
+  // ---------------------------------------------------------------- rooms
+  const areas = new Map(), shared = [];
+  for (const r of doc.byCat('room')) {
+    const { shape, area } = regen.get(r.id), first = shape && areas.get(shape);
+    if (first) shared.push(`${r.number} ${r.name}, one with ${first.number} ${first.name} (${Math.round(area / 1e6)} m2)`); else areas.set(shape, r);
+  }
+  say(shared, 'every room has an area of its own');
   void sub;
 }
 

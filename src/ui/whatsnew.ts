@@ -35,6 +35,9 @@ const text = (t: Text): string => (typeof t === 'function' ? t() : t);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]. Those of November 2026 are in whatsnewOlder.ts.
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2026-12-31-rooms-at-columns', date: '2026-12-31', title: 'Rooms beside a column have the right area', count: 1, notes: [
+    [0, 'Where a column that bounds rooms stands in a wall, the rooms on both sides end at it. Before, a room could run on through the column into'
+      + ' the next one, and both read the area of the two together, or a room\'s area could leave the column out. Areas in your projects may change.']] },
   { id: '2026-12-31-viewer-on-phones', date: '2026-12-31', title: 'A viewer for phones and tablets', count: 3, notes: [
     [0, () => `${APP_NAME} is made for laptops and desktops, and now says so on a phone or a tablet. There it opens as a viewer: open a sample or a`
       + ' file, turn the model with one finger, move and zoom with two, and tap an element for its details. You can cut the building open, measure,'
