@@ -697,12 +697,12 @@ export const files: FileManager = {
     if (!doc) return;
     clearTimeout(this.autosaveTimer);
     if (this.copyRefused === doc) return; // (too large for this browser to keep: said once)
-    const key = autosaveKey(doc.session), at = doc.epoch; // (what changes while it is written is not in it)
+    const key = autosaveKey(doc.session), log = this.changeLog(doc);
+    const there = log.key === key && log.large && (await this.autosaves()).some((a) => a.key === key); // (another tab may have taken it over)
+    const at = doc.epoch, ops = log.sets.reduce((n, s) => n + s.ops.length, 0); // (what changes from here on, while it is written, is not in it)
     const info = { title: doc.info.name, user: doc.user, seq: doc.seq, time: Date.now(), elements: doc.c.elements.size, unsaved: doc.dirty, project: projectId(doc), number: doc.info.number, client: doc.info.client };
-    const log = this.changeLog(doc);
-    const ops = log.sets.reduce((n, s) => n + s.ops.length, 0);
-    if (log.key === key && log.large && !log.broken && log.sets.length <= LOG_MAX && ops <= LOG_OPS_MAX && !log.sets.some((s) => s.ops.some((op) => op.coll === 'assets')) && (await this.autosaves()).some((a) => a.key === key)) {
-      // a large project: only what changed since its snapshot (a new one for a blob added, which it carries, and where another tab took it over)
+    if (there && !log.broken && log.sets.length <= LOG_MAX && ops <= LOG_OPS_MAX && !log.sets.some((s) => s.ops.some((op) => op.coll === 'assets'))) {
+      // a large project: only what changed since its snapshot (a blob added makes a new snapshot: it carries the data)
       const sets = log.sets.splice(0);
       if (sets.length) {
         try { await store.appendChanges(key, sets.map((s) => ({ seq: ++log.seq, name: s.name, ops: s.ops }))); } catch (e) { log.broken = true; throw e; }

@@ -143,6 +143,16 @@ const fakeIDB = () => {
   await files.autosaveNow();
   const anew = await files.store.load(key);
   ok(!!anew?.snapshot && !!autosaveJSON(anew).elements[last] && !files.autosavePending(), 'one whose autosave another tab took over is kept whole at the next edit');
+  // a picture that comes in while an autosave looks whether its copy is still there: the picture itself is kept, not only that there is one
+  const list = files.autosaves;
+  let hash;
+  files.autosaves = function () { files.autosaves = list; doc.run('Picture', () => { hash = doc.addAsset('data:image/png;base64,AAAA'); }); return list.call(this); };
+  doc.run('Wall E', () => wall(16000));
+  await files.autosaveNow();
+  await files.autosaveNow();
+  files.autosaves = list;
+  const pictured = autosaveJSON(await files.store.load(key));
+  ok(!!hash && !!pictured.assets?.[hash] && !!pictured.blobs?.[hash], 'a picture added while an autosave of it is being written is in the next one, with its data');
   ok(going, 'Recent projects not kept does not stop what was asked (a new project, another opened)');
   delete globalThis.indexedDB;
 }
