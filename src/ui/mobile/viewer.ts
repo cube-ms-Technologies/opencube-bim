@@ -17,6 +17,7 @@ import { byId } from '../dom.js';
 import { h } from '../widgets.js';
 import { autosaveKey } from '../recent.js';
 import { savePrefs } from '../theme.js';
+import { endTour } from '../tour.js';
 import { chooseEditor, setViewing, viewing } from '../device.js';
 import { bareViews } from '../../views/grips3d.js';
 import { startBack } from './back.js';
@@ -76,6 +77,7 @@ async function overTheEditor() {
   }
   arrangement = app.doc ? { doc: app.doc, layout: shell().win.snapshot(), cams: new Map(app.cams) } : null;
   if (shell().activeView?.temp) shell().setTemp(null); // (hidden for a while in the editor: the viewer says what is hidden in it)
+  endTour(); // (its card would lie over the viewer, and speak of tools that are not there)
   chooseEditor(false);
   savePrefs();
   try { await enter(); } catch (e) { lift(); throw e; }

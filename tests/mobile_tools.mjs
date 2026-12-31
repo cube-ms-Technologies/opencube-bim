@@ -186,7 +186,7 @@ try {
       return [];
     });
     const wide = await page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return { target: v.target.toArray(), pos: v.camPos.toArray(), size: v.size }; });
-    for (const busy of [0, 400]) {
+    for (const [taps, gap, busy] of [[2, 50, 0], [2, 50, 400], [3, 120, 0]]) {
       // (a heavy model keeps a phone busy with every picture: it hears of the second tap when the sheet has been there for a while)
       await page.evaluate((c) => { const v = window.opencubeApp.ui.activeView; v.restoreCam(c); v.schedule(true); }, wide);
       await page.waitForTimeout(420);
@@ -196,9 +196,9 @@ try {
         v.render = function (...given) { const r = real.apply(this, given); for (const t = performance.now(); performance.now() - t < ms;) { /* busy */ } return r; };
       }, busy);
       const sent = [];
-      for (const touchPoints of [[{ x, y }], [], [{ x, y }], []]) {
-        sent.push(finger.send('Input.dispatchTouchEvent', { type: touchPoints.length ? 'touchStart' : 'touchEnd', touchPoints }));
-        await page.waitForTimeout(50);
+      for (let i = 0; i < taps * 2; i++) {
+        sent.push(finger.send('Input.dispatchTouchEvent', i % 2 ? { type: 'touchEnd', touchPoints: [] } : { type: 'touchStart', touchPoints: [{ x, y }] }));
+        await page.waitForTimeout(gap);
       }
       await Promise.all(sent);
       await page.waitForTimeout(420);
@@ -208,7 +208,7 @@ try {
         delete v.render;
         return [[...selection], !!over.closest('.mv-details'), v.size < was * 0.8, document.querySelectorAll('.mv-hid').length];
       }, [x, y, wide.size]);
-      is(twice, [[id], true, true, 0], `two taps where the sheet comes up zoom to what is under it, and press nothing on the sheet${busy ? ', however late a busy phone hears of the second' : ''}`);
+      is(twice, [[id], true, true, 0], `${taps > 2 ? 'three' : 'two'} taps where the sheet comes up zoom to what is under it, and press nothing on the sheet${busy ? ', however late a busy phone hears of the second' : ''}`);
       await press('.mv-details .mv-x');
     }
     is(await page.locator('.mv-details').count(), 0, 'which can be pressed a moment later');

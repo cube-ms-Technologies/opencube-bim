@@ -93,7 +93,7 @@ function show(at: Pick) {
     const taken = (e: PointerEvent | MouseEvent) => {
       if (e.type === 'pointerdown') {
         second = e.timeStamp - last.t < TWICE && Math.hypot(e.clientX - last.x, e.clientY - last.y) < NEAR;
-        if (!second) last.t = -Infinity; // (another press came between)
+        last.t = second ? e.timeStamp : -Infinity; // (a third tap goes the way of the second; after another press none does)
       }
       if (!second) return;
       e.preventDefault(); e.stopPropagation();

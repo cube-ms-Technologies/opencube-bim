@@ -280,6 +280,11 @@ try {
     return [pending, on(), JSON.stringify(kept).includes('While it is written')];
   }), [true, true, true], 'nor is one made while the one before it was being kept');
   await goOut();
+  await page.evaluate(async () => { window.opencubeApp.prefs.setUp = true; await (await import('/src/ui/tour.js')).takeTour(); });
+  await page.locator('#tour .tr-card').waitFor();
+  await goIn();
+  is(await page.locator('#tour').count(), 0, 'the tour of the editor ends where the viewer begins');
+  await goOut();
   is(await page.evaluate(async () => {
     const app = window.opencubeApp, { files, doc } = app;
     files.autosaves = async () => []; // (a browser with its storage off, or one that let go of it: it takes everything, and has nothing)
