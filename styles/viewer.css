@@ -63,6 +63,15 @@ body.viewing {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+/* (while the page itself is enlarged, one finger moves it, and over a model two do: src/ui/mobile/touch.js) */
+.mv-large .viewing .view-canvas.overlay {
+  touch-action: pinch-zoom;
+}
+.mv-large body.viewing,
+.mv-large .viewing .mvh,
+.mv-large .viewing .mv-body {
+  overscroll-behavior: auto;
+}
 /* (how far a large model has got: in the middle of the empty screen, on as many lines as it takes) */
 .viewing .v3d-building {
   top: 50%;
@@ -95,6 +104,10 @@ body.viewing {
 }
 .viewing .dialog-body {
   font-size: 15px;
+}
+/* (a phone's browser enlarges the page for a field with smaller text in it, and leaves it so) */
+.viewing .dialog :is(input, textarea, select, #fb-details) {
+  font-size: 16px;
 }
 .viewing .dialog-head button {
   width: 44px;
@@ -401,8 +414,8 @@ body.viewing {
   color: #fff;
 }
 
-/* (sideways there is little height: the bar is lower, with each name beside its picture) */
-@media (max-height: 480px) {
+/* (sideways there is little height: the bar is lower, with each name beside its picture, where it is wide enough for that) */
+@media (max-height: 480px) and (min-width: 400px) {
   [data-tools="bar"] .mv-tools {
     height: 56px;
     padding: 4px;
@@ -415,6 +428,8 @@ body.viewing {
   [data-tools="bar"] .mv-panel {
     bottom: calc(var(--mv-b) + 64px);
   }
+}
+@media (max-height: 480px) {
   [data-tools="column"] .mv-tools {
     top: calc(var(--mv-t) + 58px);
     transform: none;
@@ -450,6 +465,7 @@ body.viewing {
   background: var(--panel);
   box-shadow: 0 -10px 34px rgba(14, 30, 51, 0.22);
   pointer-events: auto;
+  touch-action: manipulation; /* (two taps on it do not enlarge the page) */
   transition: transform 200ms ease;
 }
 .mv-sheet.pulled {

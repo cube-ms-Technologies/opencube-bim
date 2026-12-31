@@ -19,7 +19,7 @@ import { startLight } from './layers.js';
 import { fit } from './sight.js';
 import { openMenu } from './menu.js';
 import { syncBack } from './back.js';
-import { listen } from './touch.js';
+import { listen, wholePage } from './touch.js';
 import { HOUSE, TOOLBOX } from './pictures.js';
 import type { ViewController } from '../../tools/tool.js';
 import type { MobileTool } from './types.js';
@@ -163,6 +163,12 @@ export function drawTools(): void {
   if (focus) box.querySelector<HTMLElement>(`[data-tool="${focus}"]`)?.focus({ preventScroll: true });
 }
 
+/** Call `run` on an event of the page's. Returns what stops it. */
+function hear(at: EventTarget, type: string, run: () => void): () => void {
+  at.addEventListener(type, run);
+  return () => at.removeEventListener(type, run);
+}
+
 /** Show the stage in `root`, with the model that is open. `home`: the house was pressed. */
 export function showStage(root: HTMLElement, home: () => void): void {
   hideStage();
@@ -178,16 +184,24 @@ export function showStage(root: HTMLElement, home: () => void): void {
   const host = byId('view-host');
   const deaf = listen(host, {
     view: currentView,
-    tap(x, y) {
+    tap(x, y, t) {
       hush();
       if (listed) { listed = false; drawTools(); return; }
-      if (!on?.tool.tap?.(x, y)) tapped(x, y);
+      if (!on?.tool.tap?.(x, y)) tapped(x, y, t);
     },
-    twice(x, y) { if (!on?.tool.tap?.(x, y)) zoomTo(x, y); },
+    twice(x, y, t) { if (!on?.tool.tap) zoomTo(x, y, t); }, // (a tool that is tapped with, Measure, takes two such as one)
     drag: (dx, dy) => !!on?.tool.drag?.(dx, dy),
   });
-  window.addEventListener('resize', turned);
-  stage = { el, name, panel, tools, note, off: [deaf, app.bus.on('viewactivate', refreshStage), () => window.removeEventListener('resize', turned)] };
+  // (looked at again: a phone may have taken the picture away meanwhile, with the graphics it was made with)
+  const again = () => { if (document.visibilityState === 'visible') currentView()?.schedule?.(true); };
+  stage = {
+    el, name, panel, tools, note,
+    off: [
+      deaf, app.bus.on('viewactivate', refreshStage), hear(window, 'resize', turned),
+      hear(document, 'visibilitychange', again), hear(window, 'pageshow', again),
+    ],
+  };
+  wholePage();
   refreshStage();
   frameOnce(); // (in what the bar and the tools leave of the screen)
   drawHidden(); // (as it was, where the model was left for the first page)

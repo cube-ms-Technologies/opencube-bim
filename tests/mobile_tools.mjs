@@ -9,7 +9,8 @@
 //   Cut        a storey, or any height by the slider, clips the view; Whole, or another view, shows all of it again
 //   Measure    two taps catch on corners and give the true length, in 3D and in a plan
 //   Walk       the pad walks, a finger looks round, a storey is gone to, and the camera is put back afterwards
-//   details    what a tap picks, its figures and all its values as plain text; Hide, Isolate and Zoom
+//   details    what a tap picks, its figures and all its values as plain text; Hide, Isolate and Zoom. A double tap zooms,
+//              also where the sheet of the first of its taps has come up under the finger
 // Nothing of it changes the project, which is the same to the letter afterwards.
 // It needs Playwright with Chromium, and Python 3; without them it says so and is skipped.
 import net from 'node:net';
@@ -152,11 +153,69 @@ try {
     is(said, [false, 0, ['1 element hidden']], 'Hide takes it away, with its sheet');
     await press('.mv-hid');
     is(await shown(), whole, 'and the button over the view brings it back');
-    const sky = await spot();
+    const sky = await spot(), wall = await spot('wall');
     await tap(...roof);
+    // (two taps of which the first only closed the list of tools: it picked nothing, so the second is for what is under it)
+    const near = await page.evaluate(async ([x, y]) => {
+      const v = window.opencubeApp.ui.activeView, was = { target: v.target.toArray(), pos: v.camPos.toArray(), size: v.size }, { id } = v.candidatesAt(x, y)[0];
+      (await import('/src/ui/mobile/details.js')).zoomTo(x, y, performance.now() + 1000);
+      const got = v.size;
+      (await import('/src/ui/mobile/sight.js')).fit(v, [id]);
+      const want = v.size;
+      v.restoreCam(was);
+      v.saveCamera();
+      v.schedule(true);
+      return [got, want, was.size].map((n) => Math.round(n * 1000));
+    }, wall);
+    ok(near[0] === near[1] && near[0] !== near[2], `a double tap away from the thing whose details are open zooms to what is there (${near.join(', ')} mm)`);
+    await drawn();
     await tap(...sky);
     const after = await page.evaluate(() => [window.opencubeApp.selection.size, !!document.querySelector('.mv-details')]);
     is(after, [0, false], 'a tap beside the model closes the sheet and lets go');
+    // held sideways the sheet comes up at the side, over a part of the model: two taps there are for the model
+    const stood = await page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return { target: v.target.toArray(), pos: v.camPos.toArray(), size: v.size }; });
+    await page.setViewportSize({ width: size.height, height: size.width });
+    await page.waitForTimeout(420);
+    await drawn();
+    const [x, y, id] = await page.evaluate(() => {
+      const { doc, ui } = window.opencubeApp;
+      for (let y1 = 170; y1 < 250; y1 += 4) for (let x1 = 600; x1 > 460; x1 -= 4) {
+        const e = ui.activeView.candidatesAt(x1, y1)[0]?.id;
+        if (['wall', 'window', 'door', 'column'].includes(doc.el(e)?.cat)) return [x1, y1, e];
+      }
+      return [];
+    });
+    const wide = await page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return { target: v.target.toArray(), pos: v.camPos.toArray(), size: v.size }; });
+    for (const [taps, gap, busy] of [[2, 50, 0], [2, 50, 400], [3, 120, 0]]) {
+      // (a heavy model keeps a phone busy with every picture: it hears of the second tap when the sheet has been there for a while)
+      await page.evaluate((c) => { const v = window.opencubeApp.ui.activeView; v.restoreCam(c); v.schedule(true); }, wide);
+      await page.waitForTimeout(420);
+      await drawn();
+      await page.evaluate((ms) => {
+        const v = window.opencubeApp.ui.activeView, real = Object.getPrototypeOf(v).render;
+        v.render = function (...given) { const r = real.apply(this, given); for (const t = performance.now(); performance.now() - t < ms;) { /* busy */ } return r; };
+      }, busy);
+      const sent = [];
+      for (let i = 0; i < taps * 2; i++) {
+        sent.push(finger.send('Input.dispatchTouchEvent', i % 2 ? { type: 'touchEnd', touchPoints: [] } : { type: 'touchStart', touchPoints: [{ x, y }] }));
+        await page.waitForTimeout(gap);
+      }
+      await Promise.all(sent);
+      await page.waitForTimeout(420);
+      await drawn();
+      const twice = await page.evaluate(([x1, y1, was]) => {
+        const { selection, ui } = window.opencubeApp, v = ui.activeView, over = document.elementFromPoint(x1, y1);
+        delete v.render;
+        return [[...selection], !!over.closest('.mv-details'), v.size < was * 0.8, document.querySelectorAll('.mv-hid').length];
+      }, [x, y, wide.size]);
+      is(twice, [[id], true, true, 0], `${taps > 2 ? 'three' : 'two'} taps where the sheet comes up zoom to what is under it, and press nothing on the sheet${busy ? ', however late a busy phone hears of the second' : ''}`);
+      await press('.mv-details .mv-x');
+    }
+    is(await page.locator('.mv-details').count(), 0, 'which can be pressed a moment later');
+    await page.setViewportSize(size);
+    await page.waitForTimeout(420);
+    await page.evaluate((c) => { const v = window.opencubeApp.ui.activeView; v.restoreCam(c); v.saveCamera(); v.schedule(true); }, stood);
+    await drawn();
   }
 
   // ---------------------------------------------------------------- Layers

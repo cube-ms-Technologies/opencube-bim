@@ -169,6 +169,16 @@ try {
   await fingers({ 0: on }); await fingers({});
   is((await phone.calls()).map((c) => c[0]), ['tap'], 'and a third is a first one again');
   await page.waitForTimeout(350);
+  await page.evaluate(([x, y]) => {
+    const host = document.getElementById('view-host'), kind = (type) => new PointerEvent(type, { pointerId: 9, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true });
+    const all = ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'].map(kind), to = host.querySelector('canvas');
+    for (const [i, e] of all.entries()) {
+      if (i === 2) for (const t = performance.now(); performance.now() - t < 400;) { /* the page is busy with the first */ }
+      to.dispatchEvent(e);
+    }
+  }, on);
+  is((await phone.calls()).map((c) => c[0]), ['tap', 'twice'], 'two at once are one double tap however late a busy page hears of the second');
+  await page.waitForTimeout(350);
   await fingers({ 0: on }); await fingers({}); await fingers({ 0: [on[0] + 60, on[1]] }); await fingers({});
   is((await phone.calls()).map((c) => c[0]), ['tap', 'tap'], 'two at different spots are two');
   is(await page.evaluate(() => [window.opencubeApp.selection.size, document.querySelectorAll('.menu, .modal-back').length]), [0, 0], "and the editor's own handling picked nothing and opened nothing");

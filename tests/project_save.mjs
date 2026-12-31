@@ -4,7 +4,8 @@
 // Saving a project (src/ui/files.js), and what this browser keeps of it (src/kernel/store.js):
 //   opened    a project opened while another is still being saved keeps its own file
 //   refused   a write the browser refuses (its storage full) fails, where it was taken as done: the
-//             autosave of a large project then writes a snapshot, and gives back the project as it was;
+//             autosave of a large project then writes a snapshot, and gives back the project as it was (as it does
+//             where another tab took its autosave over);
 //             the user is told once, with what to do, not at every autosave (nor by an error left unheard)
 //   recent    two projects of one name are two entries of Recent projects; one kept again (saved, or
 //             opened from there) replaces its own
@@ -132,6 +133,26 @@ const fakeIDB = () => {
   full = false;
   ok(heard.every(Boolean) && said.length === 2, 'and again when it fails after one was written');
   console.warn = warn; app.ui.toast = toast;
+  // another tab goes on with it, and takes this autosave over: from then on it is kept whole again, not as changes to a copy that is gone
+  await files.autosaveNow();
+  const key = `autosave:${doc.session}`;
+  for (const k of [key, `${key}/changes`]) await kv.delete(k);
+  await files.listAutosave(key, null);
+  let last;
+  doc.run('Wall D', () => { last = wall(12000); });
+  await files.autosaveNow();
+  const anew = await files.store.load(key);
+  ok(!!anew?.snapshot && !!autosaveJSON(anew).elements[last] && !files.autosavePending(), 'one whose autosave another tab took over is kept whole at the next edit');
+  // a picture that comes in while an autosave looks whether its copy is still there: the picture itself is kept, not only that there is one
+  const list = files.autosaves;
+  let hash;
+  files.autosaves = function () { files.autosaves = list; doc.run('Picture', () => { hash = doc.addAsset('data:image/png;base64,AAAA'); }); return list.call(this); };
+  doc.run('Wall E', () => wall(16000));
+  await files.autosaveNow();
+  await files.autosaveNow();
+  files.autosaves = list;
+  const pictured = autosaveJSON(await files.store.load(key));
+  ok(!!hash && !!pictured.assets?.[hash] && !!pictured.blobs?.[hash], 'a picture added while an autosave of it is being written is in the next one, with its data');
   ok(going, 'Recent projects not kept does not stop what was asked (a new project, another opened)');
   delete globalThis.indexedDB;
 }

@@ -22,7 +22,7 @@ import { storageKey } from '../kernel/namespace.js';
 import { UNFILLED } from '../model/template.js';
 import { APP_NAME, branding, COMMIT, cubeTile, sourceOf, startArt, themeNames, uiIcon, VERSION } from './brand.js';
 import { once } from './busy.js';
-import { viewing } from './device.js';
+import { chooseEditor, viewerIsFor, viewing } from './device.js';
 import { byId } from './dom.js';
 import { initPictures, pictureOf, takePicture, tidyPictures } from './pictures.js';
 import { fmtWhen, projectId } from './recent.js';
@@ -236,6 +236,27 @@ const tour = () => once(() => {
   return takeTour();
 });
 
+/**
+ * On a phone or a tablet, the way back to the viewer that it starts in (src/ui/mobile/viewer.js): the File menu, which has
+ * it too, is behind this screen. With nothing open there is nothing to lose, and the page starts there afresh.
+ */
+function toViewer(): HTMLElement | null {
+  if (!viewerIsFor()) return null;
+  const go = () => once(async () => {
+    if (app.doc) {
+      button.disabled = true;
+      // (this screen stays until the viewer is there: a second tap would press what is under it in the editor)
+      try { await (await import('./mobile/viewer.js')).enterViewer(); } finally { closeStartScreen(); }
+      return;
+    }
+    chooseEditor(false);
+    host?.savePrefs();
+    location.reload();
+  });
+  const button = h('button', { type: 'button', class: 'btn', 'data-do': 'viewer', onclick: go }, icon(uiIcon('back', 18)), 'Back to the Viewer');
+  return h('div', { class: 'ss-viewer' }, h('p', {}, 'This is the full editor. It is made for a large screen, a mouse and a keyboard.'), button);
+}
+
 /** What someone new is offered first: the tour, and the sample models there are to look around in. */
 function hero(): HTMLElement {
   const some = starterList().length > 0;
@@ -413,7 +434,8 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
   // (over an open project, the work in it that is in no file is asked about first, as everywhere)
   const discard = () => app.files.confirmDiscard();
   const make = () => app.files.newProject(), open = () => app.files.open();
-  const B = branding(), samples = starterList().length;
+  const B = branding(), samples = starterList().length, viewer = toViewer();
+  if (viewer) main.append(viewer);
   if (back) {
     const last = app.doc ? null : kept[0], rest = app.doc ? kept : kept.slice(1);
     main.classList.add('ss-back');
@@ -434,5 +456,5 @@ async function fill(main: HTMLElement, stopped: ReadonlySet<string>) {
   }
   void tidyPictures().catch((e: unknown) => console.warn('start screen: the pictures could not be tidied', e));
   main.removeAttribute('aria-busy');
-  if (!busyWithDialog()) main.querySelector<HTMLElement>('[data-do=continue]')?.focus();
+  if (!busyWithDialog()) main.querySelector<HTMLElement>('[data-do=continue]')?.focus({ preventScroll: !!viewer }); // (the way back stays in sight)
 }

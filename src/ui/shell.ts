@@ -33,7 +33,7 @@ import type { Bbox, Tool } from '../tools/tool.js';
 import type { DisplayList, SectionGeometry } from '../views/display.js';
 import type { Walk } from '../views/walk.js';
 import { keyNow, keysOf, keyTip } from './controls.js';
-import { viewing } from './device.js';
+import { device, viewing } from './device.js';
 
 // (the page's own elements: they are there from the start)
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -618,7 +618,8 @@ export class Shell {
     t.className = `toast ${kind}`;
     t.textContent = msg;
     document.body.appendChild(t);
-    setTimeout(() => t.remove(), kind === 'err' ? 4200 : 2800);
+    // (a phone has it over the thing it is about, and nothing else says it there: long enough to be read)
+    setTimeout(() => t.remove(), Math.max(kind === 'err' ? 4200 : 2800, kind && device() !== 'computer' ? 2600 + msg.length * 40 : 0));
   }
 
   // Inline editor at a screen point inside the active view.

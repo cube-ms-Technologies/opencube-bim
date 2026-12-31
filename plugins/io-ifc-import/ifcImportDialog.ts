@@ -63,6 +63,9 @@ export function failureText(msg = '') {
   if (/memory|allocation failed|out of bounds|Aborted\(OOM\)|Invalid array length/i.test(msg)) {
     return `The browser ran out of memory reading this file (${msg}). Close other tabs that have large models open and try again, import the file into a project of its own, or ask for the model split by storey or zone.`;
   }
+  if (/dynamically imported module|importing a module script failed|fetching of the wasm|^(failed to fetch|load failed|networkerror)/i.test(msg)) {
+    return 'A part of the app did not arrive. Check the connection and try again, or load the page again.';
+  }
   return msg || 'The file could not be read.';
 }
 
@@ -241,7 +244,7 @@ export async function openIFCFile(given?: File | null, handle: FileSystemFileHan
   } catch (err) {
     clearOpening();
     releaseWebIFC();
-    shell().toast(`Could not open ${file.name}: ${(err as Error).message}`, 'err');
+    shell().toast(`Could not open ${file.name}: ${failureText((err as Error).message)}`, 'err');
     return;
   }
   if (!project) { clearOpening(); releaseWebIFC(); bytes = null; await (asks ? importIFCDialog(file) : openToLook(file)); return; }
