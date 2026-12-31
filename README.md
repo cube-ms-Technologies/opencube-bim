@@ -30,6 +30,8 @@ compile while you work on it.
 
 ## What you can do with it
 
+<img src="docs/images/features.svg" alt="What it does: model in 3D, draw from the model, openBIM exchange, schedules and print, plugins, runs in the browser" width="100%">
+
 - **Model a building.** Walls, doors, windows, slabs, roofs, stairs, ramps, railings and glazed facades; columns, beams and
   foundations; ducts, pipes, cable trays and the equipment they serve; terrain, parking and early massing studies.
 - **Draw from the model.** Plans, sections and elevations are views of the one model, so a change shows in all of them.
@@ -40,6 +42,18 @@ compile while you work on it.
 - **Walk through it.** Go round the building at eye level, or cut it open with a clip zone.
 - **Add to it.** Every feature is a plugin, and yours can add classes, tools, views and exporters the same way.
 
+## Working in it
+
+Several views are open at once and show the same model. Pick a wall in a plan and it is picked in 3D too; its length,
+type and other properties are in the Properties panel, and grips and dimensions on the drawing change it in place. The
+Project Explorer lists every view, schedule and type. Views and panels are tabs that can be dragged side by side.
+
+<img src="docs/images/screen-office-dark.webp" alt="The editor in its dark theme with the sample office: a wall selected in the plan and in 3D, its properties, and the room schedule" width="100%">
+
+Your first project asks how you like to work: where the tools are, light or dark, what the mouse does, and whether
+shortcuts are two letters or one. File > Set Up the Interface asks again at any time, and a tour of six short steps
+shows someone new round the window. Shortcuts of your own can be set, exported and brought to another computer.
+
 ## Sample models
 
 Three buildings to look around in and to change, each with its architecture, structure and building services, and its
@@ -47,15 +61,27 @@ plans, sections and schedules. The start screen offers them, and so does File > 
 
 <table>
   <tr>
-    <td width="33%" align="center"><img src="docs/images/sample-office.webp" alt="The sample office" width="100%"><br><b>Office</b><br><sub>about 300 elements</sub></td>
-    <td width="33%" align="center"><img src="docs/images/sample-clinic.webp" alt="The sample clinic" width="100%"><br><b>Clinic</b><br><sub>about 4,000 elements</sub></td>
-    <td width="33%" align="center"><img src="docs/images/sample-hospital.webp" alt="The sample hospital" width="100%"><br><b>Hospital</b><br><sub>about 18,000 elements</sub></td>
+    <td width="33%" align="center"><img src="docs/images/sample-office.webp" alt="Office: about 300 elements" width="100%"><br><b>Office</b><br><sub>about 300 elements</sub></td>
+    <td width="33%" align="center"><img src="docs/images/sample-clinic.webp" alt="Clinic: about 4,000 elements" width="100%"><br><b>Clinic</b><br><sub>about 4,000 elements</sub></td>
+    <td width="33%" align="center"><img src="docs/images/sample-hospital.webp" alt="Hospital: about 18,000 elements" width="100%"><br><b>Hospital</b><br><sub>about 18,000 elements</sub></td>
   </tr>
 </table>
 
 The office is the quickest to open and the easiest to learn on. The clinic is a good first look at dense building
 services. The hospital has seven levels, from a plant basement to a helipad, and shows how the app does with a large model:
 it takes a few seconds to appear.
+
+The clinic and the hospital have views set up for one trade at a time. In the hospital, one shows the concrete frame on
+its foundations with the steel of the entrance and the helipad, and another the ducts, pipes and cable trays of every
+floor. Walk takes you to the front door and in, up the stairs and through the wards.
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/images/sample-hospital-structure.webp" alt="Structure: foundations, frame and helipad" width="100%"><br><b>Structure</b><br><sub>foundations, frame and helipad</sub></td>
+    <td width="33%" align="center"><img src="docs/images/sample-hospital-services.webp" alt="Services: air, water and power" width="100%"><br><b>Services</b><br><sub>air, water and power</sub></td>
+    <td width="33%" align="center"><img src="docs/images/sample-hospital-entrance.webp" alt="Entrance: on a walk through the model" width="100%"><br><b>Entrance</b><br><sub>on a walk through the model</sub></td>
+  </tr>
+</table>
 
 ## Running it
 
@@ -78,17 +104,16 @@ The interface is in English only, for now.
 
 ### On a phone or a tablet
 
-<p align="center">
-  <img src="docs/images/screens-phone.webp" alt="The viewer on a phone: the details of the green roof, the office cut open at a storey, and a walk to the clinic" width="60%">
-</p>
-
 The app is made for laptops and desktops, and says so the first time it is opened on a phone or a tablet. There it is a
 viewer: open a sample model or a file, turn it with one finger, move and zoom with two, and tap an element to read its
 sizes and properties. It cuts the building open at any height, measures between two points, walks through it, and shows
-its plans, sections and elevations. Nothing in it changes the project. The tools are in a bar along the bottom, behind one
-round button, or in a column at the side: Tool position, in its menu. The menu also opens the full editor on the same
-screen, and the main menu there goes back to the viewer. With `?viewer` at the end of the address a computer shows the
-viewer too, and with `?nostart` a phone opens the editor.
+its plans, sections and elevations. Nothing in it changes the project.
+
+<img src="docs/images/screens-phone.webp" alt="The viewer on a phone: its first page, the details of the green roof, the office cut open at a storey, and a walk to the clinic" width="100%">
+
+The tools are in a bar along the bottom, behind one round button, or in a column at the side: Tool position, in its menu.
+The menu also opens the full editor on the same screen, and the main menu there goes back to the viewer. With `?viewer` at
+the end of the address a computer shows the viewer too, and with `?nostart` a phone opens the editor.
 
 ## How it is made
 
