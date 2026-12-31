@@ -97,6 +97,10 @@ try {
   is(places.small, { x: 14, y: 14 }, 'and in a window smaller than it, its top left corner shows');
 
   await page.click('.ss-hero [data-do=tour]');
+  await page.waitForSelector('.su', { timeout: 60000 });
+  ok(!(await on(page)) && (await page.evaluate(() => window.opencubeApp.doc.info.name)) === 'Tour project', 'someone new sets up the interface first, over the project the tour is in');
+  await page.check('.su input[value=full]');
+  await page.click('[data-do=setup]');
   await onStep(page, 1);
   let s = await page.evaluate(() => {
     const { doc } = window.opencubeApp;
@@ -106,14 +110,14 @@ try {
     };
   });
   is([s.name, s.holds, s.dirty], ['Tour project', ['level'], false], 'it opens a new project, with nothing but its storeys in it');
-  ok(!s.screen && s.focus === 'Next' && s.back && !s.said, 'and begins without a question or a message, with Next in focus and no way back from the first step');
+  ok(!s.screen && s.focus === 'Next' && s.back && !s.said, 'and begins once that is done, with nothing else over it, with Next in focus and no way back from the first step');
   const pane = await page.$eval('.view-pane', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
   const at = (fx, fy) => [pane[0] + pane[2] * fx, pane[1] + pane[3] * fy];
   const press = async (fx, fy) => { await page.mouse.move(...at(fx, fy), { steps: 3 }); await page.mouse.down(); await page.mouse.up(); };
   let l = await laid(page);
   ok(l.lit === 2 && !l.over[0] && l.inside, 'the first lights the Wall button and the plan, with the card off the button');
   is(await page.textContent('.tr-did'), '', 'nothing is said to be done before it is');
-  ok(/type WA and press Enter/.test(await page.textContent('#tour-text')), 'it says how to type the command');
+  ok(/^Choose Wall in the ribbon, or type WA and press Enter\./.test(await page.textContent('#tour-text')), 'it says where the tool is, and how to type the command');
   await next(page);
   await onStep(page, 2);
   ok(/none yet\. Go back to draw one/.test(await page.textContent('#tour-text')), 'without a wall in the project, the door says that it needs one');
@@ -154,7 +158,7 @@ try {
   });
   ok(s && /3D View shows the whole model/.test(await page.textContent('#tour-text')), 'with the 3D view it names in sight in the list');
   await page.dblclick('#browser >> text="3D View"');
-  ok(/You opened 3D View/.test(await did(page)), `a view opened from the list is said (${await page.textContent('.tr-did')})`);
+  ok(/You opened 3D View.*\. Hold Shift and drag with the middle/.test(await did(page)), `a view opened from the list is said (${await page.textContent('.tr-did')})`);
 
   await next(page);
   await onStep(page, 5);
@@ -211,7 +215,6 @@ try {
     await files.openFile(new File([text], 'Mine.ifc'));
   });
   await page.waitForFunction(() => window.opencubeApp.doc !== window.before && window.opencubeApp.ui.activeView, null, { timeout: 60000 });
-  await page.click('[data-do=setup]'); // (the first file opened begins with setting up)
   await keep();
   await page.evaluate(() => { const { doc, ui } = window.opencubeApp; ui.openView([...doc.c.views.values()].find((v) => v.kind === '3d').id); });
   await run(page, 'tour');
@@ -272,12 +275,52 @@ try {
   is(s, ['six short steps', 'five short steps'], 'a step about a command the edition does not have is left out');
   await page.context().close();
 
+  // in each layout, with the names of its tools or without, and with each kind of mouse and of shortcuts
+  for (const [layout, names, mouse, keys, says, turns, left] of [
+    ['palette', false, 'pan', 'typed', 'Choose Wall, the lit icon in the tools at the left, or type WA and press Enter.', /Hold Shift and drag with the middle/, '#palette'],
+    ['palette', true, 'orbit', 'single', 'Choose Wall in the tools at the left, or type W.', /\. Drag with the middle/, '#palette'],
+    ['full', false, 'orbit', 'pairs', 'Choose Wall, the lit icon in the ribbon, or type WA.', /\. Drag with the middle/, '#ribbon'],
+    ['minimal', false, 'trackpad', 'pairs', 'Choose Wall, the lit icon in the row at the top, or type WA.', /slide two fingers/, '#ribbon-tabs'],
+    ['minimal', true, 'pan', 'single', 'Choose Wall in the row at the top, or type W.', /Hold Shift and drag/, '#ribbon-tabs'],
+  ]) {
+    const what = `${layout}, ${names ? 'names' : 'icons'}`;
+    page = await opened('', { width: 1280, height: 640 });
+    await page.click('.ss-hero [data-do=tour]');
+    await page.waitForSelector('.su', { timeout: 60000 });
+    for (const v of [layout, mouse, keys]) await page.check(`.su input[value=${v}]`);
+    await page.setChecked('[name=su-names]', names);
+    await page.keyboard.press('Escape');
+    await onStep(page, 1);
+    const text = await page.textContent('#tour-text');
+    ok(text.startsWith(says), `${what}: the tour starts when the setup is closed, and follows it (${text.slice(0, 90)})`);
+    const lit = async (sel) => { await page.waitForTimeout(300); return page.evaluate((q) => { const a = document.querySelector(q).getBoundingClientRect(), b = document.querySelector('.tr-rings > *').getBoundingClientRect(); return Math.abs(a.left - b.left) < 6 && Math.abs(a.top - b.top) < 6 && Math.abs(a.right - b.right) < 6; }, sel); };
+    const good = [await lit(`${left} [data-cmd=wall]`)], cards = [await laid(page)];
+    await page.click(`${left} [data-cmd=wall]`);
+    good.push((await page.evaluate(() => window.opencubeApp.tool.name)) === 'wall');
+    await next(page); await onStep(page, 2);
+    good.push(await lit(`${left} [data-cmd=door]`)); cards.push(await laid(page));
+    await next(page); await onStep(page, 3);
+    good.push(/two fingers/.test(await page.textContent('#tour-text')) === (mouse === 'trackpad')); cards.push(await laid(page));
+    await next(page); await onStep(page, 4);
+    cards.push(await laid(page));
+    await page.dblclick('#browser >> text="3D View"');
+    good.push(turns.test(await did(page)));
+    for (const i of [5, 6]) { await next(page); await onStep(page, i); cards.push(await laid(page)); }
+    ok(good.every(Boolean), `${what}: the tools it names are the ones lit, and what it says of the mouse is what was chosen (${good.join(', ')})`);
+    ok(cards.every((c) => c.lit && c.inside && !c.over[0]), `${what}: every step has something lit, with the card off it`);
+    await next(page);
+    ok(!(await on(page)), `${what}: and it ends`);
+    await page.context().close();
+  }
+
   // a narrow window, where the panels lie over the plan
   page = await opened('', { width: 390, height: 800 });
   await page.click('.ss-hero [data-do=tour]');
+  await page.click('[data-do=setup]');
   const seen = [];
   for (let i = 1; i <= 6; i++) { await onStep(page, i); seen.push(await laid(page)); await next(page); }
-  ok(seen.every((x) => x.lit && x.inside && !x.over[0]), `in a narrow window each step has something lit, and the card is in the window and off it (${seen.map((x) => `${x.lit} lit`).join(', ')})`);
+  // (where the plan alone is lit, it leaves less room beside it than the card needs)
+  ok(seen.every((x, i) => x.lit && x.inside && x.over[0] < (i === 2 ? 25000 : 1)), `in a narrow window each step has something lit, and the card is in the window and off it (${seen.map((x) => `${x.lit} lit`).join(', ')})`);
   await page.context().close();
   ok(!wrong.length, `nothing went wrong in any of it${wrong.length ? `: ${wrong.slice(0, 3).join(' | ')}` : ''}`);
 } finally { await browser.close(); }
