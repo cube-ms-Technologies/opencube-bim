@@ -509,13 +509,13 @@ function markSeen(id: string) { try { localStorage.setItem(KEY, JSON.stringify({
 export interface Release { version: string; date: string }
 // The releases made, newest first (CONTRIBUTING.md, Versions and releases). The entries dated up to a release's
 // day, and after the release before it, are in it; those after the newest are not released yet. CHANGELOG.md
-// lists the entries by release (tools/readme.mjs writes it). None yet: the first is to be 0.1.0.
-export const RELEASES: Release[] = [];
+// lists the entries by release (tools/readme.mjs writes it).
+export const RELEASES: Release[] = [{ version: '1.0.0', date: '2026-12-31' }];
 // What a release is, for someone who does not know the app yet, by version: a few paragraphs that CHANGELOG.md
 // gives under the release's heading, above its entries (tools/readme.mjs). The next release's is written before
 // it is made, and is given above the entries not released yet.
 export const RELEASE_SUMMARIES: Readonly<Record<string, readonly string[]>> = {
-  '0.1.0': [
+  '1.0.0': [
     'The first release: building information modelling that runs in a desktop browser, as free software under the AGPL-3.0-only.',
     'A building is modelled in 3D, storey by storey, from walls and curtain walls, doors and windows, slabs, roofs, stairs, ramps, '
       + 'railings and rooms, structural framing and foundations, ducts, pipes and electrical services, terrain and masses, and objects '
@@ -526,6 +526,9 @@ export const RELEASE_SUMMARIES: Readonly<Record<string, readonly string[]>> = {
       + 'What you make stays on your computer: projects, settings and autosaves are kept in the browser.',
     'The app is a small kernel and plugins, and anyone can write a plugin for it (`docs/PLUGIN-TUTORIAL.md`). Its interface is in '
       + 'English only, for now.',
+    'From this release on, a project you save opens in every later 1.x release, and what the stable part of the plugin API and the actions offer '
+      + 'stays as it is until 2.0.0. The provisional part of the plugin API, which most plugins use too, can still change in any release '
+      + '(`CONTRIBUTING.md`, Versions and releases).',
     'Below are the changes users have seen on the way to it, newest first.',
   ],
 };

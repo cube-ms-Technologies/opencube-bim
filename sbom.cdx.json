@@ -7,7 +7,7 @@
       "type": "application",
       "bom-ref": "opencube-bim",
       "name": "openCUBE BIM",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "supplier": {
         "name": "CDBE Technologies Private Limited"
       },
