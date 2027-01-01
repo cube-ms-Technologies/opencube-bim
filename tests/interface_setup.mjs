@@ -64,6 +64,7 @@ try {
     await page.waitForSelector('.su', { timeout: 60000 });
     is(await chosen(page), ['palette', 'system', 'shown', 'pan', 'typed'], 'the first project made asks, with the first of the layouts chosen already');
     ok(await page.$eval('.su input[type=radio]', (e) => e.checked) && await page.isVisible('#palette [data-cmd=wall]'), 'which is the first listed, and the one in use behind it');
+    ok(await page.isChecked('[name=su-names]') && await page.isVisible('#palette [data-cmd=wall] > span'), 'with the names of its tools, for someone new');
     await page.waitForTimeout(100);
     ok(await page.evaluate(() => document.activeElement?.value === 'palette' && !!document.querySelector('.dialog .su') && !!window.opencubeApp.doc), 'in a dialog over the project, with the focus on what is chosen');
     is(await page.$$eval('.su legend', (els) => els.map((e) => e.firstChild.textContent)), ['Layout', 'Light or dark', 'Command line', 'Mouse', 'Shortcuts'], 'five questions');
@@ -128,7 +129,7 @@ try {
     page = await visit('');
     await started(page);
     is((await prefs(page))[0], 'palette', 'someone new who comes back before setting up still starts in the first layout');
-    await page.evaluate(() => { const p = window.opencubeApp.prefs; delete p.uiMode; delete p.setUp; });
+    await page.evaluate(() => { const p = window.opencubeApp.prefs; delete p.uiMode; delete p.toolNames; delete p.setUp; });
     await page.close({ runBeforeUnload: true });
     await page.waitForEvent('close').catch(() => {});
     page = await visit('');
@@ -136,6 +137,8 @@ try {
     await make(page, () => page.click('[data-do=new]'));
     await page.waitForSelector('.su', { timeout: 60000 });
     is([(await chosen(page))[0], (await prefs(page))[0] ?? null], ['full', null], 'someone who has used the app without choosing keeps the ribbon, and is asked with that chosen');
+    await page.check('.su input[value=palette]');
+    ok(!(await page.isChecked('[name=su-names]')), 'and the palette has only icons for them, as before');
     await page.close();
   }
   // ---------------------------------------------------------------- later, over a project

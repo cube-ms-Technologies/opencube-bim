@@ -103,8 +103,13 @@ function boot() {
   // it is known whether anyone was here before, which the settings say; layouts saved under the name before come along
   const before = app.prefs.user, given = document.querySelector<HTMLMetaElement>('meta[name="opencube-user"]')?.content;
   if (takeGivenName(app.prefs, given)) { carryLayouts(before, app.prefs.user); savePrefs(); }
-  // someone new starts in the first of the layouts, which is what the setup then has chosen; whoever was here before keeps theirs
-  if (firstRun && asksSetup()) app.prefs.uiMode ??= LAYOUTS[0].id;
+  // someone new starts in the first of the layouts, with its tools named, which is what the setup then has chosen;
+  // whoever was here before keeps theirs
+  if (firstRun && asksSetup()) {
+    const { id } = LAYOUTS[0];
+    app.prefs.uiMode ??= id;
+    app.prefs.toolNames ??= { [id]: true };
+  }
   app.identity = identity(app.prefs);
   app.snaps = { enabled: true, end: true, mid: true, int: true, center: true, perp: true, near: true, angle: true, length: true, ...(app.prefs.snaps || {}) };
   app.toolTypes = {};
