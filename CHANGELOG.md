@@ -58,10 +58,6 @@ Below are the changes users have seen on the way to it, newest first.
 
 - The start screen fills a large monitor: up to 18 recent projects, or the sample models where you have few. Each project is shown by a picture of its model, taken while it is open, so one you have not opened since this update shows a cube.
 
-### 2026-12-30: Where the site turns it on, its page counts visits
-
-- Where the site that serves openCUBE BIM turns on Google Analytics, its page counts visits: when, for how long, the site you came from, your browser, device and rough place. It is never told the name of a project or a file, what you type or make, or who you are. The app you run yourself counts nothing.
-
 ### 2026-12-30: Tell us what you think
 
 - Feedback, at the top right, opens a report on GitHub, or an email, about a problem or an idea. You see everything before it goes, and your project and a picture of the view go only if you add them.
@@ -111,10 +107,6 @@ Below are the changes users have seen on the way to it, newest first.
 ### 2026-12-29: Text is thicker and darker
 
 - The thinnest text of the ribbon, the panels, the menus and the dialogs is drawn a step thicker, and the grey of labels and hints is darker in the light theme; in the dark theme the grey of hints is lighter. What you draw and print is as it was.
-
-### 2026-12-28: Where the site turns them on, the app reports its own errors
-
-- Where the site that serves openCUBE BIM turns on error reports, the app sends one by itself to the people who run the site when something goes wrong: what kind of error it was, where in the app's code, the version, the browser and the email address the site signed you in with. It never holds a file or its contents, a name you gave anything, or what you typed or clicked. The app you run yourself reports nothing.
 
 ### 2026-12-28: The app takes your name from the site that serves it
 

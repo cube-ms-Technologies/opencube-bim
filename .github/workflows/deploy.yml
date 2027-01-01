@@ -21,11 +21,9 @@
 # file says: not to a branch, a pull request or a fork. The role can add files under the site's folder and refresh the
 # site's cache; it cannot delete. The publish job names no GitHub environment: with one, GitHub would present the run to
 # AWS under the environment's name instead of main's, and AWS would refuse it. The secrets that say where the site is are
-# names, not keys (the role, the region, the storage and its folder, the CDN's id, the site's address); they and the AWS
-# account's number stay out of the public logs. SENTRY_DSN, where the page's error reports go, USER_COOKIE, the cookie
-# that names whom the site signed in, and GA_MEASUREMENT_ID, the Google Analytics data stream that counts the page's
-# visits, are given to the one step that writes them into the page: without them the page reports nothing, asks for a
-# name and counts no visits, as anywhere else.
+# names, not keys (the role, the region, the storage and its folder, the CDN's id); they and the AWS
+# account's number stay out of the public logs. USER_COOKIE, the cookie that names whom the site signed in, is given to
+# the one step that writes it into the page: without it the page asks for a name, as anywhere else.
 name: Deploy
 
 on:
@@ -120,16 +118,11 @@ jobs:
       # (the same commit builds to the same bytes, so anyone can make the source maps again)
       - name: Leave out the source maps
         run: find dist -name '*.map' -type f -delete
-      - name: Make it ready for its site (the script that gives the app the person's name, reports its errors and counts visits)
+      - name: Make it ready for its site (the script that gives the app the person's name)
         env:
-          SITE_URL: ${{ secrets.SITE_URL }}
           USER_COOKIE: ${{ secrets.USER_COOKIE }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          GA_MEASUREMENT_ID: ${{ secrets.GA_MEASUREMENT_ID }}
         run: |
-          [ -n "$SENTRY_DSN" ] || echo "::warning::There is no secret SENTRY_DSN, so the editor goes up without error reports"
           [ -n "$USER_COOKIE" ] || echo "::warning::There is no secret USER_COOKIE, so the page gives the editor no name and it asks for one"
-          [ -n "$GA_MEASUREMENT_ID" ] || echo "::warning::There is no secret GA_MEASUREMENT_ID, so the page counts no visits"
           node hosting/prepare.mjs dist
       # (a dot-file is not in the artifact: the build's mark stays behind)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
