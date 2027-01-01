@@ -7,7 +7,8 @@
 //   Views      every view of the project but its schedules, by kind; a tap shows one, and a drawing fills the screen
 //   Layers     what the view shows, by trade and class, hidden and shown again; it stays hidden in the next view
 //   ahead      in a section and an elevation Layers, Zoom and a double tap know what is seen beyond the line too
-//   Cut        a storey, or any height by the slider, clips the view; Whole, or another view, shows all of it again
+//   Cut        along the height (at a storey, or anywhere), the length and the width, each from both ends and all at once;
+//              the slice that is left is moved along; Whole, or another view, shows all of it again
 //   Measure    two taps catch on corners and give the true length, in 3D and in a plan
 //   Walk       the pad walks, a finger looks round, a storey is gone to, and the camera is put back afterwards
 //   a part     in a view clipped to one storey, that storey fills the screen, and Layers, Cut and Walk know only it
@@ -298,31 +299,117 @@ try {
 
   // ---------------------------------------------------------------- Cut
   {
-    const cut = () => page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return v.cut ? v.cut.max[2] : null; });
-    const top = () => page.evaluate(() => {
-      const v = window.opencubeApp.ui.activeView, z = [];
-      for (let x = 60; x < 340; x += 14) for (let y = 260; y < 560; y += 14) { const h = v.pick(x, y); if (h) z.push(h.point.z * 1000); }
-      return Math.max(...z);
+    const box = () => page.evaluate(() => { const { cut } = window.opencubeApp.ui.activeView; return cut ? [...cut.min, ...cut.max].map(Math.round) : null; });
+    const cut = async () => (await box())?.[5] ?? null;
+    /** How far what can be seen, and tapped, goes along each axis (mm), and across the screen (CSS pixels). */
+    const extent = () => page.evaluate(() => {
+      const v = window.opencubeApp.ui.activeView, low = [Infinity, Infinity, Infinity, Infinity], high = low.map((n) => -n);
+      for (let x = 6; x < 390; x += 12) for (let y = 130; y < 600; y += 12) {
+        const hit = v.pick(x, y);
+        if (hit) [...hit.point.toArray().map((n) => n * 1000), x].forEach((n, i) => { low[i] = Math.min(low[i], n); high[i] = Math.max(high[i], n); });
+      }
+      return { low: low.map(Math.round), high: high.map(Math.round) };
     });
-    const high = await top();
+    /** A handle drawn to another place. (The finger rests there before it is lifted: the browser would take a flick, and the next tap to stop it.) */
+    const pull = (from, to) => draw(from, to, 60);
+    const camera = () => page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return { target: v.target.toArray(), pos: v.camPos.toArray(), size: v.size }; });
+    const restore = async (c) => { await page.evaluate((was) => { const v = window.opencubeApp.ui.activeView; v.restoreCam(was); v.saveCamera(); v.schedule(true); }, c); await drawn(); };
+    const camWas = await camera();
+    await page.evaluate(async () => (await import('/src/ui/mobile/stage.js')).frameWhole());
+    await drawn();
+    const stood = await camera(), all = await extent(), high = all.high[2];
     await tool('cut');
-    is(await texts('.mv-chip'), ['Whole', 'Storey 2', 'Storey 1'], 'Cut offers the storeys, from the top down');
+    is(await texts('.mv-ways button'), ['Height', 'Length', 'Width'], 'Cut opens the model along its height, its length and its width');
+    is([await texts('.mv-chip'), await page.locator('.mv-whole').isDisabled()], [['Storey 2', 'Storey 1'], true], 'the height has its storeys to cut at, from the top down');
     await press('.mv-chip:last-child');
     const at = await cut();
-    ok(at > 1200 && at <= 2600, `a storey is cut over people's heads and under its ceilings (${Math.round(at)} mm)`);
-    ok(high > 7000 && await top() <= at + 1, `and nothing over that is there to see or to tap (${Math.round(high)}, then ${Math.round(await top())} mm)`);
-    const knob = await middle('.mv-thumb'), rail = await page.locator('.mv-rail').boundingBox();
-    await draw(knob, [knob[0], knob[1] - rail.height * 0.25]);
-    const by = await cut();
-    const range = await page.locator('.mv-slide').evaluate((e) => ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'].map((k) => Number(e.getAttribute(k))));
-    ok(Math.abs(by - at - (range[1] - range[0]) * 0.25) < 60, `the slider goes with the finger (${Math.round(at)} to ${Math.round(by)} mm)`);
-    is(range[2], Math.round(by), 'and says its height to a screen reader');
-    await page.locator('.mv-slide').press('ArrowDown');
-    is(Math.round(await cut()), Math.round(by - 100), 'an arrow key moves it by 100 mm');
-    ok((await page.locator('.mv-slide').boundingBox()).width >= 44, 'it is wide enough for a finger');
+    ok(at > 1200 && at <= 2600, `a storey is cut over people's heads and under its ceilings (${at} mm)`);
+    ok(high > 7000 && (await extent()).high[2] <= at + 1, `and nothing over that is there to see or to tap (${high}, then ${(await extent()).high[2]} mm)`);
+    // a handle goes with the finger that holds it
+    const line = async () => page.locator('.mv-trim').boundingBox();
+    const top = await middle('.mv-handle.last'), long = (await line()).height;
+    await pull([top[0], top[1] + 8], [top[0], top[1] + 8 - long * 0.25]);
+    const by = await cut(), went = top[1] - (await middle('.mv-handle.last'))[1];
+    ok(by > at + 1000 && Math.abs(went - long * 0.25) < 1.5, `its upper end goes with the finger (${at} to ${by} mm)`);
+    const knob = page.locator('.mv-handle.last');
+    is(await knob.evaluate((e) => ['role', 'aria-label', 'aria-valuenow'].map((k) => e.getAttribute(k))), ['slider', 'Cut from the top', String(by)], 'and says what it is, and where, to a screen reader');
+    await knob.press('ArrowDown');
+    is(await cut(), by - 100, 'an arrow key moves it by 100 mm');
+    await pull(await middle('.mv-handle.first'), [top[0], (await middle('.mv-handle.first'))[1] - long * 0.45]);
+    const low = await box(), left = await extent();
+    ok(low[2] > 0 && low[5] === by - 100 && left.low[2] >= low[2] - 1 && left.high[2] <= low[5] + 1, `its lower end cuts from below (${left.low[2]} to ${left.high[2]} mm are left)`);
+    await press('.mv-chip:last-child');
+    is([(await box())[2] < all.low[2], await cut()], [true, at], 'a storey lower than that has its floor again');
+    await press('.mv-chip:last-child');
+    is(await box(), null, 'and pressed again, it is whole');
+    await press('.mv-chip:last-child');
+    // the length, from both of its ends
+    await press('[data-way=length]');
+    is([await page.locator('.mv-slide').count(), await texts('.mv-mark b')], [0, ['1', '2', '3', '4']], 'the line of the length lies in the card, with the grid on it');
+    const wide = (await line()).width - 52, across = async (which, part) => { const a = await middle(`.mv-handle.${which}`); await pull(a, [a[0] + wide * part, a[1]]); };
+    await across('first', 0.35);
+    const one = await box(), rest = await extent();
+    ok(one[0] > 0 && one[5] === at && one[3] > all.high[0], `its left end cuts from the left, on top of what is cut already (from ${one[0]} mm)`);
+    ok(rest.low[0] >= one[0] - 1 && rest.low[3] > all.low[3] + 40 && rest.high[3] >= all.high[3] - 12, `what was at the left of the screen is gone (from ${all.low[3]} to ${rest.low[3]} px)`);
+    await across('last', -0.35);
+    const two = await box(), slice = await extent();
+    ok(two[0] === one[0] && two[3] < all.high[0] - 3000 && slice.high[0] <= two[3] + 1, `and its right end from the right, so that a slice is left (${two[0]} to ${two[3]} mm)`);
+    // (what stands round the building has a small part of the line, however large the site is; a part without any of it is even)
+    const scale = await page.evaluate(async () => {
+      const { lineOf } = await import('/src/ui/mobile/cut.js'), site = lineOf(-5e5, 5e5, 0, 4e4), far = lineOf(0, 1e4, 2e4, 3e4);
+      const back = [-5e5, -3e5, 0, 1e4, 4e4, 2e5, 5e5].map((x) => Math.round(site.place(site.part(x)) - x));
+      return [back, [site.part(0), site.part(4e4), far.part(5e3)].map((n) => Math.round(n * 100))];
+    });
+    is(scale, [[0, 0, 0, 0, 0, 0, 0], [12, 88, 50]], 'a building on a large site has most of the line');
+    // the slice is moved along, as thick as it is, and no further than the model
+    const mid = await middle('.mv-keep');
+    await pull(mid, [mid[0] - wide * 0.1, mid[1]]);
+    const moved = await box();
+    ok(moved[0] < two[0] - 1000 && Math.abs(moved[3] - moved[0] - (two[3] - two[0])) < 2, `drawn by its middle, the slice goes through the model (to ${moved[0]} mm)`);
+    await pull(await middle('.mv-keep'), [0, mid[1]]);
+    const end = await box();
+    ok(end[0] < all.low[0] && Math.abs(end[3] - end[0] - (two[3] - two[0])) < 501, `and stops where the model does (${end[0]} to ${end[3]} mm)`);
+    await across('last', -1);
+    const thin = await box();
+    ok(thin[3] - thin[0] >= 300 && await page.locator('.mv-handle').count() === 2, `the ends do not pass each other (${thin[3] - thin[0]} mm are left)`);
+    // the width, and the three of them together
+    await press('[data-way=width]');
+    is([await texts('.mv-mark b'), await page.$$eval('.mv-ways button', (e) => e.map((x) => [x.getAttribute('aria-label'), x.getAttribute('aria-pressed')].join()))], [['A', 'B', 'C'], ['Height, cut,false', 'Length, cut,false', 'Width,true']], 'the width has a line of its own, and each way that is cut says so');
+    await press('.mv-whole');
+    const again = await extent(), off = [0, 1, 2].map((i) => Math.max(Math.abs(again.low[i] - all.low[i]), Math.abs(again.high[i] - all.high[i])));
+    ok(await box() === null && await page.locator('.mv-ways .cut').count() === 0 && off.every((n) => n < 900), `Whole shows all of it again (to within ${off.join(', ')} mm, by what is under a point here and there)`);
+    const half = await line();
+    await tap(half.x + half.width * 0.4, half.y + 20);
+    ok((await box())?.[1] > 0, `a press on the line brings the nearer end there (${(await box())?.[1]} mm)`);
+    await press('.mv-whole');
+    // turned to look from behind, the left of the line is still the left of the screen
+    await restore({ ...stood, pos: [2 * stood.target[0] - stood.pos[0], 2 * stood.target[1] - stood.pos[1], stood.pos[2]] });
+    await pull([200, 200], [206, 200]);
+    for (const name of ['length', 'width']) {
+      await press(`[data-way=${name}]`);
+      const full = await extent();
+      await across('first', 0.4);
+      const part = await extent(), from = await box();
+      ok(part.low[3] > full.low[3] + 40 && part.high[3] >= full.high[3] - 12 && from[name === 'length' ? 3 : 4] < full.high[name === 'length' ? 0 : 1], `from behind, the left end of the ${name} cuts from the left of the screen (${full.low[3]} to ${part.low[3]} px)`);
+      await press('.mv-whole');
+    }
+    await restore(stood);
+    await pull([200, 200], [212, 200]);
+    // two taps beside what is left fill the screen with it
+    await press('[data-way=length]');
+    await across('first', 0.5);
+    await across('last', -0.2);
+    const few = await extent();
+    await page.waitForTimeout(420);
+    await page.touchscreen.tap(30, 180);
+    await page.touchscreen.tap(30, 180);
+    await drawn();
+    const near = await extent();
+    ok(near.high[3] - near.low[3] > Math.max(300, (few.high[3] - few.low[3]) * 1.2), `two taps beside what is left fill the screen with that (${few.high[3] - few.low[3]} to ${near.high[3] - near.low[3]} px)`);
+    await restore(stood);
     await tool('cut');
-    const left = [await cut() != null, await page.locator('.mv-cutopen').count(), await page.locator('.mv-slide').count()];
-    is(left, [true, 1, 0], 'the model stays cut when the tool is put away, and the tool is marked');
+    const away = [await box() != null, await page.locator('.mv-cutopen').count(), await page.locator('.mv-trim').count()];
+    is(away, [true, 1, 0], 'the model stays cut when the tool is put away, and the tool is marked');
     const dots = await page.evaluate(async () => {
       const { drawTools } = await import('/src/ui/mobile/stage.js'), { prefs } = window.opencubeApp, out = {};
       for (const where of ['button', 'column', 'bar']) {
@@ -335,19 +422,37 @@ try {
       }
       return out;
     });
-    ok(Object.values(dots).every((at) => at.every((n) => Math.abs(n) < 9)), `by a dot at the corner of its picture, wherever the tools are (${JSON.stringify(dots)} px from it)`);
+    ok(Object.values(dots).every((d) => d.every((n) => Math.abs(n) < 9)), `by a dot at the corner of its picture, wherever the tools are (${JSON.stringify(dots)} px from it)`);
     await press('[data-to=home]');
     await press('[data-do=back]');
-    is([await cut() != null, await page.locator('.mv-cutopen').count()], [true, 1], 'also after a look at the first page');
+    is([await box() != null, await page.locator('.mv-cutopen').count()], [true, 1], 'also after a look at the first page');
     await tool('cut');
-    await press('.mv-chip:first-child');
-    is([await cut(), Math.round(await top())], [null, Math.round(high)], 'Whole shows all of it again');
+    is(await page.$$eval('.mv-ways [aria-pressed=true]', (e) => e.map((x) => x.dataset.way)), ['length'], 'the tool opens again at the way that was cut last');
+    await press('.mv-whole');
+    is([await box(), (await extent()).high[2]], [null, high], 'where Whole shows all of it');
+    await press('[data-way=height]');
     await press('.mv-chip:last-child');
     await tool('views');
     await look('Storey 1');
     await tool('views');
     await look('3D View');
-    is([await cut(), await page.locator('.mv-cutopen').count()], [null, 0], 'and so does another view');
+    is([await box(), await page.locator('.mv-cutopen').count()], [null, 0], 'and so does another view');
+    // held sideways there is little room: the card would cover the front of the model
+    await page.setViewportSize({ width: size.height, height: size.width });
+    await page.waitForTimeout(420);
+    await page.evaluate(async () => (await import('/src/ui/mobile/stage.js')).frameWhole());
+    await drawn();
+    const lowest = () => page.evaluate(() => { const v = window.opencubeApp.ui.activeView; for (let y = innerHeight - 2; y > 60; y -= 2) for (let x = 200; x < 640; x += 5) if (v.pick(x, y)) return y; return 0; });
+    const full = [await camera(), await lowest()];
+    await tool('cut');
+    const card = (await page.locator('.mv-panel').boundingBox()).y, clear = await lowest();
+    await tool('cut');
+    ok(full[1] > card && clear < card, `sideways the model keeps clear of the card (its front goes from ${full[1]} to ${clear} px, the card is at ${Math.round(card)})`);
+    const near1 = (a, b) => JSON.stringify(a, (_, n) => (typeof n === 'number' ? Math.round(n * 1000) : n)) === JSON.stringify(b, (_, n) => (typeof n === 'number' ? Math.round(n * 1000) : n));
+    ok(near1(await camera(), full[0]), 'and back as the tool is put away');
+    await page.setViewportSize(size);
+    await page.waitForTimeout(420);
+    await restore(camWas);
   }
 
   // ---------------------------------------------------------------- Measure
@@ -519,7 +624,13 @@ try {
     ok(part.wide > 300, `it fills the width of the screen (${part.wide} px of 390)`);
     ok(part.n.wall > 0 && part.n.wall < all.wall && part.n.column < all.column, `Layers counts what is in it (${part.n.wall} of ${all.wall} walls, ${part.n.column} of ${all.column} columns)`);
     await tool('cut');
-    is(await texts('.mv-chip'), ['Whole', 'Storey 2'], 'Cut offers the storey that is in it');
+    is(await texts('.mv-chip'), ['Storey 2'], 'Cut offers the storey that is in it');
+    const own = () => page.evaluate(() => { const { cut, view } = window.opencubeApp.ui.activeView; return [view.sectionBox.min, view.sectionBox.max, cut.min, cut.max].map((p) => Math.round(p[2])); });
+    const up = await middle('.mv-handle.first');
+    await draw(up, [up[0], up[1] - 60], 60);
+    const [low, high, from, to] = await own();
+    ok(from > low + 300 && from < high - 300 && to === high, `and cuts from its own floor and ceiling (${from} mm, of ${low} to ${high})`);
+    await press('.mv-whole');
     await tool('cut');
     await tool('walk');
     await page.waitForFunction(() => window.opencubeApp.ui.activeView.walk?.walker, null, { timeout: 30000 });

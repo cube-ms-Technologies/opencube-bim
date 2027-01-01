@@ -35,6 +35,11 @@ const text = (t: Text): string => (typeof t === 'function' ? t() : t);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]. Those of November 2026 are in whatsnewOlder.ts.
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2027-01-01-viewer-cuts-every-way', date: '2027-01-01', title: 'Cut a model from every side on a phone or a tablet', count: 2, notes: [
+    [0, 'Cut, in the viewer on phones and tablets, opens the model along its height, its length and its width, and from both ends of each. Choose a'
+      + ' direction and drag an end of the line inwards. The cuts add up, so you can leave one room, or a slice of the building.'],
+    [1, 'Drag the middle of the line to move a slice through the building. Whole shows all of it again.'],
+  ] },
   { id: '2027-01-01-viewer-shows-what-is-there', date: '2027-01-01', title: 'The viewer on phones and tablets shows what each view holds', count: 2, notes: [
     [0, 'In the viewer on phones and tablets, Layers lists what an elevation or a section looks at, and Zoom and a double tap go to the thing itself'
       + ' there. In a view of one storey, Layers, Cut and Walk offer only what is in it.'],

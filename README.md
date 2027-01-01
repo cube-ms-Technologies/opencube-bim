@@ -106,10 +106,10 @@ The interface is in English only, for now.
 
 The app is made for laptops and desktops, and says so the first time it is opened on a phone or a tablet. There it is a
 viewer: open a sample model or a file, turn it with one finger, move and zoom with two, and tap an element to read its
-sizes and properties. It cuts the building open at any height, measures between two points, walks through it, and shows
-its plans, sections and elevations. Nothing in it changes the project.
+sizes and properties. It cuts the building open from above, below and every side, measures between two points, walks
+through it, and shows its plans, sections and elevations. Nothing in it changes the project.
 
-<img src="docs/images/screens-phone.webp" alt="The viewer on a phone: its first page, the details of the green roof, the office cut open at a storey, and a walk to the clinic" width="100%">
+<img src="docs/images/screens-phone.webp" alt="The viewer on a phone: its first page, the details of the green roof, the office cut open from its side, and a walk to the clinic" width="100%">
 
 The tools are in a bar along the bottom, behind one round button, or in a column at the side: Tool position, in its menu.
 The menu also opens the full editor on the same screen, and the main menu there goes back to the viewer. With `?viewer` at

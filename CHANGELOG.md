@@ -7,6 +7,11 @@ semantic versioning, as `CONTRIBUTING.md` (Versions and releases) says.
 
 ## Unreleased
 
+### 2027-01-01: Cut a model from every side on a phone or a tablet
+
+- Cut, in the viewer on phones and tablets, opens the model along its height, its length and its width, and from both ends of each. Choose a direction and drag an end of the line inwards. The cuts add up, so you can leave one room, or a slice of the building.
+- Drag the middle of the line to move a slice through the building. Whole shows all of it again.
+
 ### 2027-01-01: The viewer on phones and tablets shows what each view holds
 
 - In the viewer on phones and tablets, Layers lists what an elevation or a section looks at, and Zoom and a double tap go to the thing itself there. In a view of one storey, Layers, Cut and Walk offer only what is in it.

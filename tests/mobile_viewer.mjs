@@ -198,6 +198,12 @@ try {
         const bad = all.filter(([, r], i) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.height < 44 || r.width < 44 || all.some(([, o], k) => k > i && over(r, o)));
         useTool('cut');
         const under = rects('.mv-tools .mv-t, .mv-fab').filter(([, r]) => over(r, document.querySelector('.mv-panel').getBoundingClientRect()));
+        // (and what the card holds: the three ways, the line with its two ends, and Whole)
+        for (const b of document.querySelectorAll('.mv-ways button')) {
+          b.click();
+          const parts = rects('.mv-ways button, .mv-trim, .mv-whole'), others = rects('.mv-tools .mv-t, .mv-fab, .mv-top > *');
+          bad.push(...parts.filter(([, r], i) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.height < 44 || r.width < 44 || [...parts.slice(i + 1), ...others].some(([, o]) => over(r, o))).map(([n, r]) => [`${n || 'the line'} of Cut (${b.textContent})`, r]));
+        }
         useTool(null);
         return [...bad.map(([name]) => `${name}, ${at}`), ...under.map(([name]) => `${name} under the card of Cut, ${at}`), ...(all.length === 5 ? [] : [`${all.length} tools, ${at}`])];
       }, way));
@@ -265,7 +271,7 @@ try {
   is(await page.locator('.mv').count(), 1, 'asked for twice, as on a slow connection, the viewer opens once');
   is(await page.evaluate(() => [...document.body.children].filter((e) => !['app', 'mv'].includes(e.id) && e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().height).map((e) => e.className || e.id)), [], 'and nothing the editor had open lies over it');
   await page.locator('[data-tool=cut]').tap();
-  await page.locator('.mv-chip').nth(2).tap();
+  await page.locator('.mv-chip').nth(1).tap();
   await page.evaluate(async () => { (await import('/src/ui/mobile/hidden.js')).setLayers(['wall'], false); window.opencubeApp.ui.activeView.orbit(-150, 30, null); });
   const marks = () => page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return [!!v.cut, !!v.temp]; });
   const inViewer = await marks(), moved = JSON.stringify(await looks()) !== JSON.stringify(from);

@@ -36,7 +36,7 @@ const shot = (file, alt, width = '100%') => `<img src="docs/images/${file}.webp"
 export const SHOTS = {
   editor: shot('screen-hospital', 'The editor with the sample hospital in four views: the building in 3D, its ducts, pipes and trays, a floor plan and a section'),
   dark: shot('screen-office-dark', 'The editor in its dark theme with the sample office: a wall selected in the plan and in 3D, its properties, and the room schedule'),
-  phone: shot('screens-phone', 'The viewer on a phone: its first page, the details of the green roof, the office cut open at a storey, and a walk to the clinic'),
+  phone: shot('screens-phone', 'The viewer on a phone: its first page, the details of the green roof, the office cut open from its side, and a walk to the clinic'),
   samples: [
     ['Office', 'about 300 elements', 'sample-office'], ['Clinic', 'about 4,000 elements', 'sample-clinic'], ['Hospital', 'about 18,000 elements', 'sample-hospital'],
     ['Structure', 'foundations, frame and helipad', 'sample-hospital-structure'], ['Services', 'air, water and power', 'sample-hospital-services'],
@@ -230,8 +230,8 @@ export function readmeText(manifest, { plugins, actions, tests = null, licence =
     '### On a phone or a tablet', '',
     'The app is made for laptops and desktops, and says so the first time it is opened on a phone or a tablet. There it is a',
     'viewer: open a sample model or a file, turn it with one finger, move and zoom with two, and tap an element to read its',
-    'sizes and properties. It cuts the building open at any height, measures between two points, walks through it, and shows',
-    'its plans, sections and elevations. Nothing in it changes the project.', '',
+    'sizes and properties. It cuts the building open from above, below and every side, measures between two points, walks',
+    'through it, and shows its plans, sections and elevations. Nothing in it changes the project.', '',
     ...(look ? [SHOTS.phone, ''] : []),
     'The tools are in a bar along the bottom, behind one round button, or in a column at the side: Tool position, in its menu.',
     'The menu also opens the full editor on the same screen, and the main menu there goes back to the viewer. With `?viewer` at',

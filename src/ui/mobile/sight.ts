@@ -31,7 +31,7 @@ export function freeOf(v: ViewController, sheets = true): Free {
   const beside = sheet && sheet.left > el.left + el.width * 0.3 && sheet.top < el.top + el.height * 0.2;
   if (sheet && beside) free.right = sheet.left - el.left;
   else if (sheet) free.bottom = sheet.top - el.top;
-  if (bar && !sheet) free.bottom = Math.min(free.bottom, bar.top - el.top);
+  for (const over of sheet ? [] : [bar, box('.mv-panel')]) if (over) free.bottom = Math.min(free.bottom, over.top - el.top);
   const column = document.querySelector('.mv-stage[data-tools="column"]') ? box('.mv-tools') : null;
   if (column) free.right = Math.min(free.right, column.left - el.left);
   // (a sheet at its full height leaves too little to look at: what is behind it is then left where it is)
@@ -92,21 +92,21 @@ function drawnBox(v: CanvasView & { elementBox?(id: string): BBox | null }, ids:
   return box;
 }
 
-/** What a 3D view shows of the model: all of it, or the part in its own clipping box. */
-function shownBox(view: View3D): THREE.Box3 {
-  const all = view.modelBox(), clip = view.view?.sectionBox;
+/** What a 3D view shows of the model: all of it, or the part in its own clipping box, or only what is left where it is cut (`left`). */
+function shownBox(view: View3D, left: boolean): THREE.Box3 {
+  const all = view.modelBox(), clip = left && view.cut || view.view?.sectionBox;
   const part = clip ? new THREE.Box3(new THREE.Vector3(...clip.min).divideScalar(1000), new THREE.Vector3(...clip.max).divideScalar(1000)).intersect(all) : all;
   return part.isEmpty() ? all : part;
 }
 
-/** Fill what is left of a view with these elements, or with all it shows. */
-export function fit(v: ViewController, ids: readonly string[] | null = null): void {
+/** Fill the room there is for a view with these elements, or with all it shows, or what is left of that where it is cut. */
+export function fit(v: ViewController, ids: readonly string[] | null = null, left = false): void {
   cancelAnimationFrame(glide);
   const f = freeOf(v), wide = f.right - f.left - 2 * SIDE, high = f.bottom - f.top - 2 * SIDE;
   if (v.kind === '3d') {
     const view = v as unknown as View3D, box = new THREE.Box3();
     for (const id of ids || []) { const o = app.scene3d.objs.get(id); if (o) box.expandByObject(o.group); }
-    if (box.isEmpty()) box.copy(shownBox(view));
+    if (box.isEmpty()) box.copy(shownBox(view, left));
     view.zoomToBox(box);
     // (how much of the screen it takes then, and how much it can)
     const cam = view.camera(), ends = [box.min, box.max];
