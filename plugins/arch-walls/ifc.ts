@@ -2,8 +2,9 @@
 // Copyright (C) 2026 CDBE Technologies Private Limited
 
 // Walls to IFC: IfcWall with its axis and body (an extrusion where the wall is a plain one, the
-// triangles of its parts otherwise), its material layers, its openings and its quantities. Later
-// passes find each wall's entity where this one leaves it.
+// triangles of its parts otherwise), its material layers, its openings and its quantities, and an
+// IfcRelConnectsPathElements where two walls join. Later passes find each wall's entity where this
+// one leaves it.
 import * as G from '../../src/core/geom.js';
 import { partsFor, wallFrame, wallSection, type Regen } from '../../src/plugin/geometry.js';
 import { facade } from './facade.js';
@@ -13,7 +14,7 @@ import type { PointLike } from '../../src/core/geom.js';
 import type { Shape } from '../../src/plugin/geometry.js';
 import type { Doc, ElementRec, TypeRec } from '../../src/plugin/model.js';
 import type { Part } from '../../src/plugin-api/declared.js';
-import type { WallG } from './geom.js';
+import type { WallG, WallJoin } from './geom.js';
 
 // An entity the IFC writer has added: its number in the file.
 interface IfcRef { ref: number }
@@ -69,10 +70,42 @@ interface IfcExport {
   [helper: string]: unknown;
 }
 
+// A wall written with an axis: what the connections need of it.
+interface WrittenWall { g: WallG; ent: IfcRef }
+
+// The joins of the walls as IFC connections: one IfcRelConnectsPathElements for each two walls that join at a
+// point, which says where along its axis each of them meets the other: at its start or its end, or, for the wall
+// another one butts into, somewhere along it (ATPATH). Where three or more walls meet, each two of them have one.
+// Glazed facades have none: they are written without an axis, and no wall joins them.
+function ifcWallJoins(ifc: IfcExport, walls: Map<string, WrittenWall>) {
+  const { S, gid, oh } = ifc;
+  const done = new Set<string>();
+  const at = (end: 'a' | 'b') => (end === 'a' ? 'ATSTART' : 'ATEND');
+  for (const [id, { g, ent }] of walls) {
+    const ends: ['a' | 'b', WallJoin][] = [['a', g.joinA], ['b', g.joinB]];
+    for (const [end, j] of ends) {
+      if (!j.join) continue;
+      const P = end === 'a' ? g.a : g.b;
+      for (const other of j.with || []) {
+        const v = walls.get(other);
+        if (!v) continue;
+        const where = j.join === 'tee' ? 'ATPATH' : at(G.dist(v.g.a, P) <= G.dist(v.g.b, P) ? 'a' : 'b');
+        // (walls that end at one point name each other: the first of them writes it)
+        const key = [`${id}|${at(end)}`, `${other}|${where}`].sort().join('|');
+        if (done.has(key)) continue;
+        done.add(key);
+        // (no priorities: which layer runs through is not said; RelatedConnectionType comes before RelatingConnectionType)
+        S.add('IFCRELCONNECTSPATHELEMENTS', gid(`${key}|connects`), oh, null, null, null, v.ent, ent, [], [], E(at(end)), E(where));
+      }
+    }
+  }
+}
+
 export function ifcWalls(ifc: IfcExport) {
   const { doc, regen, S, gid, pgid, pt3, dir3, zAxis, axis3, identityAxis, oh, ctxBody, ctxAxis, storeyOf, placeIn, matEnt, layerSet, associate, typeOf,
     pset, qto, identity, shapeRep, pds, profileOf, extrudeZ, faceSets, tessBody, sweptBody, rectProfile, typeName, m2, hostedOpening, fillsDone,
     productOf, count, elements, wallArc, wallBodyShape, wallAxisCurve, m3 } = ifc;
+  const written = new Map<string, WrittenWall>();
   for (const el of elements) {
     if (el.cat !== 'wall') continue;
     const g = regen.get(el.id) as WallG | null;
@@ -121,6 +154,7 @@ export function ifcWalls(ifc: IfcExport) {
     const axisRep = shapeRep(ctxAxis, 'Axis', 'Curve2D', [wallAxisCurve(el, loc)]);
     const ent = S.add('IFCWALL', pgid(el), oh, typeName(el), null, typeName(el), pl, pds(body ? [axisRep, body] : [axisRep]), el.mark || null, E('STANDARD'));
     count('IfcWall');
+    written.set(el.id, { g, ent });
     productOf.set(el.id, { ent, pl, st });
     st.contained.push(ent);
     typeOf(el.typeId, 'wall', ent);
@@ -173,6 +207,7 @@ export function ifcWalls(ifc: IfcExport) {
       if (!hostedOpening.has(o.id)) hostedOpening.set(o.id, op);
     }
   }
+  ifcWallJoins(ifc, written);
   // Embedded glazed facades fill the opening they cut.
   for (const [id, op] of hostedOpening) {
     const el = doc.el(id);

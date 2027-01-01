@@ -3,6 +3,8 @@
 
 // What's new notes: [entry, place in it, text] (the entries are in src/ui/whatsnew.js).
 export default [
+  ['2027-01-01-ifc-wall-connections', 0, 'An exported IFC file, and a project saved as IFC, now say which walls join and at which end'
+    + ' (IfcRelConnectsPathElements), so that other IFC programs can read the connections instead of working them out.'],
   ['2026-12-30-railings-turn-with-the-stair', 2, 'A wall type now has Wrap Layers at Openings and Wrap Layers at Ends. Its outer finish, its inner one'
     + ' or both then turn in round doors and windows, or at an open end, so that its insulation does not show there. In new projects the'
     + ' cavity wall wraps both at openings. The types in the projects you have stay as they are until you turn it on.'],

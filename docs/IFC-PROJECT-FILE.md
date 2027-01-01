@@ -3,10 +3,15 @@
 An edition can keep its projects as IFC files (its manifest: `"kernel": { "projectFile": "ifc" }`).
 Save then writes an ordinary IFC4 file, which any IFC tool opens and shows as the model, and puts
 in it, as property sets, everything that makes the project again: Open reads such a file back as
-the same project, every element editable as it was, with its type, its settings and what IFC has no
-entity for (wall joins, sketches, profiles, terrain points, floor stacks, views, schedules,
-sheets...). This document describes those property sets. It is a specification: another
-program can write or read a project file from it.
+the same project, every element editable as it was, with its type and its settings. The property
+sets also keep the app's own editable form of wall joins, sketches, profiles, terrain points, floor
+stacks, views, schedules and sheets. This document describes those property sets. It is a
+specification: another program can write or read a project file from it.
+
+IFC4 can describe some of these itself, and the app writes them as IFC entities as well as in its own
+sets: `IfcRelConnectsPathElements` where two walls join, `IfcProfileDef` for profiles and
+`IfcGeographicElement` for terrain. Open makes the project again from the app's sets, so a wall join
+that another program changed in its `IfcRelConnectsPathElements` alone is not read.
 
 Every property set the app writes is named with one prefix, `openCUBE_` (`PSET_PREFIX` in
 `src/io/ifcValues.js`).

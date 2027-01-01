@@ -35,6 +35,7 @@ const text = (t: Text): string => (typeof t === 'function' ? t() : t);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]. Those of November 2026 are in whatsnewOlder.ts.
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2027-01-01-ifc-wall-connections', date: '2027-01-01', title: 'IFC files say which walls join', count: 1, notes: [] },
   { id: '2027-01-01-viewer-cuts-every-way', date: '2027-01-01', title: 'Cut a model from every side on a phone or a tablet', count: 2, notes: [
     [0, 'Cut, in the viewer on phones and tablets, opens the model along its height, its length and its width, and from both ends of each. Choose a'
       + ' direction and drag an end of the line inwards. The cuts add up, so you can leave one room, or a slice of the building.'],
