@@ -210,8 +210,9 @@ try {
       return [];
     });
     const wide = await page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return { target: v.target.toArray(), pos: v.camPos.toArray(), size: v.size }; });
-    for (const [taps, gap, busy] of [[2, 50, 0], [2, 50, 400], [3, 120, 0]]) {
-      // (a heavy model keeps a phone busy with every picture: it hears of the second tap when the sheet has been there for a while)
+    for (const [taps, gap, busy, before] of [[2, 50, 0], [2, 50, 400], [3, 120, 0], [3, 120, 400], [3, 200, 0], [3, 120, 0, true]]) {
+      // (a heavy model keeps a phone busy with every picture: it hears of the second tap when the sheet has been there for
+      // a while, and of the click that ends it when the third is down already)
       await page.evaluate((c) => { const v = window.opencubeApp.ui.activeView; v.restoreCam(c); v.schedule(true); }, wide);
       await page.waitForTimeout(420);
       await drawn();
@@ -219,6 +220,18 @@ try {
         const v = window.opencubeApp.ui.activeView, real = Object.getPrototypeOf(v).render;
         v.render = function (...given) { const r = real.apply(this, given); for (const t = performance.now(); performance.now() - t < ms;) { /* busy */ } return r; };
       }, busy);
+      // (or the sheet is not where it will be when the second comes, which is still the view's then)
+      if (before) await page.evaluate(() => {
+        const none = new CSSStyleSheet();
+        let downs = 0;
+        none.replaceSync('.mv-details { pointer-events: none }');
+        document.adoptedStyleSheets.push(none);
+        window.addEventListener('pointerdown', function second() {
+          if (++downs < 2) return;
+          none.replaceSync('');
+          window.removeEventListener('pointerdown', second, true);
+        }, true);
+      });
       const sent = [], from = Date.now() / 1000;
       for (let i = 0; i < taps * 2; i++) {
         // (when the finger did it is said with it: a busy computer sends them further apart than a finger's taps are)
@@ -234,7 +247,7 @@ try {
         delete v.render;
         return [[...selection], !!over.closest('.mv-details'), v.size < was * 0.8, document.querySelectorAll('.mv-hid').length];
       }, [x, y, wide.size]);
-      is(twice, [[id], true, true, 0], `${taps > 2 ? 'three' : 'two'} taps where the sheet comes up zoom to what is under it, and press nothing on the sheet${busy ? ', however late a busy phone hears of the second' : ''}`);
+      is(twice, [[id], true, true, 0], `${taps > 2 ? 'three' : 'two'}${gap > 150 ? ' slow' : ''} taps where the sheet comes up zoom to what is under it, and press nothing on the sheet${busy ? ', however late a busy phone hears of them' : ''}${before ? ', also where the second came before the sheet' : ''}`);
       await press('.mv-details .mv-x');
     }
     is(await page.locator('.mv-details').count(), 0, 'which can be pressed a moment later');

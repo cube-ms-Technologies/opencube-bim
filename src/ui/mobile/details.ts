@@ -49,7 +49,8 @@ function deepest(all: readonly { id: string; sub: number | null }[]): Pick | nul
 }
 
 let open: { at: Pick; sheet: Sheet } | null = null;
-let last = { t: -Infinity, x: 0, y: 0 }; // the tap that picked it: when, by the finger's own clock, and where in the window
+// the tap that picked it, or the latest of those that came right after it: when the finger was lifted, by its own clock, and where in the window
+let last = { t: -Infinity, x: 0, y: 0 };
 
 /** What was tapped (CSS pixels from the view's corner): it is selected and its details open, or, where there is nothing, they close. */
 export function tapped(x: number, y: number, t: number): void {
@@ -66,8 +67,15 @@ export function zoomTo(x: number, y: number, t: number): void {
   const v = currentView();
   if (!v || toolOn()?.id === 'walk') return;
   // (the first of the two taps picked it, and may have brought it out from under the sheet, so that it is no longer at this spot)
-  const at = open && t - last.t < TWICE ? open.at : pickAt(v, x, y);
+  const second = t - last.t < TWICE;
+  if (second) last.t = t; // (a third may come down on the sheet, which was not under this one yet)
+  const at = open && second ? open.at : pickAt(v, x, y);
   if (at) fit(v, [at.id]); else frameWhole(true);
+}
+/** And to what has its details open. */
+function zoomToOpen() {
+  const v = currentView();
+  if (v && open && toolOn()?.id !== 'walk') fit(v, [open.at.id]);
 }
 
 /** Close the details and let go of what is selected. */
@@ -88,17 +96,21 @@ function show(at: Pick) {
       onClose: () => { open = null; if (app.doc) shell().setSelection([]); frameAgain(); },
     });
     open = { at, sheet };
-    // A second tap where the first was, which has the sheet under it by now, is for the view. (Told by when it was
-    // made: a busy phone hears of it late.)
-    let second = false;
+    // A second tap where the first was, which has the sheet under it by now, is for the view, and so is a third. (Told by
+    // when it was made: a busy phone hears of it late, and of its click only once the next press has come. So each click
+    // goes by its own press, and where a browser does not say which that is, by the latest. A key's click has none.)
+    const second = new Map<number, boolean>();
+    let latest = false;
     const taken = (e: PointerEvent | MouseEvent) => {
+      const { pointerId } = e as PointerEvent;
       if (e.type === 'pointerdown') {
-        second = e.timeStamp - last.t < TWICE && Math.hypot(e.clientX - last.x, e.clientY - last.y) < onGlass(NEAR);
-        last.t = second ? e.timeStamp : -Infinity; // (a third tap goes the way of the second; after another press none does)
+        latest = e.timeStamp - last.t < TWICE && Math.hypot(e.clientX - last.x, e.clientY - last.y) < onGlass(NEAR);
+        second.set(pointerId, latest);
+        if (!latest) last.t = -Infinity; // (after a press somewhere else none is)
       }
-      if (!second) return;
+      if (!(second.get(pointerId) ?? (latest && !!e.detail))) return;
       e.preventDefault(); e.stopPropagation();
-      if (e.type === 'click') { second = false; zoomTo(0, 0, last.t); }
+      if (e.type !== 'click') last.t = e.timeStamp; else { second.delete(pointerId); zoomToOpen(); }
     };
     for (const type of ['pointerdown', 'pointerup', 'click'] as const) sheet.el.addEventListener(type, taken, true);
   }
