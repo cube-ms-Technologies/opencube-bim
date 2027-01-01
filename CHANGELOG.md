@@ -7,6 +7,10 @@ semantic versioning, as `CONTRIBUTING.md` (Versions and releases) says.
 
 ## Unreleased
 
+### 2027-01-01: IFC files say which walls join
+
+- An exported IFC file, and a project saved as IFC, now say which walls join and at which end (IfcRelConnectsPathElements), so that other IFC programs can read the connections instead of working them out.
+
 ### 2027-01-01: Cut a model from every side on a phone or a tablet
 
 - Cut, in the viewer on phones and tablets, opens the model along its height, its length and its width, and from both ends of each. Choose a direction and drag an end of the line inwards. The cuts add up, so you can leave one room, or a slice of the building.
