@@ -6,9 +6,11 @@
 //
 //   Views      every view of the project but its schedules, by kind; a tap shows one, and a drawing fills the screen
 //   Layers     what the view shows, by trade and class, hidden and shown again; it stays hidden in the next view
+//   ahead      in a section and an elevation Layers, Zoom and a double tap know what is seen beyond the line too
 //   Cut        a storey, or any height by the slider, clips the view; Whole, or another view, shows all of it again
 //   Measure    two taps catch on corners and give the true length, in 3D and in a plan
 //   Walk       the pad walks, a finger looks round, a storey is gone to, and the camera is put back afterwards
+//   a part     in a view clipped to one storey, that storey fills the screen, and Layers, Cut and Walk know only it
 //   details    what a tap picks, its figures and all its values as plain text; Hide, Isolate and Zoom. A double tap zooms,
 //              also where the sheet of the first of its taps has come up under the finger
 // Nothing of it changes the project, which is the same to the letter afterwards.
@@ -160,6 +162,20 @@ try {
     is(said, [false, 0, ['1 element hidden']], 'Hide takes it away, with its sheet');
     await press('.mv-hid');
     is(await shown(), whole, 'and the button over the view brings it back');
+    // (what is in a wall goes with it, both ways)
+    const parts = await page.evaluate(async () => {
+      const { doc, regen } = window.opencubeApp, { hideElement, isolateElement } = await import('/src/ui/mobile/hidden.js');
+      const wall = [...doc.elements()].find((e) => e.cat === 'wall' && regen.hostedOf(e.id).length > 1).id;
+      isolateElement(wall);
+      window.wall = () => hideElement(wall);
+      return regen.hostedOf(wall).length + 1;
+    });
+    await drawn();
+    const alone = await shown();
+    await page.evaluate(() => window.wall());
+    await drawn();
+    ok(alone > 1 && alone <= parts && await shown() === whole - alone, `a wall shown by itself has its windows (${alone}), and hidden then, all but those are there (${await shown()} of ${whole})`);
+    await press('.mv-hid');
     const sky = await spot(), wall = await spot('wall');
     await tap(...roof);
     // (two taps of which the first only closed the list of tools: it picked nothing, so the second is for what is under it)
@@ -254,8 +270,30 @@ try {
     await look('3D View');
     await tool('layers');
     await press('.mv-every');
-    is([await seen('wall'), await seen('column'), await page.locator('.mv-hid').count()], [walls, columns, 0], 'Show everything shows it all again');
+    is([await seen('wall'), await seen('column'), await page.locator('.mv-hid').count()], [walls, columns, 0], 'Show all shows it all again');
     await press('.mv-x');
+    // the phone turned while the sheet is open, which had moved the model out of its way
+    const sky = await spot(), stood = await page.evaluate(() => { const v = window.opencubeApp.ui.activeView; return { target: v.target.toArray(), pos: v.camPos.toArray(), size: v.size }; });
+    await page.waitForTimeout(420);
+    await page.touchscreen.tap(...sky);
+    await page.touchscreen.tap(...sky);
+    await drawn();
+    await tool('layers');
+    await page.setViewportSize({ width: size.height, height: size.width });
+    await page.waitForTimeout(420);
+    await press('.mv-x');
+    await page.waitForTimeout(420);
+    await drawn();
+    const span = await page.evaluate(() => {
+      const v = window.opencubeApp.ui.activeView, xs = [];
+      for (let x = 2; x < innerWidth; x += 6) for (let y = 60; y < innerHeight - 80; y += 6) if (v.pick(x, y)) { xs.push(x); break; }
+      return [xs[0], innerWidth - xs.at(-1)];
+    });
+    ok(Math.abs(span[0] - span[1]) < 60, `turned with Layers open, the model is in the middle once it is closed (${span[0]} px free on the left, ${span[1]} on the right)`);
+    await page.setViewportSize(size);
+    await page.waitForTimeout(420);
+    await page.evaluate((c) => { const v = window.opencubeApp.ui.activeView; v.restoreCam(c); v.saveCamera(); v.schedule(true); }, stood);
+    await drawn();
   }
 
   // ---------------------------------------------------------------- Cut
@@ -285,6 +323,22 @@ try {
     await tool('cut');
     const left = [await cut() != null, await page.locator('.mv-cutopen').count(), await page.locator('.mv-slide').count()];
     is(left, [true, 1, 0], 'the model stays cut when the tool is put away, and the tool is marked');
+    const dots = await page.evaluate(async () => {
+      const { drawTools } = await import('/src/ui/mobile/stage.js'), { prefs } = window.opencubeApp, out = {};
+      for (const where of ['button', 'column', 'bar']) {
+        prefs.viewerTools = where;
+        drawTools();
+        if (where === 'button') document.querySelector('.mv-fab').click();
+        const b = document.querySelector('.mv-t[data-tool="cut"]'), d = getComputedStyle(b, '::after'), r = b.getBoundingClientRect(), p = b.querySelector('svg').getBoundingClientRect();
+        out[where] = [r.left + parseFloat(d.left) + parseFloat(d.width) / 2 - p.right, r.top + parseFloat(d.top) + parseFloat(d.height) / 2 - p.top].map(Math.round);
+        if (where === 'button') document.querySelector('.mv-fab').click();
+      }
+      return out;
+    });
+    ok(Object.values(dots).every((at) => at.every((n) => Math.abs(n) < 9)), `by a dot at the corner of its picture, wherever the tools are (${JSON.stringify(dots)} px from it)`);
+    await press('[data-to=home]');
+    await press('[data-do=back]');
+    is([await cut() != null, await page.locator('.mv-cutopen').count()], [true, 1], 'also after a look at the first page');
     await tool('cut');
     await press('.mv-chip:first-child');
     is([await cut(), Math.round(await top())], [null, Math.round(high)], 'Whole shows all of it again');
@@ -362,6 +416,43 @@ try {
     is(await texts('.mv-view'), ['North'], 'a word finds one');
     await look('North');
     is(await showing(), { kind: 'section', name: 'North', open: 1 }, 'and a tap shows it, alone');
+    // (what is beyond the line of an elevation or a section is the model itself, and not in the list of what is drawn)
+    const cut = await page.evaluate(() => [...window.opencubeApp.doc.c.views.values()].find((v) => v.kind === 'section' && !v.elevation).name);
+    for (const name of ['North', cut]) {
+      if (name !== 'North') { await tool('views'); await look(name); }
+      await tool('layers');
+      const trades = await page.$$eval('.mv-trade', (els) => els.map((e) => e.dataset.trade));
+      ok(trades.includes('Architecture') && trades.includes('Structure'), `in "${name}", Layers has the trades of what is seen beyond its line (${trades.join(', ')})`);
+      await press('.mv-x');
+      const seen = await page.evaluate(() => {
+        const v = window.opencubeApp.ui.activeView;
+        for (let y = 220; y < 640; y += 7) for (let x = 40; x < 350; x += 7) {
+          const g = v.candidates(x, y, { tolPx: 3, filter: (it) => it.cat === 'window' })[0];
+          if (g) return { x, y, id: g.id, view: { cx: v.cx, cy: v.cy, k: v.k } };
+        }
+        return null;
+      });
+      /** How much larger the view is now, and how far the middle of the window is from the middle of what the sheet and the bar leave. */
+      const near = () => page.evaluate(({ id, view }) => {
+        const v = window.opencubeApp.ui.activeView, b = v.elementBox(id), at = v.toScreen([(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2]);
+        const top = document.querySelector('.mv-top').getBoundingClientRect().bottom, low = (document.querySelector('.mv-sheet') || document.querySelector('.mv-tools')).getBoundingClientRect().top;
+        return { times: v.k / view.k, off: Math.hypot(at[0] - innerWidth / 2, at[1] - (top + low) / 2) };
+      }, seen);
+      const good = (n) => n.times > 2 && n.off < 30, says = (n) => `${n.times.toFixed(1)} times, ${Math.round(n.off)} px off the middle`;
+      await tap(seen.x, seen.y);
+      is(await page.evaluate(() => [...window.opencubeApp.selection]), [seen.id], 'a tap picks a window there');
+      await press('.mv-acts .mv-b:nth-child(3)');
+      const zoomed = await near();
+      ok(good(zoomed), `Zoom goes to it (${says(zoomed)})`);
+      await press('.mv-details .mv-x');
+      await page.evaluate((c) => { const v = window.opencubeApp.ui.activeView; Object.assign(v, c); v.schedule(true); }, seen.view);
+      await tap(seen.x, seen.y);
+      await page.touchscreen.tap(seen.x, seen.y);
+      await drawn();
+      const twice = await near();
+      ok(good(twice), `and so does a double tap (${says(twice)})`);
+      if (await page.locator('.mv-details').count()) await press('.mv-details .mv-x');
+    }
     await tool('views');
     await look('3D View');
     is(await showing(), { kind: '3d', name: '3D View', open: 1 }, 'and the model again');
@@ -407,6 +498,35 @@ try {
     is([(await walker()).storey, Math.round((await walker()).pos[2] * 10) / 10 >= 3.6], ['Storey 2', true], 'a storey is gone to');
     await tool('walk');
     is([await camera(), await walker() || null, await page.locator('.mv-stick').count()], [was, null, 0], 'put away, the view is as it was before');
+  }
+
+  // ---------------------------------------------------------------- a view of a part of the building
+  {
+    const all = await page.evaluate(async () => {
+      const { doc, ui } = window.opencubeApp, { layersOf } = await import('/src/ui/mobile/layers.js');
+      const three = [...doc.c.views.values()].find((v) => v.name === '3D View'), low = doc.levels().find((l) => l.name === 'Storey 2').elevation, big = { min: [-1e5, -1e5], max: [1e5, 1e5] };
+      doc.c.views.set('part', { ...structuredClone(three), id: 'part', name: 'Storey 2 by itself', sectionBox: { min: [...big.min, low + 50], max: [...big.max, low + 3400] } });
+      return Object.fromEntries(layersOf(ui.activeView).map((l) => [l.cat, l.n]));
+    });
+    await tool('views');
+    await look('Storey 2 by itself');
+    const part = await page.evaluate(async () => {
+      const { ui } = window.opencubeApp, v = ui.activeView, { layersOf } = await import('/src/ui/mobile/layers.js');
+      let [from, to] = [390, 0];
+      for (let x = 2; x < 390; x += 4) for (let y = 80; y < 760; y += 8) if (v.pick(x, y)) { from = Math.min(from, x); to = Math.max(to, x); }
+      return { wide: to - from, n: Object.fromEntries(layersOf(v).map((l) => [l.cat, l.n])) };
+    });
+    ok(part.wide > 300, `it fills the width of the screen (${part.wide} px of 390)`);
+    ok(part.n.wall > 0 && part.n.wall < all.wall && part.n.column < all.column, `Layers counts what is in it (${part.n.wall} of ${all.wall} walls, ${part.n.column} of ${all.column} columns)`);
+    await tool('cut');
+    is(await texts('.mv-chip'), ['Whole', 'Storey 2'], 'Cut offers the storey that is in it');
+    await tool('cut');
+    await tool('walk');
+    await page.waitForFunction(() => window.opencubeApp.ui.activeView.walk?.walker, null, { timeout: 30000 });
+    await page.waitForTimeout(300);
+    is([await texts('.mv-chip'), await page.evaluate(() => { const w = window.opencubeApp.ui.activeView.walk; return w.storeyUnder?.()?.name ?? null; })], [[], null], 'and Walk starts on it, with no other to go to');
+    await tool('walk');
+    await page.evaluate(() => window.opencubeApp.doc.c.views.delete('part'));
   }
 
   is(await state() === before, true, 'the project is the same to the letter after all of it');

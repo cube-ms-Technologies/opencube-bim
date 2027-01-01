@@ -8,21 +8,29 @@
 // the right one.
 import { setBranding, APP_NAME, showPageIcon } from './ui/brand.js';
 import { setFormerNamespace, carryOverStorage } from './kernel/namespace.js';
+import { notArrived } from './core/failures.js';
 
-// what the page shows when the app does not start: the reason, in words
+// what the page shows when the app does not start: the reason, in words, and a way to try again
 function didNotStart(err: unknown) {
   console.error(err);
   const box = document.createElement('div');
   box.id = 'did-not-start';
   box.setAttribute('role', 'alert');
   box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#1f2933;font:15px/1.5 system-ui,sans-serif';
-  const inner = document.createElement('div'), head = document.createElement('h1'), why = document.createElement('p');
+  const inner = document.createElement('div'), head = document.createElement('h1'), why = document.createElement('p'), again = document.createElement('button');
   inner.style.maxWidth = '640px';
   head.style.cssText = 'font-size:18px;margin:0 0 8px';
   head.textContent = `${APP_NAME} did not start`;
-  why.style.margin = '0';
-  why.textContent = String((err as Error | null | undefined)?.message || err);
-  inner.append(head, why);
+  why.style.margin = '0 0 16px';
+  why.textContent = notArrived(err)
+    ? 'A part of the app did not arrive. Check the connection and load the page again.'
+    : String((err as Error | null | undefined)?.message || err);
+  again.type = 'button';
+  again.style.cssText = 'min-height:44px;padding:0 18px;border:1px solid #9aa5b1;border-radius:8px;background:#fff;'
+    + 'color:inherit;font:inherit;font-weight:600;cursor:pointer';
+  again.textContent = 'Load the page again';
+  again.onclick = () => location.reload();
+  inner.append(head, why, again);
   box.append(inner);
   document.body.append(box);
   document.body.classList.add('started');

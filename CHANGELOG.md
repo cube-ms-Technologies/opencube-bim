@@ -5,6 +5,13 @@ What's new), with the notes this edition's plugins bring: `node tools/readme.mjs
 `src/ui/whatsnew.ts` and the plugins' `whatsnew.ts`, so a change is described there and not here. Versions follow
 semantic versioning, as `CONTRIBUTING.md` (Versions and releases) says.
 
+## Unreleased
+
+### 2027-01-01: The viewer on phones and tablets shows what each view holds
+
+- In the viewer on phones and tablets, Layers lists what an elevation or a section looks at, and Zoom and a double tap go to the thing itself there. In a view of one storey, Layers, Cut and Walk offer only what is in it.
+- Every view fills the screen when it opens, after a double tap beside the model, and when the phone is turned. A plan can no longer shrink out of sight.
+
 ## 1.0.0 (2026-12-31)
 
 The first release: building information modelling that runs in a desktop browser, as free software under the AGPL-3.0-only.

@@ -18,6 +18,7 @@ import type { MobileTool } from './types.js';
 const TURN = 2.2; // (how far a finger turns them, for the same distance of a mouse: about 110 degrees across a phone)
 const REST = 0.14, RUN = 0.94; // (of the pad's reach: under the one it is not pushed, over the other they run)
 const PAD = 128; // (CSS pixels, as in styles/viewer-tools.css)
+const ROOM = 1000; // (mm: a floor is in a view of a part of the building where it is less than this under its box, or more than this under its top)
 const KEYS: { [key: string]: [f: number, s: number] | undefined } = {
   ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
 };
@@ -80,6 +81,9 @@ export const walkTool: MobileTool = {
     stage.append(pad);
     const free = inRoom(stage, 'left', (_from, to) => { pad.style.top = `${to - PAD}px`; });
     let over = false, timer = 0;
+    // the storeys there is somewhere to stand on, of those that the view shows
+    const box = v.view?.sectionBox;
+    const stands = () => (walk?.standable() || []).filter((s) => !box || (s.z * 1000 > box.min[2] - ROOM && s.z * 1000 < box.max[2] - ROOM));
 
     // the storeys there is somewhere to stand on, from the top down, with the one they are on marked
     const mark = () => {
@@ -92,10 +96,10 @@ export const walkTool: MobileTool = {
       }
     };
     const list = () => {
-      const stands = walk?.standable() || [];
+      const there = stands();
       if (storeys < 2) return;
-      if (stands.length < 2) { row.replaceWith(tip); return; }
-      row.replaceChildren(...[...stands].sort((a, b) => b.z - a.z).map((s) => h('button', {
+      if (there.length < 2) { row.replaceWith(tip); return; }
+      row.replaceChildren(...[...there].sort((a, b) => b.z - a.z).map((s) => h('button', {
         type: 'button', class: 'mv-chip', 'data-storey': s.lv.id, onclick: () => { walk?.goStorey(s.lv.id); mark(); },
       }, s.lv.name)));
       mark();
@@ -106,8 +110,8 @@ export const walkTool: MobileTool = {
       walk = new m.Walk(v);
       walk.start();
       // (the middle of the view is often on the roof: they start under it, on the storey nearest the ground, and the roof is there to pick)
-      const stands = walk.standable(), top = stands.reduce((a, s) => Math.max(a, s.z), -Infinity);
-      const ground = [...stands].sort((a, b) => Math.abs(a.z) - Math.abs(b.z))[0];
+      const there = stands(), top = there.reduce((a, s) => Math.max(a, s.z), -Infinity);
+      const ground = [...there].sort((a, b) => Math.abs(a.z) - Math.abs(b.z))[0];
       if (ground && ground.z < top && walk.walker.pos.z > top - 0.6) walk.goStorey(ground.lv.id);
       if (storeys > 1) say('Push the pad to walk. Drag the view to look round.');
       list();

@@ -237,11 +237,18 @@ try {
   ok(!Object.entries(await keeps(page)).some(([k, v]) => /viewer\/recent/.test(k) && /Tower B/.test(v)), 'Remove lets go of it, and of its text');
   // (as a page finds it that was stopped while a model opened: the browser had no memory left)
   const [key, mark] = await page.evaluate(() => { const k = Object.keys(sessionStorage).find((x) => /viewerOpen$/.test(x)); return [k, sessionStorage.getItem(k)]; });
-  page = await sam.context.newPage();
-  await page.addInitScript(([k, m]) => sessionStorage.setItem(k, m), [key, JSON.stringify({ ...JSON.parse(mark), opening: true })]);
-  await page.goto(`${base}/index.html`);
-  await homeOf(page);
-  ok(/Harbour house did not finish opening/.test(await page.textContent('.mvh-word')), 'a model that stopped the page as it opened is not opened by itself again, and the first page says so');
+  for (const [as, says, what] of [
+    [{ opening: true }, /^Harbour house did not finish opening/, 'a model that stopped the page as it opened is not opened by itself again, and the first page says so'],
+    [{ id: 'visit:1', opening: undefined }, /^This phone could not keep Harbour house: open its file again/, 'of one it had no room to keep, or whose copy is gone, it says that its file is needed'],
+    [{ id: 'own:1', opening: undefined }, /^Harbour house was changed or removed in another tab/, 'and of one that is not there as it was any more, what may have become of it'],
+  ]) {
+    page = await sam.context.newPage();
+    await page.addInitScript(([k, m]) => sessionStorage.setItem(k, m), [key, JSON.stringify({ ...JSON.parse(mark), ...as })]);
+    await page.goto(`${base}/index.html`);
+    await homeOf(page);
+    const word = await page.textContent('.mvh-word');
+    ok(says.test(word), `${what} (${word})`);
+  }
   is(sam.wrong.filter((w) => !/ERR_FAILED|broken|IFC/.test(w)), [], 'nothing went wrong in the console');
   await sam.context.close();
 

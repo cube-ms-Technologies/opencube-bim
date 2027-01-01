@@ -9,7 +9,6 @@
  * `side`: the side of the view that the controls are on, for the round button at the right. Returns what stops it.
  */
 export function inRoom(stage: HTMLElement, side: 'left' | 'right', put: (from: number, to: number) => void): () => void {
-  const panel = stage.querySelector('.mv-panel');
   const place = () => {
     const s = stage.getBoundingClientRect();
     const box = (sel: string) => { const r = stage.querySelector(sel)?.getBoundingClientRect(); return r?.height ? r : null; };
@@ -18,7 +17,7 @@ export function inRoom(stage: HTMLElement, side: 'left' | 'right', put: (from: n
   };
   const watch = new ResizeObserver(place);
   watch.observe(stage);
-  if (panel) watch.observe(panel);
+  for (const el of stage.querySelectorAll('.mv-panel, .mv-tools')) watch.observe(el); // (the tools too: moved meanwhile, they move the card)
   place();
   return () => watch.disconnect();
 }

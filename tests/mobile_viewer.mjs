@@ -11,11 +11,13 @@
 //   the tools       in the three places the menu offers, a bar along the bottom to begin with, and the choice is kept;
 //                   only those that are of use in the view on screen
 //   Back            closes the sheet, then the tool, then the model, and only then leaves
-//   the way over    from the menu to the full editor, with the same project, which can be edited there; and back. A
-//                   phone keeps the editor for the tab, a tablet from then on. Neither way leaves anything behind (a
-//                   cut, what was hidden, a lock), and no change is lost on it. The editor's start screen leads back too
+//   the way over    from the menu to the full editor, with the same project, which can be edited there; and back, also
+//                   from a schedule. A phone keeps the editor for the tab, a tablet from then on. Neither way leaves
+//                   anything behind (a cut, what was hidden, a lock), and no change is lost on it, whenever it is made.
+//                   The editor's start screen leads back too
 //   bad luck        a page enlarged with two fingers, a picture the phone took away, a browser that keeps nothing of a
-//                   site, and code that does not arrive: the viewer can still be used, or it is said what to do
+//                   site, and code that does not arrive, or nothing but the page: the viewer can still be used, or it
+//                   is said what to do
 //   heavy models    start without their services, and say so
 //   for fingers     what is touched is large enough and has a name, and nothing is wider than a small phone
 // (tests/mobile_home.mjs has its first page and what the browser keeps, tests/mobile_touch.mjs the fingers,
@@ -87,6 +89,12 @@ try {
   ]) {
     const d = await device(kind);
     is(await viewer(await d.visit(query)), want, what);
+    await d.context.close();
+  }
+  {
+    const d = await device(PHONE);
+    await d.context.addInitScript(() => { localStorage.setItem('opencube.prefs', JSON.stringify({ mobileTold: true, fullEditor: true })); });
+    ok(await viewer(await d.visit()), 'the full editor chosen on a tablet that folds is not what it starts with folded, as a phone');
     await d.context.close();
   }
   {
@@ -174,21 +182,34 @@ try {
   is((await place())[0], 'column', 'the place chosen is kept');
   // (low and narrow: a small phone under its browser's bars, two apps on one screen, or a page enlarged with the browser's zoom)
   const off = [];
-  for (const [width, height] of [[390, 844], [360, 640], [320, 454], [360, 450], [400, 470], [640, 360], [844, 390], [820, 1180]]) {
+  for (const [width, height] of [[390, 844], [360, 640], [320, 454], [360, 450], [400, 470], [568, 320], [640, 360], [844, 390], [820, 1180]]) {
     await page.setViewportSize({ width, height });
-    for (const way of ['button', 'bar']) {
+    for (const way of ['button', 'column', 'bar']) {
       off.push(...await page.evaluate(async (w) => {
+        const { drawTools, useTool, showView } = await import('/src/ui/mobile/stage.js'), at = `${w} at ${innerWidth} by ${innerHeight}`;
+        const rects = (sel) => [...document.querySelectorAll(sel)].map((e) => [e.getAttribute('aria-label') || e.textContent.trim(), e.getBoundingClientRect()]);
+        const over = (r, o) => o.left < r.right - 1 && o.right > r.left + 1 && o.top < r.bottom - 1 && o.bottom > r.top + 1;
         window.opencubeApp.prefs.viewerTools = w;
-        (await import('/src/ui/mobile/stage.js')).drawTools();
-        if (!document.querySelector('.mv-tools .mv-t')) document.querySelector('.mv-fab').click();
-        const all = [...document.querySelectorAll('.mv-tools .mv-t')].map((e) => [e.textContent.trim(), e.getBoundingClientRect()]);
-        const bad = all.filter(([, r], i) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.height < 44 || r.width < 44
-          || all.some(([, o], k) => k > i && o.left < r.right - 1 && o.right > r.left + 1 && o.top < r.bottom - 1 && o.bottom > r.top + 1));
-        return [...bad.map(([name]) => `${name}, ${w} at ${innerWidth} by ${innerHeight}`), ...(all.length === 5 ? [] : [`${all.length} tools, ${w}`])];
+        showView([...window.opencubeApp.doc.c.views.values()].find((v) => v.kind === '3d').id);
+        drawTools();
+        const list = () => { if (!document.querySelector('.mv-tools .mv-t')) document.querySelector('.mv-fab').click(); };
+        list();
+        const all = rects('.mv-tools .mv-t');
+        const bad = all.filter(([, r], i) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.height < 44 || r.width < 44 || all.some(([, o], k) => k > i && over(r, o)));
+        useTool('cut');
+        const under = rects('.mv-tools .mv-t, .mv-fab').filter(([, r]) => over(r, document.querySelector('.mv-panel').getBoundingClientRect()));
+        useTool(null);
+        return [...bad.map(([name]) => `${name}, ${at}`), ...under.map(([name]) => `${name} under the card of Cut, ${at}`), ...(all.length === 5 ? [] : [`${all.length} tools, ${at}`])];
       }, way));
     }
   }
-  is(off, [], 'on every size of screen each of them is wholly on it, large enough for a finger and beside the others');
+  is(off, [], 'on every size of screen each of them is wholly on it, large enough for a finger, and beside the others and the card of the one in use');
+  await page.evaluate(async () => { window.opencubeApp.prefs.viewerTools = 'button'; (await import('/src/ui/mobile/stage.js')).drawTools(); });
+  await page.touchscreen.tap(410, 560);
+  await page.locator('.mv-details').waitFor();
+  await page.locator('.mv-fab').tap();
+  is([await tools(), await page.locator('.mv-details').count()], [five, 0], 'and the list of them takes the place of the details, which would lie over it on a tablet');
+  await page.evaluate(async () => { window.opencubeApp.prefs.viewerTools = 'bar'; (await import('/src/ui/mobile/stage.js')).drawTools(); });
   await page.setViewportSize(PHONE.viewport);
 
   // ---------------------------------------------------------------- Back
@@ -280,18 +301,40 @@ try {
     return [pending, on(), JSON.stringify(kept).includes('While it is written')];
   }), [true, true, true], 'nor is one made while the one before it was being kept');
   await goOut();
+  for (const nth of [1, 2]) {
+    is(await page.evaluate(async (n) => {
+      const { files, doc } = window.opencubeApp, real = files.autosaves, name = `Edited at reading ${n}`;
+      let read = 0;
+      files.autosaves = async function (...given) { const list = await real.apply(this, given); if (++read === n) doc.run('Rename', () => doc.patch('meta', 'info', { name })); return list; };
+      doc.run('Rename', () => doc.patch('meta', 'info', { name: 'Edited before' }));
+      await (await import('/src/ui/mobile/viewer.js')).enterViewer();
+      files.autosaves = real;
+      const kept = await files.store.load(`autosave:${doc.session}`);
+      return [document.body.classList.contains('viewing'), JSON.stringify(kept).includes(doc.info.name)];
+    }, nth), [true, true], `nor one made as the browser is asked what it keeps, for the ${nth === 1 ? 'first' : 'second'} time`);
+    await goOut();
+  }
+  is(await page.evaluate(async () => {
+    const { doc, ui } = window.opencubeApp;
+    ui.openView([...doc.c.views.values()].find((v) => v.kind === 'schedule').id);
+    ui.closeInactive();
+    const from = ui.activeView.kind;
+    await (await import('/src/ui/mobile/viewer.js')).enterViewer();
+    return [from, document.body.classList.contains('viewing'), ui.activeView.kind, ui.controllers.size];
+  }), ['schedule', true, '3d', 1], 'from a schedule, which is no view for a phone, it leads back to one that is');
+  await goOut();
   await page.evaluate(async () => { window.opencubeApp.prefs.setUp = true; await (await import('/src/ui/tour.js')).takeTour(); });
   await page.locator('#tour .tr-card').waitFor();
   await goIn();
   is(await page.locator('#tour').count(), 0, 'the tour of the editor ends where the viewer begins');
   await goOut();
   is(await page.evaluate(async () => {
-    const app = window.opencubeApp, { files, doc } = app;
+    const app = window.opencubeApp, { files, doc } = app, real = files.autosaves;
     files.autosaves = async () => []; // (a browser with its storage off, or one that let go of it: it takes everything, and has nothing)
     doc.run('Rename', () => doc.patch('meta', 'info', { name: 'Kept nowhere' }));
     await (await import('/src/ui/mobile/viewer.js')).enterViewer();
     const stays = [document.body.classList.contains('viewing'), /could not keep your last changes/.test(document.querySelector('.toast')?.textContent), doc.info.name];
-    delete files.autosaves;
+    files.autosaves = real;
     return stays;
   }), [false, true, 'Kept nowhere'], 'nor any, where the browser takes them and keeps nothing');
   await twice.context.close();
@@ -451,6 +494,14 @@ try {
     is([wide > 1.3, await page1(), await look()], [true, [1, 7], was], 'enlarged from a sheet over it, two fingers on the model shrink the page again, and leave the model as it is');
     await spread(195, 420, 120, 240);
     is([(await page1())[0], (await look())[0] < was[0] * 0.7], [1, true], 'and then they zoom the model');
+    const times = () => page.evaluate(() => Math.round(window.visualViewport.scale * 100) / 100);
+    await page.locator('[data-to=menu]').tap();
+    await page.waitForTimeout(350);
+    for (let to = 128; to < 150 && await times() < 1.04; to += 4) await spread(195, sheet.y + 30, 60, to);
+    const hair = await times();
+    await page.locator('.mv-x').tap();
+    await page.waitForTimeout(400);
+    is([hair >= 1.04 && hair < 1.15, await times()], [true, 1], `a page enlarged by so little on a sheet that nobody sees it (${hair} times) is whole again as the sheet closes`);
     // the picture is gone when the phone is looked at again (its graphics were taken away meanwhile)
     const drawn = () => page.evaluate(() => {
       const g = window.opencubeApp.ui.activeView.glc, c = Object.assign(document.createElement('canvas'), { width: 40, height: 80 }), k = c.getContext('2d');
@@ -486,20 +537,36 @@ try {
   }
   {
     // the connection is lost on the way
-    const errors = wrong.length, lost = await device(PHONE), late = await lost.context.newPage();
-    await late.route('**/src/main.js*', (route) => route.abort());
-    await late.goto(`${base}/index.html`);
-    await late.waitForTimeout(300);
-    const says = () => late.evaluate(() => { const s = getComputedStyle(document.body, '::before'); return [/check the connection and load the page again/.test(s.content), /, 0\)$|transparent/.test(s.color)]; });
-    const first = await says();
-    await late.evaluate(() => { for (const a of document.getAnimations()) if (a.animationName === 'ss-late') a.finish(); });
-    is([first, await says()], [[true, true], [true, false]], 'where the app does not arrive, the page says after a while what to do');
-    await late.close();
+    const errors = wrong.length, lost = await device(PHONE);
+    for (const [gone, what] of [[(r) => /\/src\/main\.js/.test(r.url()), 'where the app does not arrive'], [(r) => !r.isNavigationRequest(), 'and where nothing but the page does, not even its styles']]) {
+      const late = await lost.context.newPage();
+      await late.route('**/*', (route) => (gone(route.request()) ? route.abort() : route.continue()));
+      await late.goto(`${base}/index.html`);
+      await late.waitForTimeout(300);
+      const says = () => late.evaluate(() => {
+        const [words, cube] = ['::before', '::after'].map((part) => getComputedStyle(document.body, part));
+        return [/check the connection and load the page again/.test(words.content), /^rgba\(.*, 0\)$/.test(words.color), cube.width, /^url\("data:image\/svg/.test(cube.backgroundImage), getComputedStyle(document.getElementById('app')).visibility];
+      });
+      const first = await says();
+      await late.evaluate(() => { for (const a of document.getAnimations()) if (a.animationName === 'start-late') a.finish(); });
+      is([first, await says()], [[true, true, '80px', true, 'hidden'], [true, false, '80px', true, 'hidden']], `${what}, it shows the app's cube, and says after a while what to do`);
+      await late.close();
+    }
+    const half = await lost.context.newPage(), part = '**/src/app.js*';
+    await half.route(part, (route) => route.abort());
+    await half.goto(`${base}/index.html`);
+    await half.locator('#did-not-start').waitFor();
+    is(await half.$$eval('#did-not-start :is(p, button)', (els) => els.map((e) => e.textContent)), ['A part of the app did not arrive. Check the connection and load the page again.', 'Load the page again'], 'where a part of it does not, that is said in the same words');
+    await half.unroute(part);
+    await half.locator('#did-not-start button').tap();
+    await half.locator('#mv .mvh').waitFor({ timeout: 60000 });
+    ok(!(await half.locator('#did-not-start').count()), 'over a button that does it');
+    await half.close();
     await lost.context.route('**/src/ui/mobile/viewer.js*', (route) => route.abort());
     page = await lost.visit();
     await page.locator('.toast').waitFor();
-    is([await viewer(page), await page.locator('.toast').getAttribute('class'), await page.locator('.toast').textContent()],
-      [false, 'toast err', 'The viewer for phones and tablets could not be loaded. Check the connection, then load the page again.'], 'and where only the viewer does not, the editor opens and says why');
+    is([await viewer(page), ...await page.locator('.toast').evaluate((t) => [t.className, t.getAttribute('role'), t.textContent])],
+      [false, 'toast err', 'alert', 'The viewer for phones and tablets could not be loaded. Check the connection, then load the page again.'], 'and where only the viewer does not, the editor opens and says why, also to a screen reader');
     is(await page.evaluate(() => {
       const { ui } = window.opencubeApp, real = window.setTimeout, given = [];
       window.setTimeout = (run, ms) => { given.push(ms); return real(run, ms); };
@@ -540,6 +607,17 @@ try {
   is(await fit(), good, 'and so with a model');
   await page.locator('[data-to=menu]').tap();
   is(await fit(), good, 'and in the menu');
+  await page.locator('.mv-x').tap();
+  await page.locator('[data-tool=views]').focus();
+  await page.keyboard.press('Enter');
+  await page.locator('.mv-views').waitFor();
+  const inside = await page.evaluate(() => document.querySelector('.mv-views').contains(document.activeElement));
+  await page.keyboard.press('Escape');
+  is([inside, await page.locator('.mv-views').count(), await page.evaluate(() => document.activeElement.dataset.tool)], [true, 0, 'views'], 'with a keyboard, a sheet that dims the rest takes the focus, and gives it back to the tool that opened it');
+  await menu(page, 'Open the full editor');
+  await page.waitForSelector('#mv', { state: 'detached' });
+  await page.evaluate(() => window.opencubeApp.dialogs.about());
+  is(await page.$eval('.dialog', (d) => { const r = d.getBoundingClientRect(); return [r.left >= 0, r.right <= innerWidth, r.width > 280]; }), [true, true, true], 'and the dialogs of the full editor are no wider than it');
   await small.context.close();
   is(wrong, [], 'and nothing went wrong on any of these pages');
 } finally { await browser.close(); }

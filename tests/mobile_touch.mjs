@@ -69,10 +69,19 @@ for (let i = 0; i < 100 && !(await up()); i++) await new Promise((r) => setTimeo
 const browser = pageCoverage(await chromium.launch());
 const wrong = [];
 
-/** The editor on a screen of this kind, with its sample project's 3D view alone, and the fingers listened to in place of its own handling. */
-async function device(kind) {
+/**
+ * The editor on a screen of this kind, with its sample project's 3D view alone, and the fingers listened to in place of its own handling.
+ * `wide`: laid out for a screen so many pixels wide and shown smaller, as a phone does it that is asked for the desktop site.
+ */
+async function device(kind, wide = 0) {
   const context = await browser.newContext(kind);
   await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
+  if (wide) {
+    await context.route('**/index.html*', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/(<meta name="viewport" content=")[^"]*/, `$1width=${wide}`) });
+    });
+  }
   const page = await context.newPage();
   page.on('pageerror', (e) => wrong.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
@@ -277,8 +286,25 @@ try {
   now = await phone.at();
   near(now.k / was.k, 2, 0.02, 'two zoom it');
   near(was.cx + 30 / was.k, now.cx + 30 / now.k, 1 / now.k, 'about the point between them');
+  for (let i = 0; i < 4; i++) { await fingers(pp(260)); await draw(pp(50)); await fingers({}); }
+  now = await phone.at();
+  const whole = await page.evaluate(() => { const v = window.opencubeApp.ui.activeView, b = v.displayList().bounds; return Math.min(v.W / (b.maxX - b.minX), v.H / (b.maxY - b.minY)); });
+  near(now.k / whole, 1 / 3, 0.01, 'and out until it takes a third of the screen, so that it is not lost');
   is([await text() === before, await page.evaluate(() => window.opencubeApp.selection.size)], [true, 0], 'and nothing of the project is another for it');
   await phone.calls();
+
+  // ---------------------------------------------------------------- the desktop site, on a phone
+  {
+    const desk = await device(PHONE, 980), k = await desk.page.evaluate(() => window.visualViewport.scale), at = await desk.open('3d');
+    const told = [], from = [at.x + at.w / 2, at.y + at.h / 2];
+    for (const px of [12, 60]) {
+      await desk.page.waitForTimeout(350);
+      for (const to of [from, [from[0] + px / k, from[1]]]) { await desk.fingers({ 0: to }); await desk.fingers({}); }
+      told.push((await desk.calls()).map((c) => c[0]));
+    }
+    is([k < 0.5, told], [true, [['tap', 'twice'], ['tap', 'tap']]], `where the page is shown ${k.toFixed(2)} times its size, a finger is as large as ever: two taps 12 px of the glass apart are one double tap, 60 px apart they are two`);
+    await desk.context.close();
+  }
 
   // ---------------------------------------------------------------- what the views do for it
   await phone.open('3d');

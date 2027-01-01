@@ -10,14 +10,15 @@ import { h } from '../widgets.js';
 import { showIcon } from './icons.js';
 
 const layers = new Set<string>(), elements = new Map<string, string[]>(); // (an element hidden, and what goes with it)
-// the classes a heavy model starts without in 3D (lighten), until someone switches any of them
-const heavy = new Set<string>();
+// the classes a heavy model starts without, and the 3D views that do (lighten), until someone switches any of them
+const heavy = new Set<string>(), light = new Set<string>();
+let asked = false; // (someone did)
 let without: readonly string[] = []; // (all of those, whatever was switched since)
 let only: Set<string> | null = null;
 
 /** An element and what is in it: a wall and its windows. */
 const withParts = (id: string): string[] => [id, ...(app.regen?.hostedOf(id) || []).map((e: { id: string }) => e.id)];
-const lighter = () => heavy.size > 0 && app.ui?.activeView?.kind === '3d';
+const lighter = () => heavy.size > 0 && light.has(app.ui?.activeView?.id ?? '');
 const any = () => layers.size > 0 || lighter() || elements.size > 0 || !!only;
 
 /** The classes switched off in the view on screen. */
@@ -34,22 +35,27 @@ function apply() {
 
 /** Switch classes off, or on again. */
 export function setLayers(cats: readonly string[], on: boolean): void {
-  if (cats.some((c) => heavy.has(c))) { for (const c of heavy) layers.add(c); heavy.clear(); }
+  if (lighter() && cats.some((c) => heavy.has(c))) { for (const c of heavy) layers.add(c); heavy.clear(); asked = true; }
   for (const c of cats) if (on) layers.delete(c); else layers.add(c);
   apply();
 }
-/** Leave these classes, the services of a very heavy model, out of its 3D views to begin with. */
-export function lighten(cats: readonly string[]): void {
+/** Leave these classes, the services of a very heavy model, out of the 3D view on screen to begin with. Whether it is the first that starts so. */
+export function lighten(cats: readonly string[]): boolean {
+  const id = app.ui?.activeView?.id;
+  if (asked || !id) return false;
+  const first = !light.size;
+  light.add(id);
   for (const c of cats) heavy.add(c);
-  without = cats;
+  without = [...heavy];
   apply();
+  return first;
 }
 /** What a heavy model started without, for what is drawn of it beside its views: it is not to be made for that alone. */
 export const startedWithout = (): { hideCats: Set<string> } | null => (without.length ? { hideCats: new Set(without) } : null);
 /** Hide an element, with what is in it. (The only one shown: the rest is shown again then.) */
 export function hideElement(id: string): void {
   elements.set(id, withParts(id));
-  only?.delete(id);
+  for (const x of withParts(id)) only?.delete(x);
   if (!only?.size) only = null;
   apply();
 }
@@ -59,6 +65,7 @@ export function isolateElement(id: string): void {
   apply();
 }
 export function showEverything(): void {
+  if (heavy.size) asked = true;
   layers.clear(); heavy.clear(); elements.clear(); only = null;
   apply();
 }
@@ -75,10 +82,10 @@ export function drawHidden(): void {
   const stage = document.querySelector('.mv-stage');
   stage?.querySelector('.mv-hid')?.remove();
   if (!stage || !any()) return;
-  stage.append(h('button', { type: 'button', class: 'mv-hid', onclick: showEverything, 'aria-label': `${hiddenText()}. Show everything` },
+  stage.append(h('button', { type: 'button', class: 'mv-hid', onclick: showEverything, 'aria-label': `${hiddenText()}. Show all` },
     h('span', { html: showIcon(20) }), h('span', {}, hiddenText()), h('b', {}, 'Show all')));
 }
 
 // (another project starts with nothing hidden; another view of this one hides the same)
-app.bus.on('docattach', () => { layers.clear(); heavy.clear(); without = []; elements.clear(); only = null; });
-app.bus.on('viewactivate', () => { if (any()) apply(); });
+app.bus.on('docattach', () => { layers.clear(); heavy.clear(); light.clear(); asked = false; without = []; elements.clear(); only = null; });
+app.bus.on('viewactivate', () => { if (any()) apply(); else drawHidden(); });

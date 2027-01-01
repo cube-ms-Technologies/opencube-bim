@@ -116,6 +116,7 @@ try {
     await page.keyboard.press('Escape');
     await page.waitForSelector('.su', { state: 'detached' });
     is([first, await said()], [[], ['Sample office']], 'what is said of the sample waits until it is closed');
+    is(await page.evaluate(() => window.opencubeApp.cmdline.lines.filter((l) => /^Sample office/.test(l.text)).length), 1, 'and the command line has it once');
     await page.close();
   }
   {

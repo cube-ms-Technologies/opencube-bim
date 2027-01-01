@@ -3627,7 +3627,7 @@ code {
   border: 1px solid var(--border-2);
   border-radius: var(--radius-modal);
   box-shadow: var(--elev-modal);
-  min-width: 380px;
+  min-width: min(380px, 94vw);
   max-width: 94vw;
   max-height: 92vh;
   display: flex;

@@ -18,6 +18,6 @@ export function projectFacts(): [label: string, value: string][] {
   const said = ([['Name', 'name'], ['Number', 'number'], ['Client', 'client'], ['Address', 'address'], ['Status', 'status'], ['Author', 'author']] as const)
     .map(([label, key]): [string, string] => [label, String((info as Record<string, unknown>)[key] ?? '').trim()])
     .filter(([, value]) => value && !EMPTY.test(value));
-  const storeys = app.doc.levels().filter((l) => l.story !== false).length;
-  return [...said, ['Storeys', String(storeys)], ['Holds', `${count(c.elements.size, 'element')}, ${count(c.views.size, 'view')}`]];
+  const levels = app.doc.levels().filter((l) => l.story !== false).length; // (the roof's among them)
+  return [...said, ['Levels', String(levels)], ['Holds', `${count(c.elements.size, 'element')}, ${count(c.views.size, 'view')}`]];
 }

@@ -22,11 +22,11 @@ const GLIDE = 220; // ms
 /** The part of a view that nothing covers, in CSS pixels from its corner. */
 interface Free { left: number; top: number; right: number; bottom: number }
 
-export function freeOf(v: ViewController): Free {
+export function freeOf(v: ViewController, sheets = true): Free {
   const el = (v as unknown as { el: HTMLElement }).el.getBoundingClientRect();
   const box = (sel: string) => { const r = document.querySelector(sel)?.getBoundingClientRect(); return r?.height ? r : null; };
   const free: Free = { left: 0, top: (box('.mv-top')?.bottom ?? el.top) - el.top, right: el.width, bottom: el.height };
-  const sheet = box('.mv-sheet'), bar = document.querySelector('.mv-stage[data-tools="bar"]') ? box('.mv-tools') : null;
+  const sheet = sheets ? box('.mv-sheet') : null, bar = document.querySelector('.mv-stage[data-tools="bar"]') ? box('.mv-tools') : null;
   // (a sheet is at the side where the phone is held sideways)
   const beside = sheet && sheet.left > el.left + el.width * 0.3 && sheet.top < el.top + el.height * 0.2;
   if (sheet && beside) free.right = sheet.left - el.left;
@@ -68,24 +68,35 @@ export function bringOut(v: ViewController, x: number, y: number): void {
   glide = requestAnimationFrame(step);
 }
 
-/** Move what a view shows into the middle of what a sheet leaves of it. Returns what puts it back, once the sheet is gone. */
+/** Move what a view shows from the middle of what there was of it into the middle of what a sheet leaves. Returns what puts it back, once the sheet is gone. */
 export function makeRoom(v: ViewController): () => void {
-  const all = (v as unknown as { H: number; W: number }), f = freeOf(v);
-  const bar = document.querySelector('.mv-stage[data-tools="bar"] .mv-tools')?.getBoundingClientRect().height || 0;
-  const dx = Math.min(0, (f.right - all.W) / 2), dy = Math.min(0, (f.bottom - all.H + bar) / 2);
+  const all = v as unknown as { H: number; W: number }, { H, W } = all, f = freeOf(v), had = freeOf(v, false);
+  const dx = Math.min(0, (f.right - had.right) / 2), dy = Math.min(0, (f.bottom - had.bottom) / 2);
   if (!dx && !dy || (v as { walk?: unknown }).walk) return () => {};
   move(v, dx, dy);
-  return () => move(v, -dx, -dy);
+  // (the phone was turned meanwhile: the view was framed anew for that, src/ui/mobile/stage.js, and there is nothing to take back)
+  return () => { if (all.H === H && all.W === W) move(v, -dx, -dy); };
 }
 
-/** What a drawing is drawn of, without the notes that stand far from it. */
-function drawnBox(v: CanvasView, ids: readonly string[] | null): BBox | null | undefined {
+/**
+ * What a drawing is drawn of, without the notes that stand far from it. (What a section shows beyond its cut is not in its
+ * list, but the model's own bodies.)
+ */
+function drawnBox(v: CanvasView & { elementBox?(id: string): BBox | null }, ids: readonly string[] | null): BBox | null | undefined {
   const list = v.displayList?.();
   let box: BBox | null | undefined = null;
+  for (const id of ids || []) box = G.bboxUnion(box, v.elementBox?.(id) ?? null);
   for (const it of ids ? ids.flatMap((id) => list?.byId?.get(id) || []) : list?.items || []) {
     if (ids || (it.cat && (built(it.cat) || it.cat === 'grid'))) box = G.bboxUnion(box, itemBBox(it));
   }
   return box;
+}
+
+/** What a 3D view shows of the model: all of it, or the part in its own clipping box. */
+function shownBox(view: View3D): THREE.Box3 {
+  const all = view.modelBox(), clip = view.view?.sectionBox;
+  const part = clip ? new THREE.Box3(new THREE.Vector3(...clip.min).divideScalar(1000), new THREE.Vector3(...clip.max).divideScalar(1000)).intersect(all) : all;
+  return part.isEmpty() ? all : part;
 }
 
 /** Fill what is left of a view with these elements, or with all it shows. */
@@ -95,7 +106,7 @@ export function fit(v: ViewController, ids: readonly string[] | null = null): vo
   if (v.kind === '3d') {
     const view = v as unknown as View3D, box = new THREE.Box3();
     for (const id of ids || []) { const o = app.scene3d.objs.get(id); if (o) box.expandByObject(o.group); }
-    if (box.isEmpty()) box.copy(view.modelBox());
+    if (box.isEmpty()) box.copy(shownBox(view));
     view.zoomToBox(box);
     // (how much of the screen it takes then, and how much it can)
     const cam = view.camera(), ends = [box.min, box.max];
@@ -106,7 +117,7 @@ export function fit(v: ViewController, ids: readonly string[] | null = null): vo
     else view.size = Math.max(view.size / by, ids ? LEAST : 0);
   } else {
     const flat = v as unknown as CanvasView, box = drawnBox(flat, ids), room = ids ? NEAR : 0;
-    if (!box) { flat.zoomToFit(); return; }
+    if (!box) { flat.zoomToFit?.(); return; }
     flat.zoomToBounds({ minX: box.minX - room, minY: box.minY - room, maxX: box.maxX + room, maxY: box.maxY + room }, 0);
     flat.k *= Math.min(wide / flat.W, high / flat.H, 1);
   }

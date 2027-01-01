@@ -35,6 +35,12 @@ const text = (t: Text): string => (typeof t === 'function' ? t() : t);
 // newest first; ids are unique and never reused. count: notes in all, the plugins' among them;
 // notes: the core's own, [place in the entry, text]. Those of November 2026 are in whatsnewOlder.ts.
 export const WHATS_NEW: CoreEntry[] = [
+  { id: '2027-01-01-viewer-shows-what-is-there', date: '2027-01-01', title: 'The viewer on phones and tablets shows what each view holds', count: 2, notes: [
+    [0, 'In the viewer on phones and tablets, Layers lists what an elevation or a section looks at, and Zoom and a double tap go to the thing itself'
+      + ' there. In a view of one storey, Layers, Cut and Walk offer only what is in it.'],
+    [1, 'Every view fills the screen when it opens, after a double tap beside the model, and when the phone is turned. A plan can no longer shrink out'
+      + ' of sight.'],
+  ] },
   { id: '2026-12-31-rooms-at-columns', date: '2026-12-31', title: 'Rooms beside a column have the right area', count: 1, notes: [
     [0, 'Where a column that bounds rooms stands in a wall, the rooms on both sides end at it. Before, a room could run on through the column into'
       + ' the next one, and both read the area of the two together, or a room\'s area could leave the column out. Areas in your projects may change.']] },

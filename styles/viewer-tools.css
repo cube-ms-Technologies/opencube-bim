@@ -558,3 +558,28 @@
     transition: none;
   }
 }
+/* (a contrast theme draws no backgrounds of the page's: the switches are drawn in its own colours) */
+@media (forced-colors: active) {
+  .mv-sw i,
+  .mv-sw i::after {
+    forced-color-adjust: none;
+  }
+  .mv-sw i,
+  .mv-sw[aria-checked="mixed"] i {
+    background: ButtonFace;
+    outline: 2px solid ButtonText;
+    outline-offset: -2px;
+  }
+  .mv-sw i::after {
+    background: ButtonText;
+    box-shadow: none;
+  }
+  .mv-sw[aria-checked="true"] i,
+  [aria-checked="true"] > .mv-sw i {
+    background: Highlight;
+  }
+  .mv-sw[aria-checked="true"] i::after,
+  [aria-checked="true"] > .mv-sw i::after {
+    background: HighlightText;
+  }
+}
