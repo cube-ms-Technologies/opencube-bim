@@ -20,4 +20,6 @@ export interface MobileTool {
   tap?(x: number, y: number): boolean;
   /** One finger drawn across the view while it is on: true where it is the tool's (Walk looks round with it), so that the view does not turn. */
   drag?(dx: number, dy: number): boolean;
+  /** The view came to rest, after it was turned, moved or zoomed while the tool is on. */
+  settled?(): void;
 }

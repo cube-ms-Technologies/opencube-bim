@@ -68,10 +68,14 @@ async function viewer(browser, B, name) {
   await page.tap('[data-tool=cut]');
   await page.tap('.mv-chip:last-child');
   const cut = await page.waitForFunction(() => window.opencubeApp.ui.activeView.cut?.max[2] < 4000, null, { timeout: 15000 }).then(() => true, () => false);
+  await page.tap('[data-way=length]');
+  const line = await page.locator('.mv-trim').boundingBox();
+  await page.touchscreen.tap(line.x + line.width * 0.4, line.y + line.height / 2);
+  const both = await page.waitForFunction(() => { const c = window.opencubeApp.ui.activeView.cut; return c?.min[0] > 0 && c.max[2] < 4000; }, null, { timeout: 15000 }).then(() => true, () => false);
   await page.tap('[data-tool=walk]');
   const walks = await page.waitForFunction(() => window.opencubeApp.ui.activeView.walk?.on, null, { timeout: 30000 }).then(() => true, () => false);
   await page.tap('[data-tool=walk]');
-  ok(cut && walks, `${B}: Cut opens the model at a storey (${cut}), and Walk walks (${walks})`);
+  ok(cut && both && walks, `${B}: Cut opens the model at a storey (${cut}), and along its length as well (${both}), and Walk walks (${walks})`);
   const same = await page.evaluate(() => {
     const { doc } = window.opencubeApp, name = doc.meta('info').name;
     doc.run('Rename', () => doc.patch('meta', 'info', { name: 'Changed' }));

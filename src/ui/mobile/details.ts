@@ -67,7 +67,7 @@ export function zoomTo(x: number, y: number, t: number): void {
   if (!v || toolOn()?.id === 'walk') return;
   // (the first of the two taps picked it, and may have brought it out from under the sheet, so that it is no longer at this spot)
   const at = open && t - last.t < TWICE ? open.at : pickAt(v, x, y);
-  if (at) fit(v, [at.id]); else frameWhole();
+  if (at) fit(v, [at.id]); else frameWhole(true);
 }
 
 /** Close the details and let go of what is selected. */

@@ -25,6 +25,8 @@ export interface TouchUse {
   twice(x: number, y: number, t: number): void;
   /** One finger was drawn across it: true where the tool in use takes that, so that the view stays as it is. */
   drag(dx: number, dy: number): boolean;
+  /** The view came to rest where fingers left it. */
+  settled?(): void;
 }
 
 const SLOP = 10; // px: a finger that moved less than this was a tap
@@ -197,6 +199,7 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
     if (is3d(on)) on.nav.touch(performance.now());
     flat(on).saveCamera?.();
     flat(on).schedule(!is3d(on));
+    use.settled?.();
   };
   const steady = () => {
     if (!gliding) return;

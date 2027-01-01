@@ -101,22 +101,26 @@ function frameOnce() {
   frameWhole();
 }
 // (and again as the phone is turned, for as long as nobody has moved it)
-let asFramed = '', roomThen = '', turnTimer = 0;
+let asFramed = '', roomThen = '', leftThen = false, turnTimer = 0;
 const where = () => JSON.stringify([currentView()?.id, app.cams?.get(currentView()?.id ?? '') ?? null]);
-/** Fill the screen with all that the view shows. */
-export function frameWhole(): void {
+/** Fill the screen with all that the view shows, or with what is left of it where it is cut. */
+export function frameWhole(left = false): void {
   const v = currentView();
   if (!v) return;
   v.resize?.();
-  fit(v);
+  fit(v, null, left);
+  leftThen = left;
   asFramed = where();
   roomThen = JSON.stringify(freeOf(v));
 }
-/** And once more where the room there is for it has changed since (the phone was turned with a sheet open, or while they walked) and nobody has moved it. */
+/**
+ * And once more where the room there is for it has changed since (the phone was turned with a sheet open, or while they
+ * walked, or Cut's card came or went) and nobody has moved it.
+ */
 export function frameAgain(): void {
   const v = currentView();
   if (!stage || !v || (v as { walk?: unknown }).walk || where() !== asFramed || JSON.stringify(freeOf(v)) === roomThen) return;
-  frameWhole();
+  frameWhole(leftThen);
 }
 function turned() {
   clearTimeout(turnTimer);
@@ -197,6 +201,7 @@ export function showStage(root: HTMLElement, home: () => void): void {
     },
     twice(x, y, t) { if (!on?.tool.tap) zoomTo(x, y, t); }, // (a tool that is tapped with, Measure, takes two such as one)
     drag: (dx, dy) => !!on?.tool.drag?.(dx, dy),
+    settled: () => on?.tool.settled?.(),
   });
   // (looked at again: a phone may have taken the picture away meanwhile, with the graphics it was made with)
   const again = () => { if (document.visibilityState === 'visible') currentView()?.schedule?.(true); };
