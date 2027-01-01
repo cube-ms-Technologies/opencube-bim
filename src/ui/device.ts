@@ -39,7 +39,7 @@ export const viewerIsFor = (): boolean => edition && (device() !== 'computer' ||
 
 /** Whether the app starts in the viewer: not where the full editor was chosen from it. */
 export function startsInViewer(): boolean {
-  if (asks('nostart') || !viewerIsFor() || app.prefs.fullEditor) return false;
+  if (asks('nostart') || !viewerIsFor() || (app.prefs.fullEditor && device() === 'tablet')) return false; // (a tablet that folds is a phone while it is shut)
   try { return !sessionStorage.getItem(IN_EDITOR); } catch { return true; } // (storage off: there is no telling)
 }
 

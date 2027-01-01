@@ -34,7 +34,7 @@ import { tidyPictures } from './pictures.js';
 import { autosaveKey, clearRecent, fmtWhen, keepRecent, keptProjects, projectId, recentEntries, recentText, sessionOf } from './recent.js';
 import type { AutosaveEntry, KeptProject, RecentEntry } from './recent.js';
 import { openSample, starterList } from './samples.js';
-import { setUpOnFirst } from './startScreen.js';
+import { openTakes, setUpOnFirst } from './startScreen.js';
 import type { Doc } from '../model/doc.js';
 import type { Regen } from '../geometry/regen.js';
 import type { ChangeSet, Op } from '../kernel/changes.js';
@@ -364,7 +364,7 @@ export const files: FileManager = {
     // the plugin that opens this kind of file: an IFC project file opens as its project, any other IFC file is imported
     const opener = fileOpeners.entries().find(([ext]) => file.name.toLowerCase().endsWith(ext))?.[1] as Opener | undefined;
     if (opener) { await opener.open(file, handle, { asks: !viewing() }); setUpOnFirst(was); return; }
-    shell().toast(`${file.name} is not a kind of file ${APP_NAME} opens.`, 'err');
+    shell().toast(`${file.name} is not a kind of file ${APP_NAME} opens. It opens ${openTakes()} files.`, 'err');
   },
 
   /**

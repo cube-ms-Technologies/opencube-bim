@@ -12,11 +12,12 @@ import { h } from '../widgets.js';
 import { uiIcon } from '../brand.js';
 import { projectName } from './about.js';
 import { TOOLS } from './tools.js';
+import { mark } from './cut.js';
 import { closeDetails, tapped, zoomTo } from './details.js';
 import { closeSheet } from './sheet.js';
 import { drawHidden } from './hidden.js';
 import { startLight } from './layers.js';
-import { fit } from './sight.js';
+import { fit, freeOf } from './sight.js';
 import { openMenu } from './menu.js';
 import { syncBack } from './back.js';
 import { listen, wholePage } from './touch.js';
@@ -45,6 +46,7 @@ export function useTool(id: string | null): void {
   hush();
   was?.end();
   if (stage) stage.panel.replaceChildren();
+  if (was) frameAgain();
   const kind = currentView()?.kind;
   const tool = id && stage && kind ? TOOLS.find((t) => t.id === id && t.fits(kind)) : undefined;
   if (tool && stage) {
@@ -88,33 +90,37 @@ function hush() {
 
 // the views looked at so far, in the project they are of: each is framed for this screen the first time, as where it
 // looks from was chosen in a desktop's wide window
-let framed: { doc: unknown; ids: Set<string>; lit?: boolean } = { doc: null, ids: new Set() };
+let framed: { doc: unknown; ids: Set<string> } = { doc: null, ids: new Set() };
 function frameOnce() {
   const v = currentView();
   if (!v || !app.doc) return;
   if (framed.doc !== app.doc) framed = { doc: app.doc, ids: new Set() };
   if (framed.ids.has(v.id)) return;
   framed.ids.add(v.id);
-  if (v.kind === '3d' && !framed.lit) {
-    framed.lit = true;
-    if (startLight(v)) say('This large model starts without its services, which makes it faster here.');
-  }
+  if (startLight(v)) say('This large model starts without its services, which makes it faster here.');
+  frameWhole();
+}
+// (and again as the phone is turned, for as long as nobody has moved it)
+let asFramed = '', roomThen = '', turnTimer = 0;
+const where = () => JSON.stringify([currentView()?.id, app.cams?.get(currentView()?.id ?? '') ?? null]);
+/** Fill the screen with all that the view shows. */
+export function frameWhole(): void {
+  const v = currentView();
+  if (!v) return;
   v.resize?.();
   fit(v);
   asFramed = where();
+  roomThen = JSON.stringify(freeOf(v));
 }
-// (and again as the phone is turned, for as long as nobody has moved it)
-let asFramed = '', turnTimer = 0;
-const where = () => JSON.stringify([currentView()?.id, app.cams?.get(currentView()?.id ?? '') ?? null]);
+/** And once more where the room there is for it has changed since (the phone was turned with a sheet open, or while they walked) and nobody has moved it. */
+export function frameAgain(): void {
+  const v = currentView();
+  if (!stage || !v || (v as { walk?: unknown }).walk || where() !== asFramed || JSON.stringify(freeOf(v)) === roomThen) return;
+  frameWhole();
+}
 function turned() {
   clearTimeout(turnTimer);
-  turnTimer = window.setTimeout(() => {
-    const v = currentView();
-    if (!stage || !v || where() !== asFramed) return;
-    v.resize?.();
-    fit(v);
-    asFramed = where();
-  }, 120);
+  turnTimer = window.setTimeout(frameAgain, 120);
 }
 
 /** The project's name, the view's and the tools, as they are now. */
@@ -157,7 +163,7 @@ export function drawTools(): void {
       type: 'button', class: `mv-fab${lit ? ' lit' : ''}`, 'data-tool': 'all', 'aria-expanded': String(listed), 'aria-controls': 'mv-list',
       'aria-label': listed ? 'Close the tools' : lit ? `Tools (${lit.label} is on)` : 'Tools',
       html: listed ? uiIcon('cross', 28) : lit ? lit.icon(28) : TOOLBOX,
-      onclick: () => { listed = !listed; drawTools(); },
+      onclick: () => { listed = !listed; if (listed) closeDetails(); drawTools(); }, // (their sheet would lie over the list)
     }));
   } else box.append(...tools.map((t) => toolButton(t, where === 'column' ? 28 : 26, where === 'bar')));
   if (focus) box.querySelector<HTMLElement>(`[data-tool="${focus}"]`)?.focus({ preventScroll: true });
@@ -204,7 +210,8 @@ export function showStage(root: HTMLElement, home: () => void): void {
   wholePage();
   refreshStage();
   frameOnce(); // (in what the bar and the tools leave of the screen)
-  drawHidden(); // (as it was, where the model was left for the first page)
+  drawHidden(); // (as it was, where the model was left for the first page: with what is hidden, and cut)
+  mark();
   syncBack();
 }
 

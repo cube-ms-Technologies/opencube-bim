@@ -616,10 +616,16 @@ export class Shell {
     if (viewing() && !kind) return; // (the viewer says what matters there itself: src/ui/mobile/stage.js say)
     const t = document.createElement('div');
     t.className = `toast ${kind}`;
+    t.setAttribute('role', kind ? 'alert' : 'status');
     t.textContent = msg;
+    this.showToast(t);
+  }
+  /** Show a message, or show one again that something else was opened over, for a moment. */
+  showToast(t: HTMLElement) {
     document.body.appendChild(t);
+    const err = t.matches('.err'), bad = err || t.matches('.warn');
     // (a phone has it over the thing it is about, and nothing else says it there: long enough to be read)
-    setTimeout(() => t.remove(), Math.max(kind === 'err' ? 4200 : 2800, kind && device() !== 'computer' ? 2600 + msg.length * 40 : 0));
+    setTimeout(() => t.remove(), Math.max(err ? 4200 : 2800, bad && device() !== 'computer' ? 2600 + (t.textContent?.length ?? 0) * 40 : 0));
   }
 
   // Inline editor at a screen point inside the active view.

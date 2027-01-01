@@ -32,6 +32,7 @@ const TWICE_MS = 300, TWICE_PX = 30; // a second tap this soon and this near is 
 const SLOW = 0.9958; // what is left of a glide's speed after each millisecond (gone in about a second)
 const STILL = 0.04; // px/ms: a glide slower than this has stopped
 const QUICK = 0.25; // px/ms: a finger let go slower than this leaves the view where it is
+const HAIR = 1.15; // (times: a page enlarged by less does not look it)
 const EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'pointerover', 'pointerenter', 'pointerout', 'pointerleave',
   'mousedown', 'mousemove', 'mouseup', 'mouseover', 'click', 'auxclick', 'dblclick', 'contextmenu', 'wheel', 'touchstart', 'touchmove', 'touchend',
   'gesturestart', 'gesturechange', 'dragstart', 'selectstart'] as const;
@@ -42,19 +43,27 @@ interface Finger { x: number; y: number; lx: number; ly: number; button: number 
 /** What the fingers are doing to the view. */
 type Doing = 'press' | 'turn' | 'move' | 'pinch' | 'tool' | 'rest';
 
-/** Whether the page itself is enlarged: two fingers did it on the first page or on a sheet, to read it, or the browser for a field to type in. */
-const enlarged = (win: Window): boolean => {
-  const v = win.visualViewport;
-  return !!v && v.width * 1.02 < win.document.documentElement.clientWidth;
-};
+/** How many times the page itself is enlarged: two fingers did it on the first page or on a sheet, to read it, or the browser for a field to type in. */
+const larger = (win: Window): number => win.document.documentElement.clientWidth / (win.visualViewport?.width || Infinity) || 1;
+const enlarged = (win: Window): boolean => larger(win) > 1.02;
+let asItIs = ''; // (what the page says of its size, while something else stands there)
 /** Show an enlarged page whole again: over a model its buttons would be off the screen. */
 export function wholePage(win: Window = window): void {
   const meta = win.document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   if (!meta || !enlarged(win)) return;
-  const was = meta.content;
-  meta.content = `${was}, maximum-scale=1`; // (what makes a browser do it; it may be enlarged again afterwards)
-  win.setTimeout(() => { meta.content = was; }, 300);
+  asItIs ||= meta.content;
+  // (What makes a browser do it: one goes to the size a page begins with, once that is another, and one to the largest it
+  // may have. It may be enlarged again afterwards.)
+  meta.content = `${asItIs.replace('initial-scale=1', 'initial-scale=1.0001')}, maximum-scale=1.0001`;
+  win.setTimeout(() => { if (asItIs) meta.content = asItIs; asItIs = ''; }, 300);
 }
+/** Show it whole again where it is enlarged by so little that nobody sees it: two fingers drawn apart over the model would go on enlarging the page. */
+export function tidyPage(win: Window = window): void { if (larger(win) < HAIR) wholePage(win); }
+/**
+ * So many pixels of the glass in those of the page, which is drawn smaller than it is where a phone is asked for the
+ * desktop site: a finger is no smaller there.
+ */
+export const onGlass = (px: number, win: Window = window): number => px / Math.min(1, win.visualViewport?.scale || 1);
 /** Say on the page (`.mv-large`, styles/viewer.css) while it is enlarged: one finger moves it then, and over a model two do. Returns what stops that. */
 export function watchPage(win: Window = window): () => void {
   const page = win.document.documentElement, look = () => { page.classList.toggle('mv-large', enlarged(win)); };
@@ -106,7 +115,7 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
   let from = { x: 0, y: 0 }; // where the first finger went down, or where the one that is left began again
   let about: THREE.Vector3 | null = null; // what a turn goes about, or a pinch keeps in place
   let spread = 0; // how far apart two fingers were when the view last followed them
-  let most = Infinity; // how far a pinch may zoom out (metres), so that the model does not shrink to a dot and get lost
+  let most = Infinity, least = 0; // how far a pinch may zoom out (metres; in a drawing, px per mm), so that the model does not shrink to a dot and get lost
   let lastTap = { t: -1e9, x: 0, y: 0 };
   let frame = 0, asked = 0; // the frame asked for, and when
   let speed = { x: 0, y: 0, t: 0 }, gliding = 0; // px/ms
@@ -159,7 +168,7 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
       step(mx - was[0], my - was[1]);
       if (Math.abs(f - 1) < 1e-4) return;
       const c = corner(on);
-      if (is3d(on)) { if (about) zoomAbout(on, f, about, most); } else flat(on).zoomAt(mx - c.left, my - c.top, f);
+      if (is3d(on)) { if (about) zoomAbout(on, f, about, most); } else flat(on).zoomAt(mx - c.left, my - c.top, Math.max(f, Math.min(1, least / flat(on).k)));
       return;
     }
     const [a] = fingers.values();
@@ -226,6 +235,9 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
     if (is3d(on)) {
       about = pointAt(on, (a.x + b.x) / 2 - c.left, (a.y + b.y) / 2 - c.top);
       most = Math.max(on.modelBox().getSize(new THREE.Vector3()).length() * 2, 10);
+    } else {
+      const v = flat(on), all = v.displayList?.()?.bounds;
+      least = all ? Math.min(v.W / (all.maxX - all.minX || 1), v.H / (all.maxY - all.minY || 1)) / 3 : 0;
     }
     doing = 'pinch';
     moving(true);
@@ -263,7 +275,7 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
     const f = fingers.get(e.pointerId);
     if (!f) return;
     f.x = e.clientX; f.y = e.clientY;
-    if (doing === 'press' && Math.hypot(f.x - from.x, f.y - from.y) >= SLOP) begin(f);
+    if (doing === 'press' && Math.hypot(f.x - from.x, f.y - from.y) >= onGlass(SLOP, win)) begin(f);
     if (doing !== 'press' && doing !== 'rest') soon();
   };
 
@@ -303,7 +315,7 @@ export function listen(host: HTMLElement, use: TouchUse): () => void {
     const v = on;
     if (!v) return;
     const c = corner(v);
-    const again = t - lastTap.t < TWICE_MS && Math.hypot(x - lastTap.x, y - lastTap.y) < TWICE_PX;
+    const again = t - lastTap.t < TWICE_MS && Math.hypot(x - lastTap.x, y - lastTap.y) < onGlass(TWICE_PX, win);
     lastTap = again ? { t: -1e9, x, y } : { t, x, y };
     if (again) use.twice(x - c.left, y - c.top, t); else use.tap(x - c.left, y - c.top, t);
   };

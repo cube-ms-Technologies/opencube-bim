@@ -13,7 +13,8 @@ import { downIcon, hideIcon, isolateIcon, showIcon, zoomIcon } from './icons.js'
 import { built } from './layers.js';
 import { openSheet } from './sheet.js';
 import { bringOut, fit } from './sight.js';
-import { currentView, toolOn, useTool } from './stage.js';
+import { currentView, frameAgain, frameWhole, toolOn, useTool } from './stage.js';
+import { onGlass } from './touch.js';
 import type { ViewController } from '../../tools/tool.js';
 import type { CanvasView } from '../../views/canvasView.js';
 import type { View3D } from '../../views/view3d.js';
@@ -29,14 +30,14 @@ const ROUND = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.cos((i * Math.PI) / 4), 
 /** What is under a tap: in a drawing, the nearest thing that is built, and the room where there is none near. */
 function pickAt(v: ViewController, x: number, y: number): Pick | null {
   if (v.kind === '3d') {
-    const view = v as unknown as View3D;
+    const view = v as unknown as View3D, reach = onGlass(REACH);
     let all = view.candidatesAt(x, y);
-    for (const [dx, dy] of ROUND) { if (all.length) break; all = view.candidatesAt(x + dx * REACH, y + dy * REACH); }
+    for (const [dx, dy] of ROUND) { if (all.length) break; all = view.candidatesAt(x + dx * reach, y + dy * reach); }
     return deepest(all);
   }
   const flat = v as unknown as CanvasView;
   const thing = (it: { cat?: string }) => !!it.cat && it.cat !== 'room' && built(it.cat);
-  const near = (tolPx: number, filter: (it: { cat?: string }) => boolean) => deepest(flat.candidates(x, y, { tolPx, filter }));
+  const near = (tolPx: number, filter: (it: { cat?: string }) => boolean) => deepest(flat.candidates(x, y, { tolPx: onGlass(tolPx), filter }));
   return near(5, thing) || near(10, thing) || near(5, (it) => it.cat === 'room') || near(14, thing);
 }
 /** The first of what is under a tap, or what is inside it (in a linked model, the element that was tapped). */
@@ -66,7 +67,7 @@ export function zoomTo(x: number, y: number, t: number): void {
   if (!v || toolOn()?.id === 'walk') return;
   // (the first of the two taps picked it, and may have brought it out from under the sheet, so that it is no longer at this spot)
   const at = open && t - last.t < TWICE ? open.at : pickAt(v, x, y);
-  fit(v, at && [at.id]);
+  if (at) fit(v, [at.id]); else frameWhole();
 }
 
 /** Close the details and let go of what is selected. */
@@ -84,7 +85,7 @@ function show(at: Pick) {
       title: facts.title, sub: facts.sub || ' ', cls: 'mv-details',
       onUp: () => tall(true),
       onDown: () => { const was = sheet.el.classList.contains('tall'); if (was) tall(false); return was; },
-      onClose: () => { open = null; if (app.doc) shell().setSelection([]); },
+      onClose: () => { open = null; if (app.doc) shell().setSelection([]); frameAgain(); },
     });
     open = { at, sheet };
     // A second tap where the first was, which has the sheet under it by now, is for the view. (Told by when it was
@@ -92,7 +93,7 @@ function show(at: Pick) {
     let second = false;
     const taken = (e: PointerEvent | MouseEvent) => {
       if (e.type === 'pointerdown') {
-        second = e.timeStamp - last.t < TWICE && Math.hypot(e.clientX - last.x, e.clientY - last.y) < NEAR;
+        second = e.timeStamp - last.t < TWICE && Math.hypot(e.clientX - last.x, e.clientY - last.y) < onGlass(NEAR);
         last.t = second ? e.timeStamp : -Infinity; // (a third tap goes the way of the second; after another press none does)
       }
       if (!second) return;

@@ -9,6 +9,7 @@
 // lets go of what its views worked out before another is made, and a model that stopped the page as it opened, or soon
 // after, is not opened by itself again: the first page shows, and says so.
 import { app, shell } from '../../ctx.js';
+import { notArrived } from '../../core/failures.js';
 import { storageKey } from '../../kernel/namespace.js';
 import { estimateNeed, fitOf } from '../../io/openProject.js';
 import { pickFileToOpen } from '../../io/save.js';
@@ -94,12 +95,9 @@ function drawAgain() {
   for (const c of shell().controllers.values()) { c.invalidate?.(); c.schedule(true); }
 }
 
-// (the browsers' own words for a part of the app that did not arrive, which name its address and nothing to do)
-const NOT_LOADED = /dynamically imported module|importing a module script failed|^(failed to fetch|load failed|networkerror)/i;
-const why = (e: unknown) => {
-  const message = (e as Error)?.message || String(e);
-  return NOT_LOADED.test(message) ? 'a part of the app did not arrive. Check the connection and try again, or load the page again.' : message;
-};
+const why = (e: unknown) => (notArrived(e)
+  ? 'a part of the app did not arrive. Check the connection and try again, or load the page again.'
+  : (e as Error)?.message || String(e));
 
 /** Open a model with `run`: one at a time. Whether another model is open afterwards. */
 async function show(id: string, name: string, run: () => unknown, again = 0): Promise<boolean> {
@@ -232,7 +230,8 @@ export async function reopen(): Promise<boolean> {
   }
   const b = (await before()).find((x) => x.id === m.id);
   if (b) return openAgain(b, again);
-  said = `${m.name} is too large for this ${thing()} to keep: open its file again to see it.`;
+  said = m.id.startsWith('visit:') ? `This ${thing()} could not keep ${m.name}: open its file again to see it.`
+    : `${m.name} was changed or removed in another tab since. If it is still kept, it is under Opened before.`;
   return false;
 }
 

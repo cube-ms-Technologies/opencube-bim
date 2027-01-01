@@ -443,6 +443,21 @@ body.viewing {
     grid-template-columns: 1fr 1fr;
   }
 }
+/* (low: the column comes down beside the card, which ends before it, and all five tools fit) */
+@media (max-height: 560px) {
+  [data-tools="column"] .mv-panel {
+    right: calc(var(--mv-r) + 68px);
+  }
+}
+@media (max-height: 359px) {
+  [data-tools="column"] .mv-tools {
+    gap: 2px;
+    padding: 4px 6px;
+  }
+  [data-tools="column"] .mv-t {
+    height: 44px;
+  }
+}
 
 /* ---------------------------------------------------------------- sheets */
 .mv-veil {
@@ -708,5 +723,14 @@ body.viewing {
 @keyframes mv-dim {
   from {
     opacity: 0;
+  }
+}
+/* (a contrast theme draws no backgrounds of the page's: what is on, or chosen, has a frame there) */
+@media (forced-colors: active) {
+  .mv .mv-t.on,
+  .mv .mv-chip.on,
+  .mv .mv-seg button[aria-checked="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
   }
 }

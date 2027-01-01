@@ -42,17 +42,18 @@ export function storeyCut(lv: LevelRec, next?: LevelRec): number {
   return lv.elevation + up;
 }
 
-/** The storeys a model can be cut at, from the top down, each with its height: those with something of the model over the cut. */
-export function cutStoreys(top: number): { lv: LevelRec; z: number }[] {
+/** The storeys a view can be cut at, from the top down, each with its height: with some of the model over the cut, and in the view (from `low` up). */
+export function cutStoreys(low: number, top: number): { lv: LevelRec; z: number }[] {
   const storeys = (app.doc.levels() as LevelRec[]).filter((l) => l.story !== false).sort((a, b) => a.elevation - b.elevation);
-  return storeys.map((lv, i) => ({ lv, z: storeyCut(lv, storeys[i + 1]) })).filter((s) => s.z < top - 200).reverse();
+  return storeys.map((lv, i) => ({ lv, z: storeyCut(lv, storeys[i + 1]) })).filter((s) => s.z > low && s.z < top - 200).reverse();
 }
 
 let cutId = '', cutZ: number | null = null; // the view that is cut, and at what height
 
 /** Whether the view on screen is cut. */
 const isCut = () => cutZ != null && cutId === currentView()?.id;
-function mark() { document.querySelector('.mv-stage')?.classList.toggle('mv-cutopen', isCut()); }
+/** Mark the tool while the model is cut: it stays so when the tool is put away. */
+export function mark(): void { document.querySelector('.mv-stage')?.classList.toggle('mv-cutopen', isCut()); }
 /** Show the whole model again. */
 export function endCut(): void {
   const v = currentView() as unknown as CutView | null;
@@ -73,7 +74,7 @@ export const cutTool: MobileTool = {
     closeDetails(); // (its sheet would lie over the storeys)
     const box: Box = v.view?.sectionBox || defaultSectionBox();
     const low = box.min[2] + 500, high = box.max[2]; // (from just over the lowest point of the model up to all of it)
-    const storeys = cutStoreys(high - (v.view?.sectionBox ? 0 : 500));
+    const storeys = cutStoreys(low, high - (v.view?.sectionBox ? 0 : 500));
     let z = isCut() && cutZ != null ? cutZ : high;
     let glide = 0;
 

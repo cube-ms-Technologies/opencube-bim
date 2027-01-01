@@ -47,8 +47,9 @@ export async function forgetFile(r: RecentEntry): Promise<void> {
   await tidy();
 }
 
-/** What they take: how many, and about how many bytes. */
+/** What they take: how many, and about how many bytes. (File > Browser Storage asks after each thing it removes: the pictures of those go too.) */
 export async function keptSize(): Promise<{ count: number; bytes: number }> {
+  await tidy();
   const list = await keptFiles();
   return { count: list.length, bytes: list.reduce((n, r) => n + (r.size ?? 0) * 2, 0) };
 }

@@ -7,6 +7,7 @@
 import { uiIcon } from '../brand.js';
 import { h } from '../widgets.js';
 import { syncBack } from './back.js';
+import { tidyPage } from './touch.js';
 
 /** A sheet from the bottom of the screen: a title, what is under it, and a cross. */
 export interface Sheet { el: HTMLElement; body: HTMLElement; close(): void }
@@ -33,6 +34,9 @@ let sheets = 0;
 export const sheetOpen = (): boolean => !!open;
 export function closeSheet(): void { open?.close(); }
 
+// (the tools are drawn again as one goes on or off: the button that has the place of one that is gone)
+const drawnAgain = (was: HTMLElement | null) => (was?.dataset.tool ? document.querySelector<HTMLElement>(`#mv [data-tool="${was.dataset.tool}"]`) : null);
+
 /** Open a sheet (one at a time: another that is open closes). */
 export function openSheet(o: SheetOptions): Sheet {
   closeSheet();
@@ -56,9 +60,10 @@ export function openSheet(o: SheetOptions): Sheet {
       el.remove();
       veil?.remove();
       document.removeEventListener('keydown', key, true);
-      if (opener?.isConnected && el.contains(document.activeElement) || document.activeElement === document.body) opener?.focus?.({ preventScroll: true });
       o.onClose?.();
+      if (document.activeElement === document.body) (opener?.isConnected ? opener : drawnAgain(opener))?.focus?.({ preventScroll: true });
       syncBack();
+      tidyPage(); // (two fingers that rested on it)
     },
   };
   const key = (e: KeyboardEvent) => {

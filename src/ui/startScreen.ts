@@ -160,11 +160,11 @@ export function setUpOnFirst(was: Doc | null, then?: () => void): void {
   if (!app.prefs || app.prefs.setUp || !asksSetup() || viewing()) { then?.(); return; }
   if (busyWithDialog()) { setTimeout(() => setUpOnFirst(was, then), 100); return; }
   if (!app.doc || app.doc === was || el) return;
-  // (what was said of the project as it opened would be over the dialog: it is said after)
+  // (what was said of the project as it opened would be over the dialog: it is shown again after)
   const said = [...document.querySelectorAll<HTMLElement>('.toast')];
   for (const t of said) t.remove();
   setupDialog(() => {
-    for (const t of said) shell().toast(t.textContent, t.matches('.err') ? 'err' : t.matches('.warn') ? 'warn' : '');
+    for (const t of said) shell().showToast(t.cloneNode(true) as HTMLElement); // (its own time runs out)
     then?.();
   });
 }
@@ -208,7 +208,7 @@ export function calledBy(name: string): string {
 }
 
 /** The kinds of file Open takes, in words: "IFC, IFCZIP or ZIP". */
-function openTakes(): string {
+export function openTakes(): string {
   const kinds = [...new Set([...fileOpeners.keys(), '.zip'])].map((x) => x.replace(/^\./, '').toUpperCase());
   return kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} or ${kinds.at(-1)}` : kinds[0];
 }

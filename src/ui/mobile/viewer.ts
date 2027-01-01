@@ -29,6 +29,7 @@ import { carryIn, carryOn, reopen } from './open.js';
 import { lock } from './guard.js';
 import { watchPage } from './touch.js';
 import { endTools } from './tools.js';
+import { viewGroups } from './views.js';
 import type { AppContext } from '../../ctx.js';
 import type { View3D } from '../../views/view3d.js';
 
@@ -70,8 +71,12 @@ async function overTheEditor() {
   await styles();
   // What was edited so far is kept as the editor keeps it, as from here on nothing is. (Edited again meanwhile, or gone on with in another
   // tab, which took this one's copy over: once more.)
-  for (let i = 0; i < 3 && (app.files.autosavePending() || (app.doc?.dirty && !(await isKept()))); i++) await app.files.autosaveNow();
-  if (app.doc?.dirty && !(await isKept())) {
+  let kept = false;
+  for (let i = 0; i < 4 && !kept; i++) {
+    if (i || app.files.autosavePending()) await app.files.autosaveNow();
+    kept = !app.doc?.dirty || (await isKept()); // (nothing comes between this answer and the viewer, not even an edit)
+  }
+  if (!kept) {
     shell().toast('The viewer was not opened, as this browser could not keep your last changes. Save the project to a file first.', 'warn');
     return;
   }
@@ -124,6 +129,7 @@ function home(root: HTMLElement) {
 let hinted = false;
 function stage(root: HTMLElement) {
   hideHome();
+  aView();
   showStage(root, goHome);
   hint();
 }
@@ -149,6 +155,14 @@ function oneView() {
   if (ui.activeView) ui.closeInactive();
   else ui.win.attach(app.doc, null);
   ui.win.render();
+}
+
+/** Another view where the one on screen is none to look at here: a schedule, which the editor had open, is a wide table to work in. */
+function aView() {
+  const can = viewGroups().flatMap(([, views]) => views.map((v) => v.view.id)), now = currentView()?.id, ui = shell();
+  if (!can.length || (now && can.includes(now))) return;
+  ui.openView(can[0]);
+  ui.closeInactive();
 }
 
 /** The editor's views look from where they did before the viewer was opened over them. */

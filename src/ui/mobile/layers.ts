@@ -5,7 +5,8 @@
 // The sheet leaves the model in sight, so what a switch does is seen as it is pressed (src/ui/mobile/hidden.js hides it).
 import { app } from '../../ctx.js';
 import { CATS, catLabel, catOf } from '../../model/categories.js';
-import { elementShown } from '../../views/display.js';
+import * as G from '../../core/geom.js';
+import { elementShown, sectionGeometry } from '../../views/display.js';
 import { icon } from '../icons.js';
 import { h } from '../widgets.js';
 import { hiddenLayers, hiddenText, lighten, setLayers, showEverything } from './hidden.js';
@@ -13,7 +14,10 @@ import { downIcon, layersIcon } from './icons.js';
 import { openSheet } from './sheet.js';
 import { makeRoom } from './sight.js';
 import { currentView, useTool } from './stage.js';
+import type { BBox } from '../../core/geom.js';
+import type { ElementRec, ViewRec } from '../../model/doc.js';
 import type { ViewController } from '../../tools/tool.js';
+import type { SectionGeometry } from '../../views/display.js';
 import type { MobileTool } from './types.js';
 
 /** A trade: its name, its picture and which classes are in it. */
@@ -39,8 +43,30 @@ const ORDER = ['Architecture', 'Structure', 'Services', 'Site', 'Notes and grids
 // (nothing of these is seen in a 3D view: spaces, holes, and lines that say where a thing is)
 const UNSEEN = new Set(['room', 'roomSep', 'opening', 'shaft', 'beamLayout', 'group']);
 
+/** Whether an element is in the box that a view is clipped to (mm), at least in part. */
+function isIn(box: { min: number[]; max: number[] }, id: string): boolean {
+  const g: { bbox?: BBox | null; z0: number; z1: number } | null = app.regen.get(id), b = g?.bbox;
+  if (!g || !b) return true;
+  return b.minX < box.max[0] && b.maxX > box.min[0] && b.minY < box.max[1] && b.maxY > box.min[1] && g.z0 < box.max[2] && g.z1 > box.min[2];
+}
+
+/** Whether an element is in what a section or an elevation looks at, at least in part: beyond its line, and no further away than it looks. */
+function isAhead(s: SectionGeometry, id: string): boolean {
+  const g: { bbox?: BBox | null; z0: number; z1: number } | null = app.regen.get(id), b = g?.bbox;
+  if (!g || !b) return false;
+  const ends = [[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]].map((p) => G.sub(p, s.a));
+  const along = ends.map((p) => G.dot(p, s.d)), away = ends.map((p) => G.dot(p, s.look));
+  return Math.max(...along) > 0 && Math.min(...along) < s.L && Math.max(...away) > 0 && Math.min(...away) < s.depth && g.z0 < s.zMax && g.z1 > s.zMin;
+}
+
 // how many of a class a drawing showed before it was switched off, by view and class
 const counted = new Map<string, number>();
+
+/** The elements of the model itself that a view shows, or would without what is switched off here. */
+const bodies = (view: ViewRec): ElementRec[] => [...app.doc.elements()].filter((el) => {
+  const cat = catOf(el);
+  return !el.viewId && !!cat && !UNSEEN.has(cat) && built(cat) && elementShown(view, el);
+});
 
 /** The classes that a view shows, or would without what is switched off, and how many elements of each. */
 export function layersOf(v: ViewController): Layer[] {
@@ -48,13 +74,13 @@ export function layersOf(v: ViewController): Layer[] {
   const add = (cat: string | undefined) => { if (cat) n.set(cat, (n.get(cat) || 0) + 1); };
   if (!view) return [];
   if (v.kind === '3d') {
-    for (const el of app.doc.elements()) {
-      const cat = catOf(el);
-      if (el.viewId || !cat || UNSEEN.has(cat) || !built(cat) || !elementShown(view, el)) continue;
-      add(cat);
-    }
+    const box = view.sectionBox;
+    for (const el of bodies(view)) if (!box || isIn(box, el.id)) add(catOf(el));
   } else {
-    for (const id of v.displayList?.()?.byId?.keys() || []) add(catOf(app.doc.el(id)));
+    // (what a section shows beyond its cut is the model itself, and not in the list of what is drawn)
+    const drawn = new Set<string>(v.displayList?.()?.byId?.keys() || []), at = v.kind === 'section' ? sectionGeometry(app.doc, app.regen, view) : null;
+    if (at) for (const el of bodies(view)) if (isAhead(at, el.id)) drawn.add(el.id);
+    for (const id of drawn) add(catOf(app.doc.el(id)));
     for (const [cat, count] of n) counted.set(`${v.id}|${cat}`, count || 0);
     for (const cat of hiddenLayers()) if (!n.has(cat) && CATS[cat]) n.set(cat, counted.get(`${v.id}|${cat}`) ?? null);
   }
@@ -71,16 +97,17 @@ export function tradesOf(layers: Layer[]): { trade: Trade; layers: Layer[] }[] {
 }
 
 // More services than this take most of a phone's memory for a model, and of the time it takes to draw, and few of them
-// are seen from outside. The rest is to be something to look at by itself.
-const MANY = 4000, ENOUGH = 200;
-/** Start a model with very many services in it without them, in 3D: a button over the view says so, and shows them. Whether it did. */
+// are seen from outside. The rest is to be something to look at by itself: so many at the least, and this part of them
+// (a view that shows hardly anything else is there to show the services).
+const MANY = 4000, ENOUGH = 200, PART = 0.1;
+/** Start a 3D view with very many services in it without them: a button over it says so, and shows them. Whether it is the first of its model that does. */
 export function startLight(v: ViewController): boolean {
   if (v.kind !== '3d') return false;
   const groups = tradesOf(layersOf(v)), sum = (l: Layer[]) => l.reduce((s, x) => s + (x.n || 0), 0);
   const services = groups.find((g) => g.trade.title === 'Services')?.layers;
-  if (!services || sum(services) < MANY || sum(groups.flatMap((g) => g.layers)) - sum(services) < ENOUGH) return false;
-  lighten(services.map((l) => l.cat));
-  return true;
+  const many = services ? sum(services) : 0, rest = sum(groups.flatMap((g) => g.layers)) - many;
+  if (!services || many < MANY || rest < Math.max(ENOUGH, many * PART)) return false;
+  return lighten(services.map((l) => l.cat));
 }
 
 const count = (n: number | null) => (n == null ? '' : n.toLocaleString());
@@ -102,7 +129,7 @@ export const layersTool: MobileTool = {
     }, h('i'));
     const draw = () => {
       const off = hiddenLayers(), text = hiddenText();
-      const all = h('button', { type: 'button', class: 'mv-b mv-every', onclick: () => { showEverything(); draw(); } }, 'Show everything');
+      const all = h('button', { type: 'button', class: 'mv-b mv-every', onclick: () => { showEverything(); draw(); } }, 'Show all');
       all.disabled = !text;
       line.replaceChildren(h('span', { role: 'status' }, text || 'Everything is shown.'), all);
       const at = list.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.at : undefined;
@@ -133,6 +160,6 @@ export const layersTool: MobileTool = {
     sheet.body.append(line, list);
     // (shown again from the button over the view)
     const off = app.bus.on('mobile-hidden', draw), back = makeRoom(v);
-    return () => { off(); back(); sheet.close(); };
+    return () => { off(); sheet.close(); back(); };
   },
 };
